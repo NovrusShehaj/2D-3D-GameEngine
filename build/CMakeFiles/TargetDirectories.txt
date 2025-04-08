@@ -1,0 +1,4 @@
+/home/ghostlynov/Documents/Programming/c++/2D-3D-Game-Engine/build/CMakeFiles/Engine.dir
+/home/ghostlynov/Documents/Programming/c++/2D-3D-Game-Engine/build/CMakeFiles/Sandbox.dir
+/home/ghostlynov/Documents/Programming/c++/2D-3D-Game-Engine/build/CMakeFiles/edit_cache.dir
+/home/ghostlynov/Documents/Programming/c++/2D-3D-Game-Engine/build/CMakeFiles/rebuild_cache.dir

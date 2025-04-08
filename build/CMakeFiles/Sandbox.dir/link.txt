@@ -1,0 +1,1 @@
+/usr/bin/c++  -fsanitize=address -Wl,--dependency-file=CMakeFiles/Sandbox.dir/link.d CMakeFiles/Sandbox.dir/samples/Sandbox/main.cpp.o -o Sandbox  libEngine.a /usr/lib/libGLX.so /usr/lib/libOpenGL.so /usr/lib/libglfw.so.3.4 -lpthread
