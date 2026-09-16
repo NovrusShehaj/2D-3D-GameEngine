@@ -1,0 +1,91 @@
+#include "Engine/Core/Application.hpp"
+#include "Engine/Memory/Memory.hpp"
+#include "FakePlatform.hpp"
+#include "TestFramework.hpp"
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+namespace {
+struct App : Engine::Application {
+ explicit App(const Engine::Config& c={}) : Application(c) {}
+ int stage=0, initialized=0, updates=0, renders=0, shutdowns=0;
+ float delta=-1;
+ void Initialize() override { ++initialized; if(stage==1) throw std::runtime_error("init"); }
+ void Update(float d) override { delta=d; ++updates; if(stage==2) throw std::runtime_error("update"); Close(); }
+ void Render() override { ++renders; if(stage==3) throw std::runtime_error("render"); }
+ void Shutdown() override { ++shutdowns; if(stage==4) throw std::runtime_error("shutdown"); }
+};
+}
+ENGINE_TEST(application, destruction_and_100_cycles) {
+ Fake::Reset();
+ for(int i=0;i<100;++i) { { App app; CHECK(Fake::liveWindows==1); } CHECK(Fake::liveWindows==0); CHECK(!Engine::Memory::IsInitialized()); }
+ CHECK(Fake::destroyCount==100); CHECK(Fake::terminateCount==100); CHECK(Fake::attachedAtDestroy==0);
+}
+ENGINE_TEST(application, hooks_and_single_owner) {
+ for(int stage=0;stage<=4;++stage) {
+  Fake::Reset(); App app; app.stage=stage;
+  REQUIRE_THROWS_AS(App{},std::logic_error);
+  if(stage) { REQUIRE_THROWS_AS(app.Run(),std::runtime_error); } else { app.Run(); }
+  CHECK(app.shutdowns==(stage==1?0:1)); CHECK(Fake::liveWindows==0); CHECK(Fake::attachedAtDestroy==0);
+  CHECK(Fake::terminateCount==1); CHECK(!Engine::Memory::IsInitialized());
+  REQUIRE_THROWS_AS(app.Run(),std::logic_error);
+  REQUIRE_THROWS_AS(app.GetInputSystem(),std::logic_error);
+ }
+}
+ENGINE_TEST(application, acquisition_failures) {
+ Fake::Reset(); Engine::Config c; c.width=0; REQUIRE_THROWS_AS(App{c},std::invalid_argument);
+ c.width=std::numeric_limits<std::size_t>::max(); REQUIRE_THROWS_AS(App{c},std::invalid_argument);
+ Fake::failInit=true; REQUIRE_THROWS_AS(App{},std::runtime_error); CHECK(Fake::terminateCount==0); CHECK(!Engine::Memory::IsInitialized());
+ Fake::Reset(); Fake::failWindow=true; REQUIRE_THROWS_AS(App{},std::runtime_error); CHECK(Fake::terminateCount==1); CHECK(Fake::liveWindows==0);
+ Fake::Reset(); Fake::monitor=false; c={};c.fullscreen=true; REQUIRE_THROWS_AS(App{c},std::runtime_error); CHECK(Fake::terminateCount==1);
+ Fake::Reset(); CHECK(Engine::Memory::Init()); REQUIRE_THROWS_AS(App{},std::runtime_error); CHECK(Engine::Memory::IsInitialized()); Engine::Memory::Shutdown();
+}
+ENGINE_TEST(application, clock_bounds_and_baseline) {
+ for(double step : {0.0,0.016,100.0,-1.0,std::numeric_limits<double>::quiet_NaN(),std::numeric_limits<double>::infinity()}) {
+  Fake::Reset(); Fake::time=1e9;Fake::step=step; App app; app.Run();
+  CHECK(std::isfinite(app.delta));CHECK(app.delta>=0);CHECK(app.delta<=0.25f);
+  if(step==0.016) CHECK(std::abs(app.delta-0.016f)<0.0001f);
+ }
+}
+ENGINE_TEST(application, close_poll_pause_resize_and_input) {
+ Fake::Reset(); { App app; Fake::poll=[&]{glfwSetWindowShouldClose(app.GetWindow(),1);}; app.Run(); CHECK(app.updates==0);CHECK(app.renders==0); }
+ Fake::Reset(); Engine::Config c;c.pauseWhenUnfocused=true;
+ { App app(c); int polls=0; Fake::poll=[&]{ ++polls; Fake::Focus(app.GetWindow(),polls>1); Fake::Resize(app.GetWindow(),100,50,polls==1?0:200,polls==1?0:100); };
+ app.Run(); CHECK(polls==2); CHECK(app.updates==1);CHECK(app.GetWidth()==100);CHECK(app.GetFramebufferWidth()==200); }
+ Fake::Reset(); { App app; auto& input=app.GetInputSystem(); input.GetKeyboard().StartTextInput();
+ Fake::Key(app.GetWindow(),GLFW_KEY_A,GLFW_PRESS); Fake::Character(app.GetWindow(),0x1F600); CHECK(input.GetKeyboard().GetTextInput().size()==4); CHECK(input.GetKeyboard().IsKeyPressed(GLFW_KEY_A));
+ Fake::Focus(app.GetWindow(),0);CHECK(!input.GetKeyboard().IsKeyPressed(GLFW_KEY_A)); }
+ Fake::Reset(); c={};c.createOpenGLContext=false; { App app(c);app.Run();CHECK(app.renders==0);CHECK(Fake::viewports==0);CHECK(Fake::swaps==0); }
+}
+ENGINE_TEST(input, sparse_hotplug_failed_fetch_and_stable_borrow) {
+ Fake::Reset(); { App app;auto& input=app.GetInputSystem();
+ Fake::pads[3].present=true;Fake::pads[3].state.buttons[0]=GLFW_PRESS;Fake::Hotplug(3,GLFW_CONNECTED);
+ auto* retained=input.GetGamepad(3); REQUIRE(retained);CHECK(input.GetFirstGamepad()==retained);CHECK(input.GetConnectedGamepadCount()==1);CHECK(retained->IsButtonPressed(0));
+ Fake::pads[7].present=true;Fake::Hotplug(7,GLFW_CONNECTED);CHECK(input.GetConnectedGamepadCount()==2);
+ Fake::pads[3].fetch=false;Fake::Hotplug(3,GLFW_CONNECTED);CHECK(input.GetConnectedGamepadCount()==1);input.Update();CHECK(!retained->IsButtonPressed(0));CHECK(input.GetGamepad(3)==nullptr);
+ Fake::pads[3].fetch=true;input.Update();CHECK(input.GetGamepad(3)==retained);
+ Fake::pads[3].present=false;Fake::Hotplug(3,GLFW_DISCONNECTED);CHECK(!retained->IsConnected());CHECK(!retained->IsButtonPressed(0));
+ Fake::pads[3].present=true;Fake::pads[3].supported=false;Fake::Hotplug(3,GLFW_CONNECTED);CHECK(input.GetGamepad(3)==nullptr);
+ Fake::pads[3].supported=true;Fake::Hotplug(3,GLFW_CONNECTED);CHECK(input.GetGamepad(3)==retained);
+ } Fake::Reset();
+}
+
+#include "AllocationProbe.hpp"
+#include "../Memory/Backing.hpp"
+ENGINE_TEST(application, every_cpp_allocation_failure_rolls_back) {
+ bool reachedSuccess=false;
+ for(int point=0;point<80;++point) {
+  Fake::Reset();const auto before=Engine::MemoryDetail::liveBackings;
+  Probe::failAfter=point;
+  try { App app; Probe::failAfter=-1; reachedSuccess=true; } catch(const std::bad_alloc&) { Probe::failAfter=-1; }
+  CHECK(Fake::liveWindows==0);CHECK(Fake::attachedAtDestroy==0);CHECK(!Engine::Memory::IsInitialized());CHECK(Engine::MemoryDetail::liveBackings==before);
+  if(reachedSuccess) break;
+ }
+ CHECK(reachedSuccess);
+}
+
+ENGINE_TEST(application, minimize_restore_and_backing_failures) {
+ for(int point : {0,1}) { Fake::Reset(); Engine::MemoryDetail::backingFailureCountdown=point; REQUIRE_THROWS_AS(App{},std::bad_alloc);CHECK(!Engine::Memory::IsInitialized());CHECK(Engine::MemoryDetail::liveBackings==0); }
+ Fake::Reset();{ App app;int polls=0;Fake::poll=[&]{++polls;Fake::Resize(app.GetWindow(),64,64,polls==1?0:128,polls==1?0:128);if(polls==1){CHECK(app.GetFramebufferWidth()==0);CHECK(app.updates==0);}};app.Run();CHECK(polls==2);CHECK(app.updates==1);CHECK(app.renders==1);CHECK(Fake::swaps==1); }
+ Fake::Reset();
+}

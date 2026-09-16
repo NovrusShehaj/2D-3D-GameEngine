@@ -1,0 +1,1076 @@
+[
+  {
+    "name": "release-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      ".",
+      "-B",
+      "build/astra-release",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DENGINE_WARNINGS_AS_ERRORS=ON",
+      "-DENGINE_BUILD_BENCHMARKS=ON"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3694277360045817,
+    "log": "release-configure.log"
+  },
+  {
+    "name": "release-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-release",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 4.178830969001865,
+    "log": "release-build.log"
+  },
+  {
+    "name": "release-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-release",
+      "--output-on-failure"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.009612613001081627,
+    "log": "release-test.log"
+  },
+  {
+    "name": "sanitize-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      ".",
+      "-B",
+      "build/astra-sanitize",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so",
+      "-DCMAKE_BUILD_TYPE=Debug",
+      "-DENGINE_WARNINGS_AS_ERRORS=ON",
+      "-DENGINE_ENABLE_SANITIZERS=ON"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3503675669999211,
+    "log": "sanitize-configure.log"
+  },
+  {
+    "name": "sanitize-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-sanitize",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 2,
+    "seconds": 4.422365419006383,
+    "log": "sanitize-build.log"
+  },
+  {
+    "name": "sanitize-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-sanitize",
+      "--output-on-failure"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 8,
+    "seconds": 0.002387230000749696,
+    "log": "sanitize-test.log"
+  },
+  {
+    "name": "physical-smoke",
+    "args": [
+      "timeout",
+      "30s",
+      "build/astra-release/Sandbox",
+      "--frames",
+      "120",
+      "--metrics"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 1,
+    "seconds": 0.015370449000329245,
+    "log": "physical-smoke.log"
+  },
+  {
+    "name": "format-check",
+    "args": [
+      "python3",
+      "scripts/format.py",
+      "--check"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 2,
+    "seconds": 0.02128430100128753,
+    "log": "format-check.log"
+  },
+  {
+    "name": "intentional-failure",
+    "args": [
+      "build/astra-release/EngineTests",
+      "--intentional-failure"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 1,
+    "seconds": 0.00242242500098655,
+    "log": "intentional-failure.log"
+  },
+  {
+    "name": "empty-suite",
+    "args": [
+      "build/astra-release/EngineTests",
+      "--filter=nonexistent-test"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 3,
+    "seconds": 0.0022451469994848594,
+    "log": "empty-suite.log"
+  },
+  {
+    "name": "install",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--install",
+      "build/astra-release",
+      "--prefix",
+      "/home/ghost/Github/2D-3D-GameEngine/build/astra-stage"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.0031803629972273484,
+    "log": "install.log"
+  },
+  {
+    "name": "consumer-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      "tests/consumer",
+      "-B",
+      "build/astra-consumer",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/build/astra-relocated;/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.31359288900421234,
+    "log": "consumer-configure.log"
+  },
+  {
+    "name": "consumer-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-consumer",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.38680485100485384,
+    "log": "consumer-build.log"
+  },
+  {
+    "name": "consumer-run",
+    "args": [
+      "build/astra-consumer/consumer"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.002039174003584776,
+    "log": "consumer-run.log"
+  },
+  {
+    "name": "subdirectory-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      "tests/consumer",
+      "-B",
+      "build/astra-subdirectory",
+      "-DENGINE_SOURCE=/home/ghost/Github/2D-3D-GameEngine",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3523954779957421,
+    "log": "subdirectory-configure.log"
+  },
+  {
+    "name": "subdirectory-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-subdirectory",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 1.3289866370032541,
+    "log": "subdirectory-build.log"
+  },
+  {
+    "name": "subdirectory-run",
+    "args": [
+      "build/astra-subdirectory/consumer"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.0025061509950319305,
+    "log": "subdirectory-run.log"
+  },
+  {
+    "name": "final-debug-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      ".",
+      "-B",
+      "build/astra-debug",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so",
+      "-DCMAKE_BUILD_TYPE=Debug",
+      "-DENGINE_WARNINGS_AS_ERRORS=ON"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.04002951299480628,
+    "log": "final-debug-configure.log"
+  },
+  {
+    "name": "final-debug-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-debug",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 1.7847567639983026,
+    "log": "final-debug-build.log"
+  },
+  {
+    "name": "final-debug-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-debug",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.01221574300143402,
+    "log": "final-debug-test.log"
+  },
+  {
+    "name": "final-release-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-release",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 1.9155642860059743,
+    "log": "final-release-build.log"
+  },
+  {
+    "name": "final-release-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-release",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.009688353995443322,
+    "log": "final-release-test.log"
+  },
+  {
+    "name": "source-archive",
+    "args": [
+      "python3",
+      "scripts/source_archive.py"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.042537173998425715,
+    "log": "source-archive.log"
+  },
+  {
+    "name": "source-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      "build/astra-source-check/GameEngine-0.1.0",
+      "-B",
+      "build/astra-source-check/compiled",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DENGINE_WARNINGS_AS_ERRORS=ON"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.37443571399489883,
+    "log": "source-configure.log"
+  },
+  {
+    "name": "source-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-source-check/compiled",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 3.8438256610024837,
+    "log": "source-build.log"
+  },
+  {
+    "name": "source-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-source-check/compiled",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.01711694600089686,
+    "log": "source-test.log"
+  },
+  {
+    "name": "missing-glfw",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      ".",
+      "-B",
+      "build/astra-missing-glfw",
+      "-DCMAKE_DISABLE_FIND_PACKAGE_glfw3=ON",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 1,
+    "seconds": 0.26262536700232886,
+    "log": "missing-glfw.log"
+  },
+  {
+    "name": "shared-rejected",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      ".",
+      "-B",
+      "build/astra-shared",
+      "-DBUILD_SHARED_LIBS=ON"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 1,
+    "seconds": 0.2464839189997292,
+    "log": "shared-rejected.log"
+  },
+  {
+    "name": "missing-glm",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      ".",
+      "-B",
+      "build/astra-missing-glm",
+      "-DCMAKE_DISABLE_FIND_PACKAGE_glm=ON",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 1,
+    "seconds": 0.33304328600206645,
+    "log": "missing-glm.log"
+  },
+  {
+    "name": "missing-opengl",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      ".",
+      "-B",
+      "build/astra-missing-opengl",
+      "-DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=ON",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 1,
+    "seconds": 0.376988973999687,
+    "log": "missing-opengl.log"
+  },
+  {
+    "name": "debug-failure",
+    "args": [
+      "build/astra-debug/EngineTests",
+      "--intentional-failure"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 1,
+    "seconds": 0.0021650300041073933,
+    "log": "debug-failure.log"
+  },
+  {
+    "name": "release-linkage",
+    "args": [
+      "ldd",
+      "build/astra-release/EngineTests"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.005240192003839184,
+    "log": "release-linkage.log"
+  },
+  {
+    "name": "release-flags",
+    "args": [
+      "cat",
+      "build/astra-release/CMakeFiles/Engine.dir/flags.make"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.0020327890015323646,
+    "log": "release-flags.log"
+  },
+  {
+    "name": "final-tests-list",
+    "args": [
+      "build/astra-release/EngineTests",
+      "--list"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.0024019019983825274,
+    "log": "final-tests-list.log"
+  },
+  {
+    "name": "baseline-compile",
+    "args": [
+      "c++",
+      "-std=c++17",
+      "-DNDEBUG",
+      "-Ibuild/astra-baseline/include",
+      ".cursor/evidence/baseline-regression.cpp",
+      "build/astra-baseline/src/Engine/Memory/LinearAllocator.cpp",
+      "build/astra-baseline/src/Engine/Memory/PoolAllocator.cpp",
+      "build/astra-baseline/src/Engine/Memory/Memory.cpp",
+      "-o",
+      "build/astra-baseline/regression"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3103487660046085,
+    "log": "baseline-compile.log"
+  },
+  {
+    "name": "baseline-regression",
+    "args": [
+      "timeout",
+      "30s",
+      "build/astra-baseline/regression"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 1,
+    "seconds": 0.003683761999127455,
+    "log": "baseline-regression.log"
+  },
+  {
+    "name": "fixed-regression-compile",
+    "args": [
+      "c++",
+      "-std=c++17",
+      "-DNDEBUG",
+      "-Iinclude",
+      ".cursor/evidence/baseline-regression.cpp",
+      "src/Engine/Memory/LinearAllocator.cpp",
+      "src/Engine/Memory/PoolAllocator.cpp",
+      "src/Engine/Memory/Memory.cpp",
+      "-o",
+      "build/astra-debug/fixed-regression"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.6279363639987423,
+    "log": "fixed-regression-compile.log"
+  },
+  {
+    "name": "fixed-regression",
+    "args": [
+      "build/astra-debug/fixed-regression"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.0015517159990849905,
+    "log": "fixed-regression.log"
+  },
+  {
+    "name": "final-debug-build-2",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-debug",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 2.0231582670021453,
+    "log": "final-debug-build-2.log"
+  },
+  {
+    "name": "final-debug-suite",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-debug",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.013618227007100359,
+    "log": "final-debug-suite.log"
+  },
+  {
+    "name": "final-release-build-2",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-release",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 2.6659476610002457,
+    "log": "final-release-build-2.log"
+  },
+  {
+    "name": "final-release-suite",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-release",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.010685883004043717,
+    "log": "final-release-suite.log"
+  },
+  {
+    "name": "final-sanitize-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-sanitize",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 2,
+    "seconds": 2.2988581030003843,
+    "log": "final-sanitize-build.log"
+  },
+  {
+    "name": "final-sanitize-suite",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-sanitize",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 8,
+    "seconds": 0.00320036499761045,
+    "log": "final-sanitize-suite.log"
+  },
+  {
+    "name": "final-release-cases",
+    "args": [
+      "build/astra-release/EngineTests"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.0030543379980372265,
+    "log": "final-release-cases.log"
+  },
+  {
+    "name": "final-source-archive",
+    "args": [
+      "python3",
+      "scripts/source_archive.py"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.03354198900342453,
+    "log": "final-source-archive.log"
+  },
+  {
+    "name": "final-install",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--install",
+      "build/astra-release",
+      "--prefix",
+      "/home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.003261508005380165,
+    "log": "final-install.log"
+  },
+  {
+    "name": "final-consumer-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      "tests/consumer",
+      "-B",
+      "build/astra-final-consumer",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/build/astra-final-relocated;/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DOPENGL_INCLUDE_DIR=/home/ghost/Github/2D-3D-GameEngine/.tools/install/include",
+      "-DOPENGL_gl_LIBRARY=/home/ghost/Github/2D-3D-GameEngine/.tools/install/lib/libGL.so"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3449219030007953,
+    "log": "final-consumer-configure.log"
+  },
+  {
+    "name": "final-consumer-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-final-consumer",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.388426123005047,
+    "log": "final-consumer-build.log"
+  },
+  {
+    "name": "final-consumer-run",
+    "args": [
+      "build/astra-final-consumer/consumer"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.001762405998306349,
+    "log": "final-consumer-run.log"
+  },
+  {
+    "name": "input-final-debug-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-debug",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 1.1262179869954707,
+    "log": "input-final-debug-build.log"
+  },
+  {
+    "name": "input-final-debug-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-debug",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.015283040003851056,
+    "log": "input-final-debug-test.log"
+  },
+  {
+    "name": "input-final-release-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-release",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 1.158217534000869,
+    "log": "input-final-release-build.log"
+  },
+  {
+    "name": "input-final-release-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-release",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.009518607002974022,
+    "log": "input-final-release-test.log"
+  },
+  {
+    "name": "final-diff-check",
+    "args": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.0032997829985106364,
+    "log": "final-diff-check.log"
+  },
+  {
+    "name": "benchmark-final-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-release",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.9759588340020855,
+    "log": "benchmark-final-build.log"
+  },
+  {
+    "name": "package-final-install",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--install",
+      "build/astra-release",
+      "--prefix",
+      "/home/ghost/Github/2D-3D-GameEngine/build/astra-package-stage"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.003047028003493324,
+    "log": "package-final-install.log"
+  },
+  {
+    "name": "package-final-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      "tests/consumer",
+      "-B",
+      "build/astra-package-consumer",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/build/astra-package-relocated;/home/ghost/Github/2D-3D-GameEngine/.tools/install"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3562217709986726,
+    "log": "package-final-configure.log"
+  },
+  {
+    "name": "package-final-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-package-consumer",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3803057110053487,
+    "log": "package-final-build.log"
+  },
+  {
+    "name": "package-final-run",
+    "args": [
+      "build/astra-package-consumer/consumer"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.002368542001931928,
+    "log": "package-final-run.log"
+  },
+  {
+    "name": "archive-final",
+    "args": [
+      "python3",
+      "scripts/source_archive.py"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.033847204998892266,
+    "log": "archive-final.log"
+  },
+  {
+    "name": "archive-final-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      "build/astra-final-source/GameEngine-0.1.0",
+      "-B",
+      "build/astra-final-source/compiled",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DENGINE_WARNINGS_AS_ERRORS=ON",
+      "-DENGINE_BUILD_BENCHMARKS=ON"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.36976933300320525,
+    "log": "archive-final-configure.log"
+  },
+  {
+    "name": "archive-final-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-final-source/compiled",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 4.235860966000473,
+    "log": "archive-final-build.log"
+  },
+  {
+    "name": "archive-final-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-final-source/compiled",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.009418128996912856,
+    "log": "archive-final-test.log"
+  },
+  {
+    "name": "diagnostics-debug-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-debug",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 1.5252682659993297,
+    "log": "diagnostics-debug-build.log"
+  },
+  {
+    "name": "diagnostics-debug-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-debug",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.015316486998926848,
+    "log": "diagnostics-debug-test.log"
+  },
+  {
+    "name": "diagnostics-release-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-release",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 2.0009197760009556,
+    "log": "diagnostics-release-build.log"
+  },
+  {
+    "name": "diagnostics-release-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-release",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.010747879998234566,
+    "log": "diagnostics-release-test.log"
+  },
+  {
+    "name": "verified-install",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--install",
+      "build/astra-release",
+      "--prefix",
+      "/home/ghost/Github/2D-3D-GameEngine/build/astra-verified-stage"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.003011043998412788,
+    "log": "verified-install.log"
+  },
+  {
+    "name": "verified-consumer-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      "tests/consumer",
+      "-B",
+      "build/astra-verified-consumer",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/build/astra-verified-relocated;/home/ghost/Github/2D-3D-GameEngine/.tools/install"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.35319406800408615,
+    "log": "verified-consumer-configure.log"
+  },
+  {
+    "name": "verified-consumer-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-verified-consumer",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3879563459995552,
+    "log": "verified-consumer-build.log"
+  },
+  {
+    "name": "verified-consumer-run",
+    "args": [
+      "build/astra-verified-consumer/consumer"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.0018776860015350394,
+    "log": "verified-consumer-run.log"
+  },
+  {
+    "name": "verified-archive",
+    "args": [
+      "python3",
+      "scripts/source_archive.py"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.033834556001238525,
+    "log": "verified-archive.log"
+  },
+  {
+    "name": "verified-source-configure",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "-S",
+      "build/astra-verified-source/GameEngine-0.1.0",
+      "-B",
+      "build/astra-verified-source/compiled",
+      "-DCMAKE_PREFIX_PATH=/home/ghost/Github/2D-3D-GameEngine/.tools/install",
+      "-DCMAKE_BUILD_TYPE=Release",
+      "-DENGINE_WARNINGS_AS_ERRORS=ON",
+      "-DENGINE_BUILD_BENCHMARKS=ON"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.3783271819993388,
+    "log": "verified-source-configure.log"
+  },
+  {
+    "name": "verified-source-build",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/cmake",
+      "--build",
+      "build/astra-verified-source/compiled",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 4.251678640001046,
+    "log": "verified-source-build.log"
+  },
+  {
+    "name": "verified-source-test",
+    "args": [
+      ".tools/cmake-4.0.3-linux-x86_64/bin/ctest",
+      "--test-dir",
+      "build/astra-verified-source/compiled",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.008937776001403108,
+    "log": "verified-source-test.log"
+  },
+  {
+    "name": "completion-diff-check",
+    "args": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.004727567000372801,
+    "log": "completion-diff-check.log"
+  }
+]

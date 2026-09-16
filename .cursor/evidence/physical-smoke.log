@@ -1,0 +1,3 @@
+[glfw] error 65550: This binary only supports the Null platform
+Failed to initialize GLFW
+Sandbox: Failed to initialize application window

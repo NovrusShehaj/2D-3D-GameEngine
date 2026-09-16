@@ -1,0 +1,16 @@
+{
+  "head": "65db45e4e304cadf1297fdf6738e2596f457a891",
+  "branch": "dev/production-readiness",
+  "status_counts": {
+    " M": 30,
+    "D ": 65,
+    "??": 151
+  },
+  "generated_staged_deletions": 63,
+  "all_generated_local_bytes_present": true,
+  "tracked_build_paths": 0,
+  "public_headers": 14,
+  "test_cases": 61,
+  "source_archive_entries": 57,
+  "source_archive_sha256": "b3b495e933081cdf0c36cf97787a30f9b0d97356e6c1925b62b7e2ef9bd552ac"
+}

@@ -1,0 +1,4 @@
+linear overflow accepted
+pool oversized request accepted
+pool shallow copy allowed
+service publishes dangling pointers

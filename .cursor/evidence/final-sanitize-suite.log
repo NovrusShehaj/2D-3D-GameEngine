@@ -1,0 +1,76 @@
+Test project /home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize
+    Start 1: engine-tests
+Could not find executable /home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+Looked in the following places:
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Release/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Release/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Debug/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Debug/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/MinSizeRel/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/MinSizeRel/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/RelWithDebInfo/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/RelWithDebInfo/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Deployment/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Deployment/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Development/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Development/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Release/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Release/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Debug/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Debug/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/MinSizeRel/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/MinSizeRel/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/RelWithDebInfo/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/RelWithDebInfo/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Deployment/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Deployment/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Development/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Development/EngineTests
+Unable to find executable: /home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+1/2 Test #1: engine-tests .....................***Not Run   0.00 sec
+    Start 2: engine-tests-headless
+Could not find executable /home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+Looked in the following places:
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Release/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Release/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Debug/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Debug/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/MinSizeRel/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/MinSizeRel/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/RelWithDebInfo/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/RelWithDebInfo/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Deployment/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Deployment/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Development/EngineTests
+/home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Development/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Release/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Release/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Debug/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Debug/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/MinSizeRel/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/MinSizeRel/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/RelWithDebInfo/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/RelWithDebInfo/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Deployment/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Deployment/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Development/EngineTests
+home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/Development/EngineTests
+Unable to find executable: /home/ghost/Github/2D-3D-GameEngine/build/astra-sanitize/EngineTests
+2/2 Test #2: engine-tests-headless ............***Not Run   0.00 sec
+
+0% tests passed, 2 tests failed out of 2
+
+Total Test time (real) =   0.00 sec
+
+The following tests FAILED:
+	  1 - engine-tests (Not Run)
+	  2 - engine-tests-headless (Not Run)
+Errors while running CTest

@@ -1,87 +1,167 @@
+// Keyboard.cpp
+// INPUT-001: correct held/edge transitions (old code copied current into
+// previous and then compared them, making JUST_* unreachable).
+// INPUT-003: bounded UTF-8 text with recorded, non-throwing errors.
 #include "Engine/Input/Keyboard.hpp"
+
 #include <GLFW/glfw3.h>
 
 namespace Engine {
 
-Keyboard::Keyboard() {
-    m_KeyStates.fill(RELEASED);
-    m_PreviousKeyStates.fill(RELEASED);
+Keyboard::Keyboard() noexcept {
+    m_Raw.fill(false);
+    m_JustPressed.fill(false);
+    m_JustReleased.fill(false);
+    ClearTextInput();
 }
 
-void Keyboard::Update() {
-    m_PreviousKeyStates = m_KeyStates;
-
-    for (int i = 0; i < m_KeyStates.size(); ++i) {
-        if (m_PreviousKeyStates[i] == PRESSED && m_KeyStates[i] == PRESSED) {
-            m_KeyStates[i] = PRESSED;
-        } else if (m_PreviousKeyStates[i] == RELEASED && m_KeyStates[i] == RELEASED) {
-            m_KeyStates[i] = RELEASED;
-        } else if (m_PreviousKeyStates[i] == RELEASED && m_KeyStates[i] == PRESSED) {
-            m_KeyStates[i] = JUST_PRESSED;
-        } else if (m_PreviousKeyStates[i] == PRESSED && m_KeyStates[i] == RELEASED) {
-            m_KeyStates[i] = JUST_RELEASED;
-        }
-    }
-
-    if (m_TextInputEnabled) {
-        // Text input would normally be filled via GLFW char callback
-    }
+void Keyboard::BeginFrame() noexcept {
+    ClearTextInput();
+    // Transient edges expire exactly once per frame, before polling (INPUT-001).
+    m_JustPressed.fill(false);
+    m_JustReleased.fill(false);
 }
 
-void Keyboard::SetKeyState(int key, int action) {
-    if (key < 0 || key >= static_cast<int>(m_KeyStates.size())) return;
+void Keyboard::Update() noexcept {
+    // Per-frame finalize: all state changes already happened through event
+    // ingress; expiration happens in BeginFrame before the next poll.
+}
 
+void Keyboard::SetKeyState(int key, int action) noexcept {
+    if (key < 0 || key >= static_cast<int>(kKeyCount)) {
+        return;
+    }
+    const std::size_t index = static_cast<std::size_t>(key);
     if (action == GLFW_PRESS) {
-        m_KeyStates[key] = PRESSED;
+        if (!m_Raw[index]) {
+            m_JustPressed[index] = true;
+        }
+        m_Raw[index] = true;
     } else if (action == GLFW_RELEASE) {
-        m_KeyStates[key] = RELEASED;
+        if (m_Raw[index]) {
+            m_JustReleased[index] = true;
+        }
+        m_Raw[index] = false;
     }
+    // GLFW_REPEAT and unknown actions are ignored (see header contract).
 }
 
-Keyboard::KeyState Keyboard::GetKeyState(int key) const {
-    if (key < 0 || key >= static_cast<int>(m_KeyStates.size())) return RELEASED;
-    return m_KeyStates[key];
+void Keyboard::OnFocusLost() noexcept {
+    m_Raw.fill(false);
+    m_JustPressed.fill(false);
+    m_JustReleased.fill(false);
+    StopTextInput();
+    ClearTextInput();
 }
 
-bool Keyboard::IsKeyPressed(int key) const {
-    return GetKeyState(key) == PRESSED;
+Keyboard::KeyState Keyboard::GetKeyState(int key) const noexcept {
+    if (key < 0 || key >= static_cast<int>(kKeyCount)) {
+        return RELEASED;
+    }
+    const std::size_t i = static_cast<std::size_t>(key);
+    if (m_JustPressed[i] && !m_JustReleased[i]) {
+        return JUST_PRESSED;
+    }
+    if (m_JustReleased[i] && !m_JustPressed[i]) {
+        return JUST_RELEASED;
+    }
+    if (m_JustPressed[i] && m_JustReleased[i]) {
+        return JUST_PRESSED; // Same-frame tap surfaces as the press edge.
+    }
+    return m_Raw[i] ? PRESSED : RELEASED;
 }
 
-bool Keyboard::IsKeyJustPressed(int key) const {
-    return GetKeyState(key) == JUST_PRESSED;
+bool Keyboard::IsKeyPressed(int key) const noexcept {
+    if (key < 0 || key >= static_cast<int>(kKeyCount)) return false;
+    return m_Raw[static_cast<std::size_t>(key)];
 }
 
-bool Keyboard::IsKeyReleased(int key) const {
-    return GetKeyState(key) == RELEASED;
+bool Keyboard::IsKeyJustPressed(int key) const noexcept {
+    if (key < 0 || key >= static_cast<int>(kKeyCount)) return false;
+    return m_JustPressed[static_cast<std::size_t>(key)];
 }
 
-bool Keyboard::IsKeyJustReleased(int key) const {
-    return GetKeyState(key) == JUST_RELEASED;
+bool Keyboard::IsKeyReleased(int key) const noexcept {
+    return !IsKeyPressed(key);
 }
 
-void Keyboard::StartTextInput() {
+bool Keyboard::IsKeyJustReleased(int key) const noexcept {
+    if (key < 0 || key >= static_cast<int>(kKeyCount)) return false;
+    return m_JustReleased[static_cast<std::size_t>(key)];
+}
+
+void Keyboard::StartTextInput() noexcept {
     m_TextInputEnabled = true;
     m_TextInput.clear();
+    m_TextOverflowed = false;
+    m_TextHadInvalidScalar = false;
 }
 
-void Keyboard::StopTextInput() {
+void Keyboard::StopTextInput() noexcept {
     m_TextInputEnabled = false;
 }
 
-const std::vector<char>& Keyboard::GetTextInput() const {
-    return m_TextInput;
-}
-
-void Keyboard::ClearTextInput() {
-    m_TextInput.clear();
-}
-
-bool Keyboard::IsTextInputEnabled() const {
+bool Keyboard::IsTextInputEnabled() const noexcept {
     return m_TextInputEnabled;
 }
 
-void Keyboard::AppendTextInput(char c) {
-    m_TextInput.push_back(c);
+const std::vector<char>& Keyboard::GetTextInput() const noexcept {
+    return m_TextInput;
 }
 
+void Keyboard::ClearTextInput() noexcept {
+    m_TextInput.clear();
+    m_TextOverflowed = false;
+    m_TextHadInvalidScalar = false;
 }
+
+void Keyboard::AppendTextInput(unsigned int codepoint) noexcept {
+    if (!m_TextInputEnabled) {
+        return; // INPUT-003: appending while disabled is rejected.
+    }
+    // Unicode scalar validation (INPUT-003): reject surrogates and > U+10FFFF.
+    if (codepoint > 0x10FFFFu ||
+        (codepoint >= 0xD800u && codepoint <= 0xDFFFu)) {
+        m_TextHadInvalidScalar = true;
+        return;
+    }
+
+    unsigned char encoded[4];
+    std::size_t length = 0;
+    if (codepoint <= 0x7Fu) {
+        encoded[length++] = static_cast<unsigned char>(codepoint);
+    } else if (codepoint <= 0x7FFu) {
+        encoded[length++] = static_cast<unsigned char>(0xC0u | (codepoint >> 6));
+        encoded[length++] = static_cast<unsigned char>(0x80u | (codepoint & 0x3Fu));
+    } else if (codepoint <= 0xFFFFu) {
+        encoded[length++] = static_cast<unsigned char>(0xE0u | (codepoint >> 12));
+        encoded[length++] = static_cast<unsigned char>(0x80u | ((codepoint >> 6) & 0x3Fu));
+        encoded[length++] = static_cast<unsigned char>(0x80u | (codepoint & 0x3Fu));
+    } else {
+        encoded[length++] = static_cast<unsigned char>(0xF0u | (codepoint >> 18));
+        encoded[length++] = static_cast<unsigned char>(0x80u | ((codepoint >> 12) & 0x3Fu));
+        encoded[length++] = static_cast<unsigned char>(0x80u | ((codepoint >> 6) & 0x3Fu));
+        encoded[length++] = static_cast<unsigned char>(0x80u | (codepoint & 0x3Fu));
+    }
+
+    // Bounded growth (INPUT-003): the old vector grew until explicitly cleared.
+    if (m_TextInput.size() + length > kMaxTextInput) {
+        m_TextOverflowed = true;
+        return;
+    }
+    try {
+    m_TextInput.insert(m_TextInput.end(),
+                       reinterpret_cast<const char*>(encoded),
+                       reinterpret_cast<const char*>(encoded) + length);
+    } catch (...) { m_TextOverflowed = true; }
+}
+
+bool Keyboard::TextOverflowed() const noexcept {
+    return m_TextOverflowed;
+}
+
+bool Keyboard::TextHadInvalidScalar() const noexcept {
+    return m_TextHadInvalidScalar;
+}
+
+} // namespace Engine

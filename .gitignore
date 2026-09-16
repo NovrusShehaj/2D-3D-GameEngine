@@ -1,0 +1,68 @@
+# --- Repository-local tooling (fetched build tools; never committed) --------
+.tools/
+
+# --- Build output (generated; REPO-001) --------------------------------------
+build/
+build-*/
+out/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+
+# --- CMake user-specific and package output ---------------------------------
+CMakeUserPresets.json
+install/
+cmake/presets/user/
+
+# --- Diagnostic / audit artifacts -------------------------------------------
+# Preserve the original .cursor plan; only audit run output is ignored.
+production-readiness-audit-*/
+*.log
+
+# --- Editor / IDE local caches ----------------------------------------------
+.vscode/ipch/
+.idea/
+*.swp
+*~
+compile_commands.json
+.cache/
+.clangd/
+
+# --- Logs and temp files -----------------------------------------------------
+*.tmp
+*.temp
+core
+core.*
+vgcore.*
+callgrind.out.*
+gmon.out
+
+# --- Local secret filename patterns (defense in depth only; never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.pfx.*
+id_rsa*
+id_ed25519*
+id_ecdsa*
+credentials.json
+*_credentials*.json
+secrets.json
+secrets.yaml
+secrets.yml
+*.keystore
+*.jks
+
+# Keep reviewable completion command logs and measured evidence visible.
+!.cursor/evidence/*.log

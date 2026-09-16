@@ -1,0 +1,19 @@
+-- Install configuration: "Release"
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/lib64/libEngine.a
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Core
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Core/Application.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Input
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Input/Gamepad.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Input/InputSystem.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Input/Keyboard.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Input/Mouse.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Memory
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Memory/Allocator.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Memory/LinearAllocator.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Memory/Memory.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/include/Engine/Memory/PoolAllocator.hpp
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/lib64/cmake/GameEngine/EngineTargets.cmake
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/lib64/cmake/GameEngine/EngineTargets-release.cmake
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/lib64/cmake/GameEngine/GameEngineConfig.cmake
+-- Installing: /home/ghost/Github/2D-3D-GameEngine/build/astra-final-stage/lib64/cmake/GameEngine/GameEngineConfigVersion.cmake

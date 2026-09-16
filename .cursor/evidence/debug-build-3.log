@@ -1,0 +1,48 @@
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/ghost/Github/2D-3D-GameEngine/build/astra-debug
+[  2%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[  5%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[  8%] Linking CXX static library libEngine.a
+[ 25%] Built target Engine
+[ 27%] Building CXX object CMakeFiles/header_Engine_Core_Application_hpp.dir/Engine_Core_Application_hpp.cpp.o
+[ 30%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/ApplicationTest.cpp.o
+[ 30%] Built target header_Engine_Core_Application_hpp
+[ 33%] Building CXX object CMakeFiles/header_Engine_Input_Gamepad_hpp.dir/Engine_Input_Gamepad_hpp.cpp.o
+[ 33%] Built target header_Engine_Input_Gamepad_hpp
+[ 36%] Building CXX object CMakeFiles/header_Engine_Input_InputSystem_hpp.dir/Engine_Input_InputSystem_hpp.cpp.o
+[ 38%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/InputTest.cpp.o
+[ 38%] Built target header_Engine_Input_InputSystem_hpp
+[ 41%] Building CXX object CMakeFiles/header_Engine_Input_Keyboard_hpp.dir/Engine_Input_Keyboard_hpp.cpp.o
+[ 41%] Built target header_Engine_Input_Keyboard_hpp
+[ 44%] Building CXX object CMakeFiles/header_Engine_Input_Mouse_hpp.dir/Engine_Input_Mouse_hpp.cpp.o
+[ 47%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/IntegrationTest.cpp.o
+[ 47%] Built target header_Engine_Input_Mouse_hpp
+[ 50%] Building CXX object CMakeFiles/header_Engine_Memory_Allocator_hpp.dir/Engine_Memory_Allocator_hpp.cpp.o
+[ 50%] Built target header_Engine_Memory_Allocator_hpp
+[ 52%] Building CXX object CMakeFiles/header_Engine_Memory_LinearAllocator_hpp.dir/Engine_Memory_LinearAllocator_hpp.cpp.o
+[ 52%] Built target header_Engine_Memory_LinearAllocator_hpp
+[ 55%] Building CXX object CMakeFiles/header_Engine_Memory_Memory_hpp.dir/Engine_Memory_Memory_hpp.cpp.o
+[ 58%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/LinearAllocatorTest.cpp.o
+[ 58%] Built target header_Engine_Memory_Memory_hpp
+[ 61%] Building CXX object CMakeFiles/header_Engine_Memory_PoolAllocator_hpp.dir/Engine_Memory_PoolAllocator_hpp.cpp.o
+[ 61%] Built target header_Engine_Memory_PoolAllocator_hpp
+[ 63%] Building CXX object CMakeFiles/header_Engine_Tests_IntegrationTest_hpp.dir/Engine_Tests_IntegrationTest_hpp.cpp.o
+[ 63%] Built target header_Engine_Tests_IntegrationTest_hpp
+[ 66%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/PoolAllocatorTest.cpp.o
+[ 69%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/ScopeTest.cpp.o
+[ 72%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/StressTest.cpp.o
+[ 75%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/TestMain.cpp.o
+[ 77%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/AllocationProbe.cpp.o
+[ 80%] Building CXX object CMakeFiles/header_Engine_Tests_LinearAllocatorTest_hpp.dir/Engine_Tests_LinearAllocatorTest_hpp.cpp.o
+[ 80%] Built target header_Engine_Tests_LinearAllocatorTest_hpp
+[ 83%] Building CXX object CMakeFiles/header_Engine_Tests_PoolAllocatorTest_hpp.dir/Engine_Tests_PoolAllocatorTest_hpp.cpp.o
+[ 83%] Built target header_Engine_Tests_PoolAllocatorTest_hpp
+[ 86%] Building CXX object CMakeFiles/header_Engine_Tests_ScopeTest_hpp.dir/Engine_Tests_ScopeTest_hpp.cpp.o
+[ 86%] Built target header_Engine_Tests_ScopeTest_hpp
+[ 88%] Building CXX object CMakeFiles/header_Engine_Tests_StressTest_hpp.dir/Engine_Tests_StressTest_hpp.cpp.o
+[ 88%] Built target header_Engine_Tests_StressTest_hpp
+[ 91%] Linking CXX executable Sandbox
+[ 94%] Linking CXX executable EngineTests
+[ 97%] Built target Sandbox
+[100%] Built target EngineTests

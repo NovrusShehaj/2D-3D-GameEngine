@@ -1,0 +1,52 @@
+[
+  {
+    "args": [
+      "build/astra-release/FoundationBench",
+      "--null-lifecycle"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.016121029999339953,
+    "raw": "verified-benchmark-1.csv"
+  },
+  {
+    "args": [
+      "build/astra-release/FoundationBench",
+      "--null-lifecycle"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.016068980999989435,
+    "raw": "verified-benchmark-2.csv"
+  },
+  {
+    "args": [
+      "build/astra-release/FoundationBench",
+      "--null-lifecycle"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.017768132005585358,
+    "raw": "verified-benchmark-3.csv"
+  },
+  {
+    "args": [
+      "build/astra-release/FoundationBench",
+      "--null-lifecycle"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.016223307997279335,
+    "raw": "verified-benchmark-4.csv"
+  },
+  {
+    "args": [
+      "build/astra-release/FoundationBench",
+      "--null-lifecycle"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine",
+    "exit": 0,
+    "seconds": 0.015412597000249662,
+    "raw": "verified-benchmark-5.csv"
+  }
+]

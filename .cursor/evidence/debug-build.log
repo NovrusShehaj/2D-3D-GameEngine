@@ -1,0 +1,14 @@
+[  2%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[  5%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+/home/ghost/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp: In member function ‘bool Engine::Application::InitializeWindow()’:
+/home/ghost/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:166:25: error: ‘glViewport’ was not declared in this scope
+  166 |     if (m_HasGLContext) glViewport(0, 0, fbWidth, fbHeight);
+      |                         ^~~~~~~~~~
+/home/ghost/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp: In member function ‘void Engine::Application::FrameLoop()’:
+/home/ghost/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:256:13: error: ‘glViewport’ was not declared in this scope
+  256 |             glViewport(0, 0, fbWidth, fbHeight);
+      |             ^~~~~~~~~~
+gmake[2]: *** [CMakeFiles/Engine.dir/build.make:79: CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o] Error 1
+gmake[2]: *** Waiting for unfinished jobs....
+gmake[1]: *** [CMakeFiles/Makefile2:135: CMakeFiles/Engine.dir/all] Error 2
+gmake: *** [Makefile:146: all] Error 2

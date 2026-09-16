@@ -1,75 +1,30 @@
+#define GL_GLEXT_PROTOTYPES
 #include "Engine/Core/Application.hpp"
 #include <GL/gl.h>
 #include <iostream>
-
-class Sandbox : public Engine::Application {
+#include <string>
+namespace {
+class Sandbox final : public Engine::Application {
 public:
-    Sandbox(const Engine::Config& config)
-        : Engine::Application(config) {}
-
-    void Initialize() override {
-        std::cout << "Sandbox initialized!\n";
-    }
-
-    void Update(float deltaTime) override {
-        auto& input = GetInputSystem();
-
-        // Keyboard input
-
-        if (input.GetKeyboard().IsKeyJustPressed(GLFW_KEY_SPACE)) {
-            std::cout << "Space pressed!\n";
-        }
-
-        for (int key = GLFW_KEY_SPACE; key <= GLFW_KEY_LAST; ++key) {
-            if (input.GetKeyboard().IsKeyJustPressed(key)) {
-                std::cout << "Just Pressed Key Code: " << key << std::endl;
-            }
-        }
-
-        // Mouse input
-        if (input.GetMouse().IsButtonPressed(GLFW_MOUSE_BUTTON_LEFT)) {
-            auto mousePos = input.GetMouse().GetPosition();
-            std::cout << "Mouse position: " << mousePos.x << ", " << mousePos.y << "\n";
-        }
-
-        // Gamepad input
-        if (input.GetConnectedGamepadCount() > 0) {
-            auto& gamepad = input.GetGamepad();
-            float leftStickX = gamepad.GetAxis(GLFW_GAMEPAD_AXIS_LEFT_X);
-            if (std::abs(leftStickX) > 0.1f) {
-                // Handle left stick movement
-            }
-        }
-
-        // Print FPS every second
-        static float timeAccumulator = 0.0f;
-        static int frameCount = 0;
-
-        timeAccumulator += deltaTime;
-        frameCount++;
-
-        if (timeAccumulator >= 1.0f) {
-            std::cout << "FPS: " << frameCount << "\n";
-            timeAccumulator = 0.0f;
-            frameCount = 0;
-        }
-    }
-
-    void Render() override {
-        // Clear screen
-        glClearColor(0.2f, 0.3f, 0.4f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-    }
+ Sandbox(int limit, bool metrics) : Application(Engine::Config{}), m_Limit(limit), m_Metrics(metrics) {}
+ void Initialize() override { m_Start=GetTime(); }
+ void Update(float) override {
+  auto& input=GetInputSystem();
+  if(input.GetKeyboard().IsKeyJustPressed(GLFW_KEY_ESCAPE)) Close();
+  if(auto* pad=input.GetFirstGamepad()) m_Red=0.2f+0.1f*pad->GetAxis(GLFW_GAMEPAD_AXIS_LEFT_X);
+  ++m_Frames;
+  if(m_Limit>0 && m_Frames>=m_Limit) Close();
+ }
+ void Render() override { glClearColor(m_Red,0.3f,0.4f,1.0f);glClear(GL_COLOR_BUFFER_BIT); }
+ void Shutdown() override { const double elapsed=GetTime()-m_Start; if(m_Metrics && elapsed>0) std::cout << "frames=" << m_Frames << " seconds=" << elapsed << " FPS=" << static_cast<double>(m_Frames)/elapsed << '\n'; }
+private:
+ int m_Limit, m_Frames=0; bool m_Metrics; double m_Start=0;float m_Red=0.2f;
 };
-
-std::unique_ptr<Engine::Application> CreateApplication() {
-    Engine::Config config;
-    config.title = "Sandbox Application";
-    return std::make_unique<Sandbox>(config);
 }
-
-int main() {
-    auto app = CreateApplication();
-    app->Run();
-    return 0;
+int main(int argc,char** argv) {
+ try {
+  int frames=0;bool metrics=false;
+  for(int i=1;i<argc;++i) { std::string arg=argv[i]; if(arg=="--metrics") metrics=true; else if(arg=="--frames" && i+1<argc) { frames=std::stoi(argv[++i]);if(frames<=0) throw std::invalid_argument("frames must be positive"); } else throw std::invalid_argument("Usage: Sandbox [--frames N] [--metrics]"); }
+  Sandbox app(frames,metrics);app.Run();return 0;
+ } catch(const std::exception& e) { std::cerr << "Sandbox: " << e.what() << '\n';return 1; }
 }

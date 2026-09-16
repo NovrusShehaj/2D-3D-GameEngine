@@ -1,0 +1,13 @@
+-- The CXX compiler identification is GNU 15.3.1
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+CMake Error at CMakeLists.txt:30 (message):
+  GameEngine 0.1.0 supports static linking only.  Shared-library builds
+  require a symbol export policy that does not exist yet.  Re-configure with
+  -DBUILD_SHARED_LIBS=OFF.
+
+
+-- Configuring incomplete, errors occurred!

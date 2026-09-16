@@ -1,0 +1,246 @@
+ M CMakeLists.txt
+ M README.md
+D  build/CMakeCache.txt
+D  build/CMakeFiles/4.0.0/CMakeCXXCompiler.cmake
+D  build/CMakeFiles/4.0.0/CMakeDetermineCompilerABI_CXX.bin
+D  build/CMakeFiles/4.0.0/CMakeSystem.cmake
+D  build/CMakeFiles/4.0.0/CompilerIdCXX/CMakeCXXCompilerId.cpp
+D  build/CMakeFiles/4.0.0/CompilerIdCXX/a.out
+D  build/CMakeFiles/CMakeConfigureLog.yaml
+D  build/CMakeFiles/CMakeDirectoryInformation.cmake
+D  build/CMakeFiles/Engine.dir/DependInfo.cmake
+D  build/CMakeFiles/Engine.dir/build.make
+D  build/CMakeFiles/Engine.dir/cmake_clean.cmake
+D  build/CMakeFiles/Engine.dir/cmake_clean_target.cmake
+D  build/CMakeFiles/Engine.dir/compiler_depend.internal
+D  build/CMakeFiles/Engine.dir/compiler_depend.make
+D  build/CMakeFiles/Engine.dir/compiler_depend.ts
+D  build/CMakeFiles/Engine.dir/depend.make
+D  build/CMakeFiles/Engine.dir/flags.make
+D  build/CMakeFiles/Engine.dir/link.txt
+D  build/CMakeFiles/Engine.dir/progress.make
+D  build/CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+D  build/CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o.d
+D  build/CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+D  build/CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o.d
+D  build/CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+D  build/CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o.d
+D  build/CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+D  build/CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o.d
+D  build/CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+D  build/CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o.d
+D  build/CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+D  build/CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o.d
+D  build/CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+D  build/CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o.d
+D  build/CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+D  build/CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o.d
+D  build/CMakeFiles/Engine.dir/src/Engine/Tests/IntegrationTest.cpp.o.d
+D  build/CMakeFiles/InstallScripts.json
+D  build/CMakeFiles/Makefile.cmake
+D  build/CMakeFiles/Makefile2
+D  build/CMakeFiles/Progress/1
+D  build/CMakeFiles/Progress/2
+D  build/CMakeFiles/Progress/3
+D  build/CMakeFiles/Progress/4
+D  build/CMakeFiles/Progress/5
+D  build/CMakeFiles/Progress/6
+D  build/CMakeFiles/Progress/7
+D  build/CMakeFiles/Progress/8
+D  build/CMakeFiles/Progress/9
+D  build/CMakeFiles/Progress/count.txt
+D  build/CMakeFiles/Sandbox.dir/DependInfo.cmake
+D  build/CMakeFiles/Sandbox.dir/build.make
+D  build/CMakeFiles/Sandbox.dir/cmake_clean.cmake
+D  build/CMakeFiles/Sandbox.dir/compiler_depend.make
+D  build/CMakeFiles/Sandbox.dir/compiler_depend.ts
+D  build/CMakeFiles/Sandbox.dir/depend.make
+D  build/CMakeFiles/Sandbox.dir/flags.make
+D  build/CMakeFiles/Sandbox.dir/link.txt
+D  build/CMakeFiles/Sandbox.dir/progress.make
+D  build/CMakeFiles/TargetDirectories.txt
+D  build/CMakeFiles/cmake.check_cache
+D  build/CMakeFiles/progress.marks
+D  build/Makefile
+D  build/cmake_install.cmake
+ M include/Engine/Core/Application.hpp
+ M include/Engine/Input/Gamepad.hpp
+ M include/Engine/Input/InputSystem.hpp
+ M include/Engine/Input/Keyboard.hpp
+ M include/Engine/Input/Mouse.hpp
+ M include/Engine/Memory/Allocator.hpp
+ M include/Engine/Memory/LinearAllocator.hpp
+ M include/Engine/Memory/Memory.hpp
+ M include/Engine/Memory/PoolAllocator.hpp
+ M include/Engine/Tests/IntegrationTest.hpp
+ M include/Engine/Tests/LinearAllocatorTest.hpp
+ M include/Engine/Tests/PoolAllocatorTest.hpp
+D  include/Engine/Tests/RefTest.hpp
+ M include/Engine/Tests/ScopeTest.hpp
+ M include/Engine/Tests/StressTest.hpp
+ M samples/Sandbox/main.cpp
+ M src/Engine/Core/Application.cpp
+ M src/Engine/Input/Gamepad.cpp
+ M src/Engine/Input/InputSystem.cpp
+ M src/Engine/Input/Keyboard.cpp
+ M src/Engine/Input/Mouse.cpp
+ M src/Engine/Memory/LinearAllocator.cpp
+ M src/Engine/Memory/Memory.cpp
+ M src/Engine/Memory/PoolAllocator.cpp
+ M src/Engine/Tests/IntegrationTest.cpp
+ M src/Engine/Tests/LinearAllocatorTest.cpp
+ M src/Engine/Tests/PoolAllocatorTest.cpp
+D  src/Engine/Tests/RefTest.cpp
+ M src/Engine/Tests/ScopeTest.cpp
+ M src/Engine/Tests/StressTest.cpp
+?? .clang-format
+?? .cursor/evidence/archive-final-build.log
+?? .cursor/evidence/archive-final-configure.log
+?? .cursor/evidence/archive-final-test.log
+?? .cursor/evidence/archive-final.log
+?? .cursor/evidence/baseline-compile.log
+?? .cursor/evidence/baseline-regression.cpp
+?? .cursor/evidence/baseline-regression.log
+?? .cursor/evidence/benchmark-1.csv
+?? .cursor/evidence/benchmark-2.csv
+?? .cursor/evidence/benchmark-3.csv
+?? .cursor/evidence/benchmark-4.csv
+?? .cursor/evidence/benchmark-5.csv
+?? .cursor/evidence/benchmark-commands.json
+?? .cursor/evidence/benchmark-final-build.log
+?? .cursor/evidence/benchmark-summary.json
+?? .cursor/evidence/commands.json
+?? .cursor/evidence/completion-diff-check.log
+?? .cursor/evidence/consumer-build.log
+?? .cursor/evidence/consumer-configure.log
+?? .cursor/evidence/consumer-run.log
+?? .cursor/evidence/debug-build-2.log
+?? .cursor/evidence/debug-build-3.log
+?? .cursor/evidence/debug-build-4.log
+?? .cursor/evidence/debug-build.log
+?? .cursor/evidence/debug-configure.log
+?? .cursor/evidence/debug-failure.log
+?? .cursor/evidence/diagnostics-debug-build.log
+?? .cursor/evidence/diagnostics-debug-test.log
+?? .cursor/evidence/diagnostics-release-build.log
+?? .cursor/evidence/diagnostics-release-test.log
+?? .cursor/evidence/empty-suite.log
+?? .cursor/evidence/environment.json
+?? .cursor/evidence/final-benchmark-1.csv
+?? .cursor/evidence/final-benchmark-2.csv
+?? .cursor/evidence/final-benchmark-3.csv
+?? .cursor/evidence/final-benchmark-4.csv
+?? .cursor/evidence/final-benchmark-5.csv
+?? .cursor/evidence/final-consumer-build.log
+?? .cursor/evidence/final-consumer-configure.log
+?? .cursor/evidence/final-consumer-run.log
+?? .cursor/evidence/final-debug-build-2.log
+?? .cursor/evidence/final-debug-build.log
+?? .cursor/evidence/final-debug-configure.log
+?? .cursor/evidence/final-debug-suite.log
+?? .cursor/evidence/final-debug-test.log
+?? .cursor/evidence/final-diff-check.log
+?? .cursor/evidence/final-git-status.txt
+?? .cursor/evidence/final-install.log
+?? .cursor/evidence/final-inventory.json
+?? .cursor/evidence/final-release-build-2.log
+?? .cursor/evidence/final-release-build.log
+?? .cursor/evidence/final-release-cases.log
+?? .cursor/evidence/final-release-suite.log
+?? .cursor/evidence/final-release-test.log
+?? .cursor/evidence/final-sanitize-build.log
+?? .cursor/evidence/final-sanitize-suite.log
+?? .cursor/evidence/final-source-archive.log
+?? .cursor/evidence/final-tests-list.log
+?? .cursor/evidence/finish_memory.py
+?? .cursor/evidence/finish_runtime.py
+?? .cursor/evidence/fixed-regression-compile.log
+?? .cursor/evidence/fixed-regression.log
+?? .cursor/evidence/format-check.log
+?? .cursor/evidence/input-final-debug-build.log
+?? .cursor/evidence/input-final-debug-test.log
+?? .cursor/evidence/input-final-release-build.log
+?? .cursor/evidence/input-final-release-test.log
+?? .cursor/evidence/install.log
+?? .cursor/evidence/intentional-failure.log
+?? .cursor/evidence/missing-glfw.log
+?? .cursor/evidence/missing-glm.log
+?? .cursor/evidence/missing-opengl.log
+?? .cursor/evidence/package-final-build.log
+?? .cursor/evidence/package-final-configure.log
+?? .cursor/evidence/package-final-install.log
+?? .cursor/evidence/package-final-run.log
+?? .cursor/evidence/physical-smoke.log
+?? .cursor/evidence/readme-0.log
+?? .cursor/evidence/readme-1.log
+?? .cursor/evidence/readme-2.log
+?? .cursor/evidence/readme-3.log
+?? .cursor/evidence/readme-4.log
+?? .cursor/evidence/readme-5.log
+?? .cursor/evidence/readme-6.log
+?? .cursor/evidence/readme-7.log
+?? .cursor/evidence/readme-8.log
+?? .cursor/evidence/readme-9.log
+?? .cursor/evidence/readme-check.py
+?? .cursor/evidence/readme-commands.json
+?? .cursor/evidence/release-build.log
+?? .cursor/evidence/release-configure.log
+?? .cursor/evidence/release-flags.log
+?? .cursor/evidence/release-linkage.log
+?? .cursor/evidence/release-test.log
+?? .cursor/evidence/repository-checks.json
+?? .cursor/evidence/sanitize-build.log
+?? .cursor/evidence/sanitize-configure.log
+?? .cursor/evidence/sanitize-test.log
+?? .cursor/evidence/shared-rejected.log
+?? .cursor/evidence/source-archive-inventory.txt
+?? .cursor/evidence/source-archive.log
+?? .cursor/evidence/source-build.log
+?? .cursor/evidence/source-configure.log
+?? .cursor/evidence/source-test.log
+?? .cursor/evidence/subdirectory-build.log
+?? .cursor/evidence/subdirectory-configure.log
+?? .cursor/evidence/subdirectory-run.log
+?? .cursor/evidence/verified-archive.log
+?? .cursor/evidence/verified-benchmark-1.csv
+?? .cursor/evidence/verified-benchmark-2.csv
+?? .cursor/evidence/verified-benchmark-3.csv
+?? .cursor/evidence/verified-benchmark-4.csv
+?? .cursor/evidence/verified-benchmark-5.csv
+?? .cursor/evidence/verified-benchmark-commands.json
+?? .cursor/evidence/verified-benchmark-summary.json
+?? .cursor/evidence/verified-consumer-build.log
+?? .cursor/evidence/verified-consumer-configure.log
+?? .cursor/evidence/verified-consumer-run.log
+?? .cursor/evidence/verified-install.log
+?? .cursor/evidence/verified-source-build.log
+?? .cursor/evidence/verified-source-configure.log
+?? .cursor/evidence/verified-source-test.log
+?? .cursor/production-readiness-completion-report.md
+?? .cursor/production-readiness-plan.md
+?? .github/workflows/ci.yml
+?? .gitignore
+?? CMakePresets.json
+?? benchmarks/FoundationBench.cpp
+?? cmake/GameEngineConfig.cmake.in
+?? cmake/HeaderSelfContain.cmake
+?? docs/dependency-notices/GLFW.txt
+?? docs/dependency-notices/GLM.txt
+?? docs/dependency-notices/Khronos.txt
+?? docs/development.md
+?? docs/performance.md
+?? docs/release.md
+?? scripts/format.py
+?? scripts/source_archive.py
+?? scripts/validate.py
+?? src/Engine/Memory/Backing.hpp
+?? src/Engine/Tests/AllocationProbe.cpp
+?? src/Engine/Tests/AllocationProbe.hpp
+?? src/Engine/Tests/ApplicationTest.cpp
+?? src/Engine/Tests/FakePlatform.cpp
+?? src/Engine/Tests/FakePlatform.hpp
+?? src/Engine/Tests/InputTest.cpp
+?? src/Engine/Tests/TestFramework.hpp
+?? src/Engine/Tests/TestMain.cpp
+?? tests/consumer/CMakeLists.txt
+?? tests/consumer/main.cpp

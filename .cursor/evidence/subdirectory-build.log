@@ -1,0 +1,13 @@
+[  9%] Building CXX object engine/CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[ 18%] Building CXX object engine/CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[ 27%] Building CXX object engine/CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+[ 36%] Building CXX object engine/CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+[ 45%] Building CXX object engine/CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+[ 54%] Building CXX object engine/CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[ 63%] Building CXX object engine/CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[ 72%] Building CXX object engine/CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+[ 81%] Linking CXX static library libEngine.a
+[ 81%] Built target Engine
+[ 90%] Building CXX object CMakeFiles/consumer.dir/main.cpp.o
+[100%] Linking CXX executable consumer
+[100%] Built target consumer

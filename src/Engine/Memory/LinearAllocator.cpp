@@ -1,33 +1,54 @@
 // LinearAllocator.cpp
+// MEM-002: checked arithmetic, validated alignment, Release-safe failure.
 #include "Engine/Memory/LinearAllocator.hpp"
+
 #include <cstdlib>
-#include <cassert>
-#include <algorithm>
+#include "Backing.hpp"
+#include <cstdint>
+#include <new>
 
 namespace Engine {
-    LinearAllocator::LinearAllocator(size_t size) : Allocator(size) {
-        m_Start = std::malloc(size);
-        assert(m_Start && "LinearAllocator malloc failed");
+    LinearAllocator::LinearAllocator(std::size_t size) : Allocator(size) {
+        if (size == 0) {
+            m_Start = nullptr; // Valid but always exhausted.
+            return;
+        }
+        m_Start = static_cast<unsigned char*>(MemoryDetail::AllocateBacking(size));
+        if (m_Start == nullptr) {
+            throw std::bad_alloc(); // Reported in every build mode.
+        }
     }
 
     LinearAllocator::~LinearAllocator() {
-        std::free(m_Start);
+        MemoryDetail::FreeBacking(m_Start);
+        m_Start = nullptr;
     }
 
-    void* LinearAllocator::Allocate(size_t size, size_t alignment) {
-        size_t current = reinterpret_cast<size_t>(m_Start) + m_Offset;
-        size_t offset = (alignment - (current % alignment)) % alignment;
+    void* LinearAllocator::Allocate(std::size_t size, std::size_t alignment) {
+        if (size == 0 || !MemoryDetail::IsPowerOfTwo(alignment) || m_Start == nullptr) {
+            return nullptr;
+        }
 
-        if (m_Offset + offset + size > m_Size) return nullptr;
+        const auto address = reinterpret_cast<std::uintptr_t>(m_Start + m_Offset);
+        const std::size_t padding = (alignment - (address & (alignment - 1))) & (alignment - 1);
+        const std::size_t remaining = m_Size - m_Offset;
+        if (padding > remaining || size > remaining - padding) return nullptr;
+        const std::size_t alignedOffset = m_Offset + padding;
 
-        void* ptr = reinterpret_cast<void*>(reinterpret_cast<size_t>(m_Start) + m_Offset + offset);
-        m_Offset += offset + size;
+        void* ptr = m_Start + alignedOffset;
+        m_Offset = alignedOffset + size; // Fits by the checks above.
         m_Used = m_Offset;
-        m_Peak = std::max(m_Peak, m_Used);
+        if (m_Used > m_Peak) {
+            m_Peak = m_Used;
+        }
         return ptr;
     }
 
-    void LinearAllocator::Clear() {
+    void LinearAllocator::Deallocate(void*) noexcept {
+        // Documented no-op: linear storage is reclaimed by Clear() only.
+    }
+
+    void LinearAllocator::Clear() noexcept {
         m_Offset = 0;
         m_Used = 0;
     }

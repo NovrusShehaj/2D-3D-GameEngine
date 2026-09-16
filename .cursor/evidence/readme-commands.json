@@ -1,0 +1,128 @@
+[
+  {
+    "args": [
+      "cmake",
+      "--preset",
+      "debug"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 0,
+    "log": "readme-0.log",
+    "seconds": 0.3894436919945292
+  },
+  {
+    "args": [
+      "cmake",
+      "--build",
+      "--preset",
+      "debug",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 0,
+    "log": "readme-1.log",
+    "seconds": 3.4255105939955683
+  },
+  {
+    "args": [
+      "ctest",
+      "--test-dir",
+      "build/debug",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 0,
+    "log": "readme-2.log",
+    "seconds": 0.014936740997654852
+  },
+  {
+    "args": [
+      "./build/debug/Sandbox",
+      "--frames",
+      "120",
+      "--metrics"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 1,
+    "log": "readme-3.log",
+    "seconds": 0.004926669003907591
+  },
+  {
+    "args": [
+      "cmake",
+      "--preset",
+      "release"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 0,
+    "log": "readme-4.log",
+    "seconds": 0.3865616420007427
+  },
+  {
+    "args": [
+      "cmake",
+      "--build",
+      "--preset",
+      "release",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 0,
+    "log": "readme-5.log",
+    "seconds": 3.829358572002093
+  },
+  {
+    "args": [
+      "ctest",
+      "--test-dir",
+      "build/release",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 0,
+    "log": "readme-6.log",
+    "seconds": 0.010072236997075379
+  },
+  {
+    "args": [
+      "cmake",
+      "--preset",
+      "sanitize"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 0,
+    "log": "readme-7.log",
+    "seconds": 0.39071457400132203
+  },
+  {
+    "args": [
+      "cmake",
+      "--build",
+      "--preset",
+      "sanitize",
+      "--parallel",
+      "2"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 2,
+    "log": "readme-8.log",
+    "seconds": 4.333745921001537
+  },
+  {
+    "args": [
+      "ctest",
+      "--test-dir",
+      "build/sanitize",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "cwd": "/home/ghost/Github/2D-3D-GameEngine/build/astra-readme/GameEngine-0.1.0",
+    "exit": 8,
+    "log": "readme-9.log",
+    "seconds": 0.0054011870015528984
+  }
+]

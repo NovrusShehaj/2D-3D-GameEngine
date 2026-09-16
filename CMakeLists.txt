@@ -1,52 +1,206 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 3.21)
+
+# BUILD-001: CMake 3.21 is the documented minimum. Presets (CMakePresets.json)
+# and the relocated package-consumer validation require 3.19/3.21 features; the
+# old 3.15 floor is superseded (see docs/development.md).
 project(GameEngine VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=address")
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Find dependencies
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+option(ENGINE_BUILD_TESTS        "Build the engine test suite"             ON)
+option(ENGINE_BUILD_SANDBOX      "Build the Sandbox sample application"    ON)
+option(ENGINE_BUILD_BENCHMARKS   "Build the FoundationBench benchmark"     OFF)
+option(ENGINE_ENABLE_SANITIZERS  "Enable ASan+UBSan on all engine targets" OFF)
+option(ENGINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors"       OFF)
+option(ENGINE_ENABLE_INSTALL     "Generate install/export rules"           ON)
+
+# REL-001: static-library distribution only. Shared builds are intentionally
+# unsupported until symbol export policies exist; fail fast instead.
+if(BUILD_SHARED_LIBS)
+    message(FATAL_ERROR
+        "GameEngine 0.1.0 supports static linking only. Shared-library builds "
+        "require a symbol export policy that does not exist yet. "
+        "Re-configure with -DBUILD_SHARED_LIBS=OFF.")
+endif()
+
+# ---------------------------------------------------------------------------
+# Dependencies (all fail at configure time with the missing package named)
+# ---------------------------------------------------------------------------
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
+find_package(glm REQUIRED)
 
-# Engine sources (explicit list)
+# ---------------------------------------------------------------------------
+# Helpers: warnings and sanitizers are opt-in and target-scoped (BUILD-001)
+# ---------------------------------------------------------------------------
+function(engine_apply_warnings target)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow)
+        if(ENGINE_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE -Werror)
+        endif()
+    elseif(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+        if(ENGINE_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE /WX)
+        endif()
+    endif()
+endfunction()
+
+function(engine_apply_sanitizers target)
+    if(ENGINE_ENABLE_SANITIZERS)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(${target} PUBLIC -fsanitize=address,undefined)
+        else()
+            message(FATAL_ERROR "ENGINE_ENABLE_SANITIZERS requires GCC or Clang")
+        endif()
+    endif()
+endfunction()
+
+# ---------------------------------------------------------------------------
+# Engine library (static)
+# ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
-    ${CMAKE_SOURCE_DIR}/src/Engine/Core/Application.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Input/InputSystem.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Input/Keyboard.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Input/Mouse.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Input/Gamepad.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Memory/LinearAllocator.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Memory/PoolAllocator.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Memory/Memory.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Tests/IntegrationTest.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Tests/LinearAllocatorTest.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Tests/PoolAllocatorTest.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Tests/RefTest.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Tests/ScopeTest.cpp
-    ${CMAKE_SOURCE_DIR}/src/Engine/Tests/StressTest.cpp
+    src/Engine/Core/Application.cpp
+    src/Engine/Input/InputSystem.cpp
+    src/Engine/Input/Keyboard.cpp
+    src/Engine/Input/Mouse.cpp
+    src/Engine/Input/Gamepad.cpp
+    src/Engine/Memory/LinearAllocator.cpp
+    src/Engine/Memory/PoolAllocator.cpp
+    src/Engine/Memory/Memory.cpp
 )
 
-# Include directories
-include_directories(
-    ${CMAKE_SOURCE_DIR}/include
-    ${CMAKE_SOURCE_DIR}/third_party
+add_library(Engine STATIC ${ENGINE_SOURCES})
+add_library(GameEngine::Engine ALIAS Engine)
+target_compile_features(Engine PUBLIC cxx_std_17)
+
+target_include_directories(Engine
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-# Engine library
-add_library(Engine ${ENGINE_SOURCES})
-target_link_libraries(Engine PRIVATE
-    OpenGL::GL
-    glfw
-    pthread # Often needed for GLFW
+# QUAL-001: GLFW/GLM are implementation details of the public input API, so
+# they propagate as PUBLIC usage requirements, including GLFW GL headers.
+target_link_libraries(Engine
+    PUBLIC glfw glm::glm OpenGL::GL
 )
 
-# Sample application
-set(SANDBOX_SOURCES
-    ${CMAKE_SOURCE_DIR}/samples/Sandbox/main.cpp
-)
-add_executable(Sandbox ${SANDBOX_SOURCES})
-target_link_libraries(Sandbox PRIVATE
-    Engine
-    OpenGL::GL
-)
+engine_apply_warnings(Engine)
+engine_apply_sanitizers(Engine)
+
+# ---------------------------------------------------------------------------
+# Test executable + CTest registration (TEST-001: tests are never embedded in
+# the runtime library; failures must surface as nonzero process exit codes)
+# ---------------------------------------------------------------------------
+if(ENGINE_BUILD_TESTS)
+    enable_testing()
+
+    add_executable(EngineTests
+        src/Engine/Tests/TestMain.cpp
+        src/Engine/Tests/IntegrationTest.cpp
+        src/Engine/Tests/LinearAllocatorTest.cpp
+        src/Engine/Tests/PoolAllocatorTest.cpp
+        src/Engine/Tests/ScopeTest.cpp
+        src/Engine/Tests/StressTest.cpp
+        src/Engine/Tests/InputTest.cpp
+        src/Engine/Tests/ApplicationTest.cpp
+        src/Engine/Tests/FakePlatform.cpp
+        src/Engine/Tests/AllocationProbe.cpp
+    )
+    target_link_libraries(EngineTests PRIVATE Engine)
+    engine_apply_warnings(EngineTests)
+    engine_apply_sanitizers(EngineTests)
+
+    add_test(NAME engine-tests
+        COMMAND EngineTests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(engine-tests PROPERTIES TIMEOUT 30)
+
+    # Headless subset: memory + input + application logic without a display.
+    add_test(NAME engine-tests-headless
+        COMMAND EngineTests --suite=memory --suite=input --suite=application
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(engine-tests-headless PROPERTIES TIMEOUT 30)
+
+    file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
+    foreach(header IN LISTS engine_headers)
+        file(RELATIVE_PATH relative "${CMAKE_CURRENT_SOURCE_DIR}/include" "${header}")
+        string(MAKE_C_IDENTIFIER "${relative}" ident)
+        set(source "${CMAKE_CURRENT_BINARY_DIR}/${ident}.cpp")
+        file(WRITE "${source}" "#include <${relative}>\n")
+        add_library(header_${ident} OBJECT "${source}")
+        target_link_libraries(header_${ident} PRIVATE Engine)
+        engine_apply_warnings(header_${ident})
+    endforeach()
+
+endif()
+
+# ---------------------------------------------------------------------------
+# Sandbox sample
+# ---------------------------------------------------------------------------
+if(ENGINE_BUILD_SANDBOX)
+    add_executable(Sandbox samples/Sandbox/main.cpp)
+    target_link_libraries(Sandbox PRIVATE Engine)
+    engine_apply_warnings(Sandbox)
+    engine_apply_sanitizers(Sandbox)
+endif()
+
+# ---------------------------------------------------------------------------
+# Benchmarks (PERF-001; separate from correctness tests, opt-in)
+# ---------------------------------------------------------------------------
+if(ENGINE_BUILD_BENCHMARKS)
+    if(ENGINE_ENABLE_SANITIZERS)
+        message(FATAL_ERROR "Benchmarks require an uninstrumented Release build")
+    endif()
+    add_executable(FoundationBench benchmarks/FoundationBench.cpp)
+    target_link_libraries(FoundationBench PRIVATE Engine)
+
+    engine_apply_warnings(FoundationBench)
+endif()
+
+# ---------------------------------------------------------------------------
+# Install / export (REL-001)
+# ---------------------------------------------------------------------------
+if(ENGINE_ENABLE_INSTALL)
+    install(TARGETS Engine
+        EXPORT EngineTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+
+    install(DIRECTORY include/Engine DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        PATTERN "Tests" EXCLUDE)
+
+    install(EXPORT EngineTargets
+        FILE EngineTargets.cmake
+        NAMESPACE GameEngine::
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
+
+    write_basic_package_version_file(
+        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY SameMajorVersion)
+
+    configure_package_config_file(
+        cmake/GameEngineConfig.cmake.in
+        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfig.cmake
+        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
+
+    install(FILES
+        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfig.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
+endif()
