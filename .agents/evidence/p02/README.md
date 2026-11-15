@@ -1,7 +1,7 @@
 # Phase 02 evidence — licensing, dependency policy, and release hygiene
 
 Date: 2026-11-15 (UTC). Branch: `feat/production-readiness-p02-licensing`.
-PR: pending publication.
+PR: [NovrusShehaj/2D-3D-GameEngine#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3).
 
 ## Owner decisions and result
 
@@ -52,6 +52,6 @@ is the latest run. Re-scan any later commit before tagging a release.
 ## CI status
 
 GitHub Actions is still globally blocked by the repository billing/spending
-limit recorded as B2; the PR's check runs may fail before executing any step.
-P02's acceptance does not depend on CI, and its local evidence is complete.
-P01 remains the owner of CI activation.
+limit recorded as B2; the PR's check runs fail before executing any step. See
+[ci-status.log](ci-status.log). P02's acceptance does not depend on CI, and its
+local evidence is complete. P01 remains the owner of CI activation.

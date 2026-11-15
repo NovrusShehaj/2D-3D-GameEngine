@@ -20,11 +20,13 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > evidence.
 >
 > **Phase 02 status (2026-11-15):** licensing and release hygiene are complete
-> on `feat/production-readiness-p02-licensing`: MIT licence, copyright
-> attribution, `THIRD_PARTY.md` policy/inventory, `CHANGELOG.md`,
+> on `feat/production-readiness-p02-licensing` and merged through
+> [PR #3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3): MIT licence,
+> copyright attribution, `THIRD_PARTY.md` policy/inventory, `CHANGELOG.md`,
 > `CONTRIBUTING.md`, PR template, install/source-archive inclusion, tagging
-> scheme, and a redacted full-history gitleaks scan with **0 findings**. P02 can
-> merge independently of the CI billing blocker. Local evidence:
+> scheme, and a redacted full-history gitleaks scan with **0 findings**. The PR
+> checks never started because of the external billing blocker (B2); P02 does
+> not depend on CI. Local evidence:
 > [`.agents/evidence/p02/`](evidence/p02/README.md).
 
 ### Phase tracking
@@ -32,7 +34,7 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | Phase | Branch | PR | State | Merge commit | Date |
 | --- | --- | --- | --- | --- | --- |
 | P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | PR #1 merge | 2026-11-15 |
-| P02 | `feat/production-readiness-p02-licensing` | pending | Licensing and release hygiene complete locally; PR pending | — | 2026-11-15 |
+| P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | PR #3 merge | 2026-11-15 |
 
 ---
 
@@ -696,7 +698,7 @@ Each phase specification below lists only what is specific to it. All phases add
 - **Completion:** REL-001 and DOC-001 licensing criteria met.
 - **Delivery:** branch `feat/production-readiness-p02-licensing`, published, one PR.
 - **Risk/effort:** Small. Risk: scan finds a secret in history — rotate the credential first; history rewriting requires separate explicit owner approval.
-- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p02-licensing`; PR pending. Decisions: Q5 MIT, copyright (c) 2026 Novrus Shehaj; Q3 hybrid policy; secret scan authorized and clean. Local evidence: [`.agents/evidence/p02/`](evidence/p02/README.md).
+- **Status (2026-11-15):** **COMPLETE** and merged through [PR #3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3). Decisions: Q5 MIT, copyright (c) 2026 Novrus Shehaj; Q3 hybrid policy; secret scan authorized and clean. The PR's CI jobs never started because of the external billing blocker (B2); P02 acceptance is based on the retained local evidence. Local evidence: [`.agents/evidence/p02/`](evidence/p02/README.md).
 
 #### P02 execution record
 
