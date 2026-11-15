@@ -4,7 +4,7 @@ A C++17 **experimental engine foundation**: one GLFW window, keyboard/mouse/game
 
 ## Status and dependencies
 
-This is not a production release. Linux CPU tests pass on the configuration recorded in [the release notes](docs/release.md). Physical window/GPU/controller behavior, other operating systems, remote CI, sanitizer execution, and formatting remain unverified where listed there. A GLFW null platform does not verify graphics support.
+This is not a production release. Linux code-level tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). Physical window/GPU/controller behavior beyond a clear-color smoke, other operating systems, and remote CI execution remain unverified where listed there.
 
 Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, GLM, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default. Dependencies must already be installed or supplied through `CMAKE_PREFIX_PATH`; configuration never downloads them. Distribution is static only.
 
@@ -32,7 +32,7 @@ cmake --build --preset sanitize --parallel 2
 ctest --test-dir build/sanitize --output-on-failure --no-tests=error
 ```
 
-Sanitizers require GCC/Clang runtime libraries as well as a compiler. The checked-in [development guide](docs/development.md) gives this workspace's exact local dependency overrides, consumer/package commands, and blocked-command evidence. Builds and tests use fresh generated directories; historical `build/` bytes are not a build input.
+Sanitizers require the GCC/Clang ASan and UBSan runtime libraries in addition to a compiler. See the [development guide](docs/development.md) for dependency installation, non-standard prefixes, consumer/package commands, and the formatting gate. Builds and tests use fresh generated directories; historical `build/` bytes are not a build input.
 
 ## Minimal application
 
@@ -54,7 +54,7 @@ One Application may be alive at a time. All engine/platform operations belong to
 - `samples/Sandbox`: clear-color sample; `benchmarks`: CPU measurement harness.
 - `tests/consumer`, `cmake`: consumer validation and install/export configuration.
 - `docs`, `.github/workflows`: development, performance, release, and CI guidance.
-- `.cursor`: preserved audit, progress, completion evidence.
+- [`.agents/production-readiness-master-roadmap.md`](.agents/production-readiness-master-roadmap.md): current production-readiness roadmap and Phase 00 evidence; [`.cursor`](.cursor): preserved audit, progress, and completion evidence.
 
 Contributions should build Debug/Release, run headless tests, add failure-path regressions, and follow the warning/format policy in [development](docs/development.md). [Performance](docs/performance.md) reports measurements without FPS promises. [Release notes](docs/release.md) list compatibility changes and outstanding gates.
 
