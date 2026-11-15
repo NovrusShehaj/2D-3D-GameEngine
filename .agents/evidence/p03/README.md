@@ -2,12 +2,12 @@
 
 Date: 2026-11-15 (UTC). Branch: `feat/production-readiness-p03-core-diagnostics`.
 PR: [NovrusShehaj/2D-3D-GameEngine#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4)
-(open; not merged).
+(draft; not merged).
 
 ## Status
 
 Implementation and local verification are complete. D6, D7, and D10 are
-closed. PR #4 is open but **not merged**: the hosted sanitizer job is **not**
+closed. PR #4 is a draft and **not merged**: the hosted sanitizer job is **not**
 claimed green because GitHub Actions is still blocked by the repository
 billing/spending limit (B2, P01/Q2). The local ASan+UBSan matrix is the
 correctness evidence; P01 remains the owner of hosted CI activation. Do not
