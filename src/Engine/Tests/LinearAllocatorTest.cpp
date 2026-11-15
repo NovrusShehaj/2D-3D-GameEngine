@@ -1,4 +1,3 @@
-#include "Engine/Tests/LinearAllocatorTest.hpp"
 // LinearAllocatorTest.cpp
 // TEST-001 + MEM-002: exact-limit, alignment, overflow, and Clear regressions.
 // Failing-before history: old code used assert-only failure (no-op under
@@ -6,37 +5,32 @@
 // overflow-prone offset math. Tests cover both baseline behavior and regressions.
 #include "Engine/Memory/LinearAllocator.hpp"
 
-#include "TestFramework.hpp"
 #include "../Memory/Backing.hpp"
+#include "TestFramework.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <new>
 #include <type_traits>
 
-namespace {
-    // Tiny capacity for boundary cases; backing failure is injected separately.
-    constexpr std::size_t kTiny = 64;
-}
-
 ENGINE_TEST(memory, linear_basic_allocation) {
     Engine::LinearAllocator alloc(1024);
     REQUIRE(alloc.GetSize() == 1024);
     REQUIRE(alloc.GetUsed() == 0);
 
-    void* p1 = alloc.Allocate(256);
+    void *p1 = alloc.Allocate(256);
     REQUIRE(p1 != nullptr);
     CHECK(alloc.GetUsed() == 256);
 
-    void* p2 = alloc.Allocate(512);
+    void *p2 = alloc.Allocate(512);
     REQUIRE(p2 != nullptr);
     CHECK(alloc.GetUsed() == 768);
-    CHECK(static_cast<std::uint8_t*>(p2) >= static_cast<std::uint8_t*>(p1) + 256);
+    CHECK(static_cast<std::uint8_t *>(p2) >= static_cast<std::uint8_t *>(p1) + 256);
 }
 
 ENGINE_TEST(memory, linear_exact_fit_and_one_byte_over) {
     Engine::LinearAllocator alloc(64);
-    void* exact = alloc.Allocate(64);
+    void *exact = alloc.Allocate(64);
     REQUIRE(exact != nullptr); // Exact fit succeeds.
     CHECK(alloc.GetUsed() == 64);
     CHECK(alloc.Allocate(1) == nullptr); // One byte over fails.
@@ -52,16 +46,16 @@ ENGINE_TEST(memory, linear_exact_fit_and_one_byte_over) {
 
 ENGINE_TEST(memory, linear_alignment) {
     Engine::LinearAllocator alloc(1024);
-    void* a1 = alloc.Allocate(1, 1);
+    void *a1 = alloc.Allocate(1, 1);
     REQUIRE(a1 != nullptr);
     CHECK(reinterpret_cast<std::uintptr_t>(a1) % 1 == 0);
-    void* a2 = alloc.Allocate(1, 2);
+    void *a2 = alloc.Allocate(1, 2);
     REQUIRE(a2 != nullptr);
     CHECK(reinterpret_cast<std::uintptr_t>(a2) % 2 == 0);
-    void* a4 = alloc.Allocate(1, 4);
+    void *a4 = alloc.Allocate(1, 4);
     REQUIRE(a4 != nullptr);
     CHECK(reinterpret_cast<std::uintptr_t>(a4) % 4 == 0);
-    void* a64 = alloc.Allocate(8, 64);
+    void *a64 = alloc.Allocate(8, 64);
     REQUIRE(a64 != nullptr);
     CHECK(reinterpret_cast<std::uintptr_t>(a64) % 64 == 0);
     // Returned ranges always fit the buffer: total usage must never exceed
@@ -71,10 +65,10 @@ ENGINE_TEST(memory, linear_alignment) {
 
 ENGINE_TEST(memory, linear_invalid_alignment_and_sizes) {
     Engine::LinearAllocator alloc(256);
-    CHECK(alloc.Allocate(16, 0) == nullptr);      // alignment 0: UB before
-    CHECK(alloc.Allocate(16, 3) == nullptr);      // non-power-of-two
-    CHECK(alloc.GetUsed() == 0);                  // no state change
-    CHECK(alloc.Allocate(0) == nullptr);          // zero-size policy
+    CHECK(alloc.Allocate(16, 0) == nullptr);       // alignment 0: UB before
+    CHECK(alloc.Allocate(16, 3) == nullptr);       // non-power-of-two
+    CHECK(alloc.GetUsed() == 0);                   // no state change
+    CHECK(alloc.Allocate(0) == nullptr);           // zero-size policy
     CHECK(alloc.Allocate(SIZE_MAX, 1) == nullptr); // huge size, no overflow UB
     CHECK(alloc.GetUsed() == 0);
 }
@@ -93,7 +87,7 @@ ENGINE_TEST(memory, linear_clear_and_peak_semantics) {
     alloc.Clear(); // Documented: invalidates all outstanding allocations.
     CHECK(alloc.GetUsed() == 0);
     CHECK(alloc.GetPeak() == 512); // Peak intentionally survives Clear.
-    void* again = alloc.Allocate(1024);
+    void *again = alloc.Allocate(1024);
     REQUIRE(again != nullptr);
     CHECK(alloc.GetUsed() == 1024);
     CHECK(alloc.GetPeak() == 1024);
@@ -105,7 +99,7 @@ ENGINE_TEST(memory, linear_clear_and_peak_semantics) {
 
 ENGINE_TEST(memory, linear_deallocate_is_noop) {
     Engine::LinearAllocator alloc(1024);
-    void* p = alloc.Allocate(128);
+    void *p = alloc.Allocate(128);
     REQUIRE(p != nullptr);
     CHECK_NOTHROW(alloc.Deallocate(p));       // Documented no-op.
     CHECK_NOTHROW(alloc.Deallocate(nullptr)); // Documented no-op.
@@ -121,7 +115,7 @@ ENGINE_TEST(memory, linear_allocate_failure_throws_bad_alloc) {
         Engine::MemoryDetail::backingFailureCountdown = 0;
         Engine::LinearAllocator huge(64);
         (void)huge;
-    } catch (const std::bad_alloc&) {
+    } catch (const std::bad_alloc &) {
         thrown = true;
     } catch (...) {
         thrown = false;

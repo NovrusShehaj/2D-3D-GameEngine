@@ -1,15 +1,18 @@
 # 0.1.0 foundation release candidate — NOT READY
 
-Static C++17 source/library distribution is the proposed scope. No release, commit, push, or publication was performed. Verified locally: Linux GCC 15.3.1 CPU correctness in Debug/Release, target-based builds, public header compilation, and the consumer/source checks recorded in the completion report. Native lifecycle measurements use GLFW 3.5.1 null windows without a GL context. Physical GPU/controller/window support, other operating systems, remote CI, sanitizer runtime tests and formatting are not verified.
+Static C++17 source/library distribution is the proposed scope. No release, commit, push, or publication was performed.
+
+Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan configurations (61 cases, one CTest registration, zero sanitizer findings), target-based builds, all 9 public headers compiling standalone, a relocated package consumer, a source archive built from a clean tree, the pinned `clang-format` 18 check, and a self-terminating 120-frame clear-color smoke against a real OpenGL context. Those results are reproducible with the commands in [development](development.md); raw Phase 00 logs are in `.agents/evidence/p00/`.
+
+Not verified: any operating system other than Linux, physical GPU/vsync pacing, physical controller hotplug, IME text input, remote CI execution, and distribution licensing.
 
 ## Unresolved release gates
 
 - Owner must confirm license grant, copyright holders and attribution. No LICENSE exists and no MIT grant is asserted.
-- Sanitizer runtimes and clang-format 18 must be available; run the complete suites and fix findings.
-- Remote CI must actually pass all jobs, including source package and formatting.
-- Run the 120-frame smoke on a real supported context; manually check resize/high DPI, minimize/restore, focus, Unicode and controller reconnect. Record hardware, driver, context and vsync.
+- Remote CI must actually pass all jobs. The workflow is configured and locally validated but has never executed, because the repository's GitHub Actions jobs do not start (billing).
+- Manually check resize/high DPI, minimize/restore, focus, Unicode and controller reconnect on target hardware. Record hardware, driver, context and vsync.
 - Measure separate vsync-on pacing and vsync-off timing on the same graphics runner. Current CPU measurements cannot establish graphics performance.
-- An authorized process must resolve release secret-content clearance without violating this session's no-secret-read constraint. Filename checks alone are not clearance.
+- An authorized process must resolve release secret-content clearance. Filename checks alone are not clearance.
 
 ## Compatibility and package contract
 

@@ -6,15 +6,15 @@
 
 namespace Engine {
 
-Gamepad::Gamepad(int jid)
-    : m_Jid(jid) {
+Gamepad::Gamepad(int jid) : m_Jid(jid) {
     Update(); // Initial poll; absent devices simply stay disconnected.
 }
 
 void Gamepad::Update() noexcept {
     m_PreviousButtons = m_Buttons;
 
-    if (m_Jid < 0 || m_Jid > GLFW_JOYSTICK_LAST || !glfwJoystickPresent(m_Jid) || !glfwJoystickIsGamepad(m_Jid)) {
+    if (m_Jid < 0 || m_Jid > GLFW_JOYSTICK_LAST || !glfwJoystickPresent(m_Jid) ||
+        !glfwJoystickIsGamepad(m_Jid)) {
         if (m_Connected || m_HasData) {
             ResetState(); // INPUT-002: no stale buttons survive a disconnect.
         }
@@ -33,9 +33,12 @@ void Gamepad::Update() noexcept {
                     sizeof(unsigned char) * (GLFW_GAMEPAD_BUTTON_LAST + 1));
         if (newlyConnected) {
             try {
-                const char* name = glfwGetGamepadName(m_Jid);
+                const char *name = glfwGetGamepadName(m_Jid);
                 m_Name = name != nullptr ? name : "Unknown Gamepad";
-            } catch (...) { m_Name.clear(); m_NameError = true; }
+            } catch (...) {
+                m_Name.clear();
+                m_NameError = true;
+            }
         }
     } else {
         // INPUT-002: failed fetch must not expose stale input.
@@ -74,9 +77,7 @@ bool Gamepad::IsButtonJustPressed(int button) const noexcept {
     return false;
 }
 
-bool Gamepad::IsButtonReleased(int button) const noexcept {
-    return !IsButtonPressed(button);
-}
+bool Gamepad::IsButtonReleased(int button) const noexcept { return !IsButtonPressed(button); }
 
 bool Gamepad::IsButtonJustReleased(int button) const noexcept {
     if (button >= 0 && button <= GLFW_GAMEPAD_BUTTON_LAST && m_Connected) {

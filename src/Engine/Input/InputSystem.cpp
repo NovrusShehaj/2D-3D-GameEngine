@@ -13,100 +13,98 @@
 
 namespace Engine {
 namespace {
-    // INPUT-003: no exception may cross a GLFW C callback boundary; errors
-    // are recorded as recoverable log lines instead.
-    template <typename Fn>
-    void ContainCallback(Fn&& fn) noexcept {
-        try {
-            fn();
-        } catch (...) {
-            if (InputSystem::s_ActiveInputSystem)
-                InputSystem::s_ActiveInputSystem->RecordCallbackFailure();
+// INPUT-003: no exception may cross a GLFW C callback boundary; errors
+// are recorded as recoverable log lines instead.
+template <typename Fn> void ContainCallback(Fn &&fn) noexcept {
+    try {
+        fn();
+    } catch (...) {
+        if (InputSystem::s_ActiveInputSystem)
+            InputSystem::s_ActiveInputSystem->RecordCallbackFailure();
+    }
+}
+
+InputSystem *InputFromWindow(GLFWwindow *window) noexcept {
+    auto *input = InputSystem::s_ActiveInputSystem;
+    return input && input->GetWindow() == window ? input : nullptr;
+}
+
+void HandleKey(GLFWwindow *window, int key, int scancode, int action, int mods) noexcept {
+    (void)scancode;
+    (void)mods;
+    ContainCallback([&] {
+        if (auto *app = InputFromWindow(window)) {
+            app->GetKeyboard().SetKeyState(key, action);
         }
-    }
+    });
+}
 
-    InputSystem* InputFromWindow(GLFWwindow* window) noexcept {
-        auto* input = InputSystem::s_ActiveInputSystem;
-        return input && input->GetWindow() == window ? input : nullptr;
-    }
+void HandleMouseButton(GLFWwindow *window, int button, int action, int mods) noexcept {
+    (void)mods;
+    ContainCallback([&] {
+        if (auto *app = InputFromWindow(window)) {
+            app->GetMouse().SetButtonState(button, action);
+        }
+    });
+}
 
-    void HandleKey(GLFWwindow* window, int key, int scancode, int action, int mods) noexcept {
-        (void)scancode; (void)mods;
-        ContainCallback([&] {
-            if (auto* app = InputFromWindow(window)) {
-                app->GetKeyboard().SetKeyState(key, action);
+void HandleCursorPos(GLFWwindow *window, double xpos, double ypos) noexcept {
+    ContainCallback([&] {
+        if (auto *app = InputFromWindow(window)) {
+            app->GetMouse().SetCursorPosition(xpos, ypos);
+        }
+    });
+}
+
+void HandleScroll(GLFWwindow *window, double xoffset, double yoffset) noexcept {
+    ContainCallback([&] {
+        if (auto *app = InputFromWindow(window)) {
+            app->GetMouse().SetScrollOffset(xoffset, yoffset);
+        }
+    });
+}
+
+void HandleChar(GLFWwindow *window, unsigned int codepoint) noexcept {
+    ContainCallback([&] {
+        if (auto *app = InputFromWindow(window)) {
+            app->GetKeyboard().AppendTextInput(codepoint);
+        }
+    });
+}
+
+void HandleWindowFocus(GLFWwindow *window, int focused) noexcept {
+    ContainCallback([&] {
+        if (focused != GLFW_TRUE) {
+            if (auto *app = InputFromWindow(window)) {
+                // INPUT-001: focus loss releases keys/buttons and clears
+                // transients deterministically.
+                app->GetKeyboard().OnFocusLost();
+                app->GetMouse().OnFocusLost();
             }
-        });
-    }
+        }
+    });
+}
 
-    void HandleMouseButton(GLFWwindow* window, int button, int action, int mods) noexcept {
-        (void)mods;
-        ContainCallback([&] {
-            if (auto* app = InputFromWindow(window)) {
-                app->GetMouse().SetButtonState(button, action);
-            }
-        });
-    }
-
-    void HandleCursorPos(GLFWwindow* window, double xpos, double ypos) noexcept {
-        ContainCallback([&] {
-            if (auto* app = InputFromWindow(window)) {
-                app->GetMouse().SetCursorPosition(xpos, ypos);
-            }
-        });
-    }
-
-    void HandleScroll(GLFWwindow* window, double xoffset, double yoffset) noexcept {
-        ContainCallback([&] {
-            if (auto* app = InputFromWindow(window)) {
-                app->GetMouse().SetScrollOffset(xoffset, yoffset);
-            }
-        });
-    }
-
-    void HandleChar(GLFWwindow* window, unsigned int codepoint) noexcept {
-        ContainCallback([&] {
-            if (auto* app = InputFromWindow(window)) {
-                app->GetKeyboard().AppendTextInput(codepoint);
-            }
-        });
-    }
-
-    void HandleWindowFocus(GLFWwindow* window, int focused) noexcept {
-        ContainCallback([&] {
-            if (focused != GLFW_TRUE) {
-                if (auto* app = InputFromWindow(window)) {
-                    // INPUT-001: focus loss releases keys/buttons and clears
-                    // transients deterministically.
-                    app->GetKeyboard().OnFocusLost();
-                    app->GetMouse().OnFocusLost();
-                }
-            }
-        });
-    }
-
-    void HandleJoystick(int jid, int event) noexcept {
-        ContainCallback([&] {
-            if (auto* app = InputSystem::s_ActiveInputSystem) {
-                app->OnJoystickEvent(jid, event);
-            }
-        });
-    }
+void HandleJoystick(int jid, int event) noexcept {
+    ContainCallback([&] {
+        if (auto *app = InputSystem::s_ActiveInputSystem) {
+            app->OnJoystickEvent(jid, event);
+        }
+    });
+}
 } // namespace
 
 // Global single-owner hook for the joystick callback, which GLFW registers
 // per-library rather than per-window. Enforced single-application scope.
-InputSystem* InputSystem::s_ActiveInputSystem = nullptr;
+InputSystem *InputSystem::s_ActiveInputSystem = nullptr;
 
-InputSystem::InputSystem(GLFWwindow* window)
-    : m_Window(window), m_Mouse(window) {
+InputSystem::InputSystem(GLFWwindow *window) : m_Window(window), m_Mouse(window) {
     if (m_Window == nullptr) {
         throw std::runtime_error("InputSystem created with null window pointer");
     }
     if (s_ActiveInputSystem != nullptr) {
-        throw std::runtime_error(
-            "Only one InputSystem may exist per process (GLFW joystick "
-            "callback is global; multi-window is unsupported)");
+        throw std::runtime_error("Only one InputSystem may exist per process (GLFW joystick "
+                                 "callback is global; multi-window is unsupported)");
     }
 
     for (std::size_t jid = 0; jid < kMaxJoysticks; ++jid)
@@ -158,11 +156,13 @@ void InputSystem::Update() noexcept {
     m_Keyboard.Update();
     m_Mouse.EndFrame();
     m_ConnectedGamepads = 0;
-    for (auto& pad : m_Gamepads) {
+    for (auto &pad : m_Gamepads) {
         if (pad) {
             pad->Update();
-            if (pad->IsConnected()) ++m_ConnectedGamepads;
-            if (pad->HadNameError()) m_CallbackFailed = true;
+            if (pad->IsConnected())
+                ++m_ConnectedGamepads;
+            if (pad->HadNameError())
+                m_CallbackFailed = true;
         }
     }
 }
@@ -174,7 +174,8 @@ void InputSystem::RefreshGamepads() noexcept {
                              glfwJoystickIsGamepad(static_cast<int>(jid));
         if (present) {
             m_Gamepads[jid]->Update();
-            if (m_Gamepads[jid]->IsConnected()) ++m_ConnectedGamepads;
+            if (m_Gamepads[jid]->IsConnected())
+                ++m_ConnectedGamepads;
         } else if (m_Gamepads[jid]) {
             // Keep the slot object (reference stability) but reset its state.
             m_Gamepads[jid]->Update(); // Marks disconnected and clears state.
@@ -191,17 +192,17 @@ void InputSystem::OnJoystickEvent(int jid, int event) noexcept {
     }
 }
 
-Gamepad* InputSystem::GetGamepad(int id) noexcept {
+Gamepad *InputSystem::GetGamepad(int id) noexcept {
     if (id < 0 || id >= static_cast<int>(kMaxJoysticks)) {
         return nullptr;
     }
-    Gamepad* pad = m_Gamepads[static_cast<std::size_t>(id)].get();
+    Gamepad *pad = m_Gamepads[static_cast<std::size_t>(id)].get();
     return (pad != nullptr && pad->IsConnected()) ? pad : nullptr;
 }
 
-Gamepad* InputSystem::GetFirstGamepad() noexcept {
+Gamepad *InputSystem::GetFirstGamepad() noexcept {
     for (std::size_t jid = 0; jid < kMaxJoysticks; ++jid) {
-        Gamepad* pad = m_Gamepads[jid].get();
+        Gamepad *pad = m_Gamepads[jid].get();
         if (pad != nullptr && pad->IsConnected()) {
             return pad; // Lowest connected ID (INPUT-002).
         }

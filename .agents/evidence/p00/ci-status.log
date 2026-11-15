@@ -1,0 +1,19 @@
+PR: https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1
+Head commit: 1e430a51796d2a4741a6eaffa8be3ea8f1698680
+
+Run 43752722856 (push):
+  conclusion: failure
+  created: 2026-11-15T19:29:45Z
+  completed: 2026-11-15T19:29:48Z (3 seconds)
+  jobs: graphics-smoke, linux (Debug), linux (Release), linux (Sanitize)
+  all jobs: failure, no steps executed, no failed-step log available
+
+Run 43752759789 (pull_request):
+  conclusion: failure
+  jobs: graphics-smoke, linux (Debug), linux (Release), linux (Sanitize)
+  all jobs: failure before any step started
+
+This matches the audit finding B2: the GitHub Actions jobs do not start
+because of repository billing. CI-001 remains P01 work. The local Phase 00
+logs in this directory are the evidence for this PR, which was merged into
+main on 2026-11-15.

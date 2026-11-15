@@ -72,21 +72,22 @@ Keyboard::KeyState Keyboard::GetKeyState(int key) const noexcept {
 }
 
 bool Keyboard::IsKeyPressed(int key) const noexcept {
-    if (key < 0 || key >= static_cast<int>(kKeyCount)) return false;
+    if (key < 0 || key >= static_cast<int>(kKeyCount))
+        return false;
     return m_Raw[static_cast<std::size_t>(key)];
 }
 
 bool Keyboard::IsKeyJustPressed(int key) const noexcept {
-    if (key < 0 || key >= static_cast<int>(kKeyCount)) return false;
+    if (key < 0 || key >= static_cast<int>(kKeyCount))
+        return false;
     return m_JustPressed[static_cast<std::size_t>(key)];
 }
 
-bool Keyboard::IsKeyReleased(int key) const noexcept {
-    return !IsKeyPressed(key);
-}
+bool Keyboard::IsKeyReleased(int key) const noexcept { return !IsKeyPressed(key); }
 
 bool Keyboard::IsKeyJustReleased(int key) const noexcept {
-    if (key < 0 || key >= static_cast<int>(kKeyCount)) return false;
+    if (key < 0 || key >= static_cast<int>(kKeyCount))
+        return false;
     return m_JustReleased[static_cast<std::size_t>(key)];
 }
 
@@ -97,17 +98,11 @@ void Keyboard::StartTextInput() noexcept {
     m_TextHadInvalidScalar = false;
 }
 
-void Keyboard::StopTextInput() noexcept {
-    m_TextInputEnabled = false;
-}
+void Keyboard::StopTextInput() noexcept { m_TextInputEnabled = false; }
 
-bool Keyboard::IsTextInputEnabled() const noexcept {
-    return m_TextInputEnabled;
-}
+bool Keyboard::IsTextInputEnabled() const noexcept { return m_TextInputEnabled; }
 
-const std::vector<char>& Keyboard::GetTextInput() const noexcept {
-    return m_TextInput;
-}
+const std::vector<char> &Keyboard::GetTextInput() const noexcept { return m_TextInput; }
 
 void Keyboard::ClearTextInput() noexcept {
     m_TextInput.clear();
@@ -120,8 +115,7 @@ void Keyboard::AppendTextInput(unsigned int codepoint) noexcept {
         return; // INPUT-003: appending while disabled is rejected.
     }
     // Unicode scalar validation (INPUT-003): reject surrogates and > U+10FFFF.
-    if (codepoint > 0x10FFFFu ||
-        (codepoint >= 0xD800u && codepoint <= 0xDFFFu)) {
+    if (codepoint > 0x10FFFFu || (codepoint >= 0xD800u && codepoint <= 0xDFFFu)) {
         m_TextHadInvalidScalar = true;
         return;
     }
@@ -150,18 +144,15 @@ void Keyboard::AppendTextInput(unsigned int codepoint) noexcept {
         return;
     }
     try {
-    m_TextInput.insert(m_TextInput.end(),
-                       reinterpret_cast<const char*>(encoded),
-                       reinterpret_cast<const char*>(encoded) + length);
-    } catch (...) { m_TextOverflowed = true; }
+        m_TextInput.insert(m_TextInput.end(), reinterpret_cast<const char *>(encoded),
+                           reinterpret_cast<const char *>(encoded) + length);
+    } catch (...) {
+        m_TextOverflowed = true;
+    }
 }
 
-bool Keyboard::TextOverflowed() const noexcept {
-    return m_TextOverflowed;
-}
+bool Keyboard::TextOverflowed() const noexcept { return m_TextOverflowed; }
 
-bool Keyboard::TextHadInvalidScalar() const noexcept {
-    return m_TextHadInvalidScalar;
-}
+bool Keyboard::TextHadInvalidScalar() const noexcept { return m_TextHadInvalidScalar; }
 
 } // namespace Engine

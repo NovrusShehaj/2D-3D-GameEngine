@@ -1,18 +1,48 @@
 # Development and public contracts
 
-## Reproduce this workspace
+## Build from a fresh clone
 
-CMake 4.0.3 lives at `.tools/cmake-4.0.3-linux-x86_64/bin`. `.tools/install` supplies GLFW 3.5.1 built with only the null platform, GLM 1.0.1, Khronos GL core headers, and `lib/libGL.so` linking `/usr/lib64/libGL.so.1`. The local gl.h shim exposes core prototypes with GL_GLEXT_PROTOTYPES, defined in application/sample sources. No dependency was reinstalled during completion. GCC is 15.3.1 on Fedora 43, x86_64.
+Everything below needs only a C++17 compiler, CMake 3.21+, a formatter, and installed GLFW 3.3+/GLM/OpenGL development packages. No repository-local tool tree is required; configuration never downloads dependencies.
 
-From repository root, reproduce the manual configuration (replace Debug and build directory for Release/sanitizers):
+Install the dependencies for your platform, then build. On Debian/Ubuntu:
 
 ```sh
-.tools/cmake-4.0.3-linux-x86_64/bin/cmake -S . -B build/astra-debug -DCMAKE_PREFIX_PATH="$PWD/.tools/install" -DOPENGL_INCLUDE_DIR="$PWD/.tools/install/include" -DOPENGL_gl_LIBRARY="$PWD/.tools/install/lib/libGL.so" -DCMAKE_BUILD_TYPE=Debug -DENGINE_WARNINGS_AS_ERRORS=ON
-.tools/cmake-4.0.3-linux-x86_64/bin/cmake --build build/astra-debug --parallel 2
-.tools/cmake-4.0.3-linux-x86_64/bin/ctest --test-dir build/astra-debug --output-on-failure --no-tests=error
+sudo apt-get install -y libglfw3-dev libglm-dev libgl1-mesa-dev clang-format-18
 ```
 
-For README presets, put the local CMake bin on PATH and pass the same three dependency overrides to each configure command. All exact executed arguments, exit codes and logs are in `.cursor/evidence/commands.json`. Sanitizer linking is currently blocked by missing libasan/libubsan runtime files. Suppressing sanitizer errors is not a workaround.
+On Fedora:
+
+```sh
+sudo dnf install -y glfw-devel glm-devel mesa-libGL-devel clang-tools-extra
+```
+
+From the repository root, using the presets (no extra flags when dependencies are installed system-wide):
+
+```sh
+cmake --preset debug
+cmake --build --preset debug --parallel 2
+ctest --test-dir build/debug --output-on-failure --no-tests=error
+```
+
+Substitute `release` or `sanitize` for `debug` to select the other configurations. If your dependencies live in a non-standard prefix, pass it once at configure time:
+
+```sh
+cmake --preset debug -DCMAKE_PREFIX_PATH="/opt/deps"
+```
+
+The manual equivalent, without presets, is:
+
+```sh
+cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug -DENGINE_WARNINGS_AS_ERRORS=ON
+cmake --build build/debug --parallel 2
+ctest --test-dir build/debug --output-on-failure --no-tests=error
+```
+
+The sanitizer configuration requires the GCC/Clang ASan and UBSan runtime libraries. Do not suppress sanitizer findings as a workaround.
+
+Formatting uses `clang-format` 18 exactly; `python3 scripts/format.py --check` fails closed (exit 2) when it is unavailable.
+
+Historical command-level evidence from the original completion session, including arguments, exit codes and logs, is in `.cursor/evidence/commands.json`. That session used a local `.tools/` tool tree on a different machine; it is retained as a record and is not required to build.
 
 ## Architecture
 
@@ -34,9 +64,9 @@ EngineTests links a deterministic fake GLFW/viewport implementation only into th
 
 Run `EngineTests --list` for cases; `--suite=memory`, `--suite=input`, and `--suite=application` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds. Every public header is compiled as the first include in an independent target with propagated dependencies.
 
-Warnings: GCC/Clang Wall, Wextra, Wpedantic, Wconversion, Wsign-conversion, Wshadow; opt-in ENGINE_WARNINGS_AS_ERRORS affects authored targets only. Format policy is clang-format 18 with `.clang-format`: `python3 scripts/format.py --check` or `python3 scripts/format.py` to apply. The tool is absent here, so the gate is BLOCKED; CI enforces it and may need formatting before release. No formatter pass is claimed.
+Warnings: GCC/Clang Wall, Wextra, Wpedantic, Wconversion, Wsign-conversion, Wshadow; opt-in ENGINE_WARNINGS_AS_ERRORS affects authored targets only. Format policy is clang-format 18 with `.clang-format`: `python3 scripts/format.py --check` or `python3 scripts/format.py` to apply. The pinned check passes locally with clang-format 18.1.8; the Phase 00 log is in `.agents/evidence/p00/format-check.log`. CI runs the same gate.
 
-CI specifies Linux Debug/Release/ASan+UBSan, a separate bounded Xvfb smoke, negative-runner checks, five CPU benchmark runs, package/source checks and artifact upload. It has not run remotely. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
+CI specifies Linux Debug/Release/ASan+UBSan, a separate bounded Xvfb smoke, negative-runner checks, five CPU benchmark runs, package/source checks and artifact upload. It has not executed remotely: both GitHub Actions runs recorded on 2026-11-15 failed to start because of repository billing, so local Phase 00 logs are the current evidence. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
 
 ## Consumers and source package
 

@@ -15,30 +15,30 @@
 #pragma once
 
 #include "LinearAllocator.hpp"
-#include <memory>
 #include "PoolAllocator.hpp"
+#include <memory>
 
 namespace Engine {
-    class Memory {
-    public:
-        // Returns true on success; repeated Init returns false. Allocation failure
-        // throws with no published partial state.
-        static bool Init();
-        static void Shutdown(); // Idempotent.
+class Memory {
+  public:
+    // Returns true on success; repeated Init returns false. Allocation failure
+    // throws with no published partial state.
+    static bool Init();
+    static void Shutdown(); // Idempotent.
 
-        // Borrowed pointers; nullptr before Init() and after Shutdown().
-        static LinearAllocator* GetLinearAllocator() noexcept;
-        static PoolAllocator* GetPoolAllocator() noexcept;
+    // Borrowed pointers; nullptr before Init() and after Shutdown().
+    static LinearAllocator *GetLinearAllocator() noexcept;
+    static PoolAllocator *GetPoolAllocator() noexcept;
 
-        static bool IsInitialized() noexcept;
+    static bool IsInitialized() noexcept;
 
-        // DI seam for failure-injection tests (MEM-003 validation); ownership
-        // transfers to the service. Not intended for application code.
-        static bool InitForTesting(LinearAllocator* linear, PoolAllocator* pool);
+    // DI seam for failure-injection tests (MEM-003 validation); ownership
+    // transfers to the service. Not intended for application code.
+    static bool InitForTesting(LinearAllocator *linear, PoolAllocator *pool);
 
-    private:
-        static std::unique_ptr<LinearAllocator> s_LinearAllocator;
-        static std::unique_ptr<PoolAllocator> s_PoolAllocator;
-        static bool s_Initialized;
-    };
-}
+  private:
+    static std::unique_ptr<LinearAllocator> s_LinearAllocator;
+    static std::unique_ptr<PoolAllocator> s_PoolAllocator;
+    static bool s_Initialized;
+};
+} // namespace Engine

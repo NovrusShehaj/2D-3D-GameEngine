@@ -17,30 +17,30 @@
 #include <vector>
 
 namespace {
-    struct GlfwContext {
-        GlfwContext() { m_Ok = glfwInit() == GLFW_TRUE; }
-        ~GlfwContext() {
-            if (m_Ok) {
-                glfwTerminate();
-            }
+struct GlfwContext {
+    GlfwContext() { m_Ok = glfwInit() == GLFW_TRUE; }
+    ~GlfwContext() {
+        if (m_Ok) {
+            glfwTerminate();
         }
-        bool m_Ok = false;
-    };
-
-    // Drive one full input frame exactly as Application does.
-    void PumpFrame(Engine::InputSystem& input) {
-        input.BeginFrame();
-        input.Update();
     }
+    bool m_Ok = false;
+};
+
+// Drive one full input frame exactly as Application does.
+void PumpFrame(Engine::InputSystem &input) {
+    input.BeginFrame();
+    input.Update();
 }
+} // namespace
 
 ENGINE_TEST(input, keyboard_press_hold_release_edges) {
     Engine::Keyboard kb;
     CHECK(!kb.IsKeyPressed(GLFW_KEY_SPACE));
 
     kb.SetKeyState(GLFW_KEY_SPACE, GLFW_PRESS);
-    CHECK(kb.IsKeyPressed(GLFW_KEY_SPACE));       // Held includes first frame.
-    CHECK(kb.IsKeyJustPressed(GLFW_KEY_SPACE));   // Edge visible same frame.
+    CHECK(kb.IsKeyPressed(GLFW_KEY_SPACE));     // Held includes first frame.
+    CHECK(kb.IsKeyJustPressed(GLFW_KEY_SPACE)); // Edge visible same frame.
 
     kb.BeginFrame(); // Expiring without new events keeps held, drops edges.
     kb.Update();
@@ -63,7 +63,7 @@ ENGINE_TEST(input, keyboard_same_frame_tap) {
     kb.SetKeyState(GLFW_KEY_A, GLFW_RELEASE); // Tap within one poll batch.
     CHECK(kb.IsKeyJustPressed(GLFW_KEY_A));   // Press edge represented (INPUT-001).
     CHECK(kb.IsKeyJustReleased(GLFW_KEY_A));
-    CHECK(!kb.IsKeyPressed(GLFW_KEY_A));      // Not held after the tap.
+    CHECK(!kb.IsKeyPressed(GLFW_KEY_A)); // Not held after the tap.
     kb.BeginFrame();
     kb.Update();
     CHECK(!kb.IsKeyJustPressed(GLFW_KEY_A)); // Edge gone exactly one frame later.
@@ -106,9 +106,9 @@ ENGINE_TEST(input, keyboard_text_ascii_and_multibyte_utf8) {
     kb.StartTextInput();
     CHECK(kb.IsTextInputEnabled());
 
-    kb.AppendTextInput(static_cast<unsigned int>('A'));   // ASCII
-    kb.AppendTextInput(0xE9u);                            // é: 2-byte UTF-8
-    kb.AppendTextInput(0x1F600u);                         // supplementary plane: 4 bytes
+    kb.AppendTextInput(static_cast<unsigned int>('A')); // ASCII
+    kb.AppendTextInput(0xE9u);                          // é: 2-byte UTF-8
+    kb.AppendTextInput(0x1F600u);                       // supplementary plane: 4 bytes
 
     const std::string text(kb.GetTextInput().data(), kb.GetTextInput().size());
     CHECK(text.size() == 7); // 1 + 2 + 4
@@ -120,7 +120,7 @@ ENGINE_TEST(input, keyboard_text_ascii_and_multibyte_utf8) {
 ENGINE_TEST(input, keyboard_text_invalid_scalars_recorded) {
     Engine::Keyboard kb;
     kb.StartTextInput();
-    kb.AppendTextInput(0xD800u);   // UTF-16 surrogate: invalid scalar.
+    kb.AppendTextInput(0xD800u); // UTF-16 surrogate: invalid scalar.
     CHECK(kb.TextHadInvalidScalar());
     CHECK(kb.GetTextInput().empty());
     kb.ClearTextInput();
@@ -237,13 +237,14 @@ ENGINE_TEST(input, mouse_cursor_mode_targets_owning_window) {
     GlfwContext glfw;
     REQUIRE(glfw.m_Ok);
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow* window = glfwCreateWindow(64, 64, "input-test", nullptr, nullptr);
+    GLFWwindow *window = glfwCreateWindow(64, 64, "input-test", nullptr, nullptr);
     REQUIRE(window != nullptr);
 
     Engine::Mouse mouse(window); // INPUT-001: owned-window cursor mode.
     CHECK_NOTHROW(mouse.SetCursorMode(GLFW_CURSOR_HIDDEN));
     CHECK(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_HIDDEN);
-    mouse.BeginFrame();mouse.EndFrame();
+    mouse.BeginFrame();
+    mouse.EndFrame();
     CHECK(mouse.GetPositionDelta().x == 0.0f);
     CHECK_NOTHROW(mouse.SetCursorMode(GLFW_CURSOR_NORMAL));
     glfwDestroyWindow(window);
@@ -270,17 +271,17 @@ ENGINE_TEST(input, input_system_null_lookups) {
     GlfwContext glfw;
     REQUIRE(glfw.m_Ok);
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow* window = glfwCreateWindow(64, 64, "input-system-test", nullptr, nullptr);
+    GLFWwindow *window = glfwCreateWindow(64, 64, "input-system-test", nullptr, nullptr);
     REQUIRE(window != nullptr);
 
     {
         Engine::InputSystem input(window);
         CHECK(input.GetConnectedGamepadCount() == 0);
-        CHECK(input.GetGamepad(0) == nullptr);      // No throw on absence.
-        CHECK(input.GetGamepad(-1) == nullptr);     // Invalid ID: nullptr.
+        CHECK(input.GetGamepad(0) == nullptr);  // No throw on absence.
+        CHECK(input.GetGamepad(-1) == nullptr); // Invalid ID: nullptr.
         CHECK(input.GetGamepad(9999) == nullptr);
-        CHECK(input.GetFirstGamepad() == nullptr);  // INPUT-002 first-connected.
-        PumpFrame(input); // BeginFrame/Update without events: no crash.
+        CHECK(input.GetFirstGamepad() == nullptr); // INPUT-002 first-connected.
+        PumpFrame(input);                          // BeginFrame/Update without events: no crash.
         CHECK(!input.GetKeyboard().IsKeyPressed(GLFW_KEY_SPACE));
     }
     glfwDestroyWindow(window);
@@ -290,7 +291,7 @@ ENGINE_TEST(input, input_system_single_owner) {
     GlfwContext glfw;
     REQUIRE(glfw.m_Ok);
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow* window = glfwCreateWindow(64, 64, "input-single-owner", nullptr, nullptr);
+    GLFWwindow *window = glfwCreateWindow(64, 64, "input-single-owner", nullptr, nullptr);
     REQUIRE(window != nullptr);
 
     {
@@ -299,7 +300,7 @@ ENGINE_TEST(input, input_system_single_owner) {
         try {
             Engine::InputSystem second(window); // Global joystick callback.
             (void)second;
-        } catch (const std::exception&) {
+        } catch (const std::exception &) {
             secondThrew = true;
         }
         CHECK(secondThrew);
@@ -314,17 +315,42 @@ ENGINE_TEST(input, input_system_single_owner) {
 
 #include "AllocationProbe.hpp"
 ENGINE_TEST(input, text_allocation_failure_is_contained_and_frame_expires) {
- Engine::Keyboard kb;kb.StartTextInput();
- Probe::failAfter=0;kb.AppendTextInput(0x1F600);Probe::failAfter=-1;
- CHECK(kb.TextOverflowed());CHECK(kb.GetTextInput().empty());
- kb.BeginFrame();CHECK(!kb.TextOverflowed());kb.AppendTextInput(0x20AC);CHECK(kb.GetTextInput().size()==3);
- kb.BeginFrame();CHECK(kb.GetTextInput().empty());
+    Engine::Keyboard kb;
+    kb.StartTextInput();
+    Probe::failAfter = 0;
+    kb.AppendTextInput(0x1F600);
+    Probe::failAfter = -1;
+    CHECK(kb.TextOverflowed());
+    CHECK(kb.GetTextInput().empty());
+    kb.BeginFrame();
+    CHECK(!kb.TextOverflowed());
+    kb.AppendTextInput(0x20AC);
+    CHECK(kb.GetTextInput().size() == 3);
+    kb.BeginFrame();
+    CHECK(kb.GetTextInput().empty());
 }
 
 ENGINE_TEST(input, mouse_tap_focus_and_multiple_motion) {
- Engine::Mouse mouse(nullptr);mouse.BeginFrame();mouse.SetButtonState(0,GLFW_PRESS);mouse.SetButtonState(0,GLFW_RELEASE);
- CHECK(mouse.IsButtonJustPressed(0));CHECK(mouse.IsButtonJustReleased(0));CHECK(!mouse.IsButtonPressed(0));
- mouse.SetCursorPosition(1,2);mouse.SetCursorPosition(4,8);mouse.SetScrollOffset(1,2);mouse.EndFrame();CHECK(mouse.GetPositionDelta().x==4);
- mouse.OnFocusLost();mouse.EndFrame();CHECK(mouse.GetPositionDelta().x==0);CHECK(mouse.GetScrollDelta().y==0);CHECK(!mouse.IsButtonJustPressed(0));
- mouse.BeginFrame();mouse.EndFrame();mouse.BeginFrame();mouse.EndFrame();CHECK(mouse.GetPositionDelta().x==0);
+    Engine::Mouse mouse(nullptr);
+    mouse.BeginFrame();
+    mouse.SetButtonState(0, GLFW_PRESS);
+    mouse.SetButtonState(0, GLFW_RELEASE);
+    CHECK(mouse.IsButtonJustPressed(0));
+    CHECK(mouse.IsButtonJustReleased(0));
+    CHECK(!mouse.IsButtonPressed(0));
+    mouse.SetCursorPosition(1, 2);
+    mouse.SetCursorPosition(4, 8);
+    mouse.SetScrollOffset(1, 2);
+    mouse.EndFrame();
+    CHECK(mouse.GetPositionDelta().x == 4);
+    mouse.OnFocusLost();
+    mouse.EndFrame();
+    CHECK(mouse.GetPositionDelta().x == 0);
+    CHECK(mouse.GetScrollDelta().y == 0);
+    CHECK(!mouse.IsButtonJustPressed(0));
+    mouse.BeginFrame();
+    mouse.EndFrame();
+    mouse.BeginFrame();
+    mouse.EndFrame();
+    CHECK(mouse.GetPositionDelta().x == 0);
 }

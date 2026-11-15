@@ -7,8 +7,7 @@
 
 namespace Engine {
 
-Mouse::Mouse(GLFWwindow* owningWindow) noexcept
-    : m_OwningWindow(owningWindow) {
+Mouse::Mouse(GLFWwindow *owningWindow) noexcept : m_OwningWindow(owningWindow) {
     m_Raw.fill(false);
     m_JustPressed.fill(false);
     m_JustReleased.fill(false);
@@ -91,35 +90,30 @@ Mouse::ButtonState Mouse::GetButtonState(int button) const noexcept {
 }
 
 bool Mouse::IsButtonPressed(int button) const noexcept {
-    if (button < 0 || button >= static_cast<int>(kButtonCount)) return false;
+    if (button < 0 || button >= static_cast<int>(kButtonCount))
+        return false;
     return m_Raw[static_cast<std::size_t>(button)];
 }
 
 bool Mouse::IsButtonJustPressed(int button) const noexcept {
-    if (button < 0 || button >= static_cast<int>(kButtonCount)) return false;
+    if (button < 0 || button >= static_cast<int>(kButtonCount))
+        return false;
     return m_JustPressed[static_cast<std::size_t>(button)];
 }
 
-bool Mouse::IsButtonReleased(int button) const noexcept {
-    return !IsButtonPressed(button);
-}
+bool Mouse::IsButtonReleased(int button) const noexcept { return !IsButtonPressed(button); }
 
 bool Mouse::IsButtonJustReleased(int button) const noexcept {
-    if (button < 0 || button >= static_cast<int>(kButtonCount)) return false;
+    if (button < 0 || button >= static_cast<int>(kButtonCount))
+        return false;
     return m_JustReleased[static_cast<std::size_t>(button)];
 }
 
-glm::vec2 Mouse::GetPosition() const noexcept {
-    return glm::vec2(m_Position);
-}
+glm::vec2 Mouse::GetPosition() const noexcept { return glm::vec2(m_Position); }
 
-glm::vec2 Mouse::GetPositionDelta() const noexcept {
-    return m_PositionDelta;
-}
+glm::vec2 Mouse::GetPositionDelta() const noexcept { return m_PositionDelta; }
 
-glm::vec2 Mouse::GetScrollDelta() const noexcept {
-    return m_ScrollDelta;
-}
+glm::vec2 Mouse::GetScrollDelta() const noexcept { return m_ScrollDelta; }
 
 void Mouse::SetCursorMode(int mode) noexcept {
     // INPUT-001: apply to the owning window; the old code used

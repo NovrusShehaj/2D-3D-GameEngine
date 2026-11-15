@@ -1,0 +1,1305 @@
+# 2D/3D Game Engine — Production Readiness Master Roadmap
+
+| | |
+| --- | --- |
+| Audit date | 2026-11-15 |
+| Repository | `NovrusShehaj/2D-3D-GameEngine` (remote `origin`), default branch `main` |
+| Audited commit | `0b77169` (`main` == `origin/main`) **plus 40 uncommitted modified files** in the working tree |
+| Audit type | Read-only audit and planning. Phase 00 later implemented its scope on the dedicated branch recorded below; see §10.3. No engine behaviour was changed by Phase 00. |
+| Supersedes | Nothing. `.cursor/production-readiness-plan.md` and `.cursor/production-readiness-completion-report.md` are preserved unmodified and remain the historical record. |
+
+Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOMPLETE**, **UNVERIFIED**, **OBSOLETE / SUPERSEDED**. Readiness scale: 0 (missing) to 5 (production-validated).
+
+> **Phase 00 execution status (2026-11-15):** local scope complete on
+> `feat/production-readiness-p00-baseline`. All Phase 00 acceptance checks
+> pass; raw logs are in [`.agents/evidence/p00/`](evidence/p00/README.md).
+> The §3.1 **Re-run** column is now **Yes** for every requirement row. The
+> branch is published and [PR #1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1)
+> is merged into `main`. The PR's GitHub Actions jobs never started because of
+> the pre-existing billing blocker (B2), so the local logs were the review
+> evidence.
+
+### Phase tracking
+
+| Phase | Branch | PR | State | Merge commit | Date |
+| --- | --- | --- | --- | --- | --- |
+| P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | PR #1 merge | 2026-11-15 |
+
+---
+
+## 1. Executive Summary
+
+### Scope
+
+Reconcile the two existing production-readiness documents with the actual repository, assess 2D and 3D readiness separately, and define a phased, branch-per-phase roadmap from the current state to three release gates: a 2D foundation (Gate A), a 3D foundation (Gate B), and advanced sandbox capability (Gate C).
+
+### Current verified state
+
+The repository is a **C++17 application / input / memory foundation**, about 1,800 lines of engine code and about 1,770 lines of tests. It contains:
+
+- One GLFW window with an OpenGL 3.3 core context, a variable-step run loop, and exception-safe teardown (`src/Engine/Core/Application.cpp`).
+- Keyboard, mouse, and gamepad state with per-frame edges and bounded UTF-8 text (`src/Engine/Input/`).
+- A linear allocator, a pool allocator, and a global memory service (`src/Engine/Memory/`).
+- A 61-case custom test runner, a CPU micro-benchmark, a CMake install/export package, and a CI workflow file.
+- A sample that clears the framebuffer to one colour (`samples/Sandbox/main.cpp:22-25`).
+
+**It contains no renderer, no 2D or 3D drawing, no physics, no scene or entity model, no asset loading, no audio, no animation, no UI, no scripting, and no editor.** The README states this accurately (`README.md:3`).
+
+### Key findings
+
+1. **The name "2D/3D game engine" describes the ambition, not the code.** Every 2D-specific and 3D-specific capability scores 0. Neither a platformer nor a 3D scene can be built today.
+2. **The existing foundation work is good quality for its size.** The memory subsystem was independently re-verified in this audit: 34 of 34 memory tests pass under GCC 16.2.1 (debug, `-O3 -DNDEBUG`, and ASan+UBSan) and Clang 23.1.3 (ASan+UBSan).
+3. **The verified work is not committed.** 40 tracked files are modified in the working tree on `main` (1,664 insertions, 1,076 deletions; 935/347 ignoring whitespace). The 2026-11-02 addendum's sanitizer fix, format pass, and archive-script fix exist only on this disk. `HEAD` is older than what the completion report describes. **Closed by Phase 00:** the work is committed on the P00 branch in coherent commits, with re-verification logs.
+4. **CI has never executed a single job.** Both recorded workflow runs failed in 3–5 seconds with a GitHub billing error (verified with `gh run view 35354202656`). No automated regression protection exists.
+5. **There is no LICENSE.** The repository cannot legally be used by anyone outside the owner.
+6. **Only Linux + GCC is supported in practice.** A Clang `-Werror` build fails on one unused constant; the graphics path relies on system `GL/gl.h` with `GL_GLEXT_PROTOTYPES` and no loader, which does not work on Windows or macOS.
+7. **The completion report overstates three items** (PLAT-001, PERF-001, QUAL-001) relative to their own acceptance criteria; see §3.5.
+8. **27 of 61 tests could not be re-run in this audit** because CMake, GLFW, and GLM are not installed on the audit host. Those results rest on the completion report's addendum, which retained no logs. **Closed by Phase 00:** all 61 cases were re-run in Debug, Release, and ASan+UBSan configurations with GCC, and the suite also passes with Clang; logs are in `.agents/evidence/p00/`.
+
+### Overall production-readiness verdict
+
+| Question | Verdict | Confidence |
+| --- | --- | --- |
+| 2D engine | **NOT READY — does not exist yet** (foundation only) | High |
+| 3D engine | **NOT READY — does not exist yet** (foundation only) | High |
+| Foundation library (window + input + allocators) on Linux/GCC | Functional, insufficiently validated (≈ level 3), blocked from release by CI and licensing | Medium |
+| Small commercial games | Not possible | High |
+| Larger productions | Not possible | High |
+| Use by outside developers | Not possible (no license, no CI, one platform) | High |
+
+### Critical blockers
+
+| # | Blocker | Evidence | Phase |
+| --- | --- | --- | --- |
+| B1 | Verified work exists only as uncommitted changes | `git status` (40 modified files) | P00 — **closed** (committed on the P00 branch; clean tree verified) |
+| B2 | CI has never run | `gh run list`: 2 runs, both billing failures | P01 |
+| B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 |
+| B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp:22-25`; no other GL draw call in the repo | P06, P08, P14 |
+| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07–P12 |
+| B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 |
+
+---
+
+## 2. Audit Methodology and Evidence
+
+### Documents reviewed
+
+| Document | Requested path | Actual path | Read |
+| --- | --- | --- | --- |
+| Original plan | `.agents/production-readiness-plan.md` | `.cursor/production-readiness-plan.md` (455 lines) | Complete |
+| Completion report | `.agents/production-readiness-completion-report.md` | `.cursor/production-readiness-completion-report.md` (169 lines, includes uncommitted 2026-11-02 addendum) | Complete |
+
+**Path discrepancy:** `.agents/` did not exist before this audit. Both source documents live in `.cursor/`. This roadmap was written to `.agents/` as instructed; the originals were not moved or edited. See open question Q1.
+
+Also read in full: `README.md`, `docs/development.md`, `docs/release.md`, `docs/performance.md`, `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/ci.yml`, `.gitignore`, `.clang-format`, `cmake/*`, `scripts/*`, `tests/consumer/*`.
+
+### Repository areas inspected
+
+All nine public engine headers, all eight engine translation units, `src/Engine/Memory/Backing.hpp`, the sample, the benchmark, and the test harness (`TestMain.cpp`, `TestFramework.hpp`, `FakePlatform.cpp`, `AllocationProbe.cpp`) were read line by line. Test case bodies were counted and scanned, not read in full. `.cursor/evidence/` (110 files) was inventoried; `environment.json` was sampled.
+
+Technology actually in use: C++17, CMake ≥ 3.21, GLFW ≥ 3.3, GLM, OpenGL 3.3 core (context creation and `glViewport`/`glClear` only), static library only, Python 3 helper scripts, GitHub Actions.
+
+### Tests and commands executed
+
+All run from the repository root on 2026-11-15. Build outputs went to a scratch directory outside the repository.
+
+| # | Command (abbreviated) | Result | Readiness evidence? |
+| --- | --- | --- | --- |
+| 1 | `which cmake ninja`; `pkg-config --modversion glfw3 glm`; `ls /usr/include/GLFW /usr/include/glm` | All absent | Explains limitation L1 |
+| 2 | `g++ -std=c++17 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Werror -Iinclude -O0 -g <3 memory .cpp> <TestMain + 5 memory tests + AllocationProbe>` then run | Build 0, run 0: **34 passed, 0 failed** | Yes — memory, debug |
+| 3 | Same with `-O3 -DNDEBUG` | Run 0: 34 passed | Yes — memory, release |
+| 4 | Same with `-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer` | Run 0: 34 passed, no sanitizer output | Yes — memory, ASan+UBSan |
+| 5 | `clang++ … -Werror -fsanitize=address,undefined` | **Build failed:** `LinearAllocatorTest.cpp:19: unused variable 'kTiny' [-Wunused-const-variable]` | Yes — defect D2 |
+| 6 | Same as 5 without `-Werror` | 1 warning; run 0: 34 passed | Yes — memory, second compiler |
+| 7 | `<memory test binary> --intentional-failure` / `--filter=nonexistent` | Exit 1 / exit 3 | Yes — failures propagate |
+| 8 | `g++ -fsyntax-only` on each `include/Engine/Memory/*.hpp` | No errors | Partial — 4 of 9 engine headers |
+| 9 | `python3 scripts/format.py --check` | Exit 2: `BLOCKED: … 'clang-format-18'` (host has clang-format 23.1.3) | Yes — gate fails closed; not reproducible here |
+| 10 | `python3 -c "yaml.safe_load(open('.github/workflows/ci.yml'))"` | Parses | Weak — syntax only |
+| 11 | `gh run list`, `gh run view 35354202656` | 2 runs, both `failure` in 3–5 s; annotation: "job was not started because recent account payments have failed or your spending limit needs to be increased" | Yes — CI never executed |
+| 12 | `git status`, `git diff --stat`, `git diff -w --stat`, `git branch -a -vv`, `git diff --check` | 40 modified tracked files; only `main` and `origin/main` exist; whitespace check clean | Yes — blocker B1 |
+| 13 | `grep -rn "Memory::\|GetLinearAllocator\|GetPoolAllocator"` over engine, sample, benchmark | Only `Application.cpp:78,201` (Init/Shutdown) and the benchmark | Yes — finding D7 |
+| 14 | `grep -rn "HeaderSelfContain\|validate.py"` | Referenced nowhere except old evidence inventories | Yes — finding D5 |
+| 15 | `grep -rnE "TODO\|FIXME\|HACK\|XXX"` over authored code | No matches | Weak |
+
+### Evidence limitations
+
+| # | Limitation | Consequence |
+| --- | --- | --- |
+| L1 | CMake, GLFW headers, and GLM headers are not installed on the audit host. Nothing was installed. | The CMake build, the 27 `input`/`application` test cases, the Sandbox smoke, the install/consumer check, the source-archive check, and the benchmark were **not re-run**. |
+| L2 | The 2026-11-02 addendum in the completion report records passing gates but retains no logs. `.cursor/evidence/` holds only the original host's logs, several of which show failures (sanitizer link, format, physical smoke). | Addendum claims are treated as *reported*, not *verified*. |
+| L3 | No GPU, display, controller, or non-Linux machine was exercised. | All physical-device and cross-platform behaviour is UNVERIFIED. |
+| L4 | No secret-content scan was performed. | Release clearance remains open (carried over from the original plan). |
+| L5 | Benchmark numbers in `docs/performance.md` come from a different machine (`.cursor/evidence/environment.json`: Fedora 43, i5-14500T). | Not reproduced; treat as indicative only. |
+
+**Resolved in Phase 00:** L1 (CMake, GLFW, GLM, and clang-format 18 were installed user-level and every previously blocked gate was re-run) and L2 (the new logs are retained under `.agents/evidence/p00/`). L3–L5 remain; the fresh benchmark runs are host-specific and do not replace the historical table.
+
+### Confidence assessment
+
+- **High:** what exists and what is absent; memory subsystem correctness; Git and CI state; licensing state.
+- **Medium:** packaging behaviour and teardown on real drivers beyond the P00 smoke; the deterministic input, application, timing, and memory tests were re-run in P00.
+- **Low / Unverified:** anything involving a real GPU, display server, controller, Windows, or macOS.
+
+---
+
+## 3. Original Plan vs. Verified Implementation
+
+### 3.1 Requirements traceability
+
+"Reported" is the latest status in the completion report including its addendum. "Re-run" says whether this audit executed evidence for the item. Phase 00 refreshed every **Re-run** cell against `.agents/evidence/p00/`; the **Evidence** column keeps the audit reference and adds the P00 artefact only where the verdict changed.
+
+| ID | Requirement | Plan ref | Reported | Verified status | Re-run | Evidence | Remaining gap / risk | Next action |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MEM-001 | Pool storage and free contracts | plan §4 | DONE | **COMPLETE** | Yes | `PoolAllocator.cpp:17-35,72-74,99-115`; 10 pool tests pass under ASan+UBSan on 2 compilers | None blocking | Keep; protect with CI (P01) |
+| MEM-002 | Linear arithmetic and lifetime | plan §4 | DONE | **COMPLETE** | Yes | `LinearAllocator.cpp:28-36`; 9 linear tests pass | None blocking | Keep |
+| MEM-003 | Unique ownership, service lifecycle | plan §4 | DONE | **COMPLETE** (with debt) | Yes | `Allocator.hpp:43-46`; `Memory.cpp:13-25,46-53`; 8 integration + 5 scope tests pass | Sizes hard-coded (`Memory.cpp:19-20`); nothing consumes the service; test seam `InitForTesting` in public header (`Memory.hpp:37`) | P03 |
+| LIFE-001 | Teardown and callback ownership | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00) | `Application.cpp:76-97,177-204,265-304`; `InputSystem.cpp:117-146`; P00 tests + 120-frame real-context smoke | Real-driver teardown is exercised by one smoke run, not a repeatable test | Add real-GLFW lifecycle test in P01 |
+| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00) | `CMakeLists.txt:39-41,86-103`; P00: GCC Debug/Release/Sanitize, Clang Debug/Sanitize, all warning-free | Presets pin `Unix Makefiles` and `c++` (`CMakePresets.json:8,11`); Linux only | P01, P05 |
+| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (61 of 61) | `TestMain.cpp`; 61 cases pass in Debug/Release/Sanitize with GCC and Clang; one CTest registration | Never run in CI; no test touches real GLFW | P01 |
+| INPUT-001 | Frame edges, deltas, focus | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:18-47`; `Mouse.cpp:25-36,60-73`; `Application.cpp:226-228`; P00 suite in three configurations + Clang | Physical devices never tested | Manual check in P05/P13 |
+| INPUT-002 | Gamepad membership, stable handles | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `InputSystem.cpp:110-112,170-211`; `Gamepad.cpp:13-49`; P00 suite in three configurations + Clang | Physical hotplug never tested | Manual check in P05/P13 |
+| INPUT-003 | Bounded Unicode text, callback containment | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:113-152`; `InputSystem.cpp:18-25`; P00 suite in three configurations + Clang | IME composition unsupported and untested | Manual/native check in P05 |
+| PLAT-001 | Context and framebuffer contract | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (smoke only) | `Application.cpp:124-130,160-169,244-256`; P00 120-frame real display/context smoke | Resize / minimize / fullscreen / high-DPI checks remain open. No forward-compat hint; no GL loader | P05 |
+| TIME-001 | Run-loop timing and exit | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (P00) | `Application.cpp:209-234`; P00 timing and pause/resume tests | Defect D3: loop spins without waiting when minimized or paused (`Application.cpp:238-249`) | P04 |
+| PERF-001 | Measured baselines | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (5 runs) | `benchmarks/FoundationBench.cpp`; `docs/performance.md`; `.agents/evidence/p00/benchmark-run-*.log` | Raw samples are not retained as CI artifacts; the fresh numbers are host-specific; vsync pacing unmeasured | P01, P13 |
+| CI-001 | Continuous release evidence | plan §4 | BLOCKED | **INCOMPLETE** | Yes | `.github/workflows/ci.yml`; `gh run view` | Zero jobs have ever executed | P01 |
+| REL-001 | Distribution, version, licensing | plan §4 | BLOCKED | **INCOMPLETE** | Yes (packaging) | `CMakeLists.txt:178-206`; P00 relocated consumer + source archive; no `LICENSE` | Owner licence decision; no changelog or tag | P02 |
+| DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00) | `README.md` accurate; P00 corrected the stale formatter/CI/sanitizer paragraphs | Licensing and hardware-support statements still open | P02, P05 |
+| REPO-001 | Ignores, untrack generated files | plan §4 | DONE | **COMPLETE** | Yes | `git ls-files` shows no `build/` entries; `.gitignore`; P00 clean-tree commit | None | Keep |
+| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (9 of 9 headers) | Header comments; `tests/consumer/`; P00 installed-header compile | Public API still exposes GLFW/GLM types and raw key codes (D8) | P03, P05 |
+| QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00) | `CMakeLists.txt:46-59`; `scripts/format.py`; P00: GCC and Clang `-Werror` clean, format check exit 0 | Formatter still requires exactly clang-format 18 (D4); CI enforcement not yet executed | P01 |
+
+### 3.2 Completed items
+
+MEM-001, MEM-002, MEM-003 (functionally), REPO-001.
+
+### 3.3 Partially completed items
+
+LIFE-001, BUILD-001, TEST-001, PLAT-001, TIME-001, PERF-001, DOC-001, API-001, QUAL-001.
+
+### 3.4 Incomplete and unverified items
+
+- **Incomplete:** CI-001 (never executed), REL-001 (no licence).
+- **Unverified in this audit:** INPUT-001, INPUT-002, INPUT-003. The code matches the documented contracts; the deterministic tests are reported passing; they were not re-executed here (L1). **Updated by P00:** those three are now **VERIFIED (deterministic)**; physical devices remain unverified.
+
+### 3.5 Contradictions and obsolete requirements
+
+| # | Contradiction | Where | Resolution |
+| --- | --- | --- | --- |
+| C1 | Addendum marks PLAT-001 **DONE**, but its acceptance criteria include physical resize, minimize/restore, fullscreen failure, and high-DPI checks, which `docs/release.md:13` still lists as unresolved. | Report addendum vs. plan §4 PLAT-001 vs. `docs/release.md` | Treated as PARTIALLY COMPLETE. |
+| C2 | Addendum marks PERF-001 **DONE**, but acceptance requires raw samples retained in CI artifacts and CI has never run. Published numbers are from the original host, not the addendum host. | Report addendum vs. plan §4 PERF-001 vs. `docs/performance.md:3` | Treated as PARTIALLY COMPLETE. |
+| C3 | Addendum marks QUAL-001 **DONE** ("agreed warnings clean on supported compiler"). True for GCC. Clang fails `-Werror`. No document states that GCC is the only supported compiler. | Audit command 5 | PARTIALLY COMPLETE until the supported-compiler list is explicit and enforced. |
+| C4 | `docs/development.md:67` says the formatter "is absent here, so the gate is BLOCKED … No formatter pass is claimed"; the addendum and `docs/release.md:5` say the format check passes. | Same working tree | Stale paragraph; fix in P00. |
+| C5 | `docs/development.md:69` says CI "has not run remotely"; `docs/release.md:12` says it "has never executed … (billing)". `docs/performance.md:57` says sanitizer correctness "remain[s] BLOCKED"; the addendum says it passes. | Docs | Stale; fix in P00. |
+| C6 | Report says "14 public headers". Five of them (`include/Engine/Tests/*.hpp`) contain only comments and `#pragma once`, and are excluded from installation (`CMakeLists.txt:184-185`). | Report summary | Real public surface is 9 headers. Remove the stubs in P00. |
+| C7 | Report's final Git state describes branch `dev/production-readiness` at `65db45e` with 151 untracked files. Current state is `main` at `0b77169`; that branch is not among the fetched refs. | Report "Final Git state" vs. `git branch -a` | History moved on (commits `42e734e`, `0b77169`). The report section is historical. |
+| C8 | Plan §1 limits scope to "single-window … foundation" and says "No new renderer, ECS, physics, or editor is required". The project's stated ambition (this roadmap's brief) is a 2D/3D engine. | Plan §1 | The original 18 IDs are a **foundation milestone**, not engine completion. This roadmap extends scope explicitly; the original scope statement is superseded for planning purposes, not rewritten. |
+
+**Resolved in Phase 00:** C4 and C5 (stale formatter, CI, and sanitizer paragraphs corrected in `docs/development.md` and `docs/performance.md`) and C6 (the five comment-only headers were deleted; the public surface is now nine headers). C1–C3 remain open. C7 and C8 are historical or planning notes, not defects.
+
+**Obsolete / superseded:** plan §1 and §6 step 1 ("Freebuff GLM 5.3 Flash only", "Hermes verifies") were superseded by plan §10. The `.tools/` local tool tree described in the report no longer exists and is not needed (`docs/development.md:45`).
+
+### 3.6 New defects and debt found by this audit
+
+| # | Finding | Evidence | Severity | Phase |
+| --- | --- | --- | --- | --- |
+| D1 | Verified fixes are uncommitted; `HEAD` lacks them | `git status`; `git diff --stat` | Critical | P00 |
+| D2 | Clang `-Werror` build fails | `src/Engine/Tests/LinearAllocatorTest.cpp:19` (`kTiny` unused) | Low (one line) | P00 |
+| D3 | Frame loop busy-spins while minimized or paused: both paths `continue` straight back to `glfwPollEvents` with no wait or swap | `src/Engine/Core/Application.cpp:238-249` (inferred from code; CPU use not measured) | Medium | P04 |
+| D4 | Format gate requires exactly clang-format 18; unavailable on rolling-release distributions, so contributors cannot run the gate locally | `scripts/format.py:6,9`; audit command 9 | Low | P01 |
+| D5 | Dead files shipped in the source archive: `cmake/HeaderSelfContain.cmake` (unreferenced; lists 9 headers; uses undefined `${STDLIB}` at line 31) and `scripts/validate.py` (unreferenced; writes into `.cursor/evidence`) | Audit command 14 | Low | P00 |
+| D6 | Test-only seams live in shipping code and public API: `Memory::InitForTesting` (`Memory.hpp:37`), mutable public static `InputSystem::s_ActiveInputSystem` (`InputSystem.hpp:61`), failure-injection globals in `Backing.hpp:7-8`; the benchmark includes a private header by relative path (`FoundationBench.cpp:1`) | As cited | Medium | P03 |
+| D7 | The global memory service is initialised but used by nothing, and its sizes are fixed at 1 MiB and 64 KiB of 64-byte slots | `Memory.cpp:19-20`; audit command 13 | Medium | P03 |
+| D8 | Public headers expose GLFW and GLM types and raw GLFW key codes; applications call OpenGL directly | `Gamepad.hpp:16`, `InputSystem.hpp:25`, `Mouse.hpp:19`, `samples/Sandbox/main.cpp:1-3,14` | Medium (blocks backend/platform changes later) | P05 |
+| D9 | No OpenGL function loader; relies on `GL_GLEXT_PROTOTYPES` and system `GL/gl.h`. Works on Linux/Mesa only. No `GLFW_OPENGL_FORWARD_COMPAT`, which macOS requires for core profiles | `Application.cpp:1,124-126`; `samples/Sandbox/main.cpp:1-3` | High for portability | P05 |
+| D10 | No logging, assertion, or crash-diagnostic facility; errors go to `std::cerr`/`fprintf` | `Application.cpp:26,118,142`; `Memory.cpp:16` | Medium | P03 |
+| D11 | No fixed-timestep simulation; variable delta capped at 0.25 s | `Application.hpp:22-24`; `Application.cpp:213-223` | High once physics exists | P04 |
+| D12 | Redundant CTest registration: `engine-tests-headless` selects all three suites, i.e. the whole suite again | `CMakeLists.txt:128-137` | Low | P00 |
+| D13 | No version tag, changelog, or contribution guide | Repository listing | Low | P02 |
+
+**Closed in Phase 00:** D1 (the working tree was committed in coherent commits and the clean tree was verified), D2 (the unused constant was removed and Clang `-Werror` builds now pass), D5 (both unreferenced helper files and the five stub headers were deleted; the source-archive inventory confirms their absence), and D12 (the duplicate CTest registration was removed; the remaining registration runs all 61 cases). D3, D4, D6–D11, and D13 remain assigned to later phases.
+
+---
+
+## 4. Production Readiness Assessment
+
+### 4.1 Scoring methodology
+
+Each dimension is scored 0–5 against the scale in the brief, from the evidence in §2–§3. A score describes **what exists and how well it is proven**, not the quality of intent. Dimensions with no implementation score 0 with high confidence. No aggregate percentage is published: 12 of 20 dimensions are 0 because the subsystem is absent, so an average would only restate "foundation only" with false precision. Release blockers (§4.5) override scores.
+
+### 4.2 2D readiness
+
+**Verdict: NOT READY. A 2D engine does not exist yet.** There is no sprite, texture, shader, batcher, tilemap, 2D camera, 2D collision, animation, audio, or UI code. The usable inputs to a future 2D engine are the window/loop, input state, and allocators. Confidence: High.
+
+### 4.3 3D readiness
+
+**Verdict: NOT READY. A 3D engine does not exist yet.** There is no mesh, material, lighting, depth handling, camera, model import, 3D physics, or skeletal animation code. GLM is a dependency but is used only for `vec2`/`dvec2` in `Mouse.hpp`. Confidence: High.
+
+### 4.4 Dimension-level scorecard
+
+| # | Dimension | Evidence summary | Score | Confidence |
+| --- | --- | --- | --- | --- |
+| 1 | Core architecture and modularity | Three small modules in one static library; clean ownership contracts; singletons for app, input, memory | 2 | High |
+| 2 | Build reliability, cross-platform | Target-based CMake, install/export; Linux+GCC only; not re-run here | 2 | Medium |
+| 3 | Rendering correctness and stability | `glViewport` + `glClear` only | 0 | High |
+| 4 | 2D graphics | Absent | 0 | High |
+| 5 | 3D graphics | Absent | 0 | High |
+| 6 | Physics and collision | Absent | 0 | High |
+| 7 | Memory and resource lifecycle | Allocators re-verified under sanitizers (3); no GPU/asset resource lifecycle exists (0); service unused | 2 | High |
+| 8 | Scene management and entities | Absent | 0 | High |
+| 9 | Input and camera | Input implemented and reportedly tested (3, Medium); no action mapping; cameras absent (0) | 2 | Medium |
+| 10 | Animation and audio | Absent | 0 | High |
+| 11 | Asset pipeline | Absent | 0 | High |
+| 12 | Gameplay APIs and extensibility | Four virtual hooks on `Application` (`Application.hpp:79-82`) | 1 | High |
+| 13 | Editor and tools | Absent | 0 | High |
+| 14 | Testing and QA | 61 cases, failure injection, negative-runner checks; never run in CI; no real-platform tests | 2 | Medium |
+| 15 | Performance and scalability | Allocator/input micro-benchmarks from another host; nothing else measurable | 1 | Low |
+| 16 | Error handling and diagnostics | Exceptions with rollback; `stderr` only; no log, assert, or crash capture | 1 | High |
+| 17 | Documentation and developer experience | Accurate README; contracts documented in headers; some stale paragraphs; no tutorials or API reference | 2 | High |
+| 18 | Packaging and release engineering | Install/export and source-archive script exist; consumer check not re-run; no licence, tag, or changelog | 2 | Medium |
+| 19 | Security, dependencies, licensing | System-provided dependencies, notices copied; pinned CI actions; **no licence**; no secret scan | 1 | High |
+| 20 | Maintainability and flexibility | Small, readable, well-commented; GLFW/GL leak through public API limits future change | 2 | Medium |
+
+### 4.5 Release-blocking conditions
+
+Independent of scores, none of the following may be true at any release:
+
+1. Work that the release claims is not in the tagged commit. **Addressed in P00:** the working tree is committed on the P00 branch and `git diff --exit-code` is clean; re-check at every tag. B1 is closed by the P00 PR.
+2. CI has not passed on the release commit (currently violated — B2).
+3. No LICENSE file (currently violated — B3).
+4. A capability named in the README or release notes has no test or demonstration.
+5. A known P0 defect is open.
+
+### 4.6 Summary verdicts
+
+| Audience | Verdict | Principal reason |
+| --- | --- | --- |
+| Current 2D engine | Not ready (absent) | No rendering, physics, assets, audio |
+| Current 3D engine | Not ready (absent) | Same, plus no 3D-specific systems |
+| Small commercial games | Not ready | Nothing to build a game with; no licence |
+| Larger / demanding productions | Not ready | As above; no scalability systems of any kind |
+| Sustained outside use | Not ready | No licence, no CI, single platform, unstable API |
+
+---
+
+## 5. Architecture and Design Review
+
+### 5.1 Current architecture
+
+```
+samples/Sandbox  ──►  Engine (static lib)
+                      ├─ Core/Application   owns window, InputSystem, Memory service; run loop
+                      ├─ Input/             InputSystem → Keyboard, Mouse, Gamepad[16]
+                      └─ Memory/            Allocator ← LinearAllocator, PoolAllocator; Memory (global)
+                      PUBLIC deps: glfw, glm::glm, OpenGL::GL
+EngineTests  ──►  Engine objects + FakePlatform.cpp (link-time GLFW double) + AllocationProbe.cpp
+```
+
+Single thread. One `Application` and one `InputSystem` per process, enforced at construction (`Application.cpp:63-66`, `InputSystem.cpp:105-108`). Dependency direction is clean: Core → Input, Core → Memory; Input and Memory are independent.
+
+### 5.2 Strengths worth retaining
+
+| Strength | Evidence | Action |
+| --- | --- | --- |
+| Exception-safe acquisition with explicit, ordered teardown | `Application.cpp:76-97,177-204` | Retain; extend the same pattern to GPU and asset resources |
+| Hook contract (Shutdown runs iff Initialize completed; first exception rethrown after cleanup) | `Application.cpp:272-303` | Retain |
+| Held state separated from per-frame edges; explicit `BeginFrame → poll → Update` | `Keyboard.cpp:18-47`; `Application.cpp:226-228` | Retain; feed action mapping from it (P12) |
+| Exceptions contained at every C callback boundary | `InputSystem.cpp:18-25` | Retain for all future C callbacks (audio, physics) |
+| Allocators with checked arithmetic and validated frees | `LinearAllocator.cpp:32-36`; `PoolAllocator.cpp:99-115` | Retain |
+| Failure-injection testing through real allocation sites | `Backing.hpp`; `AllocationProbe.cpp` | Retain the technique; move the seam out of shipping headers (P03) |
+| Target-scoped CMake, opt-in sanitizers, fail-fast on shared builds | `CMakeLists.txt:29-34,46-70` | Retain |
+| Tests fail on zero selected cases; CI proves failure propagation | `TestMain.cpp:76-83`; `ci.yml:28-30` | Retain |
+| Honest documentation of absent features | `README.md:3` | Retain as policy |
+
+### 5.3 Technical weaknesses
+
+| Weakness | Evidence | Recommended design | Benefit | Complexity | Migration risk | Validation |
+| --- | --- | --- | --- | --- | --- | --- |
+| GLFW and GL types in public API (D8) | `Gamepad.hpp:16`, `InputSystem.hpp:25`, `Mouse.hpp:19` | Engine-owned `Key`, `MouseButton`, `GamepadButton/Axis` enums and a `Window` class; GLFW confined to a `Platform/` implementation directory | Backend and platform changes stop breaking user code | Medium | Breaking API change; do it before outside users exist | Public headers compile without GLFW on the include path |
+| No GL loader, Linux-only headers (D9) | `Application.cpp:1` | Generate and vendor a GL 3.3 core loader (glad); set forward-compat hint | Windows and macOS become possible | Small | New vendored file; licence notice | Windows + macOS CI compile; Xvfb smoke still passes |
+| Variable-step only (D11) | `Application.cpp:213-223` | Accumulator with fixed `FixedUpdate(dt)` plus `Update(dt)` and an interpolation alpha for rendering | Stable, frame-rate-independent physics | Small | Additive hook; no break | Injected-clock tests: N fixed steps for given elapsed time; spiral-of-death cap |
+| Busy spin when minimized/paused (D3) | `Application.cpp:238-249` | `glfwWaitEventsTimeout` in those states | No wasted core, less heat on laptops | Small | None | Fake-platform test asserts wait path taken |
+| Unused, fixed-size global memory service (D7) | `Memory.cpp:19-20` | Sizes in `Config`; give it one real consumer (per-frame scratch arena reset each frame) or remove the global | Either useful or gone | Small | Getter semantics | Test: frame arena resets; exhaustion is reported |
+| Test seams in shipping API (D6) | `Memory.hpp:37`, `InputSystem.hpp:61`, `Backing.hpp:7-8` | Private `detail` header; seam compiled only when `ENGINE_TESTING` is defined for the test target | Smaller, safer public surface | Small | None for users | Installed headers contain no test symbols |
+| No diagnostics (D10) | `Application.cpp:26,118` | Small in-house logger (levels, sink callback) and `ENGINE_ASSERT` that survives Release as an error path; no third-party dependency needed at this size | Shader, asset, and physics errors become reportable | Small | None | Tests capture sink output |
+| Link-time fake is the only platform test path | `FakePlatform.cpp` | Keep the fake; add a real-GLFW lifecycle test under Xvfb in CI | Catches driver/GLFW-level teardown faults | Small | CI time | New CTest label `graphics` |
+| Singletons for app/input | `Application.cpp:23`; `InputSystem.hpp:61` | Keep for now. GLFW's joystick callback is process-global, and multi-window is not a product requirement | — | — | — | — |
+
+### 5.4 Patterns: retain, strengthen, refactor, replace
+
+- **Retain:** RAII ownership, deleted copies, hook ordering, fake-platform unit tests, target-based CMake.
+- **Strengthen:** CI enforcement, compiler matrix, public/private header split, documentation freshness.
+- **Refactor:** GLFW exposure (wrap), memory service (configure or remove), frame loop (fixed step + pacing).
+- **Replace:** nothing. No existing subsystem needs a rewrite.
+
+### 5.5 Consequential decisions with alternatives
+
+| Decision | Options | Recommendation | Rationale |
+| --- | --- | --- | --- |
+| Graphics API | (a) OpenGL 3.3 core only; (b) abstract now for Vulkan/Metal; (c) adopt bgfx/SDL_gpu | **(a) with a thin internal render-device layer** | The context code already targets GL 3.3. A platformer and a moderate 3D scene fit comfortably. A multi-backend abstraction before any renderer exists is speculative. The thin layer keeps (b) possible. Caveat: Apple deprecated OpenGL (capped at 4.1); a second backend becomes a real requirement only if macOS is a shipping target (Q4). |
+| Dependency acquisition | (a) system packages only (current policy); (b) vendored sources under `third_party/`; (c) CMake `FetchContent` pinned by hash; (d) vcpkg/Conan | **(b) for small single-file libraries, (c) for larger ones, pinned by commit hash**; owner to confirm (Q3) | Current policy "configuration never downloads" (`README.md:9`) cannot scale to physics, audio, and import libraries that distributions do not package consistently. |
+| Entity model | (a) plain object lists per game; (b) scene graph with inheritance; (c) small in-house sparse-set component store; (d) EnTT | **(c) or (d), decided by ADR in P09**; start with the smallest thing the 2D slice needs | A platformer needs a few hundred entities; a full archetype ECS is not justified by that. Gate C scale would justify (d). Avoid (b): deep inheritance couples rendering and gameplay. |
+| 2D physics | (a) custom AABB + tile collision + kinematic controller; (b) Box2D v3; (c) both | **(a) first, (b) optional later** | Platformer feel depends on a hand-tuned kinematic controller, not rigid-body dynamics; (a) is small and fully testable. Box2D is the right answer for general 2D rigid bodies and joints if a game needs them. |
+| 3D physics | (a) custom; (b) Jolt Physics; (c) Bullet; (d) PhysX | **(b) Jolt** | Writing a robust 3D rigid-body solver, CCD, and vehicle model is years of work and is not this project's differentiator. Jolt is MIT-licensed, actively maintained, deterministic-capable, and includes character and vehicle support. |
+| Audio | (a) custom mixer; (b) miniaudio; (c) OpenAL Soft; (d) FMOD/Wwise | **(b) miniaudio** | Single-file, permissive licence, cross-platform, includes decoding and a mixing graph. |
+| Level editing for Gate A | (a) custom editor; (b) import Tiled maps; (c) LDtk | **(b) Tiled JSON import**; custom editor deferred to P19 | An editor is a product in itself; Gate A needs levels, not an editor. |
+| Scripting | (a) none (C++ only); (b) Lua; (c) C# / other | **(a) through Gate B**; revisit at P21 (Q6) | No evidence yet that iteration speed in C++ is the bottleneck. |
+
+---
+
+## 6. Feature and Capability Gap Analysis
+
+Classification: **F** = required for a production-ready foundation; **2D** = required for polished 2D platformers; **3D** = required for conventional 3D games; **ADV** = required for large-scale sandbox games; **OPT** = optional / long-term.
+
+### 6.1 Core engine
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Application lifecycle, teardown | Implemented; fake-tested | F | P00 re-verify |
+| Fixed-timestep simulation + interpolation | Absent | F | P04 |
+| Frame pacing when idle/minimized | Defective (D3) | F | P04 |
+| Logging, assertions, error channel | Absent | F | P03 |
+| Crash diagnostics (stack trace on fatal error) | Absent | F | P03 (basic) |
+| Configurable memory budgets, frame arena | Absent | F | P03 |
+| Event/message dispatch (resize, focus, device) | Absent; state must be polled | 2D | P05 |
+| Job system / multithreading | Absent | ADV | P20 |
+| Windows / macOS support | Absent | F for outside use | P05 |
+
+### 6.2 2D rendering
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Shaders, buffers, textures, framebuffers with error reporting | Absent | F | P06 |
+| Sprite batching, atlases, blending, sorting layers | Absent | 2D | P08 |
+| Tilemap rendering | Absent | 2D | P08 |
+| Text rendering | Absent | 2D | P08 |
+| 2D camera, virtual resolution, pixel-perfect scaling | Absent | 2D | P08 |
+| Debug draw (lines, boxes) | Absent | 2D | P08 |
+| Particles / simple effects | Absent | 2D | P12 |
+
+### 6.3 3D rendering
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Mesh, depth, perspective camera, materials | Absent | 3D | P14 |
+| Model import (glTF 2.0) | Absent | 3D | P14 |
+| Direct lighting, PBR materials, sRGB/HDR pipeline | Absent | 3D | P14–P15 |
+| Shadows, skybox/IBL, tone mapping, post-processing | Absent | 3D | P15 |
+| Frustum culling, draw-call and GPU timing | Absent | 3D | P15 |
+| Reflections, clustered/deferred lighting, GI approximations | Absent | ADV | P24 |
+| LOD, occlusion, instancing at scale, terrain | Absent | ADV | P22 |
+
+### 6.4 Physics
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Fixed-step integration | Absent | F | P04 |
+| 2D AABB/tile collision, layers, triggers, queries | Absent | 2D | P10 |
+| 2D kinematic character controller (grounding, one-way platforms, coyote time, jump buffering) | Absent | 2D | P10 |
+| 2D rigid bodies, joints | Absent | OPT for platformers | P10 (decision) |
+| 3D rigid bodies, colliders, constraints, CCD, queries | Absent | 3D | P16 |
+| 3D character controller | Absent | 3D | P16 |
+| Vehicles, suspension | Absent | ADV | P23 |
+
+### 6.5 Animation
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Sprite-sheet animation, state machine | Absent | 2D | P12 |
+| Skeletal animation, skinning, blending, state machines | Absent | 3D | P17 |
+| IK, root motion, animation layers | Absent | ADV | P23–P24 |
+
+### 6.6 Assets
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Asset root / path resolution, typed handles, cache, lifetime | Absent | F | P07 |
+| Image, shader, font, audio, map loaders | Absent | 2D | P07, P08, P11 |
+| Model/material import | Absent | 3D | P14 |
+| Hot reload | Absent | OPT (high DX value) | P19 |
+| Offline cooking, packed archives | Absent | 3D / release | P13 (basic pack), P22 |
+| Async/background loading, streaming | Absent | ADV | P20, P22 |
+
+### 6.7 Gameplay
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Entity/component model, scene load/save, transitions | Absent | 2D | P09 |
+| Input action mapping and rebinding | Absent (raw device state only) | 2D | P12 |
+| Game-state stack (menu, play, pause) | Absent | 2D | P12 |
+| Save/load, checkpoints | Absent | 2D | P12 |
+| Camera follow, bounds, transitions | Absent | 2D | P12 |
+| Event system for gameplay | Absent | 2D | P09 |
+| Scripting | Absent | OPT | P21 |
+| AI navigation, behaviours | Absent | ADV | P23 |
+
+### 6.8 Audio and UI
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Sound effects, music streaming, buses, volume | Absent | 2D | P11 |
+| 3D spatial audio, environmental effects | Absent | 3D / ADV | P16 (basic), P24 |
+| In-game UI (HUD, menus, focus navigation) | Absent | 2D | P12 |
+| Developer UI (overlay, inspectors) | Absent | F for productivity | P19 |
+
+### 6.9 Editor and tools
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Frame/CPU/GPU profiler overlay, log console | Absent | 2D | P19 |
+| Scene inspector, entity editing, save | Absent | 3D | P19 |
+| Level editor | Absent; substitute Tiled import | OPT | P19+ |
+
+### 6.10 Advanced world systems
+
+World partitioning and streaming, LOD/HLOD, terrain, large entity counts, vehicles, traffic/crowd AI, day/night and weather: all absent; all **ADV**; phases P20, P22–P25.
+
+### 6.11 Quality and release infrastructure
+
+| Capability | State | Class | Phase |
+| --- | --- | --- | --- |
+| Committed, reviewable baseline | Committed on the P00 branch; PR pending (B1 closed) | F | P00 |
+| CI executing on every PR | Never ran (B2) | F | P01 |
+| Multi-compiler / multi-OS matrix | GCC/Linux only | F | P01, P05 |
+| Licence, notices, changelog, tags | Missing | F | P02 |
+| Rendering regression tests (image comparison) | Absent | 2D | P06 |
+| Physics regression tests | Absent | 2D | P10 |
+| Game packaging (binary + assets) | Absent (library install only) | 2D | P13 |
+| Performance regression tracking | Micro-bench only, not in CI | 2D | P13 |
+
+---
+
+## 7. Risk Register and Technical Debt
+
+Severity: Critical / High / Medium / Low.
+
+| # | Risk | Severity | Impact | Evidence | Mitigation | Phase |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | Loss or divergence of uncommitted verified work | Critical | Sanitizer fix, format pass, script fix lost; CI would test stale code | `git status` | Commit on a P00 branch immediately, with full re-verification logs | P00 |
+| R2 | No executing CI | Critical | Every later phase merges unprotected | `gh run view` | Fix billing or move to a self-hosted/alternative runner; make checks required | P01 |
+| R3 | No licence | Critical | No lawful external use; third-party contribution impossible | No `LICENSE` | Owner decision; add file and notices | P02 |
+| R4 | Scope expectation gap: name and ambition far exceed code | High | Planning and communication errors; premature "production-ready" claims | §4 scorecard | Gate-based claims only; README maturity statement stays accurate each phase | All |
+| R5 | Reported results without retained evidence | High | False confidence in 27 tests and packaging checks | L2 | P00 re-runs everything and stores logs; afterwards CI artifacts are the evidence | P00, P01 |
+| R6 | Single platform/compiler | High | Late, expensive portability work once a renderer exists | D2, D9; `ci.yml:7` | Do portability (P05) before the renderer (P06) | P05 |
+| R7 | GLFW/GL leakage into public API | Medium | Every game written against the engine breaks when the backend changes | D8 | Wrap before outside users exist | P05 |
+| R8 | Dependency policy cannot support needed libraries | Medium | Stalls P06 onwards | `README.md:9` | Decide policy in P02; implement in P05 | P02, P05 |
+| R9 | No fixed timestep | High (latent) | Unstable, frame-rate-dependent physics | D11 | Land before any physics | P04 |
+| R10 | Rendering tests need a GPU in CI | Medium | Renderer regressions undetected | — | Mesa llvmpipe under Xvfb with tolerance-based image comparison; label as software-rendered | P06 |
+| R11 | Phase PRs grow too large | Medium | Unreviewable changes | Size of P08, P14, P22 | Sub-PR rule in §11.6 | All |
+| R12 | Custom-solution temptation (physics, audio, ECS) | Medium | Years spent on non-differentiating code | §5.5 | Integrate proven libraries; ADR for each | P09–P16 |
+| R13 | Gate C ambition vs. capacity | High | Indefinite schedule | Team size unknown (Q7) | Gate C explicitly decoupled from production readiness | P20+ |
+| R14 | Benchmarks not comparable across hosts | Low | Misleading performance claims | L5 | Same-runner comparison only; no cross-host claims | P01, P13 |
+| R15 | OpenGL deprecation on macOS | Medium | macOS support fragile long-term | §5.5 | Thin device layer keeps a second backend possible; decide target platforms (Q4) | P05, P24 |
+| R16 | Stale documentation | Low | Contributors misled | C4, C5 | Fix in P00; docs updated in every phase PR | P00 |
+
+Technical debt items are D1–D13 in §3.6. Phase 00 closed R1 and R16. R5 is reduced: local logs for every gate are now retained in `.agents/evidence/p00/`, but CI artifact retention remains P01.
+
+---
+
+## 8. Target Capability Tiers
+
+| Tier | Meaning | Demonstrated by | Phases |
+| --- | --- | --- | --- |
+| **T0 Foundation** | Reliable, licensed, CI-protected, portable core: window, loop with fixed step, input, memory, diagnostics | CI green on Linux/Windows/macOS; tagged 0.2.0 foundation release | P00–P05 |
+| **T1 Production-ready 2D foundation** (Gate A) | Rendering core, assets, sprites/tilemaps/text, scene + serialization, 2D collision and character controller, audio, input actions, UI, packaging | Polished 2D platformer vertical slice | P06–P13 |
+| **T2 Professional 2D platformer capability** | T1 plus developer tools, hot reload, particles, richer animation, optional rigid bodies | A full multi-level game by a team other than the engine author | P19, parts of P10/P12 follow-ups |
+| **T3 Production-ready 3D foundation** (Gate B) | Mesh/material/lighting/shadows, glTF import, 3D physics and character controller, skeletal animation, 3D audio, inspector | Representative interactive 3D scene | P14–P19 |
+| **T4 Advanced 3D sandbox capability** (Gate C) | Job system, async streaming, world partition, LOD/terrain, vehicles, navigation and AI, advanced lighting, large entity counts | Streaming open-world prototype | P20–P25 |
+| **T5 Long-term optional** | Scripting language, second graphics backend, networking, full level editor, console platforms | — | P21 and beyond; not scheduled |
+
+A T0 or T1 engine must not be described as GTA-scale capable. T4 is a multi-phase research-and-engineering programme whose feasibility depends on team size (Q7).
+
+**Engine vs. sample vs. game:** reusable systems (renderer, physics integration, asset cache) live in the engine library. Reference behaviours with tunable parameters (platformer character controller, follow camera) live in an optional `Engine/Gameplay` module. Level content, enemy logic, and game rules live in `samples/` and are never linked into the engine.
+
+---
+
+## 9. Recommended Target Architecture
+
+### 9.1 Engine structure
+
+```
+Engine/
+  Core/        Application, Time (fixed step), Log, Assert, Events, Config        [exists: Application]
+  Platform/    Window, GL context, GLFW backend (private)                         [extract from Core/Input]
+  Memory/      Allocators, frame arena, budgets                                   [exists]
+  Input/       Device state (exists) → ActionMap (new)                            [exists + extend]
+  Math/        GLM re-exports, Transform2D/3D, Rect, AABB, Camera maths           [new, thin]
+  Render/      RenderDevice (GL 3.3): Shader, Buffer, Texture, Framebuffer, state [new]
+  Render2D/    SpriteBatch, Tilemap, Text, DebugDraw, Camera2D                    [new]
+  Render3D/    Mesh, Material, Lights, Shadows, PostFx, Camera3D                  [new]
+  Assets/      AssetRoot, handles, cache, loaders                                 [new]
+  Scene/       Entities, components, serialization, scene manager                 [new]
+  Physics2D/   Collision world, queries, kinematic controller                     [new]
+  Physics3D/   Jolt integration, queries, character                               [new]
+  Audio/       miniaudio integration, buses                                       [new]
+  Animation/   Sprite animation; skeletal animation                               [new]
+  UI/          Game UI; DevUI (Dear ImGui, optional target)                       [new]
+  Gameplay/    Optional reference behaviours                                      [new]
+tools/         Asset packer, later editor                                         [new]
+samples/       Sandbox, Platformer2D (Gate A), Scene3D (Gate B), OpenWorld (Gate C)
+```
+
+Build as separate CMake targets (`GameEngine::Core`, `::Render`, `::Physics2D`, …) with `GameEngine::Engine` as an umbrella, so a 2D game does not link 3D physics.
+
+### 9.2 Subsystem responsibilities and integration boundaries
+
+| Boundary | Rule |
+| --- | --- |
+| Platform ↔ everything | Only `Platform/` includes GLFW. Public headers use engine types. |
+| Render ↔ Render2D/3D | Render2D/3D issue draw data through `RenderDevice`; no raw GL outside `Render/`. |
+| Simulation ↔ rendering | `FixedUpdate(dt)` mutates simulation state; `Render(alpha)` reads interpolated state. Rendering never mutates simulation. |
+| Physics ↔ scene | Physics owns bodies; scene components hold handles. Transforms are written back once per fixed step. |
+| Assets ↔ consumers | Consumers hold typed handles; the cache owns CPU and GPU resources and releases GPU objects on the main thread while the context is alive (same ordering discipline as `Application::DestroyWindow`). |
+| Input ↔ gameplay | Gameplay reads actions, not keys. Device state remains available for tools. |
+| Engine ↔ tests | Test seams are compiled only into test targets. |
+| Engine ↔ editor | Tools use the same scene/asset data model through public APIs; no editor-only data paths. |
+
+**Shared between 2D and 3D:** Core, Platform, Memory, Input, Render device, Assets, Scene, Audio, UI. **Deliberately separate:** Render2D vs. Render3D and Physics2D vs. Physics3D — the algorithms, data, and third-party libraries differ, and a combined abstraction would serve neither well.
+
+### 9.3 API and compatibility strategy
+
+- Semantic versioning. `0.x` permits breaking changes with a changelog entry and migration note. `1.0.0` is declared at Gate A at the earliest.
+- `SameMajorVersion` package compatibility already configured (`CMakeLists.txt:192-195`); change to `SameMinorVersion` while in `0.x`.
+- Serialized scenes and saves carry a format version from their first commit (P09); loaders must accept the previous version or fail with a clear message.
+- Static linking only until a symbol-export policy exists (current behaviour, `CMakeLists.txt:29-34`).
+
+### 9.4 Incremental migration approach
+
+1. Extract `Platform/Window` from `Application` without behaviour change (existing fake-platform tests are the safety net).
+2. Introduce engine input enums with value-compatible mapping; keep GLFW-coded overloads deprecated for one minor version.
+3. Add `FixedUpdate` as a new virtual with an empty default; existing `Update`/`Render` users are unaffected.
+4. Add new modules as new targets; never grow the existing three by absorption.
+
+No existing module is rewritten.
+
+---
+
+## 10. Implementation Roadmap
+
+### 10.1 Prioritization rationale
+
+Ordering criteria, in order of weight: (1) production-blocking severity, (2) dependency position, (3) architectural risk if deferred, (4) regression risk, (5) developer impact, (6) effect on 2D then 3D capability, (7) complexity, (8) maintainability.
+
+- **P0** — blocks trustworthy development of anything else (P00–P02).
+- **P1** — required for Gate A (P03–P13).
+- **P2** — required for Gate B (P14–P19).
+- **P3** — advanced or optional (P20–P25).
+
+Baseline, CI, and licence come first because every later phase depends on reviewable, protected, lawful commits. Portability (P05) precedes the renderer (P06) because retrofitting a loader and window abstraction under an existing renderer is more expensive than doing it under `glClear`. Fixed timestep (P04) precedes all physics. 2D precedes 3D because it exercises the same shared systems (device, assets, scene, audio) with far less surface, giving an early end-to-end vertical slice.
+
+### 10.2 Dependency order
+
+```
+P00 ─► P01 ─► P03 ─► P04 ─► P05 ─► P06 ─► P07 ─► P08 ─► P09 ─► P10 ─► P12 ─► P13 (Gate A)
+        │                                   └────► P11 ───────────────┘
+P02 ────┘ (parallel; must merge before any release tag)
+P13 ─► P14 ─► P15 ─► P16 ─► P17 ─► P18 (Gate B)
+P08 ─► P19 (tools; may start after P08, required before P18)
+P18 ─► P20 ─► P22 ─► P23 ─► P24 ─► P25 (Gate C)        P21 optional, any time after P09
+```
+
+### 10.3 Standard requirements for every phase
+
+Each phase specification below lists only what is specific to it. All phases additionally require the delivery process in §11 (dedicated published branch, one PR, CI green, review, docs, status update) and the phase-level definition of done in §14.1.
+
+---
+
+### Phase 00 — Baseline capture and repository integrity
+
+- **Objective:** make the committed repository equal to the verified state, with retained evidence. **Priority:** P0. **Class:** production-critical.
+- **Current state:** 40 modified files uncommitted on `main` (D1). Clang warning (D2). Stale docs (C4, C5). Dead files (D5). Stub test headers (C6). Duplicate CTest entry (D12). 27 tests not re-verified (L1).
+- **Scope:**
+  1. Install CMake ≥ 3.21, GLFW, GLM, and clang-format 18 on the working host (owner authorisation needed; nothing was installed during the audit).
+  2. Review the working-tree diff; commit it in coherent commits (formatting separate from behaviour).
+  3. Remove unused `kTiny` (`LinearAllocatorTest.cpp:19`).
+  4. Delete `cmake/HeaderSelfContain.cmake`, `scripts/validate.py`, and `include/Engine/Tests/*.hpp`; update the `#include`s in the five test sources.
+  5. Remove the duplicate `engine-tests-headless` registration or make it a true subset.
+  6. Correct `docs/development.md:67,69` and `docs/performance.md:57`.
+  7. Re-run and store logs for: Debug, Release, ASan+UBSan builds and CTest; negative runner checks; install + relocated consumer; source archive build; 120-frame Sandbox smoke; format check.
+  8. Decide planning-document location (Q1) and update `README.md:57`.
+- **Excluded:** any behavioural engine change; new features.
+- **Dependencies:** none. Needs owner authorisation to install build dependencies.
+- **Sequence:** 1 → 7 (verify before committing) → 2 → 3–6 → 7 again on the final commit → 8.
+- **Verification:** all 61 cases pass in three configurations with GCC; the same suite builds warning-free with Clang; `git status` clean after commit; logs stored under an agreed evidence path.
+- **Acceptance (pass/fail):** `ctest --no-tests=error` exits 0 in Debug, Release, Sanitize; `EngineTests --intentional-failure` exits 1; `--filter=nonexistent-test` exits 3; consumer binary exits 0; Sandbox `--frames 120` exits 0 on a machine with a display; `git diff --exit-code` is clean; the deleted helper names appear nowhere in live build or source files (the audit and planning records in `.agents/` and `.cursor/` retain them by design).
+- **Completion:** PR merged; `main` contains the verified code; this roadmap's §3.1 "Re-run" column can be set to Yes for all rows.
+- **Delivery:** branch `feat/production-readiness-p00-baseline`, published, one PR. CI is not yet available (P01), so the PR must attach the local logs.
+- **Risk/effort:** Small. Risk: re-verification exposes a failure the addendum missed — treat as a finding, fix in this phase only if trivial, otherwise open a follow-up.
+- **Status (2026-11-15):** **COMPLETE** on `feat/production-readiness-p00-baseline`; [PR #1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) is merged into `main`. The PR's CI jobs never started for the pre-existing billing reason (B2); local logs were attached as the evidence. The scope items below were implemented, then the full matrix was re-run on the final tree.
+
+#### P00 execution record
+
+| Scope item | Result |
+| --- | --- |
+| 1. Toolchain | CMake 4.5.0, GLFW 3.4.0 (X11 backend), GLM 1.0.1, and clang-format 18.1.8 installed user-level; no system package or global configuration was changed. |
+| 2. Working-tree commits | Split into `style:` (clang-format only), `fix(tests):` (allocation probe), `fix(scripts):` (clean-tree archive), `build:` (dead files, duplicate CTest, `kTiny`), and `docs:` commits. |
+| 3. `kTiny` | Removed from `LinearAllocatorTest.cpp`; Clang Debug and Clang ASan+UBSan builds pass with `-Werror`. |
+| 4. Dead files | `cmake/HeaderSelfContain.cmake`, `scripts/validate.py`, and the five `include/Engine/Tests/*.hpp` stubs deleted; the five test-source includes removed. Installed and archived header surfaces contain nine headers. |
+| 5. Duplicate CTest entry | `engine-tests-headless` removed; one `engine-tests` registration runs all 61 cases with the 30-second timeout. |
+| 6. Stale docs | `docs/development.md:67,69` and `docs/performance.md:57` corrected; `docs/release.md` updated to nine headers and one registration. |
+| 7. Re-verification | Debug, Release, and ASan+UBSan pass with GCC; Debug and ASan+UBSan pass with Clang `-Werror`; negative controls return 1 and 3; relocated consumer runs; source archive builds and tests; 120-frame real-display smoke exits 0 at ~59.4 FPS; five benchmark runs complete; format check exits 0. Logs: [`.agents/evidence/p00/`](evidence/p00/README.md). |
+| 8. Planning-document location | Q1 adopted: the roadmap stays in `.agents/`; the original documents stay in `.cursor/`; `README.md` cross-links both. |
+
+| Acceptance check | Result | Evidence |
+| --- | --- | --- |
+| `ctest --no-tests=error` in Debug, Release, Sanitize | exit 0 in all three | `debug-ctest.log`, `release-ctest.log`, `sanitize-ctest.log` |
+| `EngineTests --intentional-failure` | exit 1 | `negative-intentional-failure.log` |
+| `EngineTests --filter=nonexistent-test` | exit 3 | `negative-nonexistent-filter.log` |
+| Relocated consumer binary | exit 0 | `consumer-run.log` |
+| Sandbox `--frames 120` on a machine with a display | exit 0, 120 frames | `sandbox-120-frames.log` |
+| `git diff --exit-code` after the final commit | clean (re-checked before publication) | branch tip |
+| Removed-file references outside audit/planning records | no matches | `live-reference-check.log` |
+| 61 cases in three configurations with GCC | 61/61 in each | `debug-test-cases.log`, `release-test-cases.log`, `sanitize-test-cases.log` |
+| Same suite warning-free with Clang | pass with `-Werror` | `clang-build.log`, `clang-sanitize-build.log` |
+
+### Phase 01 — CI activation and toolchain matrix
+
+- **Objective:** every PR is automatically built, tested, and sanitized. **Priority:** P0. **Class:** production-critical.
+- **Current state:** workflow exists (`.github/workflows/ci.yml`); zero jobs ever started (billing). GCC only. Format pinned to one clang-format version (D4). No release test preset.
+- **Scope:**
+  1. Owner resolves GitHub Actions billing, or selects an alternative (public-repository free minutes, self-hosted runner, another CI service) — Q2.
+  2. Get the existing matrix green without weakening any check.
+  3. Add a Clang job (Debug + Sanitize).
+  4. Move the format step to one dedicated job; document how to obtain clang-format 18 (pip `clang-format==18.*` wheel or container) for local use.
+  5. Add `release` and CI test presets; add CTest labels `unit` and `graphics`.
+  6. Add a real-GLFW lifecycle test (create/destroy window 100 times) under Xvfb, labelled `graphics`.
+  7. Upload benchmark CSVs as artifacts (closes PERF-001's CI criterion).
+  8. Enable branch protection: required checks and one review (Q8).
+- **Excluded:** Windows/macOS jobs (P05); performance gating.
+- **Dependencies:** P00. External: billing/runner decision.
+- **Sequence:** 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8.
+- **Verification:** a deliberately failing test on a throwaway branch turns the PR red; a deliberately misformatted file turns the format job red; artifacts downloadable.
+- **Acceptance:** all jobs green on the PR's head commit; required checks configured on `main`; negative controls demonstrated and linked in the PR.
+- **Completion:** CI-001, TEST-001, PERF-001 (CI-artifact criterion) and QUAL-001 acceptance met; statuses updated.
+- **Delivery:** branch `feat/production-readiness-p01-ci`, published, one PR; this PR's own CI run is the evidence.
+- **Risk/effort:** Small–Medium. Risk: Ubuntu package versions differ from the development host (GLFW 3.3 vs. 3.4+, GLM) — fix code, do not skip jobs.
+
+### Phase 02 — Licensing, dependency policy, and release hygiene
+
+- **Objective:** make the repository lawfully usable and releasable. **Priority:** P0 (owner-blocked; runs in parallel). **Class:** production-critical.
+- **Current state:** no `LICENSE` (B3); notices for GLFW/GLM/Khronos copied to `docs/dependency-notices/`; no changelog, tag, or contribution guide (D13); dependency policy is system-packages-only; no secret scan (L4).
+- **Scope:** owner chooses a licence (Q5); add `LICENSE`, update `README.md:61-63` and `docs/release.md:11`; add `CHANGELOG.md`, `CONTRIBUTING.md`, PR template (§11.4); write the third-party dependency policy (Q3) and `THIRD_PARTY.md`; run an authorised secret scan over history (e.g. gitleaks) and record the result; define the tagging scheme.
+- **Excluded:** publishing a release; changing dependencies.
+- **Dependencies:** none technically; owner decisions Q3, Q5.
+- **Sequence:** decisions → files → scan → docs.
+- **Verification / acceptance:** `LICENSE` present and referenced by README and package; secret scan report attached with zero unresolved findings; policy document states how each future dependency is acquired, pinned, and attributed.
+- **Completion:** REL-001 and DOC-001 licensing criteria met.
+- **Delivery:** branch `feat/production-readiness-p02-licensing`, published, one PR.
+- **Risk/effort:** Small. Risk: scan finds a secret in history — rotate the credential first; history rewriting requires separate explicit owner approval.
+
+### Phase 03 — Core diagnostics, memory configuration, and API seam cleanup
+
+- **Objective:** give the engine an error-reporting spine before subsystems that fail in interesting ways arrive. **Priority:** P1. **Class:** production-critical.
+- **Current state:** D6, D7, D10.
+- **Scope:** `Core/Log` (levels, pluggable sink, default stderr sink); `ENGINE_ASSERT`/`ENGINE_VERIFY` with a defined Release behaviour; fatal-error handler that logs and, where the platform provides it, prints a stack trace; route existing `std::cerr`/`fprintf` through the logger; memory sizes in `Config`; per-frame scratch arena reset by the run loop (or removal of the global service if the owner prefers); move `InitForTesting`, `s_ActiveInputSystem`, and backing-failure counters behind a private header compiled for tests only; benchmark stops including `../src/...`.
+- **Excluded:** third-party logging library; structured/remote logging; crash-dump upload.
+- **Dependencies:** P01.
+- **Sequence:** logger → assert → reroute output → memory config → seam relocation → docs.
+- **Verification:** unit tests capture sink output for each level and for assertion failure; frame-arena reset and exhaustion tests; a CMake check that installed headers contain none of the test symbols; all existing tests still pass.
+- **Acceptance:** no direct `std::cerr`/`fprintf` in `src/Engine` outside the default sink; `grep -r "ForTesting\|backingFailureCountdown" <install-prefix>/include` is empty; sanitizer job green.
+- **Completion:** D6, D7, D10 closed.
+- **Delivery:** branch `feat/production-readiness-p03-core-diagnostics`, published, one PR.
+- **Risk/effort:** Small–Medium. Risk: logging from GLFW callbacks must not throw — keep the existing containment pattern.
+
+### Phase 04 — Fixed-timestep loop and frame pacing
+
+- **Objective:** deterministic-rate simulation hook and a loop that does not waste CPU. **Priority:** P1. **Class:** production-critical (prerequisite for all physics).
+- **Current state:** variable step only (D11); idle busy-spin (D3).
+- **Scope:** accumulator in `FrameLoop` driving a new `virtual void FixedUpdate(float fixedDt)`; configurable fixed rate (default 60 Hz) and maximum catch-up steps per frame; `Render` receives or can query an interpolation alpha; `glfwWaitEventsTimeout` while minimized or paused; optional frame limiter when vsync is off.
+- **Excluded:** physics; multithreaded simulation; rollback/replay determinism.
+- **Dependencies:** P03.
+- **Sequence:** fake-platform tests for the new timing rules first → accumulator → alpha → wait path → limiter → docs.
+- **Verification:** injected-clock tests: elapsed time T yields ⌊T·rate⌋ fixed steps; stall of 10 s yields at most the capped number of steps; alpha in [0,1); minimized state calls the wait function (fake counter) and never spins; existing 8 application tests unchanged.
+- **Acceptance:** tests above pass in all CI configurations; no existing hook contract changes.
+- **Completion:** D3, D11 closed; TIME-001 complete.
+- **Delivery:** branch `feat/production-readiness-p04-frame-loop`, published, one PR.
+- **Risk/effort:** Small. Risk: changing loop order breaks input edge timing — the 19 input tests guard this.
+
+### Phase 05 — Platform abstraction and portability
+
+- **Objective:** compile and pass headless tests on Linux, Windows, and macOS; remove GLFW/GL from the public API. **Priority:** P1. **Class:** production-critical for outside use.
+- **Current state:** D8, D9; presets pin generator and compiler; CI Linux only.
+- **Scope:** `Platform/Window` extracted from `Application`; engine `Key`/`MouseButton`/`GamepadButton`/`GamepadAxis` enums; window events (resize, focus, close, DPI) delivered through a small event queue; vendored GL 3.3 core loader (glad) initialised after context creation; forward-compat and debug-context hints; `KHR_debug` callback routed to the logger when available; generator-neutral presets; dependency acquisition per the P02 policy; Windows (MSVC) and macOS (AppleClang) CI jobs running the `unit` label.
+- **Excluded:** second graphics backend; multi-window; mobile/console; IME composition.
+- **Dependencies:** P02 (policy), P04.
+- **Sequence:** window extraction (no behaviour change) → enums with compatibility overloads → events → loader → hints/debug → presets → Windows job → macOS job.
+- **Verification:** public headers compile with no GLFW include path; all existing tests pass on three OSes; Xvfb smoke still passes; manual checklist executed once per OS (resize, minimize/restore, fullscreen, high-DPI, focus loss, controller hotplug) and recorded.
+- **Acceptance:** three-OS CI green; `grep -r "GLFW" include/` empty; manual checklist results committed; PLAT-001 acceptance criteria met in full.
+- **Completion:** PLAT-001, API-001, BUILD-001 complete; D8, D9 closed; contradiction C1 resolved.
+- **Delivery:** branch `feat/production-readiness-p05-platform`, published. If the diff exceeds the §11.6 size guideline, split into `p05a-window`, `p05b-loader`, `p05c-ci-matrix` sub-branches, each with its own PR.
+- **Risk/effort:** Medium–Large. Risks: breaking API change (mitigate with one-version deprecated overloads); MSVC warnings; macOS runner cost.
+
+**Milestone T0 — Foundation release `0.2.0`** may be tagged after P00–P05 if §4.5 conditions hold. It must be described as a foundation, not a game engine.
+
+---
+
+### Phase 06 — Render core (OpenGL 3.3 device layer)
+
+- **Objective:** the first real drawing, with resource lifecycle and error reporting. **Priority:** P1. **Class:** feature-enabling.
+- **Current state:** `glViewport` and `glClear` only.
+- **Scope:** `RenderDevice` with RAII `Shader` (compile/link logs surfaced through the logger with source line context), `VertexBuffer`/`IndexBuffer`/`VertexLayout`, `Texture2D`, `Framebuffer`, blend/depth/scissor state, clear, draw; GPU objects released on the main thread before context destruction; draw-call and state-change counters; headless image tests under Mesa llvmpipe (render to framebuffer, read back, compare with tolerance).
+- **Excluded:** sprites, meshes, materials, multi-backend abstraction, compute, instancing.
+- **Dependencies:** P05.
+- **Sequence:** shader + error reporting → buffers/layout → triangle test → textures → framebuffers → state → counters → teardown-order tests.
+- **Verification:** image tests for a coloured triangle and a textured quad; negative tests (shader syntax error returns a failed object and a logged message, no crash); leak check: zero live GL objects at shutdown (device-side counters); sanitizer job green.
+- **Acceptance:** all image tests within tolerance on the CI software renderer; resource counters zero at exit; Sandbox draws a textured quad.
+- **Delivery:** branch `feat/production-readiness-p06-render-core`, published, one PR with a screenshot.
+- **Risk/effort:** Medium. Risk: software-renderer pixel differences — tolerance thresholds, never exact equality.
+
+### Phase 07 — Asset system foundation
+
+- **Objective:** reliable loading, caching, and lifetime for files the engine needs. **Priority:** P1. **Class:** feature-enabling.
+- **Current state:** absent.
+- **Scope:** asset root resolution (development directory and packaged location); typed generational handles; cache with reference counting and explicit unload; loaders for PNG/JPEG (stb_image), text/shader sources, and JSON (a small vendored parser); placeholder assets on failure with logged cause; path sanitisation (no escape from the asset root).
+- **Excluded:** async loading (P20), hot reload (P19), cooking/compression, model import (P14).
+- **Dependencies:** P03, P06 (textures).
+- **Sequence:** root/path → handles → cache → image loader → text/JSON → failure policy → tests.
+- **Verification:** unit tests for handle reuse/staleness, double release, missing file, corrupt image (fuzz-style truncated inputs under ASan), path traversal rejection; integration test loads a texture and renders it.
+- **Acceptance:** no crash or sanitizer finding on any malformed input in the test corpus; cache reports zero live assets at shutdown.
+- **Delivery:** branch `feat/production-readiness-p07-assets`, published, one PR.
+- **Risk/effort:** Medium. Risk: file parsing is the engine's first untrusted-input surface — fuzz corpus is mandatory, not optional.
+
+### Phase 08 — 2D rendering
+
+- **Objective:** everything needed to draw a platformer. **Priority:** P1. **Class:** feature-enabling.
+- **Scope:** `SpriteBatch` (texture-sorted batching, atlases, tint, flip, rotation, blend modes, sorting layers); `Camera2D` with virtual resolution and integer/pixel-perfect scaling; tilemap renderer with chunked static batches; text rendering (stb_truetype-baked atlas or bitmap fonts); debug draw (lines, rectangles, text); Tiled JSON map import (tile layers, object layers).
+- **Excluded:** lighting, particles (P12), custom editor, signed-distance-field text.
+- **Dependencies:** P06, P07.
+- **Sequence:** batcher → camera → atlas → tilemap → text → debug draw → Tiled import. Likely split into `p08a-sprites`, `p08b-tilemap-text`.
+- **Verification:** image tests per feature; batching test asserts draw-call count for N sprites sharing an atlas; stress scene of 10,000 sprites recorded on the CI runner as a baseline (not a gate until a reference machine exists — Q9).
+- **Acceptance:** image tests pass; a Tiled sample map renders identically (within tolerance) to a committed reference image; resize keeps aspect per the documented policy.
+- **Delivery:** branch `feat/production-readiness-p08-render2d` (or the two sub-branches), published, PR(s) with screenshots.
+- **Risk/effort:** Large. Risk: PR size — split as above.
+
+### Phase 09 — Scene, entities, and serialization
+
+- **Objective:** a data model for game objects that can be saved, loaded, and switched. **Priority:** P1. **Class:** feature-enabling.
+- **Scope:** ADR choosing in-house sparse-set store vs. EnTT (§5.5); entity handles; core components (Transform2D, Sprite, TilemapRef, Camera, Tag); system update order tied to `FixedUpdate`/`Update`; scene manager with load/unload/transition; versioned JSON scene format with round-trip guarantee; gameplay event bus.
+- **Excluded:** 3D components (P14+), prefab inheritance, editor, networking replication.
+- **Dependencies:** P07, P08.
+- **Verification:** unit tests for create/destroy/handle staleness and iteration during destruction; round-trip test (load → save → byte-compare after normalisation); loading a file with an unknown newer version fails with a clear error; previous-version fixture kept in the repository once a second version exists.
+- **Acceptance:** round-trip and version tests pass; scene transition leaks nothing (asset and entity counters return to baseline).
+- **Delivery:** branch `feat/production-readiness-p09-scene`, published, one PR including the ADR.
+- **Risk/effort:** Medium–Large. Risk: over-engineering the entity model — the ADR must cite Gate A needs, not Gate C.
+
+### Phase 10 — 2D collision, queries, and character controller
+
+- **Objective:** stable, responsive platformer movement. **Priority:** P1. **Class:** feature-enabling.
+- **Scope:** fixed-step 2D collision world: AABB and tile-grid colliders, layers/masks, triggers with enter/exit events, swept movement (no tunnelling at the documented maximum speed), ray/box/overlap queries, spatial hash broadphase; kinematic character controller in `Gameplay/`: grounding, slopes (if decided), one-way platforms, moving platforms, coyote time, jump buffering, variable jump height; debug draw of colliders. ADR on Box2D for rigid bodies (integrate now, later, or never).
+- **Excluded:** joints, ragdolls, soft bodies, 3D.
+- **Dependencies:** P04, P09.
+- **Verification:** deterministic unit tests (same inputs → same positions, bit-identical on one platform); regression scenes: resting on ground for 10,000 steps without jitter or sinking, corner cases at tile seams, fast-mover against thin wall, one-way platform from below/above, moving-platform carry; performance sample of 1,000 dynamic boxes on the CI runner recorded as a baseline.
+- **Acceptance:** all regression scenes pass at 30, 60, 144, and uncapped render rates with identical simulation results (fixed step); no tunnelling in the documented speed range.
+- **Delivery:** branch `feat/production-readiness-p10-physics2d`, published, one PR with a short recording.
+- **Risk/effort:** Large. Risk: "feel" is subjective — expose tunables and ship a tuned default exercised by the P13 slice.
+
+### Phase 11 — Audio
+
+- **Objective:** sound effects and music. **Priority:** P1. **Class:** feature-enabling. **Parallelizable** with P08–P10.
+- **Scope:** miniaudio integration behind `Audio/`; load WAV/OGG/MP3 via the asset system; one-shot and looping playback, streaming music, buses (master/music/SFX) with volume, pause/resume on focus loss per policy; callbacks contained like GLFW callbacks; null device for CI.
+- **Excluded:** 3D spatialisation (P16), DSP effects, middleware integration.
+- **Dependencies:** P07.
+- **Verification:** null-device tests for lifecycle and mixing state; decode tests against small fixtures; malformed-file corpus under ASan; manual audible check recorded per OS.
+- **Acceptance:** no audio thread sanitizer findings (add a TSan job for the audio tests); clean shutdown with playing sounds.
+- **Delivery:** branch `feat/production-readiness-p11-audio`, published, one PR.
+- **Risk/effort:** Medium. Risk: first multithreaded code in the engine — confine shared state to the library's documented thread-safe API.
+
+### Phase 12 — 2D gameplay framework and UI
+
+- **Objective:** the reusable layer between engine systems and a game. **Priority:** P1. **Class:** feature-enabling.
+- **Scope:** input action maps (keyboard/mouse/gamepad bindings, dead zones, rebinding, serialisation); sprite animation clips and state machine; game-state stack (menu/play/pause); save/load and checkpoints with versioned files and atomic write; camera follow with dead zone, bounds, and transitions; minimal retained UI for HUD and menus with gamepad focus navigation; simple particle emitter.
+- **Excluded:** scripting, dialogue systems, localisation tooling, networking.
+- **Dependencies:** P08, P09, P10, P11.
+- **Verification:** unit tests for each system; save-file corruption and version tests; rebinding round-trip; UI navigation tests through the fake platform.
+- **Acceptance:** all tests green; an interrupted save (simulated failure between write and rename) leaves the previous save intact.
+- **Delivery:** branch `feat/production-readiness-p12-gameplay2d`; expected split into `p12a-input-actions`, `p12b-animation-state`, `p12c-save-ui`, each published with its own PR.
+- **Risk/effort:** Large. Risk: scope creep — every item must be used by the P13 slice or be cut.
+
+### Phase 13 — 2D vertical slice, packaging, and Release Gate A
+
+- **Objective:** prove T1 with a shippable sample and declare the 2D foundation production-ready. **Priority:** P1. **Class:** production-critical for the 2D claim.
+- **Scope:** `samples/Platformer2D` (two levels built in Tiled, menu, pause, checkpoint, save, enemies, collectibles, audio, gamepad and keyboard); game packaging (binary + asset pack, relative asset root) for Linux, Windows, macOS; scripted playthrough test driven by recorded input through the fake platform; performance capture in CI; user documentation (getting started, API overview, tutorial building a minimal platformer); release notes; `1.0.0-2d` or `0.x` tag per owner decision.
+- **Excluded:** new engine features (anything missing becomes a bug against its phase, not slice scope).
+- **Dependencies:** P00–P12 merged.
+- **Verification / acceptance:** Gate A checklist in §12.1.
+- **Delivery:** branch `feat/production-readiness-p13-slice2d-gate-a`, published, one PR with a gameplay recording and the completed Gate A checklist.
+- **Risk/effort:** Large. Risk: integration reveals design faults late — mitigated by the early-slice rule in §13.4.
+
+---
+
+### Phase 14 — 3D rendering foundation
+
+- **Objective:** draw lit, textured 3D models. **Priority:** P2. **Class:** feature-enabling.
+- **Scope:** depth buffer and state; `Mesh`, `Material`, perspective `Camera3D`; glTF 2.0 import (cgltf) for meshes, materials, textures, node hierarchy; metallic-roughness PBR with directional and point lights (forward); sRGB-correct textures and HDR framebuffer with tone mapping; Transform3D and hierarchy components in the scene; mipmaps and anisotropy.
+- **Excluded:** shadows and post-processing beyond tone mapping (P15), skinning (P17), deferred/clustered lighting (P24).
+- **Dependencies:** Gate A (P13); P06, P07, P09.
+- **Verification:** image tests against reference renders of standard glTF sample models; import tests over valid and malformed files under ASan; GPU-resource leak counters.
+- **Acceptance:** reference scenes within tolerance; no sanitizer findings on the malformed corpus.
+- **Delivery:** branch `feat/production-readiness-p14-render3d`; expected split `p14a-mesh-camera`, `p14b-gltf`, `p14c-pbr`, each published with its own PR.
+- **Risk/effort:** Very Large.
+
+### Phase 15 — 3D lighting, shadows, post-processing, and visibility
+
+- **Objective:** conventional-game visual baseline and basic scalability. **Priority:** P2. **Class:** feature-enabling.
+- **Scope:** cascaded shadow maps for one directional light, shadowed spot lights; skybox and image-based ambient lighting; post chain (bloom, FXAA, colour grading); frustum culling with bounding volumes; static-mesh instancing; GPU timer queries and a frame-statistics API.
+- **Excluded:** occlusion culling, GI, screen-space reflections (P24).
+- **Dependencies:** P14.
+- **Verification:** image tests; culling unit tests (known camera/volume cases); draw-call counts asserted for a culled scene.
+- **Acceptance:** tests green; shadow acne/peter-panning within documented bias settings on reference scenes.
+- **Delivery:** branch `feat/production-readiness-p15-lighting`, published; split if needed.
+- **Risk/effort:** Large.
+
+### Phase 16 — 3D physics integration
+
+- **Objective:** rigid bodies, queries, and a character controller in 3D. **Priority:** P2. **Class:** feature-enabling.
+- **Scope:** Jolt Physics integration behind `Physics3D/` (ADR confirming §5.5); shapes, static/kinematic/dynamic bodies, layers, constraints, CCD option, ray/shape casts, overlap queries; character controller; transform sync on fixed step with render interpolation; debug draw; basic 3D spatial audio (position, attenuation) through miniaudio.
+- **Excluded:** vehicles (P23), destruction, cloth, custom solver.
+- **Dependencies:** P04, P09, P14.
+- **Verification:** regression scenes (stack stability, fast projectile vs. thin wall with CCD, character on stairs/slopes), deterministic on one platform; performance baseline recorded.
+- **Acceptance:** regression scenes pass at multiple render rates; no leaks at shutdown.
+- **Delivery:** branch `feat/production-readiness-p16-physics3d`, published, one PR.
+- **Risk/effort:** Large. Risk: Jolt's internal job system and allocator — use its defaults first; do not couple to P20.
+
+### Phase 17 — Skeletal animation
+
+- **Objective:** animated characters. **Priority:** P2. **Class:** feature-enabling.
+- **Scope:** skeleton and skin import from glTF; GPU skinning; clip sampling; cross-fade and 1D/2D blend spaces; animation state machine with parameters and events; root motion (optional flag).
+- **Excluded:** IK, retargeting, animation compression, layered additive animation (P23/P24).
+- **Dependencies:** P14.
+- **Verification:** pose unit tests against known keyframes; image tests of sampled poses; state-machine transition tests.
+- **Acceptance:** tests green; 100 skinned characters render in the reference scene (count recorded, not gated until Q9).
+- **Delivery:** branch `feat/production-readiness-p17-animation3d`, published, one PR.
+- **Risk/effort:** Large.
+
+### Phase 18 — 3D vertical slice and Release Gate B
+
+- **Objective:** prove T3. **Priority:** P2. **Class:** production-critical for the 3D claim.
+- **Scope:** `samples/Scene3D`: third-person character in a small level with physics props, lights and shadows, animated character, triggers, audio, UI, save/load; packaging on three OSes; scripted run; performance capture; documentation and tutorial; release.
+- **Dependencies:** P14–P17, P19.
+- **Verification / acceptance:** Gate B checklist in §12.2.
+- **Delivery:** branch `feat/production-readiness-p18-slice3d-gate-b`, published, one PR with recording and checklist.
+- **Risk/effort:** Large.
+
+### Phase 19 — Developer tools
+
+- **Objective:** make the engine debuggable and content iteration fast. **Priority:** P2 (may start after P08; required before P18). **Class:** feature-enabling.
+- **Scope:** optional `DevUI` target using Dear ImGui (excluded from shipping builds by option); overlay with frame time graph, CPU scopes, GPU timers, draw calls, memory budgets, log console; entity/scene inspector with edit and save; asset hot reload for textures, shaders, scenes; collider/physics debug toggles.
+- **Excluded:** full level editor, visual scripting, asset-store features.
+- **Dependencies:** P08, P09 (inspector), P07 (hot reload).
+- **Verification:** build with and without `DevUI`; shipping build contains no ImGui symbols; hot-reload tests (modify file → handle content changes, no leaks).
+- **Acceptance:** both build variants green in CI; reload round-trip test passes.
+- **Delivery:** branch `feat/production-readiness-p19-devtools`, published; split overlay/inspector/hot-reload if large.
+- **Risk/effort:** Medium–Large.
+
+---
+
+### Phase 20 — Job system and asynchronous asset loading
+
+- **Objective:** remove main-thread stalls; prerequisite for streaming. **Priority:** P3. **Class:** advanced.
+- **Current evidence of need:** none yet — **do not start until profiling in P13/P18 shows main-thread load or simulation stalls**, or P22 is approved.
+- **Scope:** work-stealing or simple pooled job system; async asset decode with main-thread GPU upload budget per frame; thread-safety audit of logger, asset cache, memory; TSan CI job for the whole suite.
+- **Excluded:** multithreaded rendering, parallel ECS scheduling.
+- **Dependencies:** Gate B.
+- **Verification:** TSan clean; stress tests with randomised load/unload; frame-time capture shows no load hitch above the agreed budget.
+- **Delivery:** branch `feat/production-readiness-p20-jobs-async`, published, one PR.
+- **Risk/effort:** Large. Risk: data races — TSan is a hard gate.
+
+### Phase 21 — Scripting / gameplay extension (optional)
+
+- **Objective:** faster gameplay iteration without recompiling. **Priority:** P3. **Class:** optional. Proceed only on an owner decision (Q6) backed by evidence that C++ iteration time is a bottleneck.
+- **Scope (if approved):** ADR (Lua vs. alternatives), bindings for scene/input/audio/physics queries, sandboxing of file and OS access, error containment, hot reload.
+- **Dependencies:** P09; ideally P19.
+- **Verification:** binding tests; script error cannot crash the host; malicious-script corpus cannot escape the asset root.
+- **Delivery:** branch `feat/production-readiness-p21-scripting`, published, one PR.
+- **Risk/effort:** Large.
+
+### Phase 22 — Large-world systems: streaming, LOD, terrain
+
+- **Objective:** worlds larger than memory. **Priority:** P3. **Class:** advanced.
+- **Scope:** world partition into cells with streaming volumes and hysteresis; asset cooking and packed archives; mesh LOD and HLOD selection; heightfield terrain with LOD and physics collision; origin rebasing for large coordinates; streaming budgets and telemetry.
+- **Dependencies:** P20, Gate B.
+- **Verification:** automated fly-through with memory ceiling and hitch budget assertions; cell load/unload soak test (hours) with zero leak growth.
+- **Delivery:** branch family `feat/production-readiness-p22a-world-partition`, `p22b-lod`, `p22c-terrain`, each published with its own PR.
+- **Risk/effort:** Very Large.
+
+### Phase 23 — Vehicles, navigation, and AI
+
+- **Objective:** sandbox gameplay systems. **Priority:** P3. **Class:** advanced.
+- **Scope:** wheeled vehicles with suspension via Jolt's vehicle constraints; navigation mesh generation and pathfinding (Recast/Detour) with streaming-cell awareness; behaviour framework (state machines or behaviour trees — ADR); crowd/traffic simulation with LOD; IK for foot placement.
+- **Dependencies:** P16, P17, P22.
+- **Verification:** vehicle regression scenes (stability at speed, jumps, slopes); pathfinding correctness tests; N-agent performance baseline.
+- **Delivery:** branch family `p23a-vehicles`, `p23b-navigation`, `p23c-ai`, each published with its own PR.
+- **Risk/effort:** Very Large.
+
+### Phase 24 — Advanced rendering and audio
+
+- **Objective:** visual and audio fidelity for dense scenes. **Priority:** P3. **Class:** advanced.
+- **Scope:** clustered-forward or deferred lighting for many lights; screen-space reflections and reflection probes; ambient occlusion; volumetric fog; time-of-day and weather; occlusion culling; environmental audio (reverb zones, occlusion). Re-evaluate the graphics-API decision (§5.5) here: OpenGL 3.3 limits (no compute, no multi-draw-indirect) may justify raising the baseline or adding a backend.
+- **Dependencies:** P15, P22.
+- **Verification:** image tests; GPU-time budgets per feature on the reference machine.
+- **Delivery:** one published branch and PR per feature group (`p24a-lighting`, `p24b-reflections-ao`, `p24c-atmosphere`, `p24d-audio-env`).
+- **Risk/effort:** Very Large.
+
+### Phase 25 — Sandbox prototype and Release Gate C
+
+- **Objective:** prove T4. **Priority:** P3. **Class:** advanced.
+- **Scope:** `samples/OpenWorld`: streamed terrain with a small town, drivable vehicle, on-foot character, traffic and pedestrians, day/night; soak and performance validation; documentation.
+- **Dependencies:** P20, P22–P24.
+- **Verification / acceptance:** Gate C checklist in §12.3.
+- **Delivery:** branch `feat/production-readiness-p25-sandbox-gate-c`, published, one PR.
+- **Risk/effort:** Very Large.
+
+### 10.4 Effort and risk summary
+
+| Phase | Priority | Class | Relative effort | Principal risk |
+| --- | --- | --- | --- | --- |
+| P00 Baseline | P0 | Critical | Small | Re-verification surprises |
+| P01 CI | P0 | Critical | Small–Medium | Billing/runner decision |
+| P02 Licensing | P0 | Critical | Small | Owner decisions |
+| P03 Diagnostics | P1 | Critical | Small–Medium | — |
+| P04 Frame loop | P1 | Critical | Small | Input timing regressions |
+| P05 Platform | P1 | Critical | Medium–Large | Breaking API |
+| P06 Render core | P1 | Enabling | Medium | Software-render test flakiness |
+| P07 Assets | P1 | Enabling | Medium | Untrusted file parsing |
+| P08 Render2D | P1 | Enabling | Large | PR size |
+| P09 Scene | P1 | Enabling | Medium–Large | Over-engineering |
+| P10 Physics2D | P1 | Enabling | Large | Feel tuning |
+| P11 Audio | P1 | Enabling | Medium | Threading |
+| P12 Gameplay2D | P1 | Enabling | Large | Scope creep |
+| P13 Gate A | P1 | Critical | Large | Late integration faults |
+| P14 Render3D | P2 | Enabling | Very Large | Scope |
+| P15 Lighting | P2 | Enabling | Large | Visual correctness |
+| P16 Physics3D | P2 | Enabling | Large | Third-party integration |
+| P17 Animation | P2 | Enabling | Large | Import edge cases |
+| P18 Gate B | P2 | Critical | Large | Integration |
+| P19 Dev tools | P2 | Enabling | Medium–Large | Shipping-build isolation |
+| P20 Jobs/async | P3 | Advanced | Large | Data races |
+| P21 Scripting | P3 | Optional | Large | Unjustified complexity |
+| P22 Large world | P3 | Advanced | Very Large | Memory/hitch budgets |
+| P23 Vehicles/AI | P3 | Advanced | Very Large | Tuning, scale |
+| P24 Adv. rendering | P3 | Advanced | Very Large | API baseline limits |
+| P25 Gate C | P3 | Advanced | Very Large | Everything above |
+
+No calendar estimates are given: team size and weekly capacity are unknown (Q7).
+
+---
+
+## 11. Git Branching and Pull Request Strategy
+
+**No phase branch has been created, published, or opened as a PR by this audit.** Everything below is a requirement on future work.
+
+### 11.1 One dedicated branch per phase
+
+Every phase (or approved sub-phase) is developed on its own branch, published to `origin`, and merged through its own pull request into `main`. Unrelated phases are never combined.
+
+### 11.2 Proposed branch names
+
+| Phase | Branch |
+| --- | --- |
+| P00 | `feat/production-readiness-p00-baseline` |
+| P01 | `feat/production-readiness-p01-ci` |
+| P02 | `feat/production-readiness-p02-licensing` |
+| P03 | `feat/production-readiness-p03-core-diagnostics` |
+| P04 | `feat/production-readiness-p04-frame-loop` |
+| P05 | `feat/production-readiness-p05-platform` |
+| P06 | `feat/production-readiness-p06-render-core` |
+| P07 | `feat/production-readiness-p07-assets` |
+| P08 | `feat/production-readiness-p08-render2d` |
+| P09 | `feat/production-readiness-p09-scene` |
+| P10 | `feat/production-readiness-p10-physics2d` |
+| P11 | `feat/production-readiness-p11-audio` |
+| P12 | `feat/production-readiness-p12-gameplay2d` |
+| P13 | `feat/production-readiness-p13-slice2d-gate-a` |
+| P14 | `feat/production-readiness-p14-render3d` |
+| P15 | `feat/production-readiness-p15-lighting` |
+| P16 | `feat/production-readiness-p16-physics3d` |
+| P17 | `feat/production-readiness-p17-animation3d` |
+| P18 | `feat/production-readiness-p18-slice3d-gate-b` |
+| P19 | `feat/production-readiness-p19-devtools` |
+| P20 | `feat/production-readiness-p20-jobs-async` |
+| P21 | `feat/production-readiness-p21-scripting` |
+| P22 | `feat/production-readiness-p22-world-streaming` |
+| P23 | `feat/production-readiness-p23-vehicles-ai` |
+| P24 | `feat/production-readiness-p24-advanced-rendering` |
+| P25 | `feat/production-readiness-p25-sandbox-gate-c` |
+
+Sub-phases append a letter and topic: `feat/production-readiness-p08a-sprites`.
+
+### 11.3 Per-phase procedure
+
+1. Confirm repository and remote: `git remote -v` shows `NovrusShehaj/2D-3D-GameEngine`.
+2. Identify the default branch: `git symbolic-ref refs/remotes/origin/HEAD` (currently `main`).
+3. Ensure a clean working tree: `git status --short` is empty. **For P00 only**, the existing uncommitted changes are the phase's input; create the branch with them in place rather than stashing or discarding.
+4. Update the baseline: `git fetch origin && git switch main && git pull --ff-only` after the preceding phase's PR has merged.
+5. Create the phase branch: `git switch -c <branch-name>`.
+6. Implement only the approved scope of that phase.
+7. Add or update tests with each change.
+8. Run the validation commands for the phase (and the full suite in Debug, Release, Sanitize).
+9. Update documentation, changelog, and migration notes.
+10. Commit coherent, reviewable changes (formatting-only changes in separate commits).
+11. Publish: `git push -u origin <branch-name>`.
+12. Open a pull request against `main`.
+13. Fill in the PR template (§11.4) including test evidence, limitations, and the linked roadmap phase.
+14. Wait for required CI checks and code review.
+15. Resolve feedback; re-run validation on the final head commit.
+16. Merge only when the phase's acceptance criteria are met.
+17. In the same PR, update the status table in this roadmap (or its successor tracking file) and the remaining plan.
+
+A phase is **not complete because a PR exists**. It is complete when its acceptance criteria are met and the PR is merged (or explicitly approved under a documented alternative).
+
+### 11.4 Pull request template
+
+```markdown
+## Roadmap phase
+P<NN> — <title> (.agents/production-readiness-master-roadmap.md §10)
+
+## Objective and scope
+<what this PR delivers; what it deliberately does not>
+
+## Summary of implementation
+## Notable architecture decisions (link ADRs)
+
+## Testing performed
+| Command | Result |
+| --- | --- |
+
+## Performance evidence (if applicable; same-runner comparison only)
+## Screenshots / recordings (visual changes)
+
+## Known limitations
+## Compatibility and migration
+## Rollback considerations
+
+## Checklist
+- [ ] Only this phase's scope
+- [ ] Tests added/updated; Debug, Release, Sanitize green
+- [ ] All required CI checks green on the head commit
+- [ ] Docs and CHANGELOG updated
+- [ ] Phase acceptance criteria met (list each with evidence)
+- [ ] Roadmap status updated
+```
+
+### 11.5 CI and merge criteria
+
+- Required checks (after P01): build + test on every supported compiler/OS, sanitizer job, format job, and from P06 the software-rendered image tests.
+- At least one review approval. For a single-maintainer project (Q8), a documented self-review against the checklist with a 24-hour cooling period is the minimum substitute.
+- Squash or merge commits are both acceptable; choose one and record it in `CONTRIBUTING.md`.
+- No merge with failing, skipped, or disabled required checks. A check that cannot run is a blocker, not a pass.
+
+### 11.6 PR size rule
+
+Guideline: under roughly 1,500 changed lines excluding vendored code, generated files, and test fixtures. Larger phases split into lettered sub-branches, each independently green and mergeable. Vendored third-party code lands in its own commit.
+
+### 11.7 PR dependencies and merge order
+
+P00 → P01 → (P02 any time before a tag) → P03 → P04 → P05 → P06 → P07 → P08 → P09 → P10 → P12 → P13, with P11 merging any time after P07 and before P12. Then P14 → P15 → P16 → P17 → P18, with P19 merging after P09 and before P18. Then P20 → P22 → P23 → P24 → P25. P21 is optional.
+
+### 11.8 Phase tracking
+
+The status table at the top of this roadmap is the current tracking table (phase, branch, PR, state, merge commit, date); update it inside each phase PR. Never record a branch or PR that has not been verified to exist with `git ls-remote` / `gh pr view`.
+
+---
+
+## 12. Production Release Gates
+
+Performance figures below are **proposed budgets, not measurements**. Each needs an owner-named reference machine (Q9) before it becomes a gate.
+
+### 12.1 Release Gate A — Production-ready 2D foundation
+
+**Demonstration:** `samples/Platformer2D` — two Tiled-built levels, menu and pause, checkpoints and save, enemies, collectibles, music and effects, keyboard and gamepad.
+
+| # | Acceptance test | Pass condition |
+| --- | --- | --- |
+| A1 | Build matrix | Debug, Release, Sanitize green on Linux (GCC, Clang), Windows (MSVC), macOS (AppleClang) |
+| A2 | Automated tests | 100% pass; zero sanitizer findings; TSan clean for audio tests |
+| A3 | Rendering correctness | All 2D image tests within tolerance on the CI software renderer |
+| A4 | Physics stability | All P10 regression scenes pass at 30/60/144/uncapped render rates with identical simulation output |
+| A5 | Resource lifecycle | Zero live GPU objects, assets, entities, and allocator backings at exit after the scripted playthrough |
+| A6 | Scene and save | Round-trip and version tests pass; interrupted-save test preserves the previous file |
+| A7 | Asset robustness | Malformed-file corpus produces logged errors, no crash, no sanitizer finding |
+| A8 | Scripted playthrough | Recorded-input run completes both levels deterministically in CI |
+| A9 | Soak | 30-minute scripted loop: no growth in live resource counters; no crash |
+| A10 | Performance (proposed) | On the named reference machine at 1920×1080: 99th-percentile frame time ≤ 16.6 ms over the playthrough, measured with the engine's frame statistics, vsync off; rationale: 60 Hz target with no visible hitches |
+| A11 | Packaging | Packaged build runs from a fresh directory on each OS with no development files present |
+| A12 | Diagnostics | A forced fatal error produces a log with location (and stack trace where supported) |
+| A13 | Documentation | Getting-started guide and platformer tutorial executed verbatim by someone other than the author; public headers documented |
+| A14 | Legal | LICENSE present; third-party notices complete; secret scan clean |
+| A15 | Defects | No open P0/P1 defects against P00–P13 |
+
+### 12.2 Release Gate B — Production-ready 3D foundation
+
+**Demonstration:** `samples/Scene3D` — third-person animated character in a small lit and shadowed level with physics props, triggers, audio, UI, and save/load.
+
+| # | Acceptance test | Pass condition |
+| --- | --- | --- |
+| B1 | Gate A still passes | All A-tests green on the release commit |
+| B2 | 3D rendering | glTF reference scenes and shadow/post image tests within tolerance |
+| B3 | 3D physics | P16 regression scenes pass at multiple render rates |
+| B4 | Animation | Pose, blend, and state-machine tests pass |
+| B5 | Import robustness | Malformed glTF corpus: no crash, no sanitizer finding |
+| B6 | Scripted run and soak | Scripted traversal completes; 30-minute soak shows no resource growth |
+| B7 | Performance (proposed) | On the named reference machine at 1920×1080: 99th-percentile frame time ≤ 16.6 ms in the sample scene; GPU and CPU frame breakdown recorded |
+| B8 | Tools | Inspector edits and saves the sample scene; shipping build contains no developer-UI symbols |
+| B9 | Packaging, docs, legal, defects | As A11–A15 for 3D content |
+
+### 12.3 Release Gate C — Advanced 3D sandbox capability
+
+**Not a prerequisite for declaring the foundation production-ready.** Pursue only if the product goals require it (Q10).
+
+**Demonstration:** `samples/OpenWorld` — streamed terrain several kilometres across with a small town, a drivable vehicle, an on-foot character, traffic and pedestrians, and a day/night cycle.
+
+| # | Acceptance test | Pass condition |
+| --- | --- | --- |
+| C1 | Gates A and B still pass | Green on the release commit |
+| C2 | Streaming | Automated cross-map traversal on foot and by vehicle stays under the agreed memory ceiling with no load hitch above the agreed budget |
+| C3 | Thread safety | Full suite TSan clean |
+| C4 | Vehicles | Stability regression scenes pass (speed, jumps, slopes, collisions) |
+| C5 | Navigation and AI | Path correctness tests pass; agreed agent count sustained at target frame time |
+| C6 | Soak | Multi-hour traversal loop: no leak growth, no crash |
+| C7 | Performance | Budgets defined against a named machine and workload before P22 begins; none are proposed here because no evidence supports a number yet |
+
+---
+
+## 13. Recommended Execution Order
+
+### 13.1 Critical path to the earliest defensible release
+
+- **Foundation release (T0):** P00 → P01 → P02 → P03 → P04 → P05.
+- **First production-ready engine claim (Gate A):** the above, then P06 → P07 → P08 → P09 → P10 → P11 → P12 → P13.
+
+### 13.2 Immediate next actions
+
+1. ~~Owner: authorise installing CMake, GLFW, GLM, and clang-format 18.~~ **Done in P00** (user-level installs; see `.agents/evidence/p00/environment.log`).
+2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done locally in P00**; merge the P00 PR, then start P01.
+3. Owner: fix GitHub Actions billing or choose a runner (Q2).
+4. Owner: choose a licence (Q5) and a dependency policy (Q3).
+
+### 13.3 Parallelizable and blocked work
+
+| Work | Can run in parallel with | Blocked by |
+| --- | --- | --- |
+| P02 Licensing | P00, P01 | Owner decisions |
+| P11 Audio | P08, P09, P10 | P07 |
+| P19 Dev tools (overlay) | P09–P12 | P08 |
+| P17 Animation | P15, P16 | P14 |
+| P01 CI | — | Billing/runner (external) |
+| Any tagged release | — | P02 |
+| P20 onwards | — | Gate B and evidence of need |
+
+### 13.4 Early vertical slices
+
+Do not wait for P13 to integrate. Keep `samples/Sandbox` growing as a living slice:
+
+- After P06: textured quad.
+- After P08: scrolling tilemap with a sprite.
+- After P10: a controllable character on that tilemap (this is the first real test of loop + input + render + physics together; expect to revise P04/P09 interfaces here).
+- After P11–P12: sound, menu, save.
+
+P13 then polishes rather than integrates. Apply the same approach to 3D from P14.
+
+### 13.5 Release milestones
+
+| Milestone | Content | Suggested version |
+| --- | --- | --- |
+| M0 | P00–P02 merged: committed, CI-protected, licensed foundation | 0.1.0 (first tag) |
+| M1 | P03–P05: portable foundation (T0) | 0.2.0 |
+| M2 | P06–P08: 2D rendering preview | 0.3.0 |
+| M3 | Gate A | 0.5.0 or 1.0.0 (owner decision) |
+| M4 | Gate B | next major/minor |
+| M5 | Gate C | later major |
+
+---
+
+## 14. Definition of Done
+
+### 14.1 Phase-level
+
+- [ ] Every scoped task implemented; excluded items untouched.
+- [ ] Tests added for new behaviour and for each failure path.
+- [ ] Debug, Release, and Sanitize suites green locally and in CI on the final head commit.
+- [ ] Each acceptance criterion has linked evidence in the PR.
+- [ ] Documentation, changelog, and migration notes updated.
+- [ ] No new warnings under the project warning set on any supported compiler.
+- [ ] Branch published; PR reviewed and merged.
+- [ ] Roadmap status updated in the same PR.
+
+### 14.2 Subsystem-level
+
+A subsystem is done when: its public API is documented with ownership, threading, and error contracts; it has unit tests and at least one integration test with a neighbouring subsystem; malformed inputs (where it parses data) are covered by a sanitizer-run corpus; its resources are counted and verified zero at shutdown; it is used by at least one sample; and it has no open P0/P1 defects.
+
+### 14.3 Foundational production readiness
+
+- **2D:** Gate A (§12.1) passes in full on a tagged commit.
+- **3D:** Gate B (§12.2) passes in full on a tagged commit.
+
+The engine may be called "production-ready for 2D" only after Gate A and "production-ready for 3D" only after Gate B. Until then the README maturity statement stays as honest as it is today.
+
+### 14.4 Advanced capability
+
+Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts.
+
+---
+
+## 15. Open Questions and Unverified Assumptions
+
+### 15.1 Decisions requiring project-owner input
+
+| # | Question | Needed by | Default if unanswered |
+| --- | --- | --- | --- |
+| Q1 | Should planning documents live in `.cursor/` (where they are) or `.agents/` (where this file was requested)? | P00 | **Resolved in P00:** leave originals in `.cursor/`; keep this roadmap in `.agents/`; cross-link both in README |
+| Q2 | Fix GitHub Actions billing, make the repository public for free minutes, or use another runner? | P01 | Blocked — no default |
+| Q3 | Dependency policy: vendoring, pinned `FetchContent`, or a package manager? | P02 | Vendored single-file libraries; pinned `FetchContent` for larger ones |
+| Q4 | Target platforms: Linux only, or Linux + Windows + macOS? Any consoles or mobile? | P05 | Linux, Windows, macOS desktop |
+| Q5 | Which licence? (The old README said MIT; nothing was ever granted.) | P02 | Blocked — no default |
+| Q6 | Is a scripting language wanted? | P21 | No; C++ gameplay only |
+| Q7 | Team size and weekly capacity? | Scheduling | No calendar estimates |
+| Q8 | Is there a second reviewer for PRs? | P01 | Documented self-review with cooling period |
+| Q9 | Reference machine(s) for performance budgets? | P13 | Budgets recorded as baselines only, not gates |
+| Q10 | Is Gate C a product requirement or an aspiration? | After Gate A | Aspiration; not scheduled |
+| Q11 | Is the engine intended for the owner's own games, for outside developers, or as a learning project? | P02 | Outside-usable open-source engine |
+
+### 15.2 Missing information and validation needed
+
+| Item | What is needed |
+| --- | --- |
+| 27 input/application tests | **Verified in P00:** all 61 cases pass in Debug/Release/ASan+UBSan with GCC and with Clang; logs in `.agents/evidence/p00/`. |
+| Install/consumer, source archive, benchmark | **Verified in P00:** relocated consumer exits 0; archive builds and tests; five benchmark runs retained. |
+| Real-window behaviour (resize, DPI, minimize, fullscreen, focus) | Manual checklist on real hardware per OS (P05). P00 covers a 120-frame clear-color launch only. |
+| Controller hotplug | Physical controller test (P05/P13) |
+| CPU use when minimized (D3) | Measure before and after the P04 fix |
+| Addendum results | **Regenerated in P00:** logs are in `.agents/evidence/p00/`. |
+| Whether `origin` still has `dev/production-readiness` | `git ls-remote origin` (not run; no ref was fetched locally) |
+| Secret-content clearance | Authorised scan (P02) |
+
+### 15.3 Assumptions made by this roadmap
+
+- OpenGL 3.3 core remains the single graphics backend through Gate B.
+- Third-party libraries with permissive licences are acceptable (subject to Q3, Q5).
+- The existing foundation modules are kept, not rewritten.
+- Library choices named in §5.5 (glad, stb, miniaudio, cgltf, Jolt, Dear ImGui, Recast/Detour, optional Box2D/EnTT) are recommendations to be confirmed by an ADR in the phase that introduces each; versions and licences must be re-checked at that time.
+
+---
+
+## 16. Final Recommendations
+
+### Highest-value improvements
+
+1. **Commit the verified work (P00).** It costs hours and removes the single largest risk.
+2. **Get CI running (P01).** Nothing after this is trustworthy without it.
+3. **Add a licence (P02).** One decision unblocks all external use.
+4. **Fix portability before building a renderer (P05 before P06).** The cheapest moment to wrap GLFW and add a GL loader is while the only draw call is `glClear`.
+5. **Build 2D first and keep a living vertical slice (§13.4).** It validates every shared system at a fraction of the 3D cost.
+6. **Integrate proven libraries for physics, audio, and import.** Spend original engineering on the renderer, the gameplay layer, and tools.
+
+### Most urgent technical risks
+
+- R1 uncommitted work, R2 no CI, R3 no licence — all resolvable in days and all blocking.
+- R4 expectation gap — keep every public claim tied to a passed gate.
+- R6/R7 portability and API leakage — cost grows with every line written on top.
+
+### Recommended first implementation phase
+
+**Phase 00 — Baseline capture and repository integrity**, on `feat/production-readiness-p00-baseline` — **completed and merged on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p00/`. The next phase is **P01 — CI activation and toolchain matrix**.
+
+### Rationale for the sequence
+
+The roadmap moves from *trust* (committed, tested, licensed) to *spine* (diagnostics, fixed step, portable platform) to *capability* (render → assets → 2D → scene → physics → audio → gameplay) to *proof* (Gate A), then repeats capability-and-proof for 3D, and only then considers large-world systems. Each step is the cheapest point at which to do that work and produces something demonstrable. Foundational defects are never deferred behind features, and advanced ambitions are never allowed to masquerade as foundation requirements.

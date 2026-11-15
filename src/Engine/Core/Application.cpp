@@ -9,67 +9,64 @@
 
 #include <GLFW/glfw3.h>
 
-#include <cmath>
 #include <climits>
+#include <cmath>
+#include <cstdio>
 #include <exception>
 #include <iostream>
-#include <cstdio>
 #include <stdexcept>
 
 namespace Engine {
 
 namespace {
-    // Single active application per process (LIFE-001/QUAL-001).
-    Application* s_ActiveApplication = nullptr;
+// Single active application per process (LIFE-001/QUAL-001).
+Application *s_ActiveApplication = nullptr;
 
-    void ErrorCallback(int error, const char* description) noexcept {
-        std::fprintf(stderr, "[glfw] error %d: %s\n", error, description ? description : "unknown");
-    }
+void ErrorCallback(int error, const char *description) noexcept {
+    std::fprintf(stderr, "[glfw] error %d: %s\n", error, description ? description : "unknown");
+}
 
-    Application* AppFromWindow(GLFWwindow* window) noexcept {
-        if (window == nullptr) return nullptr;
-        return static_cast<Application*>(glfwGetWindowUserPointer(window));
-    }
+Application *AppFromWindow(GLFWwindow *window) noexcept {
+    if (window == nullptr)
+        return nullptr;
+    return static_cast<Application *>(glfwGetWindowUserPointer(window));
+}
 
 } // namespace
 
-    void Application::HandleResize(GLFWwindow* window, int width, int height) noexcept {
-        // PLAT-001: logical and framebuffer sizes are distinct (high-DPI);
-        // zero-size frames skip render/swap rather than dividing by zero.
-        if (auto* app = AppFromWindow(window)) {
-            app->m_Width = static_cast<std::size_t>(width > 0 ? width : 0);
-            app->m_Height = static_cast<std::size_t>(height > 0 ? height : 0);
-        }
+void Application::HandleResize(GLFWwindow *window, int width, int height) noexcept {
+    // PLAT-001: logical and framebuffer sizes are distinct (high-DPI);
+    // zero-size frames skip render/swap rather than dividing by zero.
+    if (auto *app = AppFromWindow(window)) {
+        app->m_Width = static_cast<std::size_t>(width > 0 ? width : 0);
+        app->m_Height = static_cast<std::size_t>(height > 0 ? height : 0);
     }
+}
 
-    void Application::HandleFramebufferResize(GLFWwindow* window, int width, int height) noexcept {
-        if (auto* app = AppFromWindow(window)) {
-            app->m_FramebufferWidth = static_cast<std::size_t>(width > 0 ? width : 0);
-            app->m_FramebufferHeight = static_cast<std::size_t>(height > 0 ? height : 0);
-        }
+void Application::HandleFramebufferResize(GLFWwindow *window, int width, int height) noexcept {
+    if (auto *app = AppFromWindow(window)) {
+        app->m_FramebufferWidth = static_cast<std::size_t>(width > 0 ? width : 0);
+        app->m_FramebufferHeight = static_cast<std::size_t>(height > 0 ? height : 0);
     }
+}
 
-    void Application::HandleWindowClose(GLFWwindow* window) noexcept {
-        if (auto* app = AppFromWindow(window)) {
-            app->Close(); // TIME-001: close is honored before another update.
-        }
+void Application::HandleWindowClose(GLFWwindow *window) noexcept {
+    if (auto *app = AppFromWindow(window)) {
+        app->Close(); // TIME-001: close is honored before another update.
     }
+}
 
-Application::Application(const Config& config)
-    : m_Config(config),
-      m_Width(config.width),
-      m_Height(config.height) {
+Application::Application(const Config &config)
+    : m_Config(config), m_Width(config.width), m_Height(config.height) {
     // LIFE-001: one owner per process; also guards against partial global
     // state from a second concurrent application.
     if (s_ActiveApplication != nullptr) {
-        throw std::logic_error(
-            "An Application instance is already active in this process");
+        throw std::logic_error("An Application instance is already active in this process");
     }
     s_ActiveApplication = this;
 
     // PLAT-001: dimensions must be positive and fit GLFW's signed API range.
-    if (m_Width == 0 || m_Height == 0 ||
-        m_Width > static_cast<std::size_t>(INT_MAX) ||
+    if (m_Width == 0 || m_Height == 0 || m_Width > static_cast<std::size_t>(INT_MAX) ||
         m_Height > static_cast<std::size_t>(INT_MAX)) {
         s_ActiveApplication = nullptr;
         throw std::invalid_argument(
@@ -135,19 +132,15 @@ bool Application::InitializeWindow() {
     if (m_Config.fullscreen && glfwGetPrimaryMonitor() == nullptr)
         throw std::runtime_error("Fullscreen requested without a primary monitor");
 
-    m_Window = glfwCreateWindow(
-        static_cast<int>(m_Width),
-        static_cast<int>(m_Height),
-        m_Config.title.c_str(),
-        m_Config.fullscreen ? glfwGetPrimaryMonitor() : nullptr,
-        nullptr);
+    m_Window = glfwCreateWindow(static_cast<int>(m_Width), static_cast<int>(m_Height),
+                                m_Config.title.c_str(),
+                                m_Config.fullscreen ? glfwGetPrimaryMonitor() : nullptr, nullptr);
     if (m_Window == nullptr) {
         // PLAT-001: the GLFW error callback names the reason (unsupported
         // context, missing platform, invalid monitor, ...). glfwTerminate
         // is NOT called here; the constructor rollback terminates once.
-        std::cerr << "Failed to create GLFW window (requested GL "
-                  << m_Config.contextMajor << "." << m_Config.contextMinor
-                  << " core)\n";
+        std::cerr << "Failed to create GLFW window (requested GL " << m_Config.contextMajor << "."
+                  << m_Config.contextMinor << " core)\n";
         return false;
     }
 
@@ -167,10 +160,13 @@ bool Application::InitializeWindow() {
     int fbWidth = 0;
     int fbHeight = 0;
     glfwGetFramebufferSize(m_Window, &fbWidth, &fbHeight);
-    if (fbWidth > 0) m_FramebufferWidth = static_cast<std::size_t>(fbWidth);
-    if (fbHeight > 0) m_FramebufferHeight = static_cast<std::size_t>(fbHeight);
+    if (fbWidth > 0)
+        m_FramebufferWidth = static_cast<std::size_t>(fbWidth);
+    if (fbHeight > 0)
+        m_FramebufferHeight = static_cast<std::size_t>(fbHeight);
 
-    if (m_HasGLContext) glViewport(0, 0, fbWidth, fbHeight);
+    if (m_HasGLContext)
+        glViewport(0, 0, fbWidth, fbHeight);
     glfwSetWindowUserPointer(m_Window, this);
     glfwSetWindowSizeCallback(m_Window, HandleResize);
     glfwSetFramebufferSizeCallback(m_Window, HandleFramebufferResize);
@@ -264,8 +260,6 @@ void Application::FrameLoop() {
             glfwSwapBuffers(m_Window);
         }
     }
-
-
 }
 
 void Application::Run() {
@@ -309,8 +303,6 @@ void Application::Run() {
     }
 }
 
-double Application::GetTime() const noexcept {
-    return m_GlfwInitialized ? glfwGetTime() : 0.0;
-}
+double Application::GetTime() const noexcept { return m_GlfwInitialized ? glfwGetTime() : 0.0; }
 
 } // namespace Engine

@@ -136,3 +136,34 @@ The final consumer uses `build/astra-verified-relocated` after its original stag
 Branch remains `dev/production-readiness`; HEAD remains `65db45e4e304cadf1297fdf6738e2596f457a891`. Fresh `git status --short --untracked-files=all` reports **30 modified tracked files**, **65 staged deletions** (63 generated build paths plus the two approved RefTest files), and **151 untracked files**, including implementation, docs, CI, plan/report and reviewable evidence. Exact paths are in [final-git-status.txt](evidence/final-git-status.txt); counts and archive hash are in [final-inventory.json](evidence/final-inventory.json).
 
 `git diff --check` returns 0. `git ls-files build` is empty; all 63 index-removed generated files still exist locally. All existing audit evidence remains. Ignored build/tool artifacts remain on disk. No files were staged or unstaged during this continuation, and no commit/push/branch/history operation occurred.
+
+## 2026-11-02 addendum — independent re-verification and unblocking
+
+Sections above are the original session's record and are unchanged. This addendum records a fresh audit on a different machine (`/home/nov/Github/2D-3D-GameEngine`, Linux, GCC 16.2.1, CMake 4.0.3, clang-format 18.1.8) that re-ran the acceptance gates instead of accepting the rows above.
+
+Two blockers recorded above were properties of the *original* host, not of the code or the project:
+
+- **Sanitizers.** `libasan.so.8` is present on this host and ASan+UBSan link and execute. The suite *failed* for a real reason: `AllocationProbe.cpp` replaced `operator new`/`delete` with `malloc`/`free` but omitted the `nothrow` and `align_val_t` overloads. `std::get_temporary_buffer` inside the `stable_sort` in `TestMain.cpp` allocated through the real nothrow `new` and freed through a replaced sized `delete`, producing `alloc-dealloc-mismatch` and aborting before any test ran. All replaceable forms now route through a single pair of acquire/release helpers. No suppression is used and no ASan option is overridden.
+- **Formatting.** clang-format 18 is installable. The pinned gate had never been satisfied: **34 of 39** source files failed. A full `clang-format 18 -i` pass has been applied; `python3 scripts/format.py --check` now exits 0.
+
+Verified on this host after those fixes, all from a fresh configure:
+
+| Gate | Result |
+| --- | --- |
+| Debug build with `-Werror`, CTest | 61/61 cases, 2/2 registrations pass |
+| Release build, `-DNDEBUG` confirmed, CTest | 61/61 cases, 2/2 registrations pass |
+| ASan+UBSan build, CTest, default options | 61/61 cases, zero findings, zero leaks |
+| All 14 public headers as first include | pass |
+| Relocated installed-package consumer | configure/build/run pass |
+| Source archive from a clean tree, then build + test | pass |
+| Pinned `clang-format` 18 check | exit 0 |
+| 120-frame clear-color smoke, real GL context | exit 0, 120 frames |
+
+Additional defects found and fixed:
+
+- `scripts/source_archive.py` crashed on a clean tree (`FileNotFoundError` writing to a non-existent `build/`); it now creates its output directory and validates its authored roots. CI's source-package step would have failed.
+- `docs/development.md` "Reproduce this workspace" pointed at `/home/ghost/...`, `.tools/cmake-4.0.3-linux-x86_64` and `.tools/install`, none of which exist outside the original session. It now documents real Debian/Fedora dependency installs and preset commands. README, `docs/release.md` and `docs/performance.md` claims were updated to match what is actually verified.
+
+Status changes: `QUAL-001`, `PLAT-001` and `PERF-001` are now **DONE** against their listed acceptance criteria. `MEM-001`, `MEM-002`, `MEM-003`, `LIFE-001`, `BUILD-001` and `TEST-001` lose their sanitizer blocker and are **DONE** for local acceptance. `CI-001` remains **BLOCKED** for a non-code reason: both GitHub Actions runs on `main` and `dev/production-readiness` died in 3 seconds with *"The job was not started because recent account payments have failed or your spending limit needs to be increased."* No job has ever executed. `REL-001` remains **BLOCKED** solely on owner confirmation of a license. `DOC-001` remains **BLOCKED** only on licensing and hardware support statements.
+
+**Readiness verdict unchanged: NOT READY**, now gated on two non-engineering items (a billing setting and a license decision) plus hardware-specific verification, rather than on code defects.

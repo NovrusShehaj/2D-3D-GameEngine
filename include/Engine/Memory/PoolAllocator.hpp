@@ -27,32 +27,31 @@
 #include <vector>
 
 namespace Engine {
-    class PoolAllocator : public Allocator {
-    public:
-        PoolAllocator(std::size_t objectSize, std::size_t objectAlignment, std::size_t size);
-        ~PoolAllocator() override;
+class PoolAllocator : public Allocator {
+  public:
+    PoolAllocator(std::size_t objectSize, std::size_t objectAlignment, std::size_t size);
+    ~PoolAllocator() override;
 
-        void* Allocate() { return Allocate(m_ObjectSize, m_Alignment); }
-        void* Allocate(std::size_t size,
-                       std::size_t alignment = alignof(std::max_align_t)) override;
-        void Deallocate(void* ptr) noexcept override;
-        void Clear() noexcept override;
+    void *Allocate() { return Allocate(m_ObjectSize, m_Alignment); }
+    void *Allocate(std::size_t size, std::size_t alignment = alignof(std::max_align_t)) override;
+    void Deallocate(void *ptr) noexcept override;
+    void Clear() noexcept override;
 
-        // Occupancy metadata (bounded: one byte per slot; included in benchmarks).
-        std::size_t GetSlotStride() const { return m_Stride; }
-        std::size_t GetSlotCount() const { return m_SlotCount; }
-        std::size_t GetOutstandingCount() const { return m_Outstanding; }
+    // Occupancy metadata (bounded: one byte per slot; included in benchmarks).
+    std::size_t GetSlotStride() const { return m_Stride; }
+    std::size_t GetSlotCount() const { return m_SlotCount; }
+    std::size_t GetOutstandingCount() const { return m_Outstanding; }
 
-    private:
-        void RebuildFreeList() noexcept;
+  private:
+    void RebuildFreeList() noexcept;
 
-        std::vector<unsigned char> m_Occupied;
-        std::size_t m_ObjectSize = 0;
-        std::size_t m_Alignment = 0;
-        unsigned char* m_Start = nullptr;
-        void** m_FreeList = nullptr;   // Head; nullptr when exhausted.
-        std::size_t m_Stride = 0;      // Rounded stride between slots.
-        std::size_t m_SlotCount = 0;   // m_Size / m_Stride (>= 1 or ctor threw).
-        std::size_t m_Outstanding = 0; // Slots currently allocated.
-    };
-}
+    std::vector<unsigned char> m_Occupied;
+    std::size_t m_ObjectSize = 0;
+    std::size_t m_Alignment = 0;
+    unsigned char *m_Start = nullptr;
+    void **m_FreeList = nullptr;   // Head; nullptr when exhausted.
+    std::size_t m_Stride = 0;      // Rounded stride between slots.
+    std::size_t m_SlotCount = 0;   // m_Size / m_Stride (>= 1 or ctor threw).
+    std::size_t m_Outstanding = 0; // Slots currently allocated.
+};
+} // namespace Engine

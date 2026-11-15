@@ -1,4 +1,3 @@
-#include "Engine/Tests/StressTest.hpp"
 // StressTest.cpp
 // TEST-001 + PERF-001: bounded randomized reuse/exhaustion correctness
 // stress. The old version measured nothing (no clock, no invariants) and ran
@@ -14,21 +13,21 @@
 #include <vector>
 
 namespace {
-    // Deterministic xorshift so failures are reproducible.
-    std::uint64_t NextRandom(std::uint64_t& state) {
-        state ^= state << 13;
-        state ^= state >> 7;
-        state ^= state << 17;
-        return state;
-    }
+// Deterministic xorshift so failures are reproducible.
+std::uint64_t NextRandom(std::uint64_t &state) {
+    state ^= state << 13;
+    state ^= state >> 7;
+    state ^= state << 17;
+    return state;
 }
+} // namespace
 
 ENGINE_TEST(memory, stress_pool_randomized_reuse_invariants) {
     Engine::PoolAllocator pool(64, 16, 64 * 1024);
     const std::size_t capacity = pool.GetSlotCount();
     REQUIRE(capacity >= 1000);
 
-    std::vector<void*> outstanding;
+    std::vector<void *> outstanding;
     outstanding.reserve(capacity);
     std::uint64_t rng = 0x9E3779B97F4A7C15ull;
 
@@ -36,8 +35,9 @@ ENGINE_TEST(memory, stress_pool_randomized_reuse_invariants) {
     // deterministic and counters must track exactly.
     for (int round = 0; round < 4; ++round) {
         while (true) {
-            void* p = pool.Allocate();
-            if (p == nullptr) break;
+            void *p = pool.Allocate();
+            if (p == nullptr)
+                break;
             outstanding.push_back(p);
         }
         CHECK(pool.GetOutstandingCount() == outstanding.size());
@@ -59,40 +59,42 @@ ENGINE_TEST(memory, stress_pool_randomized_reuse_invariants) {
                 pool.Deallocate(outstanding[idx]);
                 outstanding.erase(outstanding.begin() + static_cast<long>(idx));
             } else {
-                void* p = pool.Allocate();
+                void *p = pool.Allocate();
                 if (p != nullptr) {
                     outstanding.push_back(p);
                 }
             }
-            if (outstanding.size() == capacity) break;
+            if (outstanding.size() == capacity)
+                break;
         }
         CHECK(pool.GetOutstandingCount() == outstanding.size());
     }
 
     // Full teardown: free everything, then the pool must be fully reusable.
-    for (void* p : outstanding) {
+    for (void *p : outstanding) {
         pool.Deallocate(p);
     }
     CHECK(pool.GetOutstandingCount() == 0);
     CHECK(pool.GetUsed() == 0);
-    void* fresh = pool.Allocate();
+    void *fresh = pool.Allocate();
     REQUIRE(fresh != nullptr);
 }
 
 ENGINE_TEST(memory, stress_linear_bounded_exhaustion) {
     Engine::LinearAllocator alloc(256 * 1024);
-    std::vector<std::pair<std::size_t, void*>> live;
+    std::vector<std::pair<std::size_t, void *>> live;
     live.reserve(4096);
     std::uint64_t rng = 0x1234567890ABCDEFull;
 
     for (int i = 0; i < 4096; ++i) {
         const std::size_t request = 8 + (NextRandom(rng) % 512);
         const std::size_t usedBefore = alloc.GetUsed();
-        void* p = alloc.Allocate(request, 8);
+        void *p = alloc.Allocate(request, 8);
         if (p != nullptr) {
             live.emplace_back(request, p);
             // Exact bump semantics: used = alignUp(prev, 8) + request.
-            const std::size_t expectedUsed = ((usedBefore + 7) & ~static_cast<std::size_t>(7)) + request;
+            const std::size_t expectedUsed =
+                ((usedBefore + 7) & ~static_cast<std::size_t>(7)) + request;
             CHECK(alloc.GetUsed() == expectedUsed);
         } else {
             // Failure must leave state unchanged and stay failed.

@@ -125,16 +125,13 @@ if(ENGINE_BUILD_TESTS)
     engine_apply_warnings(EngineTests)
     engine_apply_sanitizers(EngineTests)
 
+    # The runner is deterministic and headless: EngineTests links the fake
+    # platform, so one CTest registration covers memory, input, and
+    # application cases. A second registration would run the same cases.
     add_test(NAME engine-tests
         COMMAND EngineTests
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     set_tests_properties(engine-tests PROPERTIES TIMEOUT 30)
-
-    # Headless subset: memory + input + application logic without a display.
-    add_test(NAME engine-tests-headless
-        COMMAND EngineTests --suite=memory --suite=input --suite=application
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-    set_tests_properties(engine-tests-headless PROPERTIES TIMEOUT 30)
 
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)
