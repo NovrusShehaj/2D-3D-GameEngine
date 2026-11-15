@@ -3,17 +3,19 @@
 Static C++17 source/library distribution is the proposed scope. No release or
 publication has been performed. Phase 00 committed the verified baseline to
 `main` through PR #1 (merge commit `06d110e`); Phase 02 added the MIT licence
-and release-hygiene documents. See `.agents/evidence/p00/` and
-`.agents/evidence/p02/`.
+and release-hygiene documents; Phase 03 added logging, assertions, configurable
+memory, and the frame arena. See `.agents/evidence/p00/`,
+`.agents/evidence/p02/`, and `.agents/evidence/p03/`.
 
 Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
-configurations (61 cases, one CTest registration, zero sanitizer findings),
-target-based builds, all 9 public headers compiling standalone, a relocated
+configurations (68 cases plus the assertion-death wrapper, two CTest
+registrations, zero sanitizer findings), target-based builds, all 10 public
+headers compiling standalone, the installed-header seam check, a relocated
 package consumer, a source archive built from a clean tree, the pinned
 `clang-format` 18 check, and a self-terminating 120-frame clear-color smoke
 against a real OpenGL context. Those results are reproducible with the commands
-in [development](development.md); raw Phase 00 logs are in
-`.agents/evidence/p00/`.
+in [development](development.md); raw logs are in the phase evidence
+directories.
 
 Not verified: any operating system other than Linux, physical GPU/vsync pacing,
 physical controller hotplug, IME text input, remote CI execution, and the final
@@ -108,9 +110,11 @@ are bundled in the candidate source archive.
    `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, and the
    dependency notices.
 3. Run Debug, Release, and ASan+UBSan with GCC plus Debug and Sanitize with
-   Clang; run the `unit` and `graphics` labels.
-4. Run the relocated installed-package consumer and confirm no absolute source
-   path is exported.
+   Clang; run the full CTest suite, including `engine-assertion-failure`. When
+   the P01 `unit`/`graphics` labels are merged, run those as well.
+4. Run the relocated installed-package consumer, confirm no absolute source
+   path is exported, and run
+   `cmake -DINSTALL_PREFIX=<stage> -P cmake/CheckInstalledHeaders.cmake`.
 5. Preserve five raw benchmark runs and download the CI benchmark artifact when
    CI is active.
 6. Run the format gate, the full-history secret scan, and `git diff --check` on

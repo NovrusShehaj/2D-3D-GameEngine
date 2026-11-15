@@ -1,0 +1,22 @@
+[  5%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Log.cpp.o
+[  5%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[  7%] Linking CXX static library libEngine.a
+[ 25%] Built target Engine
+[ 28%] Built target header_Engine_Core_Log_hpp
+[ 30%] Built target header_Engine_Core_Application_hpp
+[ 38%] Built target header_Engine_Input_Gamepad_hpp
+[ 41%] Built target header_Engine_Input_InputSystem_hpp
+[ 43%] Built target header_Engine_Input_Keyboard_hpp
+[ 46%] Built target header_Engine_Input_Mouse_hpp
+[ 48%] Built target header_Engine_Memory_Allocator_hpp
+[ 51%] Built target header_Engine_Memory_LinearAllocator_hpp
+[ 53%] Built target header_Engine_Memory_Memory_hpp
+[ 56%] Built target header_Engine_Memory_PoolAllocator_hpp
+[ 33%] Linking CXX executable EngineAssertionTest
+[ 64%] Built target EngineAssertionTest
+[ 35%] Linking CXX executable EngineTests
+[ 94%] Built target EngineTests
+[ 58%] Linking CXX executable Sandbox
+[ 97%] Built target Sandbox
+[ 61%] Linking CXX executable FoundationBench
+[100%] Built target FoundationBench

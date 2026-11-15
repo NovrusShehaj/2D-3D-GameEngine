@@ -48,9 +48,15 @@ int main() { Demo app; app.Run(); }
 
 One Application may be alive at a time. All engine/platform operations belong to the main thread. `Run()` is allowed once. Native resources are cleaned up on failure and on destruction without Run. `Shutdown()` runs only after Initialize returns successfully; derived resources should use RAII so a throwing Initialize is safe. Input/window borrows expire when Run finishes or the application is destroyed. See [public contracts](docs/development.md).
 
+## Diagnostics and memory
+
+`Engine::Log` provides level-filtered logging with a pluggable sink and a default stderr sink. `ENGINE_ASSERT` is compiled out under `NDEBUG`; `ENGINE_VERIFY` always checks. Fatal failures log their file/line and abort after a stack trace where the platform supports one.
+
+`Application::Config::memory` sets the linear and pool allocator sizes. The linear allocator is a per-frame scratch arena cleared at the start of every frame; use the pool or heap for state that outlives a frame. Test-only seams are not installed with the public headers.
+
 ## Repository
 
-- `include/Engine`, `src/Engine`: application, input, memory, and separate test runner.
+- `include/Engine`, `src/Engine`: application, input, memory, diagnostics, and separate test runner.
 - `samples/Sandbox`: clear-color sample; `benchmarks`: CPU measurement harness.
 - `tests/consumer`, `cmake`: consumer validation and install/export configuration.
 - `docs`, `.github/workflows`: development, performance, release, and CI guidance.

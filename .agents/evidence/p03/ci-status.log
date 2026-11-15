@@ -1,0 +1,19 @@
+Phase 03 CI status
+Date: 2026-11-15
+Branch: feat/production-readiness-p03-core-diagnostics
+PR: pending publication
+
+Latest recorded workflow run on main:
+https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43773191186
+Conclusion: failure after 5 seconds, no steps executed.
+
+GitHub annotation:
+
+  The job was not started because recent account payments have failed or
+  your spending limit needs to be increased. Please check the 'Billing &
+  plans' section in your settings
+
+This is the same B2 billing blocker. P03's hosted sanitizer job therefore
+cannot run. The local ASan+UBSan matrix passes and is the P03 correctness
+evidence. P01 owns CI activation; do not mark the hosted sanitizer criterion
+green until a run actually executes.

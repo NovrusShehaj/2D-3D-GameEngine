@@ -28,6 +28,13 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > checks never started because of the external billing blocker (B2); P02 does
 > not depend on CI. Local evidence:
 > [`.agents/evidence/p02/`](evidence/p02/README.md).
+>
+> **Phase 03 status (2026-11-15):** core diagnostics, configurable memory, the
+> per-frame scratch arena, and private test seams are implemented and locally
+> verified on `feat/production-readiness-p03-core-diagnostics`; PR pending.
+> D6, D7, and D10 are closed. The hosted sanitizer job remains blocked by the
+> P01/Q2 billing issue; the sanitizer configuration passes locally. Local
+> evidence: [`.agents/evidence/p03/`](evidence/p03/README.md).
 
 ### Phase tracking
 
@@ -35,6 +42,7 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | --- | --- | --- | --- | --- | --- |
 | P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | `06d110e` | 2026-11-15 |
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
+| P03 | `feat/production-readiness-p03-core-diagnostics` | pending | Implementation/local verification complete; PR pending; hosted sanitizer blocked on P01/Q2 | — | 2026-11-15 |
 
 ---
 
@@ -162,10 +170,10 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MEM-001 | Pool storage and free contracts | plan §4 | DONE | **COMPLETE** | Yes | `PoolAllocator.cpp:17-35,72-74,99-115`; 10 pool tests pass under ASan+UBSan on 2 compilers | None blocking | Keep; protect with CI (P01) |
 | MEM-002 | Linear arithmetic and lifetime | plan §4 | DONE | **COMPLETE** | Yes | `LinearAllocator.cpp:28-36`; 9 linear tests pass | None blocking | Keep |
-| MEM-003 | Unique ownership, service lifecycle | plan §4 | DONE | **COMPLETE** (with debt) | Yes | `Allocator.hpp:43-46`; `Memory.cpp:13-25,46-53`; 8 integration + 5 scope tests pass | Sizes hard-coded (`Memory.cpp:19-20`); nothing consumes the service; test seam `InitForTesting` in public header (`Memory.hpp:37`) | P03 |
-| LIFE-001 | Teardown and callback ownership | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00) | `Application.cpp:76-97,177-204,265-304`; `InputSystem.cpp:117-146`; P00 tests + 120-frame real-context smoke | Real-driver teardown is exercised by one smoke run, not a repeatable test | Add real-GLFW lifecycle test in P01 |
-| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00) | `CMakeLists.txt:39-41,86-103`; P00: GCC Debug/Release/Sanitize, Clang Debug/Sanitize, all warning-free | Presets pin `Unix Makefiles` and `c++` (`CMakePresets.json:8,11`); Linux only | P01, P05 |
-| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (61 of 61) | `TestMain.cpp`; 61 cases pass in Debug/Release/Sanitize with GCC and Clang; one CTest registration | Never run in CI; no test touches real GLFW | P01 |
+| MEM-003 | Unique ownership, service lifecycle | plan §4 | DONE | **COMPLETE** | Yes (P00/P03) | `Allocator.hpp:43-46`; `Memory.cpp`; P03 adds `MemoryConfig` sizes, the frame-arena reset, and private test seams; 68 tests pass | No persistent application-level consumer beyond the frame arena, by design; use the pool or heap for persistent state | Keep |
+| LIFE-001 | Teardown and callback ownership | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00) | `Application.cpp:76-97,177-204,265-304`; `InputSystem.cpp:117-146`; P00 tests + 120-frame real-context smoke | Real-driver teardown is exercised by one smoke run; the P01 lifecycle test is pending merge | P01 |
+| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P03) | `CMakeLists.txt`; P00: GCC Debug/Release/Sanitize, Clang Debug/Sanitize, warning-free; P03 adds the installed-header seam check and 10 public headers | Presets pin `Unix Makefiles` and `c++`; Linux only | P01, P05 |
+| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (68 of 68) | `TestMain.cpp`; 68 cases pass in Debug/Release/Sanitize with GCC and Clang; P03 adds `engine-assertion-failure` and diagnostics/frame-arena tests | Never run in hosted CI; no test touches real GLFW on this branch | P01 |
 | INPUT-001 | Frame edges, deltas, focus | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:18-47`; `Mouse.cpp:25-36,60-73`; `Application.cpp:226-228`; P00 suite in three configurations + Clang | Physical devices never tested | Manual check in P05/P13 |
 | INPUT-002 | Gamepad membership, stable handles | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `InputSystem.cpp:110-112,170-211`; `Gamepad.cpp:13-49`; P00 suite in three configurations + Clang | Physical hotplug never tested | Manual check in P05/P13 |
 | INPUT-003 | Bounded Unicode text, callback containment | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:113-152`; `InputSystem.cpp:18-25`; P00 suite in three configurations + Clang | IME composition unsupported and untested | Manual/native check in P05 |
@@ -174,14 +182,14 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | PERF-001 | Measured baselines | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (5 runs) | `benchmarks/FoundationBench.cpp`; `docs/performance.md`; `.agents/evidence/p00/benchmark-run-*.log` | Raw samples are not retained as CI artifacts; the fresh numbers are host-specific; vsync pacing unmeasured | P01, P13 |
 | CI-001 | Continuous release evidence | plan §4 | BLOCKED | **INCOMPLETE** | Yes | `.github/workflows/ci.yml`; `gh run view` | Zero jobs have ever executed | P01 |
 | REL-001 | Distribution, version, licensing | plan §4 | BLOCKED | **PARTIALLY COMPLETE** (licensing met) | Yes (P00/P02) | `CMakeLists.txt:178-206`; P00 relocated consumer + source archive; P02 MIT `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, PR template, install/source-archive inclusion, tagging scheme, 0-finding scan | No release tag (excluded by P02); CI and hardware gates remain | Tag at a release gate |
-| DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00/P02) | `README.md` accurate; P00 corrected stale formatter/CI/sanitizer text; P02 records MIT licensing, dependency policy, contribution/release rules, and scan result | Hardware and CI statements remain open | P05 |
+| DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00/P02/P03) | `README.md` accurate; P00 corrected stale formatter/CI/sanitizer text; P02 records licensing/dependency/release rules; P03 documents logging, assertions, memory config, and test seams | Hardware and CI statements remain open | P05 |
 | REPO-001 | Ignores, untrack generated files | plan §4 | DONE | **COMPLETE** | Yes | `git ls-files` shows no `build/` entries; `.gitignore`; P00 clean-tree commit | None | Keep |
-| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (9 of 9 headers) | Header comments; `tests/consumer/`; P00 installed-header compile | Public API still exposes GLFW/GLM types and raw key codes (D8) | P03, P05 |
-| QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00) | `CMakeLists.txt:46-59`; `scripts/format.py`; P00: GCC and Clang `-Werror` clean, format check exit 0 | Formatter still requires exactly clang-format 18 (D4); CI enforcement not yet executed | P01 |
+| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (10 of 10 headers) | Header comments; `tests/consumer/`; P00 installed-header compile; P03 removes public test seams and adds the installed-header check | Public API still exposes GLFW/GLM types and raw key codes (D8) | P05 |
+| QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00/P02/P03) | `CMakeLists.txt`; `scripts/format.py`; P03 adds `Core/Log`, assertions, fatal stack trace, and routes stderr through the default sink | CI enforcement has not executed; Q2 billing blocks the job | P01 |
 
 ### 3.2 Completed items
 
-MEM-001, MEM-002, MEM-003 (functionally), REPO-001.
+MEM-001, MEM-002, MEM-003, REPO-001.
 
 ### 3.3 Partially completed items
 
@@ -229,7 +237,9 @@ LIFE-001, BUILD-001, TEST-001, PLAT-001, TIME-001, PERF-001, DOC-001, API-001, Q
 
 **Closed in Phase 00:** D1 (the working tree was committed in coherent commits and the clean tree was verified), D2 (the unused constant was removed and Clang `-Werror` builds now pass), D5 (both unreferenced helper files and the five stub headers were deleted; the source-archive inventory confirms their absence), and D12 (the duplicate CTest registration was removed; the remaining registration runs all 61 cases).
 
-**Closed in Phase 02:** D13 for the changelog, contribution guide, PR template, and tagging scheme. The first actual version tag is deliberately excluded from P02; it remains release work. D3, D4, D6–D11 remain assigned to later phases.
+**Closed in Phase 02:** D13 for the changelog, contribution guide, PR template, and tagging scheme. The first actual version tag is deliberately excluded from P02; it remains release work.
+
+**Closed in Phase 03:** D6 (test seams moved to `src/Engine/Testing/`, `InitForTesting` and `s_ActiveInputSystem` removed from public headers, the benchmark uses a public diagnostic, and the installed-header check enforces the policy), D7 (allocator sizes in `MemoryConfig`, the linear allocator used as a per-frame scratch arena, and a real run-loop consumer), and D10 (`Core/Log`, `ENGINE_ASSERT`/`ENGINE_VERIFY`, and fatal stack-trace diagnostics; all engine `stderr` output routes through the default sink). D3, D4, D8, D9, and D11 remain assigned to later phases.
 
 ---
 
@@ -251,26 +261,26 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 
 | # | Dimension | Evidence summary | Score | Confidence |
 | --- | --- | --- | --- | --- |
-| 1 | Core architecture and modularity | Three small modules in one static library; clean ownership contracts; singletons for app, input, memory | 2 | High |
+| 1 | Core architecture and modularity | Four small modules (Core, Input, Memory, diagnostics) in one static library; clean ownership contracts; singletons for app, input, memory | 2 | High |
 | 2 | Build reliability, cross-platform | Target-based CMake, install/export; Linux+GCC only; not re-run here | 2 | Medium |
 | 3 | Rendering correctness and stability | `glViewport` + `glClear` only | 0 | High |
 | 4 | 2D graphics | Absent | 0 | High |
 | 5 | 3D graphics | Absent | 0 | High |
 | 6 | Physics and collision | Absent | 0 | High |
-| 7 | Memory and resource lifecycle | Allocators re-verified under sanitizers (3); no GPU/asset resource lifecycle exists (0); service unused | 2 | High |
+| 7 | Memory and resource lifecycle | Configurable allocators, frame-arena reset, private test seams, and backing diagnostics (P03); no GPU/asset resource lifecycle exists yet | 3 | High |
 | 8 | Scene management and entities | Absent | 0 | High |
 | 9 | Input and camera | Input implemented and reportedly tested (3, Medium); no action mapping; cameras absent (0) | 2 | Medium |
 | 10 | Animation and audio | Absent | 0 | High |
 | 11 | Asset pipeline | Absent | 0 | High |
 | 12 | Gameplay APIs and extensibility | Four virtual hooks on `Application` (`Application.hpp:79-82`) | 1 | High |
 | 13 | Editor and tools | Absent | 0 | High |
-| 14 | Testing and QA | 61 cases, failure injection, negative-runner checks; never run in CI; no real-platform tests | 2 | Medium |
+| 14 | Testing and QA | 68 cases, assertion-death wrapper, failure injection, installed-header check, negative-runner controls; never run in hosted CI; no real-platform tests on this branch | 2 | Medium |
 | 15 | Performance and scalability | Allocator/input micro-benchmarks from another host; nothing else measurable | 1 | Low |
-| 16 | Error handling and diagnostics | Exceptions with rollback; `stderr` only; no log, assert, or crash capture | 1 | High |
+| 16 | Error handling and diagnostics | Exceptions with rollback; `Core/Log` levels and sinks, `ENGINE_ASSERT`/`ENGINE_VERIFY`, and fatal stack trace (P03); no crash-dump or signal-handler capture | 3 | High |
 | 17 | Documentation and developer experience | Accurate README and contracts; P00 fixed stale paragraphs; P02 adds CONTRIBUTING, CHANGELOG, PR template, release/tag rules; no tutorials or API reference | 2 | High |
 | 18 | Packaging and release engineering | Install/export and source archive verified in P00; MIT licence, changelog, contribution rules, dependency policy, and tagging scheme added in P02; no release tag yet | 3 | Medium |
 | 19 | Security, dependencies, licensing | MIT licence; documented hybrid dependency policy and inventory; notices copied; pinned CI actions; full-history secret scan with 0 findings (P02) | 3 | High |
-| 20 | Maintainability and flexibility | Small, readable, well-commented; GLFW/GL leak through public API limits future change | 2 | Medium |
+| 20 | Maintainability and flexibility | Small, readable, well-commented; private test seams and diagnostics (P03); GLFW/GL leak through public API still limits future change | 3 | Medium |
 
 ### 4.5 Release-blocking conditions
 
@@ -331,9 +341,9 @@ Single thread. One `Application` and one `InputSystem` per process, enforced at 
 | No GL loader, Linux-only headers (D9) | `Application.cpp:1` | Generate and vendor a GL 3.3 core loader (glad); set forward-compat hint | Windows and macOS become possible | Small | New vendored file; licence notice | Windows + macOS CI compile; Xvfb smoke still passes |
 | Variable-step only (D11) | `Application.cpp:213-223` | Accumulator with fixed `FixedUpdate(dt)` plus `Update(dt)` and an interpolation alpha for rendering | Stable, frame-rate-independent physics | Small | Additive hook; no break | Injected-clock tests: N fixed steps for given elapsed time; spiral-of-death cap |
 | Busy spin when minimized/paused (D3) | `Application.cpp:238-249` | `glfwWaitEventsTimeout` in those states | No wasted core, less heat on laptops | Small | None | Fake-platform test asserts wait path taken |
-| Unused, fixed-size global memory service (D7) | `Memory.cpp:19-20` | Sizes in `Config`; give it one real consumer (per-frame scratch arena reset each frame) or remove the global | Either useful or gone | Small | Getter semantics | Test: frame arena resets; exhaustion is reported |
-| Test seams in shipping API (D6) | `Memory.hpp:37`, `InputSystem.hpp:61`, `Backing.hpp:7-8` | Private `detail` header; seam compiled only when `ENGINE_TESTING` is defined for the test target | Smaller, safer public surface | Small | None for users | Installed headers contain no test symbols |
-| No diagnostics (D10) | `Application.cpp:26,118` | Small in-house logger (levels, sink callback) and `ENGINE_ASSERT` that survives Release as an error path; no third-party dependency needed at this size | Shader, asset, and physics errors become reportable | Small | None | Tests capture sink output |
+| Unused, fixed-size global memory service (D7) — **closed in P03** | `Memory.cpp:19-20` | Implemented: `MemoryConfig` sizes in `Application::Config::memory`, frame-arena reset by the run loop, and a public backing diagnostic | Either useful or gone | Small | Getter semantics | Frame-arena reset and exhaustion tests pass |
+| Test seams in shipping API (D6) — **closed in P03** | `Memory.hpp:37`, `InputSystem.hpp:61`, `Backing.hpp:7-8` | Implemented: private `src/Engine/Testing/TestSeams.hpp`, `ENGINE_TESTING` test target, public test APIs removed, installed-header check | Smaller, safer public surface | Small | None for users | Installed headers contain no test symbols |
+| No diagnostics (D10) — **closed in P03** | `Application.cpp:26,118` | Implemented: `Core/Log` levels/sinks, `ENGINE_ASSERT`/`ENGINE_VERIFY`, fatal stack trace; no third-party dependency | Shader, asset, and physics errors become reportable | Small | None | Log sink, assertion-death, and route checks pass |
 | Link-time fake is the only platform test path | `FakePlatform.cpp` | Keep the fake; add a real-GLFW lifecycle test under Xvfb in CI | Catches driver/GLFW-level teardown faults | Small | CI time | New CTest label `graphics` |
 | Singletons for app/input | `Application.cpp:23`; `InputSystem.hpp:61` | Keep for now. GLFW's joystick callback is process-global, and multi-window is not a product requirement | — | — | — | — |
 
@@ -370,9 +380,9 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Application lifecycle, teardown | Implemented; fake-tested | F | P00 re-verify |
 | Fixed-timestep simulation + interpolation | Absent | F | P04 |
 | Frame pacing when idle/minimized | Defective (D3) | F | P04 |
-| Logging, assertions, error channel | Absent | F | P03 |
-| Crash diagnostics (stack trace on fatal error) | Absent | F | P03 (basic) |
-| Configurable memory budgets, frame arena | Absent | F | P03 |
+| Logging, assertions, error channel | Implemented: `Core/Log` levels/sink and `ENGINE_ASSERT`/`ENGINE_VERIFY` (P03) | F | P03 |
+| Crash diagnostics (stack trace on fatal error) | Basic fatal stack trace where `execinfo.h` exists; no crash dump (P03) | F | P03 |
+| Configurable memory budgets, frame arena | `MemoryConfig` sizes in `Application::Config`; linear frame arena cleared each frame (P03) | F | P03 |
 | Event/message dispatch (resize, focus, device) | Absent; state must be polled | 2D | P05 |
 | Job system / multithreading | Absent | ADV | P20 |
 | Windows / macOS support | Absent | F for outside use | P05 |
@@ -504,7 +514,7 @@ Severity: Critical / High / Medium / Low.
 | R15 | OpenGL deprecation on macOS | Medium | macOS support fragile long-term | §5.5 | Thin device layer keeps a second backend possible; decide target platforms (Q4) | P05, P24 |
 | R16 | Stale documentation | Low | Contributors misled | C4, C5 | Fix in P00; docs updated in every phase PR | P00 |
 
-Technical debt items are D1–D13 in §3.6. Phase 00 closed R1 and R16. R5 is reduced: local logs for every gate are now retained in `.agents/evidence/p00/`, but CI artifact retention remains P01.
+Technical debt items are D1–D13 in §3.6. Phase 00 closed R1 and R16; Phase 02 closed R3; Phase 03 closed D6, D7, and D10. R5 is reduced: local logs for every phase are retained under `.agents/evidence/`, but CI artifact retention remains P01.
 
 ---
 
@@ -531,9 +541,9 @@ A T0 or T1 engine must not be described as GTA-scale capable. T4 is a multi-phas
 
 ```
 Engine/
-  Core/        Application, Time (fixed step), Log, Assert, Events, Config        [exists: Application]
+  Core/        Application, Time (fixed step), Log, Assert, Events, Config        [exists: Application, Log, Assert, Config]
   Platform/    Window, GL context, GLFW backend (private)                         [extract from Core/Input]
-  Memory/      Allocators, frame arena, budgets                                   [exists]
+  Memory/      Allocators, frame arena, budgets                                   [exists: allocators, frame arena, MemoryConfig]
   Input/       Device state (exists) → ActionMap (new)                            [exists + extend]
   Math/        GLM re-exports, Transform2D/3D, Rect, AABB, Camera maths           [new, thin]
   Render/      RenderDevice (GL 3.3): Shader, Buffer, Texture, Framebuffer, state [new]
@@ -563,7 +573,7 @@ Build as separate CMake targets (`GameEngine::Core`, `::Render`, `::Physics2D`, 
 | Physics ↔ scene | Physics owns bodies; scene components hold handles. Transforms are written back once per fixed step. |
 | Assets ↔ consumers | Consumers hold typed handles; the cache owns CPU and GPU resources and releases GPU objects on the main thread while the context is alive (same ordering discipline as `Application::DestroyWindow`). |
 | Input ↔ gameplay | Gameplay reads actions, not keys. Device state remains available for tools. |
-| Engine ↔ tests | Test seams are compiled only into test targets. |
+| Engine ↔ tests | Test seams are compiled only into test targets; the installed-header check enforces that no test symbol ships. |
 | Engine ↔ editor | Tools use the same scene/asset data model through public APIs; no editor-only data paths. |
 
 **Shared between 2D and 3D:** Core, Platform, Memory, Input, Render device, Assets, Scene, Audio, UI. **Deliberately separate:** Render2D vs. Render3D and Physics2D vs. Physics3D — the algorithms, data, and third-party libraries differ, and a combined abstraction would serve neither well.
@@ -735,6 +745,31 @@ Each phase specification below lists only what is specific to it. All phases add
 - **Completion:** D6, D7, D10 closed.
 - **Delivery:** branch `feat/production-readiness-p03-core-diagnostics`, published, one PR.
 - **Risk/effort:** Small–Medium. Risk: logging from GLFW callbacks must not throw — keep the existing containment pattern.
+- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p03-core-diagnostics`; PR pending. D6, D7, and D10 are closed. The hosted sanitizer job is still blocked by P01/Q2 billing; the sanitizer configuration passes locally. Local evidence: [`.agents/evidence/p03/`](evidence/p03/README.md).
+
+#### P03 execution record
+
+| Scope item | Result |
+| --- | --- |
+| `Core/Log` | `include/Engine/Core/Log.hpp` and `src/Engine/Core/Log.cpp`: Trace/Debug/Info/Warning/Error/Fatal, inclusive level filtering, pluggable sink, default stderr sink, and a fatal path with a POSIX stack trace where `execinfo.h` exists. |
+| Assertions | `ENGINE_ASSERT` compiles out under `NDEBUG` and does not evaluate its condition; `ENGINE_VERIFY` always evaluates and fatals. The fatal message includes file/line and aborts. |
+| Output routing | Application GLFW callbacks/diagnostics and Memory errors route through `Log`; `Log.cpp` is the only engine runtime source that writes directly to stderr. |
+| Memory configuration | `MemoryConfig` (`linearSize`, `poolSlotSize`, `poolSlotAlignment`, `poolSize`) is stored in `Application::Config::memory`; `Memory::Init(config)` is transactional and rejects invalid sizes without partial state. |
+| Frame arena | The run loop clears the linear allocator at the start of every frame, including before the first `Update`; `Memory::ResetFrameArena()` preserves peak usage. Tests cover reset and exhaustion. |
+| Test seams | `src/Engine/Testing/TestSeams.hpp`/`.cpp` compile only into EngineTests with `ENGINE_TESTING`; `InitForTesting` and `s_ActiveInputSystem` are removed from public headers; backing failures use a test-only hook; the benchmark uses `Memory::GetLiveBackingCount()`. |
+| Installed-header policy | `cmake/CheckInstalledHeaders.cmake` rejects `InitForTesting`, `s_ActiveInputSystem`, and `backingFailureCountdown` in an installed include tree; 10 public headers pass. |
+| Tests | 68 deterministic cases plus the separate `engine-assertion-failure` wrapper; new logging, memory-config, frame-arena, and assertion tests. |
+| Verification | Debug, Release, and ASan+UBSan with GCC plus Debug and Sanitize with Clang; installed-header check; relocated consumer; source-archive build/test; benchmark; format gate. |
+
+| Acceptance check | Result | Evidence |
+| --- | --- | --- |
+| No direct `std::cerr`/`fprintf` in engine runtime sources outside the default sink | pass (tests excluded) | `.agents/evidence/p03/no-direct-stderr.log` |
+| `ForTesting`/`backingFailureCountdown`/`s_ActiveInputSystem` absent from installed headers | pass | `.agents/evidence/p03/installed-header-check.log` |
+| Sanitizer configuration green | **local pass**; hosted job blocked by P01/Q2 | `.agents/evidence/p03/Sanitize-ctest.log`, `clang-Sanitize-ctest.log` |
+| All existing tests still pass | 68/68 in five configurations | `.agents/evidence/p03/*-test-cases.log` |
+| D6, D7, D10 closed | pass | §3.6 closure and this record |
+
+The hosted sanitizer criterion is not claimed as green: the GitHub Actions jobs never start because of the repository billing blocker (B2). P03's correctness evidence is the local ASan+UBSan matrix; P01 remains the owner of hosted CI activation.
 
 ### Phase 04 — Fixed-timestep loop and frame pacing
 
@@ -1208,8 +1243,9 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 
 1. ~~Owner: authorise installing CMake, GLFW, GLM, and clang-format 18.~~ **Done in P00** (user-level installs; see `.agents/evidence/p00/environment.log`).
 2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done locally in P00**; merge the P00 PR, then start P01.
-3. Owner: fix GitHub Actions billing or choose a runner (Q2).
+3. Owner: fix GitHub Actions billing or choose a runner (Q2). This still blocks P01 and the hosted sanitizer evidence for P03/P04.
 4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
+5. **P03 complete locally:** merge the P03 PR, then start P04 (fixed-timestep loop and frame pacing). P04 depends on P03 and is still blocked from hosted CI evidence by Q2.
 
 ### 13.3 Parallelizable and blocked work
 
@@ -1299,8 +1335,9 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 | Item | What is needed |
 | --- | --- |
-| 27 input/application tests | **Verified in P00:** all 61 cases pass in Debug/Release/ASan+UBSan with GCC and with Clang; logs in `.agents/evidence/p00/`. |
-| Install/consumer, source archive, benchmark | **Verified in P00:** relocated consumer exits 0; archive builds and tests; five benchmark runs retained. |
+| 27 input/application tests | **Verified in P00:** all 61 original cases pass in Debug/Release/ASan+UBSan with GCC and with Clang. **P03:** 68 cases plus the assertion-death wrapper pass in five configurations; logs in `.agents/evidence/p03/`. |
+| Install/consumer, source archive, benchmark | **Verified in P00/P03:** relocated consumer exits 0; archive builds and tests; benchmark runs; installed-header seam check passes. |
+| Diagnostics and installed-header seams | **Verified in P03:** `Core/Log` sink/filter/assertion tests pass, the assertion death path is exercised, and installed headers contain no test symbols. |
 | Real-window behaviour (resize, DPI, minimize, fullscreen, focus) | Manual checklist on real hardware per OS (P05). P00 covers a 120-frame clear-color launch only. |
 | Controller hotplug | Physical controller test (P05/P13) |
 | CPU use when minimized (D3) | Measure before and after the P04 fix |
@@ -1321,8 +1358,8 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Highest-value improvements
 
-1. **Commit the verified work (P00).** It costs hours and removes the single largest risk.
-2. **Get CI running (P01).** Nothing after this is trustworthy without it.
+1. **Commit the verified work (P00).** **Completed:** the verified baseline is on `main` with retained evidence.
+2. **Get CI running (P01).** Nothing after this is fully trustworthy without it; the local matrices are the interim evidence.
 3. **Add a licence (P02).** **Completed:** MIT `LICENSE`, attribution policy, and a clean history scan.
 4. **Fix portability before building a renderer (P05 before P06).** The cheapest moment to wrap GLFW and add a GL loader is while the only draw call is `glClear`.
 5. **Build 2D first and keep a living vertical slice (§13.4).** It validates every shared system at a fraction of the 3D cost.
@@ -1336,7 +1373,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 02 — Licensing, dependency policy, and release hygiene**, on `feat/production-readiness-p02-licensing` — **completed locally on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p02/`. Phase 00 is merged. Phase 01 remains blocked on Q2 billing; P03 depends on P01. P02 can merge independently because its licensing and release-hygiene work does not depend on CI.
+**Phase 03 — Core diagnostics, memory configuration, and API seam cleanup**, on `feat/production-readiness-p03-core-diagnostics` — **completed locally on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p03/`. Phases 00 and 02 are merged. Phase 01 remains blocked on Q2 billing, so P03's hosted sanitizer evidence is pending; the local ASan+UBSan matrix passes. The next code phase is P04 (fixed-timestep loop and frame pacing), which depends on P03 and P01's CI activation.
 
 ### Rationale for the sequence
 
