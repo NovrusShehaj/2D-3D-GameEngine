@@ -41,6 +41,9 @@ in this file claims that a release has been published.
 - Phase 00 baseline: allocation probe new/delete family matching, clean-tree
   source-archive creation, unused `kTiny`, stale formatter/CI/sanitizer text,
   and the pre-P00 release-note commit statement.
+
+### Removed
+
 - Phase 00 removed the unreferenced header-self-containment helper, the unused
   validation script, the five comment-only test headers, and the duplicate
   `engine-tests-headless` CTest registration.
