@@ -2,7 +2,7 @@
 
 ## Build from a fresh clone
 
-Everything below needs only a C++17 compiler, CMake 3.21+, a formatter, and installed GLFW 3.3+/GLM/OpenGL development packages. No repository-local tool tree is required; configuration never downloads dependencies.
+Everything below needs only a C++17 compiler, CMake 3.21+, a formatter, and installed GLFW 3.3+/GLM/OpenGL development packages. No repository-local tool tree is required. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`; future non-system dependencies follow [THIRD_PARTY.md](../THIRD_PARTY.md): vendored small libraries or `FetchContent` pinned to a full commit hash. Floating versions are not accepted.
 
 Install the dependencies for your platform, then build. On Debian/Ubuntu:
 
@@ -43,6 +43,12 @@ The sanitizer configuration requires the GCC/Clang ASan and UBSan runtime librar
 Formatting uses `clang-format` 18 exactly; `python3 scripts/format.py --check` fails closed (exit 2) when it is unavailable.
 
 Historical command-level evidence from the original completion session, including arguments, exit codes and logs, is in `.cursor/evidence/commands.json`. That session used a local `.tools/` tool tree on a different machine; it is retained as a record and is not required to build.
+
+Submission, review, dependency, security, and release rules are in
+[CONTRIBUTING.md](../CONTRIBUTING.md). Dependency acquisition and attribution
+are in [THIRD_PARTY.md](../THIRD_PARTY.md); the secret-scan result is in
+[security-scan.md](security-scan.md); version and tag rules are in
+[release.md](release.md).
 
 ## Architecture
 

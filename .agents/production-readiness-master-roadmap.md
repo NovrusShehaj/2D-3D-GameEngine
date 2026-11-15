@@ -5,7 +5,7 @@
 | Audit date | 2026-11-15 |
 | Repository | `NovrusShehaj/2D-3D-GameEngine` (remote `origin`), default branch `main` |
 | Audited commit | `0b77169` (`main` == `origin/main`) **plus 40 uncommitted modified files** in the working tree |
-| Audit type | Read-only audit and planning. Phase 00 later implemented its scope on the dedicated branch recorded below; see §10.3. No engine behaviour was changed by Phase 00. |
+| Audit type | Read-only audit and planning. Phases 00 and 02 later implemented their scopes on dedicated branches; see §10. Neither phase changed engine behaviour. |
 | Supersedes | Nothing. `.cursor/production-readiness-plan.md` and `.cursor/production-readiness-completion-report.md` are preserved unmodified and remain the historical record. |
 
 Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOMPLETE**, **UNVERIFIED**, **OBSOLETE / SUPERSEDED**. Readiness scale: 0 (missing) to 5 (production-validated).
@@ -18,12 +18,23 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > is merged into `main`. The PR's GitHub Actions jobs never started because of
 > the pre-existing billing blocker (B2), so the local logs were the review
 > evidence.
+>
+> **Phase 02 status (2026-11-15):** licensing and release hygiene are complete
+> on `feat/production-readiness-p02-licensing` and merged through
+> [PR #3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3): MIT licence,
+> copyright attribution, `THIRD_PARTY.md` policy/inventory, `CHANGELOG.md`,
+> `CONTRIBUTING.md`, PR template, install/source-archive inclusion, tagging
+> scheme, and a redacted full-history gitleaks scan with **0 findings**. The PR
+> checks never started because of the external billing blocker (B2); P02 does
+> not depend on CI. Local evidence:
+> [`.agents/evidence/p02/`](evidence/p02/README.md).
 
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
 | --- | --- | --- | --- | --- | --- |
 | P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | PR #1 merge | 2026-11-15 |
+| P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | PR #3 merge | 2026-11-15 |
 
 ---
 
@@ -51,7 +62,7 @@ The repository is a **C++17 application / input / memory foundation**, about 1,8
 2. **The existing foundation work is good quality for its size.** The memory subsystem was independently re-verified in this audit: 34 of 34 memory tests pass under GCC 16.2.1 (debug, `-O3 -DNDEBUG`, and ASan+UBSan) and Clang 23.1.3 (ASan+UBSan).
 3. **The verified work is not committed.** 40 tracked files are modified in the working tree on `main` (1,664 insertions, 1,076 deletions; 935/347 ignoring whitespace). The 2026-11-02 addendum's sanitizer fix, format pass, and archive-script fix exist only on this disk. `HEAD` is older than what the completion report describes. **Closed by Phase 00:** the work is committed on the P00 branch in coherent commits, with re-verification logs.
 4. **CI has never executed a single job.** Both recorded workflow runs failed in 3–5 seconds with a GitHub billing error (verified with `gh run view 35354202656`). No automated regression protection exists.
-5. **There is no LICENSE.** The repository cannot legally be used by anyone outside the owner.
+5. **There is no LICENSE.** The repository cannot legally be used by anyone outside the owner. **Closed by Phase 02:** the engine is MIT-licensed (copyright (c) 2026 Novrus Shehaj), with dependency attribution in `THIRD_PARTY.md` and a zero-finding history scan.
 6. **Only Linux + GCC is supported in practice.** A Clang `-Werror` build fails on one unused constant; the graphics path relies on system `GL/gl.h` with `GL_GLEXT_PROTOTYPES` and no loader, which does not work on Windows or macOS.
 7. **The completion report overstates three items** (PLAT-001, PERF-001, QUAL-001) relative to their own acceptance criteria; see §3.5.
 8. **27 of 61 tests could not be re-run in this audit** because CMake, GLFW, and GLM are not installed on the audit host. Those results rest on the completion report's addendum, which retained no logs. **Closed by Phase 00:** all 61 cases were re-run in Debug, Release, and ASan+UBSan configurations with GCC, and the suite also passes with Clang; logs are in `.agents/evidence/p00/`.
@@ -62,10 +73,10 @@ The repository is a **C++17 application / input / memory foundation**, about 1,8
 | --- | --- | --- |
 | 2D engine | **NOT READY — does not exist yet** (foundation only) | High |
 | 3D engine | **NOT READY — does not exist yet** (foundation only) | High |
-| Foundation library (window + input + allocators) on Linux/GCC | Functional, insufficiently validated (≈ level 3), blocked from release by CI and licensing | Medium |
+| Foundation library (window + input + allocators) on Linux/GCC | Functional, insufficiently validated (≈ level 3), blocked from release by CI; licensing resolved in P02 | Medium |
 | Small commercial games | Not possible | High |
 | Larger productions | Not possible | High |
-| Use by outside developers | Not possible (no license, no CI, one platform) | High |
+| Use by outside developers | Not possible yet (CI inactive, one platform; MIT licensing resolved in P02) | High |
 
 ### Critical blockers
 
@@ -73,7 +84,7 @@ The repository is a **C++17 application / input / memory foundation**, about 1,8
 | --- | --- | --- | --- |
 | B1 | Verified work exists only as uncommitted changes | `git status` (40 modified files) | P00 — **closed** (committed on the P00 branch; clean tree verified) |
 | B2 | CI has never run | `gh run list`: 2 runs, both billing failures | P01 |
-| B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 |
+| B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
 | B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp:22-25`; no other GL draw call in the repo | P06, P08, P14 |
 | B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07–P12 |
 | B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 |
@@ -128,7 +139,7 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | L1 | CMake, GLFW headers, and GLM headers are not installed on the audit host. Nothing was installed. | The CMake build, the 27 `input`/`application` test cases, the Sandbox smoke, the install/consumer check, the source-archive check, and the benchmark were **not re-run**. |
 | L2 | The 2026-11-02 addendum in the completion report records passing gates but retains no logs. `.cursor/evidence/` holds only the original host's logs, several of which show failures (sanitizer link, format, physical smoke). | Addendum claims are treated as *reported*, not *verified*. |
 | L3 | No GPU, display, controller, or non-Linux machine was exercised. | All physical-device and cross-platform behaviour is UNVERIFIED. |
-| L4 | No secret-content scan was performed. | Release clearance remains open (carried over from the original plan). |
+| L4 | No secret-content scan was performed. | **Resolved in Phase 02:** gitleaks 8.30.1 scanned all 19 commits reachable from all refs with redaction; 0 findings. See `docs/security-scan.md`. |
 | L5 | Benchmark numbers in `docs/performance.md` come from a different machine (`.cursor/evidence/environment.json`: Fedora 43, i5-14500T). | Not reproduced; treat as indicative only. |
 
 **Resolved in Phase 00:** L1 (CMake, GLFW, GLM, and clang-format 18 were installed user-level and every previously blocked gate was re-run) and L2 (the new logs are retained under `.agents/evidence/p00/`). L3–L5 remain; the fresh benchmark runs are host-specific and do not replace the historical table.
@@ -162,8 +173,8 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | TIME-001 | Run-loop timing and exit | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (P00) | `Application.cpp:209-234`; P00 timing and pause/resume tests | Defect D3: loop spins without waiting when minimized or paused (`Application.cpp:238-249`) | P04 |
 | PERF-001 | Measured baselines | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (5 runs) | `benchmarks/FoundationBench.cpp`; `docs/performance.md`; `.agents/evidence/p00/benchmark-run-*.log` | Raw samples are not retained as CI artifacts; the fresh numbers are host-specific; vsync pacing unmeasured | P01, P13 |
 | CI-001 | Continuous release evidence | plan §4 | BLOCKED | **INCOMPLETE** | Yes | `.github/workflows/ci.yml`; `gh run view` | Zero jobs have ever executed | P01 |
-| REL-001 | Distribution, version, licensing | plan §4 | BLOCKED | **INCOMPLETE** | Yes (packaging) | `CMakeLists.txt:178-206`; P00 relocated consumer + source archive; no `LICENSE` | Owner licence decision; no changelog or tag | P02 |
-| DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00) | `README.md` accurate; P00 corrected the stale formatter/CI/sanitizer paragraphs | Licensing and hardware-support statements still open | P02, P05 |
+| REL-001 | Distribution, version, licensing | plan §4 | BLOCKED | **PARTIALLY COMPLETE** (licensing met) | Yes (P00/P02) | `CMakeLists.txt:178-206`; P00 relocated consumer + source archive; P02 MIT `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, PR template, install/source-archive inclusion, tagging scheme, 0-finding scan | No release tag (excluded by P02); CI and hardware gates remain | Tag at a release gate |
+| DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00/P02) | `README.md` accurate; P00 corrected stale formatter/CI/sanitizer text; P02 records MIT licensing, dependency policy, contribution/release rules, and scan result | Hardware and CI statements remain open | P05 |
 | REPO-001 | Ignores, untrack generated files | plan §4 | DONE | **COMPLETE** | Yes | `git ls-files` shows no `build/` entries; `.gitignore`; P00 clean-tree commit | None | Keep |
 | API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (9 of 9 headers) | Header comments; `tests/consumer/`; P00 installed-header compile | Public API still exposes GLFW/GLM types and raw key codes (D8) | P03, P05 |
 | QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00) | `CMakeLists.txt:46-59`; `scripts/format.py`; P00: GCC and Clang `-Werror` clean, format check exit 0 | Formatter still requires exactly clang-format 18 (D4); CI enforcement not yet executed | P01 |
@@ -178,7 +189,7 @@ LIFE-001, BUILD-001, TEST-001, PLAT-001, TIME-001, PERF-001, DOC-001, API-001, Q
 
 ### 3.4 Incomplete and unverified items
 
-- **Incomplete:** CI-001 (never executed), REL-001 (no licence).
+- **Incomplete:** CI-001 (never executed). REL-001's licensing criteria are met; its actual release tag remains release work.
 - **Unverified in this audit:** INPUT-001, INPUT-002, INPUT-003. The code matches the documented contracts; the deterministic tests are reported passing; they were not re-executed here (L1). **Updated by P00:** those three are now **VERIFIED (deterministic)**; physical devices remain unverified.
 
 ### 3.5 Contradictions and obsolete requirements
@@ -214,9 +225,11 @@ LIFE-001, BUILD-001, TEST-001, PLAT-001, TIME-001, PERF-001, DOC-001, API-001, Q
 | D10 | No logging, assertion, or crash-diagnostic facility; errors go to `std::cerr`/`fprintf` | `Application.cpp:26,118,142`; `Memory.cpp:16` | Medium | P03 |
 | D11 | No fixed-timestep simulation; variable delta capped at 0.25 s | `Application.hpp:22-24`; `Application.cpp:213-223` | High once physics exists | P04 |
 | D12 | Redundant CTest registration: `engine-tests-headless` selects all three suites, i.e. the whole suite again | `CMakeLists.txt:128-137` | Low | P00 |
-| D13 | No version tag, changelog, or contribution guide | Repository listing | Low | P02 |
+| D13 | No version tag, changelog, or contribution guide | Repository listing | Low | P02 — **closed for changelog/guide/scheme; first tag deferred to release** |
 
-**Closed in Phase 00:** D1 (the working tree was committed in coherent commits and the clean tree was verified), D2 (the unused constant was removed and Clang `-Werror` builds now pass), D5 (both unreferenced helper files and the five stub headers were deleted; the source-archive inventory confirms their absence), and D12 (the duplicate CTest registration was removed; the remaining registration runs all 61 cases). D3, D4, D6–D11, and D13 remain assigned to later phases.
+**Closed in Phase 00:** D1 (the working tree was committed in coherent commits and the clean tree was verified), D2 (the unused constant was removed and Clang `-Werror` builds now pass), D5 (both unreferenced helper files and the five stub headers were deleted; the source-archive inventory confirms their absence), and D12 (the duplicate CTest registration was removed; the remaining registration runs all 61 cases).
+
+**Closed in Phase 02:** D13 for the changelog, contribution guide, PR template, and tagging scheme. The first actual version tag is deliberately excluded from P02; it remains release work. D3, D4, D6–D11 remain assigned to later phases.
 
 ---
 
@@ -254,9 +267,9 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 | 14 | Testing and QA | 61 cases, failure injection, negative-runner checks; never run in CI; no real-platform tests | 2 | Medium |
 | 15 | Performance and scalability | Allocator/input micro-benchmarks from another host; nothing else measurable | 1 | Low |
 | 16 | Error handling and diagnostics | Exceptions with rollback; `stderr` only; no log, assert, or crash capture | 1 | High |
-| 17 | Documentation and developer experience | Accurate README; contracts documented in headers; some stale paragraphs; no tutorials or API reference | 2 | High |
-| 18 | Packaging and release engineering | Install/export and source-archive script exist; consumer check not re-run; no licence, tag, or changelog | 2 | Medium |
-| 19 | Security, dependencies, licensing | System-provided dependencies, notices copied; pinned CI actions; **no licence**; no secret scan | 1 | High |
+| 17 | Documentation and developer experience | Accurate README and contracts; P00 fixed stale paragraphs; P02 adds CONTRIBUTING, CHANGELOG, PR template, release/tag rules; no tutorials or API reference | 2 | High |
+| 18 | Packaging and release engineering | Install/export and source archive verified in P00; MIT licence, changelog, contribution rules, dependency policy, and tagging scheme added in P02; no release tag yet | 3 | Medium |
+| 19 | Security, dependencies, licensing | MIT licence; documented hybrid dependency policy and inventory; notices copied; pinned CI actions; full-history secret scan with 0 findings (P02) | 3 | High |
 | 20 | Maintainability and flexibility | Small, readable, well-commented; GLFW/GL leak through public API limits future change | 2 | Medium |
 
 ### 4.5 Release-blocking conditions
@@ -265,7 +278,7 @@ Independent of scores, none of the following may be true at any release:
 
 1. Work that the release claims is not in the tagged commit. **Addressed in P00:** the working tree is committed on the P00 branch and `git diff --exit-code` is clean; re-check at every tag. B1 is closed by the P00 PR.
 2. CI has not passed on the release commit (currently violated — B2).
-3. No LICENSE file (currently violated — B3).
+3. No LICENSE file. **Satisfied by Phase 02:** MIT `LICENSE` and `THIRD_PARTY.md` are present and included in the install and source archive. B3 is closed.
 4. A capability named in the README or release notes has no test or demonstration.
 5. A known P0 defect is open.
 
@@ -275,9 +288,9 @@ Independent of scores, none of the following may be true at any release:
 | --- | --- | --- |
 | Current 2D engine | Not ready (absent) | No rendering, physics, assets, audio |
 | Current 3D engine | Not ready (absent) | Same, plus no 3D-specific systems |
-| Small commercial games | Not ready | Nothing to build a game with; no licence |
+| Small commercial games | Not ready | Nothing to build a game with; CI inactive |
 | Larger / demanding productions | Not ready | As above; no scalability systems of any kind |
-| Sustained outside use | Not ready | No licence, no CI, single platform, unstable API |
+| Sustained outside use | Not ready | CI inactive, single platform, unstable API; licensing and secret clearance are now resolved |
 
 ---
 
@@ -336,7 +349,7 @@ Single thread. One `Application` and one `InputSystem` per process, enforced at 
 | Decision | Options | Recommendation | Rationale |
 | --- | --- | --- | --- |
 | Graphics API | (a) OpenGL 3.3 core only; (b) abstract now for Vulkan/Metal; (c) adopt bgfx/SDL_gpu | **(a) with a thin internal render-device layer** | The context code already targets GL 3.3. A platformer and a moderate 3D scene fit comfortably. A multi-backend abstraction before any renderer exists is speculative. The thin layer keeps (b) possible. Caveat: Apple deprecated OpenGL (capped at 4.1); a second backend becomes a real requirement only if macOS is a shipping target (Q4). |
-| Dependency acquisition | (a) system packages only (current policy); (b) vendored sources under `third_party/`; (c) CMake `FetchContent` pinned by hash; (d) vcpkg/Conan | **(b) for small single-file libraries, (c) for larger ones, pinned by commit hash**; owner to confirm (Q3) | Current policy "configuration never downloads" (`README.md:9`) cannot scale to physics, audio, and import libraries that distributions do not package consistently. |
+| Dependency acquisition | (a) system packages only (previous policy); (b) vendored sources under `third_party/`; (c) CMake `FetchContent` pinned by hash; (d) vcpkg/Conan | **(b) for small single-file libraries, (c) for larger ones, pinned by commit hash; adopted in P02 (Q3)** | The previous "system packages only" policy could not scale to physics, audio, and import libraries that distributions do not package consistently. `THIRD_PARTY.md` records the policy and per-dependency provenance. |
 | Entity model | (a) plain object lists per game; (b) scene graph with inheritance; (c) small in-house sparse-set component store; (d) EnTT | **(c) or (d), decided by ADR in P09**; start with the smallest thing the 2D slice needs | A platformer needs a few hundred entities; a full archetype ECS is not justified by that. Gate C scale would justify (d). Avoid (b): deep inheritance couples rendering and gameplay. |
 | 2D physics | (a) custom AABB + tile collision + kinematic controller; (b) Box2D v3; (c) both | **(a) first, (b) optional later** | Platformer feel depends on a hand-tuned kinematic controller, not rigid-body dynamics; (a) is small and fully testable. Box2D is the right answer for general 2D rigid bodies and joints if a game needs them. |
 | 3D physics | (a) custom; (b) Jolt Physics; (c) Bullet; (d) PhysX | **(b) Jolt** | Writing a robust 3D rigid-body solver, CCD, and vehicle model is years of work and is not this project's differentiator. Jolt is MIT-licensed, actively maintained, deterministic-capable, and includes character and vehicle support. |
@@ -460,7 +473,7 @@ World partitioning and streaming, LOD/HLOD, terrain, large entity counts, vehicl
 | Committed, reviewable baseline | Committed on the P00 branch; PR pending (B1 closed) | F | P00 |
 | CI executing on every PR | Never ran (B2) | F | P01 |
 | Multi-compiler / multi-OS matrix | GCC/Linux only | F | P01, P05 |
-| Licence, notices, changelog, tags | Missing | F | P02 |
+| Licence, notices, changelog, tags | MIT licence, THIRD_PARTY policy/inventory, notices, CHANGELOG, CONTRIBUTING, PR template, and tagging scheme present (P02); first tag deferred to release | F | P02/release |
 | Rendering regression tests (image comparison) | Absent | 2D | P06 |
 | Physics regression tests | Absent | 2D | P10 |
 | Game packaging (binary + assets) | Absent (library install only) | 2D | P13 |
@@ -476,7 +489,7 @@ Severity: Critical / High / Medium / Low.
 | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Loss or divergence of uncommitted verified work | Critical | Sanitizer fix, format pass, script fix lost; CI would test stale code | `git status` | Commit on a P00 branch immediately, with full re-verification logs | P00 |
 | R2 | No executing CI | Critical | Every later phase merges unprotected | `gh run view` | Fix billing or move to a self-hosted/alternative runner; make checks required | P01 |
-| R3 | No licence | Critical | No lawful external use; third-party contribution impossible | No `LICENSE` | Owner decision; add file and notices | P02 |
+| R3 | No licence | Critical | No lawful external use; third-party contribution impossible | No `LICENSE` | **Resolved in P02:** MIT licence, attribution policy, install/source-archive inclusion; final distribution review remains | P02 |
 | R4 | Scope expectation gap: name and ambition far exceed code | High | Planning and communication errors; premature "production-ready" claims | §4 scorecard | Gate-based claims only; README maturity statement stays accurate each phase | All |
 | R5 | Reported results without retained evidence | High | False confidence in 27 tests and packaging checks | L2 | P00 re-runs everything and stores logs; afterwards CI artifacts are the evidence | P00, P01 |
 | R6 | Single platform/compiler | High | Late, expensive portability work once a renderer exists | D2, D9; `ci.yml:7` | Do portability (P05) before the renderer (P06) | P05 |
@@ -685,6 +698,29 @@ Each phase specification below lists only what is specific to it. All phases add
 - **Completion:** REL-001 and DOC-001 licensing criteria met.
 - **Delivery:** branch `feat/production-readiness-p02-licensing`, published, one PR.
 - **Risk/effort:** Small. Risk: scan finds a secret in history — rotate the credential first; history rewriting requires separate explicit owner approval.
+- **Status (2026-11-15):** **COMPLETE** and merged through [PR #3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3). Decisions: Q5 MIT, copyright (c) 2026 Novrus Shehaj; Q3 hybrid policy; secret scan authorized and clean. The PR's CI jobs never started because of the external billing blocker (B2); P02 acceptance is based on the retained local evidence. Local evidence: [`.agents/evidence/p02/`](evidence/p02/README.md).
+
+#### P02 execution record
+
+| Scope item | Result |
+| --- | --- |
+| Q5 licence | MIT selected and recorded in `LICENSE`, README, release notes, and the package. Copyright line: `Copyright (c) 2026 Novrus Shehaj`. |
+| Q3 dependency policy | Hybrid policy adopted: system packages for platform dependencies; vendored small libraries with provenance; `FetchContent` pinned to a full commit hash for larger libraries; no floating versions. |
+| Licence and attribution | `LICENSE`, `THIRD_PARTY.md`, and the existing `docs/dependency-notices/` are linked from the README and release notes. |
+| Release hygiene | `CHANGELOG.md`, `CONTRIBUTING.md`, and `.github/PULL_REQUEST_TEMPLATE.md` added. |
+| Versioning | Semantic-versioning and annotated `vMAJOR.MINOR.PATCH` tagging scheme defined in `docs/release.md`; first tag deliberately not created. |
+| Secret scan | gitleaks 8.30.1 over all commits reachable from all refs (`--all`, redacted); full history, ~4.65 MB, **0 findings**. Report and log in `.agents/evidence/p02/`; method in `docs/security-scan.md`. |
+| Package | CMake installs `LICENSE`, `THIRD_PARTY.md`, and `CHANGELOG.md` under `share/doc/GameEngine`; package compatibility uses `SameMinorVersion` while in `0.x`. |
+| Source archive | `scripts/source_archive.py` includes `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `THIRD_PARTY.md`, and `docs/security-scan.md`; extracted archive configures/builds/tests. |
+| Verification | Debug, Release, and ASan+UBSan builds/tests pass; relocated consumer exits 0; installed docs present; source archive builds/tests; format gate exits 0. No release or tag was created. |
+
+| Acceptance check | Result | Evidence |
+| --- | --- | --- |
+| `LICENSE` present and referenced by README and package | pass | `LICENSE`, `README.md`, `share/doc/GameEngine/LICENSE` |
+| Secret scan attached with zero unresolved findings | pass, 0 findings | `docs/security-scan.md`, `.agents/evidence/p02/gitleaks-report.json` |
+| Policy states acquisition, pinning, and attribution | pass | `THIRD_PARTY.md` |
+| Changelog, contribution guide, PR template, tagging scheme | pass | `CHANGELOG.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/release.md` |
+| Release excluded | confirmed; no tag or publication | repository state |
 
 ### Phase 03 — Core diagnostics, memory configuration, and API seam cleanup
 
@@ -1048,6 +1084,8 @@ A phase is **not complete because a PR exists**. It is complete when its accepta
 
 ### 11.4 Pull request template
 
+The template is committed at `.github/PULL_REQUEST_TEMPLATE.md` (added in P02). The canonical fields are:
+
 ```markdown
 ## Roadmap phase
 P<NN> — <title> (.agents/production-readiness-master-roadmap.md §10)
@@ -1171,7 +1209,7 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 1. ~~Owner: authorise installing CMake, GLFW, GLM, and clang-format 18.~~ **Done in P00** (user-level installs; see `.agents/evidence/p00/environment.log`).
 2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done locally in P00**; merge the P00 PR, then start P01.
 3. Owner: fix GitHub Actions billing or choose a runner (Q2).
-4. Owner: choose a licence (Q5) and a dependency policy (Q3).
+4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
 
 ### 13.3 Parallelizable and blocked work
 
@@ -1200,7 +1238,7 @@ P13 then polishes rather than integrates. Apply the same approach to 3D from P14
 
 | Milestone | Content | Suggested version |
 | --- | --- | --- |
-| M0 | P00–P02 merged: committed, CI-protected, licensed foundation | 0.1.0 (first tag) |
+| M0 | P00–P02 merged: committed, licensed foundation (P02); CI protection still pending P01/Q2 | 0.1.0 (first tag) |
 | M1 | P03–P05: portable foundation (T0) | 0.2.0 |
 | M2 | P06–P08: 2D rendering preview | 0.3.0 |
 | M3 | Gate A | 0.5.0 or 1.0.0 (owner decision) |
@@ -1247,9 +1285,9 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 | --- | --- | --- | --- |
 | Q1 | Should planning documents live in `.cursor/` (where they are) or `.agents/` (where this file was requested)? | P00 | **Resolved in P00:** leave originals in `.cursor/`; keep this roadmap in `.agents/`; cross-link both in README |
 | Q2 | Fix GitHub Actions billing, make the repository public for free minutes, or use another runner? | P01 | Blocked — no default |
-| Q3 | Dependency policy: vendoring, pinned `FetchContent`, or a package manager? | P02 | Vendored single-file libraries; pinned `FetchContent` for larger ones |
+| Q3 | Dependency policy: vendoring, pinned `FetchContent`, or a package manager? | P02 | **Resolved in P02:** system packages for platform dependencies; vendored small libraries; `FetchContent` pinned to a full commit hash for larger libraries; no floating versions. |
 | Q4 | Target platforms: Linux only, or Linux + Windows + macOS? Any consoles or mobile? | P05 | Linux, Windows, macOS desktop |
-| Q5 | Which licence? (The old README said MIT; nothing was ever granted.) | P02 | Blocked — no default |
+| Q5 | Which licence? (The old README said MIT; nothing was ever granted.) | P02 | **Resolved in P02:** MIT License, copyright (c) 2026 Novrus Shehaj. |
 | Q6 | Is a scripting language wanted? | P21 | No; C++ gameplay only |
 | Q7 | Team size and weekly capacity? | Scheduling | No calendar estimates |
 | Q8 | Is there a second reviewer for PRs? | P01 | Documented self-review with cooling period |
@@ -1268,7 +1306,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 | CPU use when minimized (D3) | Measure before and after the P04 fix |
 | Addendum results | **Regenerated in P00:** logs are in `.agents/evidence/p00/`. |
 | Whether `origin` still has `dev/production-readiness` | `git ls-remote origin` (not run; no ref was fetched locally) |
-| Secret-content clearance | Authorised scan (P02) |
+| Secret-content clearance | **Resolved in P02:** gitleaks 8.30.1, all commits reachable from all refs, 0 findings; see `docs/security-scan.md`. Re-run before every tag. |
 
 ### 15.3 Assumptions made by this roadmap
 
@@ -1285,20 +1323,20 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 1. **Commit the verified work (P00).** It costs hours and removes the single largest risk.
 2. **Get CI running (P01).** Nothing after this is trustworthy without it.
-3. **Add a licence (P02).** One decision unblocks all external use.
+3. **Add a licence (P02).** **Completed:** MIT `LICENSE`, attribution policy, and a clean history scan.
 4. **Fix portability before building a renderer (P05 before P06).** The cheapest moment to wrap GLFW and add a GL loader is while the only draw call is `glClear`.
 5. **Build 2D first and keep a living vertical slice (§13.4).** It validates every shared system at a fraction of the 3D cost.
 6. **Integrate proven libraries for physics, audio, and import.** Spend original engineering on the renderer, the gameplay layer, and tools.
 
 ### Most urgent technical risks
 
-- R1 uncommitted work, R2 no CI, R3 no licence — all resolvable in days and all blocking.
+- R1 uncommitted work (resolved in P00), R2 no CI (P01 blocked on Q2), R3 no licence (resolved in P02). CI remains the critical external blocker.
 - R4 expectation gap — keep every public claim tied to a passed gate.
 - R6/R7 portability and API leakage — cost grows with every line written on top.
 
 ### Recommended first implementation phase
 
-**Phase 00 — Baseline capture and repository integrity**, on `feat/production-readiness-p00-baseline` — **completed and merged on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p00/`. The next phase is **P01 — CI activation and toolchain matrix**.
+**Phase 02 — Licensing, dependency policy, and release hygiene**, on `feat/production-readiness-p02-licensing` — **completed locally on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p02/`. Phase 00 is merged. Phase 01 remains blocked on Q2 billing; P03 depends on P01. P02 can merge independently because its licensing and release-hygiene work does not depend on CI.
 
 ### Rationale for the sequence
 

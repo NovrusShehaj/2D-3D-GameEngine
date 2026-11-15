@@ -1,0 +1,102 @@
+# Third-party dependencies and attribution
+
+GameEngine itself is licensed under the [MIT License](LICENSE). Third-party
+components remain under their own licences; this file defines how they are
+acquired, pinned, attributed, and shipped.
+
+## Dependency policy (Q3)
+
+The project uses a hybrid policy. The category is chosen by dependency size and
+packaging stability, not by convenience:
+
+1. **System/platform dependencies.** OpenGL, GLFW, and GLM are supplied by the
+   host or by a prefix passed through `CMAKE_PREFIX_PATH`. They are not vendored
+   in this repository. The supported minimums are CMake 3.21, GLFW 3.3, a C++17
+   compiler, and an OpenGL 3.3 core implementation. Distributors must retain the
+   upstream notices listed below.
+2. **Vendored small libraries.** Single-file or small source libraries (for
+   example image decoders, audio backends, or a generated GL loader) live under
+   `third_party/<name>/`. The directory must contain the upstream source at a
+   fixed version, the upstream licence text, and a short `README` recording the
+   origin, version, commit hash, and local modifications.
+3. **Pinned `FetchContent` for larger libraries.** Larger libraries that cannot
+   reasonably be vendored are declared with CMake `FetchContent` and pinned to a
+   full 40-character commit hash. Branches, moving tags, and unpinned URLs are
+   forbidden. The resolved URL and hash are recorded in this file and in the
+   phase PR.
+4. **Package managers.** vcpkg, Conan, and similar tools are not adopted. If the
+   project adopts one later, it must be a single project-wide decision with a
+   lockfile and a matching update to this policy; mixing package managers and
+   `FetchContent` for the same dependency is forbidden.
+
+### Rules for every new dependency
+
+- **Licence review first.** Accept MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0,
+  ISC, zlib/libpng, and public-domain/CC0 code. GPL, LGPL, MPL, SSPL, and other
+  copyleft or source-available terms require explicit owner approval and a
+  distribution analysis before they are added. Unlicensed code is never added.
+- **Pin the version.** Record the exact release, tag, and commit hash (or the
+  exact system package version used for validation). Floating versions are not
+  reproducible.
+- **Record attribution.** Copy the upstream licence into
+  `docs/dependency-notices/<name>.txt` or keep it inside
+  `third_party/<name>/`. Update this inventory and `CHANGELOG.md`.
+- **Keep the source candidate complete.** Add vendored roots to
+  `scripts/source_archive.py` so a source candidate contains the dependency
+  source and its licence.
+- **Retain notices in distributions.** A binary or static-library distribution
+  must include the licences and notices required by the linked dependencies.
+- **Check security advisories.** Record the version and any relevant advisory
+  status in the phase PR. Do not silently downgrade or skip a known fix.
+- **Do not mix acquisition methods** for the same dependency.
+
+## Current inventory
+
+| Component | Version used | Licence | Acquisition | Notice |
+| --- | --- | --- | --- | --- |
+| GLFW | 3.3 minimum; 3.4.0 validated in Phase 00/01 | zlib/libpng-style | System package or `CMAKE_PREFIX_PATH` | [`docs/dependency-notices/GLFW.txt`](docs/dependency-notices/GLFW.txt) |
+| GLM | 1.0.1 validated; GLM 1.0 API | MIT option selected (GLM also offers the Happy Bunny variant) | System package or `CMAKE_PREFIX_PATH` | [`docs/dependency-notices/GLM.txt`](docs/dependency-notices/GLM.txt) |
+| Khronos OpenGL headers | System version used by the platform | MIT | System development package | [`docs/dependency-notices/Khronos.txt`](docs/dependency-notices/Khronos.txt) |
+| OpenGL implementation | System driver / Mesa | Vendor or Mesa licence | System runtime and driver | Not bundled; retain the distributor's notices |
+
+The source candidate contains no dependency binaries. The engine is built as a
+static library and links the system dependencies at the consumer's link step;
+the consumer is responsible for distributing the dependency binaries and
+notices it actually ships.
+
+## Build-only tools
+
+CMake, GCC, Clang, Make/Ninja, Python, and clang-format are build and validation
+tools, not linked engine dependencies. Their licences do not change the licence
+of the engine, but their versions are recorded in the phase evidence so builds
+are reproducible. None of them are redistributed as part of the engine.
+
+## Adding or removing a dependency
+
+A change that adds, removes, or upgrades a dependency must include:
+
+1. A licence and security review in the PR.
+2. The exact version and commit hash (or system package version).
+3. A notice file and an update to this inventory.
+4. A source-archive update when the dependency is vendored.
+5. A `CHANGELOG.md` entry and any compatibility or migration note.
+6. A sanitizer/integration test that exercises the dependency through the real
+   API, not only a stub.
+
+Removing a dependency follows the same process in reverse: remove the notice
+only after no shipped target links it, update the inventory and changelog, and
+verify the source archive no longer contains it.
+
+## Release obligations
+
+Before tagging a release:
+
+- Check that every linked dependency appears in this inventory.
+- Confirm the notices in `docs/dependency-notices/` are current.
+- Confirm `LICENSE` and `THIRD_PARTY.md` are present in the source archive and
+  installed package.
+- Re-run the secret scan in [`docs/security-scan.md`](docs/security-scan.md).
+- Record the dependency versions and licences in the release notes.
+
+This policy is a project decision (Q3), not legal advice. The owner remains
+responsible for the final distribution review.
