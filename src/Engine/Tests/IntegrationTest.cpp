@@ -1,4 +1,3 @@
-#include "Engine/Tests/IntegrationTest.hpp"
 // IntegrationTest.cpp
 // TEST-001 + MEM-003: service lifecycle, transactional init, idempotent
 // shutdown, borrowed-getter invalidation, cross-allocator lifetime.

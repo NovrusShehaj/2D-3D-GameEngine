@@ -1,4 +1,3 @@
-#include "Engine/Tests/StressTest.hpp"
 // StressTest.cpp
 // TEST-001 + PERF-001: bounded randomized reuse/exhaustion correctness
 // stress. The old version measured nothing (no clock, no invariants) and ran

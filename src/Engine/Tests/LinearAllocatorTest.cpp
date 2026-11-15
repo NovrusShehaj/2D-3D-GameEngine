@@ -1,4 +1,3 @@
-#include "Engine/Tests/LinearAllocatorTest.hpp"
 // LinearAllocatorTest.cpp
 // TEST-001 + MEM-002: exact-limit, alignment, overflow, and Clear regressions.
 // Failing-before history: old code used assert-only failure (no-op under
@@ -13,11 +12,6 @@
 #include <cstdint>
 #include <new>
 #include <type_traits>
-
-namespace {
-// Tiny capacity for boundary cases; backing failure is injected separately.
-constexpr std::size_t kTiny = 64;
-} // namespace
 
 ENGINE_TEST(memory, linear_basic_allocation) {
     Engine::LinearAllocator alloc(1024);

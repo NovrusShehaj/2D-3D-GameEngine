@@ -1,4 +1,3 @@
-#include "Engine/Tests/ScopeTest.hpp"
 // ScopeTest.cpp
 // TEST-001 + MEM-003: ownership/lifetime regressions. The deleted RefTest
 // targeted nonexistent Engine::Ref/CreateRef wrappers; that coverage intent
