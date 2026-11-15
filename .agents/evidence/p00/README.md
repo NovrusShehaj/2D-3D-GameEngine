@@ -1,6 +1,7 @@
 # Phase 00 evidence — baseline capture and repository integrity
 
 Date: 2026-11-15 (UTC). Branch: `feat/production-readiness-p00-baseline`.
+PR: [NovrusShehaj/2D-3D-GameEngine#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1).
 All commands ran from the repository root. Build trees and the dependency
 prefix live outside the repository under `/tmp/opencode/p00-work/` and
 `/tmp/opencode/p00-deps/`; they are not committed.
@@ -58,3 +59,6 @@ throw-away virtual environment. No system package was modified.
   or vsync-pacing behaviour on other hardware.
 - Logs may contain absolute `/tmp/opencode/...` build paths. They are retained
   as command evidence, not as reproducible installation locations.
+- The PR's GitHub Actions jobs still fail before any step starts because of the
+  pre-existing billing blocker (B2). See [ci-status.log](ci-status.log). P01
+  owns CI activation; this PR relies on the local logs above.

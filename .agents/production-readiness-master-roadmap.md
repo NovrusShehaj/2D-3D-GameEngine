@@ -14,14 +14,16 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > `feat/production-readiness-p00-baseline`. All Phase 00 acceptance checks
 > pass; raw logs are in [`.agents/evidence/p00/`](evidence/p00/README.md).
 > The §3.1 **Re-run** column is now **Yes** for every requirement row. The
-> branch is ready for publication; the PR will be recorded in the status
-> table above, and merge is pending.
+> branch is published and [PR #1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1)
+> is open; merge is pending. The PR's GitHub Actions jobs still fail to start
+> because of the pre-existing billing blocker (B2), so the local logs are the
+> review evidence.
 
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
 | --- | --- | --- | --- | --- | --- |
-| P00 | `feat/production-readiness-p00-baseline` | pending | Local verification complete; PR awaiting review/merge | — | 2026-11-15 |
+| P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Open — local verification complete; CI jobs fail to start externally (B2); awaiting review/merge | — | 2026-11-15 |
 
 ---
 
@@ -622,7 +624,7 @@ Each phase specification below lists only what is specific to it. All phases add
 - **Completion:** PR merged; `main` contains the verified code; this roadmap's §3.1 "Re-run" column can be set to Yes for all rows.
 - **Delivery:** branch `feat/production-readiness-p00-baseline`, published, one PR. CI is not yet available (P01), so the PR must attach the local logs.
 - **Risk/effort:** Small. Risk: re-verification exposes a failure the addendum missed — treat as a finding, fix in this phase only if trivial, otherwise open a follow-up.
-- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p00-baseline`; PR awaiting review/merge. The scope items below were implemented, then the full matrix was re-run on the final tree.
+- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p00-baseline`; [PR #1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) is open and awaiting review/merge. The PR's CI jobs still fail to start for the pre-existing billing reason (B2); local logs are attached as the evidence. The scope items below were implemented, then the full matrix was re-run on the final tree.
 
 #### P00 execution record
 
