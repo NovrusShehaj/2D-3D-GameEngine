@@ -15,4 +15,5 @@ Run 43752759789 (pull_request):
 
 This matches the audit finding B2: the GitHub Actions jobs do not start
 because of repository billing. CI-001 remains P01 work. The local Phase 00
-logs in this directory are the evidence for this PR.
+logs in this directory are the evidence for this PR, which was merged into
+main on 2026-11-15.

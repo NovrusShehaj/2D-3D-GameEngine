@@ -1,7 +1,7 @@
 # Phase 00 evidence — baseline capture and repository integrity
 
 Date: 2026-11-15 (UTC). Branch: `feat/production-readiness-p00-baseline`.
-PR: [NovrusShehaj/2D-3D-GameEngine#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1).
+PR: [NovrusShehaj/2D-3D-GameEngine#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) (merged).
 All commands ran from the repository root. Build trees and the dependency
 prefix live outside the repository under `/tmp/opencode/p00-work/` and
 `/tmp/opencode/p00-deps/`; they are not committed.

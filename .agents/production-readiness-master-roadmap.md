@@ -15,15 +15,15 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > pass; raw logs are in [`.agents/evidence/p00/`](evidence/p00/README.md).
 > The §3.1 **Re-run** column is now **Yes** for every requirement row. The
 > branch is published and [PR #1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1)
-> is open; merge is pending. The PR's GitHub Actions jobs still fail to start
-> because of the pre-existing billing blocker (B2), so the local logs are the
-> review evidence.
+> is merged into `main`. The PR's GitHub Actions jobs never started because of
+> the pre-existing billing blocker (B2), so the local logs were the review
+> evidence.
 
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
 | --- | --- | --- | --- | --- | --- |
-| P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Open — local verification complete; CI jobs fail to start externally (B2); awaiting review/merge | — | 2026-11-15 |
+| P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | PR #1 merge | 2026-11-15 |
 
 ---
 
@@ -624,7 +624,7 @@ Each phase specification below lists only what is specific to it. All phases add
 - **Completion:** PR merged; `main` contains the verified code; this roadmap's §3.1 "Re-run" column can be set to Yes for all rows.
 - **Delivery:** branch `feat/production-readiness-p00-baseline`, published, one PR. CI is not yet available (P01), so the PR must attach the local logs.
 - **Risk/effort:** Small. Risk: re-verification exposes a failure the addendum missed — treat as a finding, fix in this phase only if trivial, otherwise open a follow-up.
-- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p00-baseline`; [PR #1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) is open and awaiting review/merge. The PR's CI jobs still fail to start for the pre-existing billing reason (B2); local logs are attached as the evidence. The scope items below were implemented, then the full matrix was re-run on the final tree.
+- **Status (2026-11-15):** **COMPLETE** on `feat/production-readiness-p00-baseline`; [PR #1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) is merged into `main`. The PR's CI jobs never started for the pre-existing billing reason (B2); local logs were attached as the evidence. The scope items below were implemented, then the full matrix was re-run on the final tree.
 
 #### P00 execution record
 
@@ -1298,7 +1298,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 00 — Baseline capture and repository integrity**, on `feat/production-readiness-p00-baseline` — **completed locally on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p00/`. The next phase is **P01 — CI activation and toolchain matrix**.
+**Phase 00 — Baseline capture and repository integrity**, on `feat/production-readiness-p00-baseline` — **completed and merged on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p00/`. The next phase is **P01 — CI activation and toolchain matrix**.
 
 ### Rationale for the sequence
 
