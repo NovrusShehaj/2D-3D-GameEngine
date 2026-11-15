@@ -138,14 +138,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Install clang-format 18
-        # Ubuntu 24.04 packages clang-format 18. For a local pip wheel or a
-        # container, see docs/development.md#formatting.
-        run: sudo apt-get update && sudo apt-get install -y clang-format-18
+      - name: Install clang-format 18.1.8
+        # Use the exact wheel recorded by the local gate rather than relying on
+        # a distribution patch version. docs/development.md#formatting also
+        # documents apt, uv, and container alternatives.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv
+          python3 -m venv "$RUNNER_TEMP/clang-format-18"
+          "$RUNNER_TEMP/clang-format-18/bin/pip" install 'clang-format==18.1.8'
       - name: Format gate
         run: |
-          clang-format-18 --version
-          python3 scripts/format.py --check clang-format-18
+          "$RUNNER_TEMP/clang-format-18/bin/clang-format" --version
+          python3 scripts/format.py --check "$RUNNER_TEMP/clang-format-18/bin/clang-format"
 
   graphics:
     name: graphics
