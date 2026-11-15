@@ -66,7 +66,7 @@ Run `EngineTests --list` for cases; `--suite=memory`, `--suite=input`, and `--su
 
 Warnings: GCC/Clang Wall, Wextra, Wpedantic, Wconversion, Wsign-conversion, Wshadow; opt-in ENGINE_WARNINGS_AS_ERRORS affects authored targets only. Format policy is clang-format 18 with `.clang-format`: `python3 scripts/format.py --check` or `python3 scripts/format.py` to apply. The pinned check passes locally with clang-format 18.1.8; the Phase 00 log is in `.agents/evidence/p00/format-check.log`. CI runs the same gate.
 
-CI specifies Linux Debug/Release/ASan+UBSan, a separate bounded Xvfb smoke, negative-runner checks, five CPU benchmark runs, package/source checks and artifact upload. It has not executed remotely: both GitHub Actions runs recorded on 2026-11-15 failed to start because of repository billing, so local Phase 00 logs are the current evidence. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
+CI specifies Linux Debug/Release/ASan+UBSan, a separate bounded Xvfb smoke, negative-runner checks, five CPU benchmark runs, package/source checks and artifact upload. It has not executed remotely: the GitHub Actions runs recorded on 2026-11-15, including the Phase 00 PR, all failed to start because of repository billing, so local Phase 00 logs are the current evidence. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
 
 ## Consumers and source package
 
