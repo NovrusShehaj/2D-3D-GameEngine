@@ -186,10 +186,12 @@ if(ENGINE_ENABLE_INSTALL)
         NAMESPACE GameEngine::
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
 
+    # P02: while in 0.x, a consumer built against 0.1 must not silently accept
+    # a future 0.2 package. Revisit this at 1.0.0.
     write_basic_package_version_file(
         ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
         VERSION ${PROJECT_VERSION}
-        COMPATIBILITY SameMajorVersion)
+        COMPATIBILITY SameMinorVersion)
 
     configure_package_config_file(
         cmake/GameEngineConfig.cmake.in
@@ -200,4 +202,11 @@ if(ENGINE_ENABLE_INSTALL)
         ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfig.cmake
         ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
+
+    # P02: keep the licence and attribution with the installed package.
+    install(FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine)
 endif()
