@@ -707,7 +707,7 @@ Each phase specification below lists only what is specific to it. All phases add
 | Licence and attribution | `LICENSE`, `THIRD_PARTY.md`, and the existing `docs/dependency-notices/` are linked from the README and release notes. |
 | Release hygiene | `CHANGELOG.md`, `CONTRIBUTING.md`, and `.github/PULL_REQUEST_TEMPLATE.md` added. |
 | Versioning | Semantic-versioning and annotated `vMAJOR.MINOR.PATCH` tagging scheme defined in `docs/release.md`; first tag deliberately not created. |
-| Secret scan | gitleaks 8.30.1 over all commits reachable from all refs (`--all`, redacted); 19 commits, ~4.62 MB, **0 findings**. Report and log in `.agents/evidence/p02/`; method in `docs/security-scan.md`. |
+| Secret scan | gitleaks 8.30.1 over all commits reachable from all refs (`--all`, redacted); full history, ~4.65 MB, **0 findings**. Report and log in `.agents/evidence/p02/`; method in `docs/security-scan.md`. |
 | Package | CMake installs `LICENSE`, `THIRD_PARTY.md`, and `CHANGELOG.md` under `share/doc/GameEngine`; package compatibility uses `SameMinorVersion` while in `0.x`. |
 | Source archive | `scripts/source_archive.py` includes `LICENSE`, `CHANGELOG.md`, `CONTRIBUTING.md`, `THIRD_PARTY.md`, and `docs/security-scan.md`; extracted archive configures/builds/tests. |
 | Verification | Debug, Release, and ASan+UBSan builds/tests pass; relocated consumer exits 0; installed docs present; source archive builds/tests; format gate exits 0. No release or tag was created. |

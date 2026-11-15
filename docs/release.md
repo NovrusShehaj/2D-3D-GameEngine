@@ -72,7 +72,8 @@ allowed when the changelog records the change and gives a migration note.
 ## Secret-content clearance
 
 The Phase 02 scan used gitleaks 8.30.1 over all commits reachable from all refs
-with `--redact`. It scanned 19 commits (~4.62 MB) and found **0 secrets**. The
+with `--redact`. It scanned the full history reachable from all refs (~4.65 MB)
+and found **0 secrets**. The
 redacted report and command log are in `.agents/evidence/p02/`; the method and
 reproduction command are in [security-scan](security-scan.md). Re-run the scan
 before every tag. If a future scan finds a real secret, revoke or rotate it

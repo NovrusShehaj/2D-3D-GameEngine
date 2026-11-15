@@ -14,8 +14,8 @@ guarantee that future commits are clean.
 | Command | `gitleaks git . --log-opts="--all" --redact --report-format json --report-path .agents/evidence/p02/gitleaks-report.json` |
 | Rules | gitleaks default ruleset |
 | Redaction | `--redact`; secret values are never written to the report or logs |
-| Commits scanned | 19 at the time of the Phase 02 scan |
-| Bytes scanned | ~4.62 MB |
+| Commits scanned | All commits reachable from all refs at scan time |
+| Bytes scanned | ~4.65 MB |
 | Result | **0 findings; exit 0** |
 
 The redacted machine-readable report is
