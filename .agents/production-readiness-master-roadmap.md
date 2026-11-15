@@ -31,10 +31,11 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 >
 > **Phase 03 status (2026-11-15):** core diagnostics, configurable memory, the
 > per-frame scratch arena, and private test seams are implemented and locally
-> verified on `feat/production-readiness-p03-core-diagnostics`; PR pending.
-> D6, D7, and D10 are closed. The hosted sanitizer job remains blocked by the
-> P01/Q2 billing issue; the sanitizer configuration passes locally. Local
-> evidence: [`.agents/evidence/p03/`](evidence/p03/README.md).
+> verified on `feat/production-readiness-p03-core-diagnostics`.
+> [PR #4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) is open and
+> mergeable, but **not merged**: P03 depends on P01, and the hosted sanitizer
+> job is still blocked by the Q2 billing issue. The local ASan+UBSan matrix
+> passes. Local evidence: [`.agents/evidence/p03/`](evidence/p03/README.md).
 
 ### Phase tracking
 
@@ -42,7 +43,7 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | --- | --- | --- | --- | --- | --- |
 | P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | `06d110e` | 2026-11-15 |
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
-| P03 | `feat/production-readiness-p03-core-diagnostics` | pending | Implementation/local verification complete; PR pending; hosted sanitizer blocked on P01/Q2 | — | 2026-11-15 |
+| P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Open — implementation/local verification complete; hosted sanitizer blocked on P01/Q2; not merged | — | 2026-11-15 |
 
 ---
 
@@ -745,7 +746,7 @@ Each phase specification below lists only what is specific to it. All phases add
 - **Completion:** D6, D7, D10 closed.
 - **Delivery:** branch `feat/production-readiness-p03-core-diagnostics`, published, one PR.
 - **Risk/effort:** Small–Medium. Risk: logging from GLFW callbacks must not throw — keep the existing containment pattern.
-- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p03-core-diagnostics`; PR pending. D6, D7, and D10 are closed. The hosted sanitizer job is still blocked by P01/Q2 billing; the sanitizer configuration passes locally. Local evidence: [`.agents/evidence/p03/`](evidence/p03/README.md).
+- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p03-core-diagnostics`; [PR #4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) is open but **not merged**. D6, D7, and D10 are closed. The hosted sanitizer job is still blocked by P01/Q2 billing; the sanitizer configuration passes locally. Local evidence: [`.agents/evidence/p03/`](evidence/p03/README.md). Do not merge until the hosted check can run and P01 is resolved.
 
 #### P03 execution record
 
