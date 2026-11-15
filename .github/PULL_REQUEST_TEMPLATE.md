@@ -41,8 +41,7 @@ not compare across hosts.
 
 - [ ] Only this phase's scope
 - [ ] Tests added or updated; Debug, Release, and Sanitize green
-- [ ] Required CI checks green on the head commit, or the external blocker is
-      documented and linked with local evidence (never marked as a pass)
+- [ ] All required CI checks green on the head commit
 - [ ] Docs, `CHANGELOG.md`, and migration notes updated
 - [ ] Phase acceptance criteria listed with linked evidence
 - [ ] Roadmap status updated

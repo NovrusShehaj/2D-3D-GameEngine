@@ -33,8 +33,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 
 | Phase | Branch | PR | State | Merge commit | Date |
 | --- | --- | --- | --- | --- | --- |
-| P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | PR #1 merge | 2026-11-15 |
-| P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | PR #3 merge | 2026-11-15 |
+| P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | `06d110e` | 2026-11-15 |
+| P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
 
 ---
 
