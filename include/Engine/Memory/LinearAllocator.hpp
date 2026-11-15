@@ -17,18 +17,17 @@
 #include "Allocator.hpp"
 
 namespace Engine {
-    class LinearAllocator : public Allocator {
-    public:
-        explicit LinearAllocator(std::size_t size);
-        ~LinearAllocator() override;
+class LinearAllocator : public Allocator {
+  public:
+    explicit LinearAllocator(std::size_t size);
+    ~LinearAllocator() override;
 
-        void* Allocate(std::size_t size,
-                       std::size_t alignment = alignof(std::max_align_t)) override;
-        void Deallocate(void* ptr) noexcept override;
-        void Clear() noexcept override;
+    void *Allocate(std::size_t size, std::size_t alignment = alignof(std::max_align_t)) override;
+    void Deallocate(void *ptr) noexcept override;
+    void Clear() noexcept override;
 
-    private:
-        unsigned char* m_Start = nullptr;
-        std::size_t m_Offset = 0;
-    };
-}
+  private:
+    unsigned char *m_Start = nullptr;
+    std::size_t m_Offset = 0;
+};
+} // namespace Engine

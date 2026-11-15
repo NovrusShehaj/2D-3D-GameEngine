@@ -23,20 +23,15 @@ struct GLFWwindow;
 namespace Engine {
 
 class Mouse {
-public:
-    enum ButtonState {
-        RELEASED = 0,
-        PRESSED,
-        JUST_PRESSED,
-        JUST_RELEASED
-    };
+  public:
+    enum ButtonState { RELEASED = 0, PRESSED, JUST_PRESSED, JUST_RELEASED };
 
     static constexpr std::size_t kButtonCount = 8;
 
-    explicit Mouse(GLFWwindow* owningWindow) noexcept;
+    explicit Mouse(GLFWwindow *owningWindow) noexcept;
 
-    Mouse(const Mouse&) = delete;
-    Mouse& operator=(const Mouse&) = delete;
+    Mouse(const Mouse &) = delete;
+    Mouse &operator=(const Mouse &) = delete;
 
     void BeginFrame() noexcept;
     void EndFrame() noexcept;
@@ -48,8 +43,8 @@ public:
     void OnFocusLost() noexcept; // INPUT-001: reset transients on focus loss.
 
     ButtonState GetButtonState(int button) const noexcept;
-    bool IsButtonPressed(int button) const noexcept;      // Held incl. first frame.
-    bool IsButtonJustPressed(int button) const noexcept;  // Edge frame only.
+    bool IsButtonPressed(int button) const noexcept;     // Held incl. first frame.
+    bool IsButtonJustPressed(int button) const noexcept; // Edge frame only.
     bool IsButtonReleased(int button) const noexcept;
     bool IsButtonJustReleased(int button) const noexcept;
 
@@ -60,7 +55,7 @@ public:
     // mode: GLFW_CURSOR_NORMAL / GLFW_CURSOR_HIDDEN / GLFW_CURSOR_DISABLED.
     void SetCursorMode(int mode) noexcept;
 
-private:
+  private:
     std::array<bool, kButtonCount> m_Raw{};
     std::array<bool, kButtonCount> m_JustPressed{};
     std::array<bool, kButtonCount> m_JustReleased{};
@@ -69,7 +64,7 @@ private:
     glm::vec2 m_PositionDelta{0.0f, 0.0f};
     glm::vec2 m_ScrollDelta{0.0f, 0.0f};
     glm::dvec2 m_ScrollAccum{0.0, 0.0};
-    GLFWwindow* m_OwningWindow = nullptr; // Borrowed; set by InputSystem.
+    GLFWwindow *m_OwningWindow = nullptr; // Borrowed; set by InputSystem.
 };
 
 } // namespace Engine

@@ -18,61 +18,60 @@
 //    Hotplug updates membership and the connected count.
 #pragma once
 
+#include "Gamepad.hpp"
 #include "Keyboard.hpp"
 #include "Mouse.hpp"
-#include "Gamepad.hpp"
 
+#include <GLFW/glfw3.h> // GLFW_JOYSTICK_LAST; GLFW is a public dependency.
 #include <array>
 #include <cstddef>
 #include <memory>
-#include <GLFW/glfw3.h> // GLFW_JOYSTICK_LAST; GLFW is a public dependency.
 
 struct GLFWwindow;
 
 namespace Engine {
 
 class InputSystem {
-public:
+  public:
     static constexpr std::size_t kMaxJoysticks = static_cast<std::size_t>(GLFW_JOYSTICK_LAST) + 1;
 
-    explicit InputSystem(GLFWwindow* window);
+    explicit InputSystem(GLFWwindow *window);
     ~InputSystem();
 
-    InputSystem(const InputSystem&) = delete;
-    InputSystem& operator=(const InputSystem&) = delete;
+    InputSystem(const InputSystem &) = delete;
+    InputSystem &operator=(const InputSystem &) = delete;
 
     void BeginFrame() noexcept; // Expire per-frame edges; before PollEvents.
     void Update() noexcept;     // Finalize deltas, poll gamepads; after PollEvents.
 
-    Keyboard& GetKeyboard() noexcept { return m_Keyboard; }
-    Mouse& GetMouse() noexcept { return m_Mouse; }
+    Keyboard &GetKeyboard() noexcept { return m_Keyboard; }
+    Mouse &GetMouse() noexcept { return m_Mouse; }
 
     // Explicit per-ID lookup; nullptr when the ID is invalid or absent.
     // Borrowed for the InputSystem lifetime (INPUT-002).
-    Gamepad* GetGamepad(int id) noexcept;
+    Gamepad *GetGamepad(int id) noexcept;
     // Lowest-ID connected gamepad or nullptr (no throw; Sandbox-safe).
-    Gamepad* GetFirstGamepad() noexcept;
+    Gamepad *GetFirstGamepad() noexcept;
 
     int GetConnectedGamepadCount() const noexcept { return m_ConnectedGamepads; }
 
     // Internal: owner of the process-global GLFW joystick callback. GLFW
     // registers joystick callbacks per-library, so exactly one InputSystem
     // may exist per process (enforced in the constructor).
-    static InputSystem* s_ActiveInputSystem;
+    static InputSystem *s_ActiveInputSystem;
     void OnJoystickEvent(int jid, int event) noexcept;
     bool CallbackFailed() const noexcept { return m_CallbackFailed; }
     void RecordCallbackFailure() noexcept { m_CallbackFailed = true; }
-    GLFWwindow* GetWindow() const noexcept { return m_Window; }
-    const Keyboard& GetKeyboard() const noexcept { return m_Keyboard; }
-    const Mouse& GetMouse() const noexcept { return m_Mouse; }
+    GLFWwindow *GetWindow() const noexcept { return m_Window; }
+    const Keyboard &GetKeyboard() const noexcept { return m_Keyboard; }
+    const Mouse &GetMouse() const noexcept { return m_Mouse; }
 
-private:
+  private:
     void AttachCallbacks();
     void DetachCallbacks() noexcept;
     void RefreshGamepads() noexcept;
 
-
-    GLFWwindow* m_Window; // Borrowed.
+    GLFWwindow *m_Window; // Borrowed.
     Keyboard m_Keyboard;
     Mouse m_Mouse;
     std::array<std::unique_ptr<Gamepad>, kMaxJoysticks> m_Gamepads; // Stable slots.

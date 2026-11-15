@@ -13,18 +13,18 @@
 //  * GetAxis/IsButton* return defaults for invalid indices and never throw.
 #pragma once
 
+#include <GLFW/glfw3.h>
 #include <array>
 #include <string>
-#include <GLFW/glfw3.h>
 
 namespace Engine {
 
 class Gamepad {
-public:
+  public:
     explicit Gamepad(int jid);
 
-    Gamepad(const Gamepad&) = delete;
-    Gamepad& operator=(const Gamepad&) = delete;
+    Gamepad(const Gamepad &) = delete;
+    Gamepad &operator=(const Gamepad &) = delete;
 
     // Polls the device; safe for absent/unsupported joysticks.
     void Update() noexcept;
@@ -32,7 +32,7 @@ public:
     int GetId() const noexcept { return m_Jid; }
     bool IsConnected() const noexcept { return m_Connected; }
     bool HadNameError() const noexcept { return m_NameError; }
-    const std::string& GetName() const noexcept { return m_Name; }
+    const std::string &GetName() const noexcept { return m_Name; }
 
     float GetAxis(int axis) const noexcept;
     bool IsButtonPressed(int button) const noexcept;
@@ -40,7 +40,7 @@ public:
     bool IsButtonReleased(int button) const noexcept;
     bool IsButtonJustReleased(int button) const noexcept;
 
-private:
+  private:
     void ResetState() noexcept;
 
     int m_Jid;

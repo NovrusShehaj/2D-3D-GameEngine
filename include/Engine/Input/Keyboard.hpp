@@ -24,21 +24,16 @@
 namespace Engine {
 
 class Keyboard {
-public:
-    enum KeyState {
-        RELEASED = 0,
-        PRESSED,
-        JUST_PRESSED,
-        JUST_RELEASED
-    };
+  public:
+    enum KeyState { RELEASED = 0, PRESSED, JUST_PRESSED, JUST_RELEASED };
 
     static constexpr std::size_t kKeyCount = 512;
     static constexpr std::size_t kMaxTextInput = 4096;
 
     Keyboard() noexcept;
 
-    Keyboard(const Keyboard&) = delete;
-    Keyboard& operator=(const Keyboard&) = delete;
+    Keyboard(const Keyboard &) = delete;
+    Keyboard &operator=(const Keyboard &) = delete;
 
     // Frame phases (INPUT-001): BeginFrame expires last frame's edge flags
     // (call before polling events); Update is a per-frame finalize kept for
@@ -52,8 +47,8 @@ public:
     void OnFocusLost() noexcept; // INPUT-001: release/reset on focus loss.
 
     KeyState GetKeyState(int key) const noexcept;
-    bool IsKeyPressed(int key) const noexcept;        // Held (incl. first frame).
-    bool IsKeyJustPressed(int key) const noexcept;    // True during the edge frame only.
+    bool IsKeyPressed(int key) const noexcept;     // Held (incl. first frame).
+    bool IsKeyJustPressed(int key) const noexcept; // True during the edge frame only.
     bool IsKeyReleased(int key) const noexcept;
     bool IsKeyJustReleased(int key) const noexcept;
 
@@ -61,15 +56,16 @@ public:
     void StartTextInput() noexcept; // Enables and clears the buffer.
     void StopTextInput() noexcept;
     bool IsTextInputEnabled() const noexcept;
-    const std::vector<char>& GetTextInput() const noexcept; // UTF-8 bytes; invalidated by BeginFrame/Clear.
+    const std::vector<char> &
+    GetTextInput() const noexcept; // UTF-8 bytes; invalidated by BeginFrame/Clear.
     void ClearTextInput() noexcept;
     // Encodes one Unicode scalar value to UTF-8; invalid scalars and
     // overflow are recorded, never thrown.
     void AppendTextInput(unsigned int codepoint) noexcept;
-    bool TextOverflowed() const noexcept;      // A bounded drop occurred.
+    bool TextOverflowed() const noexcept;       // A bounded drop occurred.
     bool TextHadInvalidScalar() const noexcept; // At least one invalid codepoint.
 
-private:
+  private:
     std::array<bool, kKeyCount> m_Raw{};          // Held state.
     std::array<bool, kKeyCount> m_JustPressed{};  // Cleared each Update.
     std::array<bool, kKeyCount> m_JustReleased{}; // Cleared each Update.
