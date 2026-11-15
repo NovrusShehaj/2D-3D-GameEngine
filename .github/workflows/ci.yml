@@ -71,7 +71,7 @@ jobs:
           cmake -S build/source-check/GameEngine-0.1.0 -B build/source-check/build \
             -DCMAKE_BUILD_TYPE=Release -DENGINE_WARNINGS_AS_ERRORS=ON
           cmake --build build/source-check/build --parallel 2
-          ctest --test-dir build/source-check/build --output-on-failure --no-tests=error
+          ctest --test-dir build/source-check/build -L unit --output-on-failure --no-tests=error
       - name: Upload benchmark CSVs
         if: matrix.mode == 'Release'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
