@@ -8,24 +8,27 @@
 #include <GLFW/glfw3.h>
 
 #include <exception>
-#include <iostream>
 #include <stdexcept>
 
 namespace Engine {
 namespace {
+// Process-global owner of the GLFW joystick callback. Kept out of the public
+// header so applications cannot mutate it.
+InputSystem *s_ActiveInputSystem = nullptr;
+
 // INPUT-003: no exception may cross a GLFW C callback boundary; errors
 // are recorded as recoverable log lines instead.
 template <typename Fn> void ContainCallback(Fn &&fn) noexcept {
     try {
         fn();
     } catch (...) {
-        if (InputSystem::s_ActiveInputSystem)
-            InputSystem::s_ActiveInputSystem->RecordCallbackFailure();
+        if (s_ActiveInputSystem)
+            s_ActiveInputSystem->RecordCallbackFailure();
     }
 }
 
 InputSystem *InputFromWindow(GLFWwindow *window) noexcept {
-    auto *input = InputSystem::s_ActiveInputSystem;
+    auto *input = s_ActiveInputSystem;
     return input && input->GetWindow() == window ? input : nullptr;
 }
 
@@ -87,17 +90,15 @@ void HandleWindowFocus(GLFWwindow *window, int focused) noexcept {
 
 void HandleJoystick(int jid, int event) noexcept {
     ContainCallback([&] {
-        if (auto *app = InputSystem::s_ActiveInputSystem) {
+        if (auto *app = s_ActiveInputSystem) {
             app->OnJoystickEvent(jid, event);
         }
     });
 }
 } // namespace
 
-// Global single-owner hook for the joystick callback, which GLFW registers
-// per-library rather than per-window. Enforced single-application scope.
-InputSystem *InputSystem::s_ActiveInputSystem = nullptr;
-
+// The process-global pointer is defined above; construction enforces the
+// single-owner rule because GLFW registers joystick callbacks per-library.
 InputSystem::InputSystem(GLFWwindow *window) : m_Window(window), m_Mouse(window) {
     if (m_Window == nullptr) {
         throw std::runtime_error("InputSystem created with null window pointer");

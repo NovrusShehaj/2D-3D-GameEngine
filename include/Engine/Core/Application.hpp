@@ -42,6 +42,7 @@
 #include <string>
 
 #include "Engine/Input/InputSystem.hpp" // Public input access; GLFW is a public dependency.
+#include "Engine/Memory/Memory.hpp"     // MemoryConfig and the frame arena.
 
 struct GLFWwindow;
 
@@ -58,6 +59,7 @@ struct Config {
     int contextMinor = 3;
     bool createOpenGLContext = true; // false: contextless headless window.
     bool pauseWhenUnfocused = false; // TIME-001: optional pause policy.
+    MemoryConfig memory;             // P03: allocator sizes and frame arena.
 };
 
 class Application {
