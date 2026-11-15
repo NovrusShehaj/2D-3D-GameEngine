@@ -66,3 +66,4 @@ secrets.yml
 
 # Keep reviewable completion command logs and measured evidence visible.
 !.cursor/evidence/*.log
+!.agents/evidence/**/*.log
