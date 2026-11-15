@@ -1,0 +1,12 @@
+Available test presets:
+
+  "debug"
+  "release"
+  "sanitize"
+  "graphics"
+  "ci-debug"
+  "ci-release"
+  "ci-sanitize"
+  "ci-clang-debug"
+  "ci-clang-sanitize"
+  "ci-graphics"

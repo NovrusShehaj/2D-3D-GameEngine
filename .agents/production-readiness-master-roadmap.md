@@ -18,12 +18,20 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > is merged into `main`. The PR's GitHub Actions jobs never started because of
 > the pre-existing billing blocker (B2), so the local logs were the review
 > evidence.
+>
+> **Phase 01 status (2026-11-15):** workflow, Clang/format/graphics jobs,
+> presets, labels, lifecycle test, and benchmark artifact upload are implemented
+> and locally verified on `feat/production-readiness-p01-ci`. [PR #2](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2)
+> is a draft. Real CI execution and branch protection remain blocked on Q2
+> billing; the owner chose to keep the repository private and fix
+> billing/upgrade. Local evidence: [`.agents/evidence/p01/`](evidence/p01/README.md).
 
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
 | --- | --- | --- | --- | --- | --- |
 | P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | PR #1 merge | 2026-11-15 |
+| P01 | `feat/production-readiness-p01-ci` | [#2](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2) | Draft — implementation/local verification complete; CI activation and protection blocked on Q2 | — | 2026-11-15 |
 
 ---
 
@@ -50,9 +58,9 @@ The repository is a **C++17 application / input / memory foundation**, about 1,8
 1. **The name "2D/3D game engine" describes the ambition, not the code.** Every 2D-specific and 3D-specific capability scores 0. Neither a platformer nor a 3D scene can be built today.
 2. **The existing foundation work is good quality for its size.** The memory subsystem was independently re-verified in this audit: 34 of 34 memory tests pass under GCC 16.2.1 (debug, `-O3 -DNDEBUG`, and ASan+UBSan) and Clang 23.1.3 (ASan+UBSan).
 3. **The verified work is not committed.** 40 tracked files are modified in the working tree on `main` (1,664 insertions, 1,076 deletions; 935/347 ignoring whitespace). The 2026-11-02 addendum's sanitizer fix, format pass, and archive-script fix exist only on this disk. `HEAD` is older than what the completion report describes. **Closed by Phase 00:** the work is committed on the P00 branch in coherent commits, with re-verification logs.
-4. **CI has never executed a single job.** Both recorded workflow runs failed in 3–5 seconds with a GitHub billing error (verified with `gh run view 35354202656`). No automated regression protection exists.
+4. **CI has never executed a single job.** Both recorded workflow runs failed in 3–5 seconds with a GitHub billing error (verified with `gh run view 35354202656`). No automated regression protection exists. **P01 update:** the workflow now defines GCC, Clang, format, and graphics jobs and passes actionlint/locally; activation remains blocked on Q2 billing.
 5. **There is no LICENSE.** The repository cannot legally be used by anyone outside the owner.
-6. **Only Linux + GCC is supported in practice.** A Clang `-Werror` build fails on one unused constant; the graphics path relies on system `GL/gl.h` with `GL_GLEXT_PROTOTYPES` and no loader, which does not work on Windows or macOS.
+6. **Only Linux + GCC is supported in practice.** A Clang `-Werror` build fails on one unused constant; the graphics path relies on system `GL/gl.h` with `GL_GLEXT_PROTOTYPES` and no loader, which does not work on Windows or macOS. **P01 update:** Clang Debug and Sanitize now build with `-Werror` locally and are in the CI matrix; Windows/macOS remain P05.
 7. **The completion report overstates three items** (PLAT-001, PERF-001, QUAL-001) relative to their own acceptance criteria; see §3.5.
 8. **27 of 61 tests could not be re-run in this audit** because CMake, GLFW, and GLM are not installed on the audit host. Those results rest on the completion report's addendum, which retained no logs. **Closed by Phase 00:** all 61 cases were re-run in Debug, Release, and ASan+UBSan configurations with GCC, and the suite also passes with Clang; logs are in `.agents/evidence/p00/`.
 
@@ -72,7 +80,7 @@ The repository is a **C++17 application / input / memory foundation**, about 1,8
 | # | Blocker | Evidence | Phase |
 | --- | --- | --- | --- |
 | B1 | Verified work exists only as uncommitted changes | `git status` (40 modified files) | P00 — **closed** (committed on the P00 branch; clean tree verified) |
-| B2 | CI has never run | `gh run list`: 2 runs, both billing failures | P01 |
+| B2 | CI has never run | `gh run list`: all runs, including the P01 PR, fail before any step with the billing annotation | P01 — **workflow ready; activation blocked on Q2 billing** |
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 |
 | B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp:22-25`; no other GL draw call in the repo | P06, P08, P14 |
 | B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07–P12 |
@@ -152,21 +160,21 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | MEM-001 | Pool storage and free contracts | plan §4 | DONE | **COMPLETE** | Yes | `PoolAllocator.cpp:17-35,72-74,99-115`; 10 pool tests pass under ASan+UBSan on 2 compilers | None blocking | Keep; protect with CI (P01) |
 | MEM-002 | Linear arithmetic and lifetime | plan §4 | DONE | **COMPLETE** | Yes | `LinearAllocator.cpp:28-36`; 9 linear tests pass | None blocking | Keep |
 | MEM-003 | Unique ownership, service lifecycle | plan §4 | DONE | **COMPLETE** (with debt) | Yes | `Allocator.hpp:43-46`; `Memory.cpp:13-25,46-53`; 8 integration + 5 scope tests pass | Sizes hard-coded (`Memory.cpp:19-20`); nothing consumes the service; test seam `InitForTesting` in public header (`Memory.hpp:37`) | P03 |
-| LIFE-001 | Teardown and callback ownership | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00) | `Application.cpp:76-97,177-204,265-304`; `InputSystem.cpp:117-146`; P00 tests + 120-frame real-context smoke | Real-driver teardown is exercised by one smoke run, not a repeatable test | Add real-GLFW lifecycle test in P01 |
-| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00) | `CMakeLists.txt:39-41,86-103`; P00: GCC Debug/Release/Sanitize, Clang Debug/Sanitize, all warning-free | Presets pin `Unix Makefiles` and `c++` (`CMakePresets.json:8,11`); Linux only | P01, P05 |
-| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (61 of 61) | `TestMain.cpp`; 61 cases pass in Debug/Release/Sanitize with GCC and Clang; one CTest registration | Never run in CI; no test touches real GLFW | P01 |
+| LIFE-001 | Teardown and callback ownership | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01) | `Application.cpp:76-97,177-204,265-304`; `InputSystem.cpp:117-146`; P00 smoke; P01 100-cycle real Application lifecycle test | Hosted graphics run pending Q2; real-driver teardown is locally repeatable now | P01 |
+| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01) | `CMakeLists.txt:39-41,86-103`; P00/P01: GCC Debug/Release/Sanitize + Clang Debug/Sanitize, all warning-free; P01 adds Clang presets and CI jobs | Presets pin `Unix Makefiles` and `c++`; Linux only | P05 |
+| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (61 of 61) | `TestMain.cpp`; 61 cases pass in Debug/Release/Sanitize with GCC and Clang; P01 adds `unit`/`graphics` labels, CI test presets, and `GraphicsLifecycleTest` | CI execution pending Q2; the real-GLFW test exists but has not run in hosted CI | P01 |
 | INPUT-001 | Frame edges, deltas, focus | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:18-47`; `Mouse.cpp:25-36,60-73`; `Application.cpp:226-228`; P00 suite in three configurations + Clang | Physical devices never tested | Manual check in P05/P13 |
 | INPUT-002 | Gamepad membership, stable handles | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `InputSystem.cpp:110-112,170-211`; `Gamepad.cpp:13-49`; P00 suite in three configurations + Clang | Physical hotplug never tested | Manual check in P05/P13 |
 | INPUT-003 | Bounded Unicode text, callback containment | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:113-152`; `InputSystem.cpp:18-25`; P00 suite in three configurations + Clang | IME composition unsupported and untested | Manual/native check in P05 |
-| PLAT-001 | Context and framebuffer contract | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (smoke only) | `Application.cpp:124-130,160-169,244-256`; P00 120-frame real display/context smoke | Resize / minimize / fullscreen / high-DPI checks remain open. No forward-compat hint; no GL loader | P05 |
+| PLAT-001 | Context and framebuffer contract | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (smoke + lifecycle) | `Application.cpp:124-130,160-169,244-256`; P00 120-frame smoke; P01 100-cycle real window/GL-context lifecycle test (headless skip) | Resize / minimize / fullscreen / high-DPI checks remain open; CI graphics execution pending Q2 | P05 |
 | TIME-001 | Run-loop timing and exit | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (P00) | `Application.cpp:209-234`; P00 timing and pause/resume tests | Defect D3: loop spins without waiting when minimized or paused (`Application.cpp:238-249`) | P04 |
-| PERF-001 | Measured baselines | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (5 runs) | `benchmarks/FoundationBench.cpp`; `docs/performance.md`; `.agents/evidence/p00/benchmark-run-*.log` | Raw samples are not retained as CI artifacts; the fresh numbers are host-specific; vsync pacing unmeasured | P01, P13 |
-| CI-001 | Continuous release evidence | plan §4 | BLOCKED | **INCOMPLETE** | Yes | `.github/workflows/ci.yml`; `gh run view` | Zero jobs have ever executed | P01 |
+| PERF-001 | Measured baselines | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (5 runs) | `benchmarks/FoundationBench.cpp`; `docs/performance.md`; P00 runs; P01 defines the `foundation-benchmark-csv` artifact and reruns five benchmarks locally | Artifact upload/download not yet verified in hosted CI; the fresh numbers are host-specific; vsync pacing unmeasured | P01, P13 |
+| CI-001 | Continuous release evidence | plan §4 | BLOCKED | **INCOMPLETE** | Yes (local) | `.github/workflows/ci.yml`; P01 GCC/Clang/format/graphics jobs; local matrix passes; `gh run view` still shows billing failures | Zero jobs have ever executed; Q2 billing/plan blocks activation | P01 |
 | REL-001 | Distribution, version, licensing | plan §4 | BLOCKED | **INCOMPLETE** | Yes (packaging) | `CMakeLists.txt:178-206`; P00 relocated consumer + source archive; no `LICENSE` | Owner licence decision; no changelog or tag | P02 |
 | DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00) | `README.md` accurate; P00 corrected the stale formatter/CI/sanitizer paragraphs | Licensing and hardware-support statements still open | P02, P05 |
 | REPO-001 | Ignores, untrack generated files | plan §4 | DONE | **COMPLETE** | Yes | `git ls-files` shows no `build/` entries; `.gitignore`; P00 clean-tree commit | None | Keep |
 | API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (9 of 9 headers) | Header comments; `tests/consumer/`; P00 installed-header compile | Public API still exposes GLFW/GLM types and raw key codes (D8) | P03, P05 |
-| QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00) | `CMakeLists.txt:46-59`; `scripts/format.py`; P00: GCC and Clang `-Werror` clean, format check exit 0 | Formatter still requires exactly clang-format 18 (D4); CI enforcement not yet executed | P01 |
+| QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00/P01) | `CMakeLists.txt:46-59`; `scripts/format.py`; P01 adds one dedicated format job and apt/pip/uv/container instructions; local GCC/Clang `-Werror` and format check pass | CI enforcement has not executed; Q2 billing blocks the job | P01 |
 
 ### 3.2 Completed items
 
@@ -216,7 +224,9 @@ LIFE-001, BUILD-001, TEST-001, PLAT-001, TIME-001, PERF-001, DOC-001, API-001, Q
 | D12 | Redundant CTest registration: `engine-tests-headless` selects all three suites, i.e. the whole suite again | `CMakeLists.txt:128-137` | Low | P00 |
 | D13 | No version tag, changelog, or contribution guide | Repository listing | Low | P02 |
 
-**Closed in Phase 00:** D1 (the working tree was committed in coherent commits and the clean tree was verified), D2 (the unused constant was removed and Clang `-Werror` builds now pass), D5 (both unreferenced helper files and the five stub headers were deleted; the source-archive inventory confirms their absence), and D12 (the duplicate CTest registration was removed; the remaining registration runs all 61 cases). D3, D4, D6–D11, and D13 remain assigned to later phases.
+**Closed in Phase 00:** D1 (the working tree was committed in coherent commits and the clean tree was verified), D2 (the unused constant was removed and Clang `-Werror` builds now pass), D5 (both unreferenced helper files and the five stub headers were deleted; the source-archive inventory confirms their absence), and D12 (the duplicate CTest registration was removed; the remaining registration runs all 61 cases).
+
+**Closed in Phase 01:** D4 (clang-format 18 acquisition is documented for apt, pip wheel, uv, and a container; the format gate is one dedicated CI job). D3, D6–D11, and D13 remain assigned to later phases.
 
 ---
 
@@ -264,7 +274,7 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 Independent of scores, none of the following may be true at any release:
 
 1. Work that the release claims is not in the tagged commit. **Addressed in P00:** the working tree is committed on the P00 branch and `git diff --exit-code` is clean; re-check at every tag. B1 is closed by the P00 PR.
-2. CI has not passed on the release commit (currently violated — B2).
+2. CI has not passed on the release commit (currently violated — B2). **P01 ready:** the GCC/Clang/format/graphics workflow and local matrix exist; the condition stays violated until Q2 billing is resolved and the jobs run green.
 3. No LICENSE file (currently violated — B3).
 4. A capability named in the README or release notes has no test or demonstration.
 5. A known P0 defect is open.
@@ -457,9 +467,9 @@ World partitioning and streaming, LOD/HLOD, terrain, large entity counts, vehicl
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Committed, reviewable baseline | Committed on the P00 branch; PR pending (B1 closed) | F | P00 |
-| CI executing on every PR | Never ran (B2) | F | P01 |
-| Multi-compiler / multi-OS matrix | GCC/Linux only | F | P01, P05 |
+| Committed, reviewable baseline | Satisfied on `main` (P00 merged) | F | P00 |
+| CI executing on every PR | Workflow ready (P01); activation blocked on Q2 billing | F | P01 |
+| Multi-compiler / multi-OS matrix | GCC + Clang on Linux (P01); Windows/macOS P05 | F | P01, P05 |
 | Licence, notices, changelog, tags | Missing | F | P02 |
 | Rendering regression tests (image comparison) | Absent | 2D | P06 |
 | Physics regression tests | Absent | 2D | P10 |
@@ -475,10 +485,10 @@ Severity: Critical / High / Medium / Low.
 | # | Risk | Severity | Impact | Evidence | Mitigation | Phase |
 | --- | --- | --- | --- | --- | --- | --- |
 | R1 | Loss or divergence of uncommitted verified work | Critical | Sanitizer fix, format pass, script fix lost; CI would test stale code | `git status` | Commit on a P00 branch immediately, with full re-verification logs | P00 |
-| R2 | No executing CI | Critical | Every later phase merges unprotected | `gh run view` | Fix billing or move to a self-hosted/alternative runner; make checks required | P01 |
+| R2 | No executing CI | Critical | Every later phase merges unprotected | `gh run view` | P01 workflow and local matrix are ready; owner is fixing billing/plan, then make checks required | P01 |
 | R3 | No licence | Critical | No lawful external use; third-party contribution impossible | No `LICENSE` | Owner decision; add file and notices | P02 |
 | R4 | Scope expectation gap: name and ambition far exceed code | High | Planning and communication errors; premature "production-ready" claims | §4 scorecard | Gate-based claims only; README maturity statement stays accurate each phase | All |
-| R5 | Reported results without retained evidence | High | False confidence in 27 tests and packaging checks | L2 | P00 re-runs everything and stores logs; afterwards CI artifacts are the evidence | P00, P01 |
+| R5 | Reported results without retained evidence | High | False confidence in 27 tests and packaging checks | L2 | P00 logs every gate under `.agents/evidence/p00/`; P01 defines CI evidence and benchmark artifacts, pending activation | P00, P01 |
 | R6 | Single platform/compiler | High | Late, expensive portability work once a renderer exists | D2, D9; `ci.yml:7` | Do portability (P05) before the renderer (P06) | P05 |
 | R7 | GLFW/GL leakage into public API | Medium | Every game written against the engine breaks when the backend changes | D8 | Wrap before outside users exist | P05 |
 | R8 | Dependency policy cannot support needed libraries | Medium | Stalls P06 onwards | `README.md:9` | Decide policy in P02; implement in P05 | P02, P05 |
@@ -487,7 +497,7 @@ Severity: Critical / High / Medium / Low.
 | R11 | Phase PRs grow too large | Medium | Unreviewable changes | Size of P08, P14, P22 | Sub-PR rule in §11.6 | All |
 | R12 | Custom-solution temptation (physics, audio, ECS) | Medium | Years spent on non-differentiating code | §5.5 | Integrate proven libraries; ADR for each | P09–P16 |
 | R13 | Gate C ambition vs. capacity | High | Indefinite schedule | Team size unknown (Q7) | Gate C explicitly decoupled from production readiness | P20+ |
-| R14 | Benchmarks not comparable across hosts | Low | Misleading performance claims | L5 | Same-runner comparison only; no cross-host claims | P01, P13 |
+| R14 | Benchmarks not comparable across hosts | Low | Misleading performance claims | L5 | P01 uploads the CSVs from the CI runner; compare only same-runner runs; no cross-host claims | P01, P13 |
 | R15 | OpenGL deprecation on macOS | Medium | macOS support fragile long-term | §5.5 | Thin device layer keeps a second backend possible; decide target platforms (Q4) | P05, P24 |
 | R16 | Stale documentation | Low | Contributors misled | C4, C5 | Fix in P00; docs updated in every phase PR | P00 |
 
@@ -672,6 +682,23 @@ Each phase specification below lists only what is specific to it. All phases add
 - **Completion:** CI-001, TEST-001, PERF-001 (CI-artifact criterion) and QUAL-001 acceptance met; statuses updated.
 - **Delivery:** branch `feat/production-readiness-p01-ci`, published, one PR; this PR's own CI run is the evidence.
 - **Risk/effort:** Small–Medium. Risk: Ubuntu package versions differ from the development host (GLFW 3.3 vs. 3.4+, GLM) — fix code, do not skip jobs.
+- **Status (2026-11-15):** **IMPLEMENTED locally**; [PR #2](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2) is a draft. Real CI execution and branch protection remain blocked on Q2 billing. Local evidence: [`.agents/evidence/p01/`](evidence/p01/README.md).
+
+#### P01 execution record
+
+| Scope item | Result |
+| --- | --- |
+| 1. Billing / runner (Q2) | Owner chose to keep the repository private and fix billing/upgrade. Still pending; all PR jobs fail before starting with the billing annotation. |
+| 2. Existing matrix green | Workflow reworked and locally reproduced: GCC Debug/Release/Sanitize. Hosted run pending Q2. |
+| 3. Clang job | `clang (Debug)` and `clang (Sanitize)` jobs plus Clang presets added; both local configurations pass with `-Werror` and zero warnings. |
+| 4. Dedicated format job | One `format` job on Ubuntu 24.04; local clang-format 18.1.8 gate exits 0. `docs/development.md` documents apt, pip wheel, uv, and container acquisition. |
+| 5. Presets and labels | `release` and `ci-*` test presets added; `engine-tests` labelled `unit`; `graphics-window-lifecycle` labelled `graphics`; all presets listed and exercised. |
+| 6. Real-GLFW lifecycle test | `tests/graphics/WindowLifecycle.cpp` creates/destroys a real Application 100 times; passes in Debug, Release, Sanitize, and both Clang configurations; returns 77 headless and CTest records a skip. |
+| 7. Benchmark artifacts | `foundation-benchmark-csv` upload step with `if-no-files-found: error`; five local CSV runs retained under `.agents/evidence/p01/`. |
+| 8. Branch protection | Pending CI activation. The self-review substitute (Q8) is documented; the required-check list is the seven job names. |
+| Verification / acceptance | Local equivalents pass (61/61 in five configurations, graphics lifecycle, negative controls, consumer, source archive, five benchmarks, format, actionlint). Hosted green run, artifact download, negative-control PRs, and branch protection remain pending. |
+
+The PR must not be marked ready or merged until the hosted matrix is green and branch protection is configured. The draft state is intentional evidence that Phase 01 is not complete yet.
 
 ### Phase 02 — Licensing, dependency policy, and release hygiene
 
@@ -1080,8 +1107,8 @@ P<NN> — <title> (.agents/production-readiness-master-roadmap.md §10)
 
 ### 11.5 CI and merge criteria
 
-- Required checks (after P01): build + test on every supported compiler/OS, sanitizer job, format job, and from P06 the software-rendered image tests.
-- At least one review approval. For a single-maintainer project (Q8), a documented self-review against the checklist with a 24-hour cooling period is the minimum substitute.
+- Required checks (P01 definition): `linux (Debug)`, `linux (Release)`, `linux (Sanitize)`, `clang (Debug)`, `clang (Sanitize)`, `format`, and `graphics`; add Windows/macOS in P05 and software-rendered image tests from P06.
+- At least one review approval. For a single-maintainer project (Q8), a documented self-review against the checklist with a 24-hour cooling period is the minimum substitute. P01 documents this policy; branch protection currently requires the checks and a PR, with the review substitute recorded in the PR.
 - Squash or merge commits are both acceptable; choose one and record it in `CONTRIBUTING.md`.
 - No merge with failing, skipped, or disabled required checks. A check that cannot run is a blocker, not a pass.
 
@@ -1170,8 +1197,8 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 
 1. ~~Owner: authorise installing CMake, GLFW, GLM, and clang-format 18.~~ **Done in P00** (user-level installs; see `.agents/evidence/p00/environment.log`).
 2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done locally in P00**; merge the P00 PR, then start P01.
-3. Owner: fix GitHub Actions billing or choose a runner (Q2).
-4. Owner: choose a licence (Q5) and a dependency policy (Q3).
+3. **Still pending:** owner fixes GitHub Actions billing or upgrades the plan (Q2). The P01 workflow is ready; merge PR #2 only after the hosted matrix is green and branch protection is configured.
+4. Owner: choose a licence (Q5) and a dependency policy (Q3); P02 can proceed in parallel.
 
 ### 13.3 Parallelizable and blocked work
 
@@ -1246,13 +1273,13 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 | # | Question | Needed by | Default if unanswered |
 | --- | --- | --- | --- |
 | Q1 | Should planning documents live in `.cursor/` (where they are) or `.agents/` (where this file was requested)? | P00 | **Resolved in P00:** leave originals in `.cursor/`; keep this roadmap in `.agents/`; cross-link both in README |
-| Q2 | Fix GitHub Actions billing, make the repository public for free minutes, or use another runner? | P01 | Blocked — no default |
+| Q2 | Fix GitHub Actions billing, make the repository public for free minutes, or use another runner? | P01 | **Owner selected:** keep the repository private and fix billing/upgrade the plan. Pending external action. |
 | Q3 | Dependency policy: vendoring, pinned `FetchContent`, or a package manager? | P02 | Vendored single-file libraries; pinned `FetchContent` for larger ones |
 | Q4 | Target platforms: Linux only, or Linux + Windows + macOS? Any consoles or mobile? | P05 | Linux, Windows, macOS desktop |
 | Q5 | Which licence? (The old README said MIT; nothing was ever granted.) | P02 | Blocked — no default |
 | Q6 | Is a scripting language wanted? | P21 | No; C++ gameplay only |
 | Q7 | Team size and weekly capacity? | Scheduling | No calendar estimates |
-| Q8 | Is there a second reviewer for PRs? | P01 | Documented self-review with cooling period |
+| Q8 | Is there a second reviewer for PRs? | P01 | **Resolved in P01:** documented self-review against the PR checklist with a 24-hour cooling period; add a second reviewer to branch protection when one exists. |
 | Q9 | Reference machine(s) for performance budgets? | P13 | Budgets recorded as baselines only, not gates |
 | Q10 | Is Gate C a product requirement or an aspiration? | After Gate A | Aspiration; not scheduled |
 | Q11 | Is the engine intended for the owner's own games, for outside developers, or as a learning project? | P02 | Outside-usable open-source engine |
@@ -1267,6 +1294,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 | Controller hotplug | Physical controller test (P05/P13) |
 | CPU use when minimized (D3) | Measure before and after the P04 fix |
 | Addendum results | **Regenerated in P00:** logs are in `.agents/evidence/p00/`. |
+| Remote CI execution and artifact download | P01 workflow and local matrix are ready; pending Q2 billing. |
 | Whether `origin` still has `dev/production-readiness` | `git ls-remote origin` (not run; no ref was fetched locally) |
 | Secret-content clearance | Authorised scan (P02) |
 
@@ -1298,7 +1326,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 00 — Baseline capture and repository integrity**, on `feat/production-readiness-p00-baseline` — **completed and merged on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p00/`. The next phase is **P01 — CI activation and toolchain matrix**.
+**Phase 01 — CI activation and toolchain matrix**, on `feat/production-readiness-p01-ci` — **implementation and local verification complete on 2026-11-15**; [PR #2](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2) stays draft until Q2 billing is resolved, the hosted matrix is green, and branch protection is configured. Phase 00 is merged. P02 licensing can proceed in parallel on the owner decision.
 
 ### Rationale for the sequence
 
