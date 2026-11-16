@@ -1,0 +1,15 @@
+Workflow jobs defined in .github/workflows/ci.yml (not executed on Windows/macOS):
+16:  linux:
+18:    runs-on: ubuntu-24.04
+96:  clang:
+98:    runs-on: ubuntu-24.04
+136:  windows:
+137:    name: windows (MSVC Debug)
+138:    runs-on: windows-2022
+157:  macos:
+158:    name: macos (AppleClang Debug)
+159:    runs-on: macos-15
+176:  format:
+178:    runs-on: ubuntu-24.04
+196:  graphics:
+198:    runs-on: ubuntu-24.04

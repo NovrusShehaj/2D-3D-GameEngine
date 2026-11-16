@@ -7,6 +7,7 @@
 #include "Engine/Input/InputSystem.hpp"
 #include "Engine/Input/Keyboard.hpp"
 #include "Engine/Input/Mouse.hpp"
+#include "Engine/Platform/Window.hpp"
 
 #include "TestFramework.hpp"
 
@@ -38,9 +39,9 @@ ENGINE_TEST(input, keyboard_press_hold_release_edges) {
     Engine::Keyboard kb;
     CHECK(!kb.IsKeyPressed(GLFW_KEY_SPACE));
 
-    kb.SetKeyState(GLFW_KEY_SPACE, GLFW_PRESS);
-    CHECK(kb.IsKeyPressed(GLFW_KEY_SPACE));     // Held includes first frame.
-    CHECK(kb.IsKeyJustPressed(GLFW_KEY_SPACE)); // Edge visible same frame.
+    kb.SetKeyState(Engine::Key::Space, Engine::KeyAction::Press);
+    CHECK(kb.IsKeyPressed(Engine::Key::Space));     // Held includes first frame.
+    CHECK(kb.IsKeyJustPressed(Engine::Key::Space)); // Edge visible same frame.
 
     kb.BeginFrame(); // Expiring without new events keeps held, drops edges.
     kb.Update();
@@ -161,10 +162,10 @@ ENGINE_TEST(input, mouse_button_edges) {
     REQUIRE(glfw.m_Ok);
     Engine::Mouse mouse(nullptr); // State-machine tests need no window.
 
-    CHECK(!mouse.IsButtonPressed(GLFW_MOUSE_BUTTON_LEFT));
-    mouse.SetButtonState(GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS);
-    CHECK(mouse.IsButtonPressed(GLFW_MOUSE_BUTTON_LEFT));
-    CHECK(mouse.IsButtonJustPressed(GLFW_MOUSE_BUTTON_LEFT));
+    CHECK(!mouse.IsButtonPressed(Engine::MouseButton::Left));
+    mouse.SetButtonState(Engine::MouseButton::Left, Engine::KeyAction::Press);
+    CHECK(mouse.IsButtonPressed(Engine::MouseButton::Left));
+    CHECK(mouse.IsButtonJustPressed(Engine::MouseButton::Left));
     mouse.BeginFrame();
     mouse.EndFrame();
     CHECK(mouse.IsButtonPressed(GLFW_MOUSE_BUTTON_LEFT));
@@ -234,20 +235,20 @@ ENGINE_TEST(input, mouse_invalid_button_rejected) {
 }
 
 ENGINE_TEST(input, mouse_cursor_mode_targets_owning_window) {
-    GlfwContext glfw;
-    REQUIRE(glfw.m_Ok);
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow *window = glfwCreateWindow(64, 64, "input-test", nullptr, nullptr);
-    REQUIRE(window != nullptr);
+    Engine::Window window;
+    Engine::WindowConfig config;
+    config.width = 64;
+    config.height = 64;
+    config.createOpenGLContext = false;
+    REQUIRE(window.Create(config));
 
-    Engine::Mouse mouse(window); // INPUT-001: owned-window cursor mode.
-    CHECK_NOTHROW(mouse.SetCursorMode(GLFW_CURSOR_HIDDEN));
-    CHECK(glfwGetInputMode(window, GLFW_CURSOR) == GLFW_CURSOR_HIDDEN);
+    Engine::Mouse mouse(&window); // INPUT-001: owned-window cursor mode.
+    CHECK_NOTHROW(mouse.SetCursorMode(Engine::CursorMode::Hidden));
+    CHECK(window.GetCursorMode() == Engine::CursorMode::Hidden);
     mouse.BeginFrame();
     mouse.EndFrame();
     CHECK(mouse.GetPositionDelta().x == 0.0f);
-    CHECK_NOTHROW(mouse.SetCursorMode(GLFW_CURSOR_NORMAL));
-    glfwDestroyWindow(window);
+    CHECK_NOTHROW(mouse.SetCursorMode(Engine::CursorMode::Normal));
     // Post-destruction use of the borrowed pointer is UB by contract, so
     // only no-crash behavior with a live window is verified here.
 }
@@ -268,11 +269,12 @@ ENGINE_TEST(input, gamepad_absent_contract) {
 }
 
 ENGINE_TEST(input, input_system_null_lookups) {
-    GlfwContext glfw;
-    REQUIRE(glfw.m_Ok);
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow *window = glfwCreateWindow(64, 64, "input-system-test", nullptr, nullptr);
-    REQUIRE(window != nullptr);
+    Engine::Window window;
+    Engine::WindowConfig config;
+    config.width = 64;
+    config.height = 64;
+    config.createOpenGLContext = false;
+    REQUIRE(window.Create(config));
 
     {
         Engine::InputSystem input(window);
@@ -282,17 +284,17 @@ ENGINE_TEST(input, input_system_null_lookups) {
         CHECK(input.GetGamepad(9999) == nullptr);
         CHECK(input.GetFirstGamepad() == nullptr); // INPUT-002 first-connected.
         PumpFrame(input);                          // BeginFrame/Update without events: no crash.
-        CHECK(!input.GetKeyboard().IsKeyPressed(GLFW_KEY_SPACE));
+        CHECK(!input.GetKeyboard().IsKeyPressed(Engine::Key::Space));
     }
-    glfwDestroyWindow(window);
 }
 
 ENGINE_TEST(input, input_system_single_owner) {
-    GlfwContext glfw;
-    REQUIRE(glfw.m_Ok);
-    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow *window = glfwCreateWindow(64, 64, "input-single-owner", nullptr, nullptr);
-    REQUIRE(window != nullptr);
+    Engine::Window window;
+    Engine::WindowConfig config;
+    config.width = 64;
+    config.height = 64;
+    config.createOpenGLContext = false;
+    REQUIRE(window.Create(config));
 
     {
         Engine::InputSystem first(window);
@@ -310,7 +312,6 @@ ENGINE_TEST(input, input_system_single_owner) {
         Engine::InputSystem again(window);
         PumpFrame(again);
     }
-    glfwDestroyWindow(window);
 }
 
 #include "AllocationProbe.hpp"

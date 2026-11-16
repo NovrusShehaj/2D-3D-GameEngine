@@ -11,6 +11,7 @@ namespace {
 struct App : Engine::Application {
     explicit App(const Engine::Config &c = {}) : Application(c) {}
     int stage = 0, initialized = 0, updates = 0, renders = 0, shutdowns = 0;
+    int focusEvents = 0, resizeEvents = 0;
     float delta = -1;
     void Initialize() override {
         ++initialized;
@@ -33,6 +34,16 @@ struct App : Engine::Application {
         ++shutdowns;
         if (stage == 4)
             throw std::runtime_error("shutdown");
+    }
+    void OnWindowEvent(const Engine::WindowEvent &event) override {
+        if (event.type == Engine::WindowEventType::FocusGained ||
+            event.type == Engine::WindowEventType::FocusLost) {
+            ++focusEvents;
+        }
+        if (event.type == Engine::WindowEventType::Resize ||
+            event.type == Engine::WindowEventType::FramebufferResize) {
+            ++resizeEvents;
+        }
     }
 };
 } // namespace
@@ -318,7 +329,7 @@ ENGINE_TEST(application, close_poll_pause_resize_and_input) {
     Fake::Reset();
     {
         App app;
-        Fake::poll = [&] { glfwSetWindowShouldClose(app.GetWindow(), 1); };
+        Fake::poll = [&] { app.GetWindow().RequestClose(); };
         app.Run();
         CHECK(app.updates == 0);
         CHECK(app.renders == 0);
@@ -339,6 +350,8 @@ ENGINE_TEST(application, close_poll_pause_resize_and_input) {
         CHECK(app.updates == 1);
         CHECK(app.GetWidth() == 100);
         CHECK(app.GetFramebufferWidth() == 200);
+        CHECK(app.focusEvents == 2);  // Lost then regained.
+        CHECK(app.resizeEvents == 4); // Logical + framebuffer per poll.
     }
     Fake::Reset();
     {

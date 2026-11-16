@@ -23,6 +23,7 @@ roots = [
     "benchmarks",
     "cmake",
     "tests",
+    "third_party",
     "scripts",
     "docs",
     ".github",

@@ -4,8 +4,6 @@
 // INPUT-003: bounded UTF-8 text with recorded, non-throwing errors.
 #include "Engine/Input/Keyboard.hpp"
 
-#include <GLFW/glfw3.h>
-
 namespace Engine {
 
 Keyboard::Keyboard() noexcept {
@@ -27,23 +25,27 @@ void Keyboard::Update() noexcept {
     // ingress; expiration happens in BeginFrame before the next poll.
 }
 
+void Keyboard::SetKeyState(Key key, KeyAction action) noexcept {
+    SetKeyState(static_cast<int>(key), static_cast<int>(action));
+}
+
 void Keyboard::SetKeyState(int key, int action) noexcept {
     if (key < 0 || key >= static_cast<int>(kKeyCount)) {
         return;
     }
     const std::size_t index = static_cast<std::size_t>(key);
-    if (action == GLFW_PRESS) {
+    if (action == static_cast<int>(KeyAction::Press)) {
         if (!m_Raw[index]) {
             m_JustPressed[index] = true;
         }
         m_Raw[index] = true;
-    } else if (action == GLFW_RELEASE) {
+    } else if (action == static_cast<int>(KeyAction::Release)) {
         if (m_Raw[index]) {
             m_JustReleased[index] = true;
         }
         m_Raw[index] = false;
     }
-    // GLFW_REPEAT and unknown actions are ignored (see header contract).
+    // Repeat and unknown actions are ignored (see header contract).
 }
 
 void Keyboard::OnFocusLost() noexcept {
@@ -52,6 +54,24 @@ void Keyboard::OnFocusLost() noexcept {
     m_JustReleased.fill(false);
     StopTextInput();
     ClearTextInput();
+}
+
+Keyboard::KeyState Keyboard::GetKeyState(Key key) const noexcept {
+    return GetKeyState(static_cast<int>(key));
+}
+
+bool Keyboard::IsKeyPressed(Key key) const noexcept { return IsKeyPressed(static_cast<int>(key)); }
+
+bool Keyboard::IsKeyJustPressed(Key key) const noexcept {
+    return IsKeyJustPressed(static_cast<int>(key));
+}
+
+bool Keyboard::IsKeyReleased(Key key) const noexcept {
+    return IsKeyReleased(static_cast<int>(key));
+}
+
+bool Keyboard::IsKeyJustReleased(Key key) const noexcept {
+    return IsKeyJustReleased(static_cast<int>(key));
 }
 
 Keyboard::KeyState Keyboard::GetKeyState(int key) const noexcept {

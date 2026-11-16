@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 # BUILD-001: CMake 3.21 is the documented minimum. Presets (CMakePresets.json)
 # and the relocated package-consumer validation require 3.19/3.21 features; the
 # old 3.15 floor is superseded (see docs/development.md).
-project(GameEngine VERSION 0.1.0 LANGUAGES CXX)
+project(GameEngine VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,7 +38,11 @@ endif()
 # ---------------------------------------------------------------------------
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
-find_package(glm REQUIRED)
+
+# P05: vendored GL 3.3 core loader. It is a private implementation detail; no
+# glad/GLFW/GL header is exposed by the public engine headers.
+add_library(glad OBJECT third_party/glad/src/gl.c)
+target_include_directories(glad PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
 
 # ---------------------------------------------------------------------------
 # Helpers: warnings and sanitizers are opt-in and target-scoped (BUILD-001)
@@ -75,6 +79,7 @@ endfunction()
 set(ENGINE_SOURCES
     src/Engine/Core/Application.cpp
     src/Engine/Core/Log.cpp
+    src/Engine/Platform/Window.cpp
     src/Engine/Input/InputSystem.cpp
     src/Engine/Input/Keyboard.cpp
     src/Engine/Input/Mouse.cpp
@@ -84,9 +89,10 @@ set(ENGINE_SOURCES
     src/Engine/Memory/Memory.cpp
 )
 
-add_library(Engine STATIC ${ENGINE_SOURCES})
+add_library(Engine STATIC ${ENGINE_SOURCES} $<TARGET_OBJECTS:glad>)
 add_library(GameEngine::Engine ALIAS Engine)
 target_compile_features(Engine PUBLIC cxx_std_17)
+target_include_directories(Engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
 
 target_include_directories(Engine
     PUBLIC
@@ -94,10 +100,11 @@ target_include_directories(Engine
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
-# QUAL-001: GLFW/GLM are implementation details of the public input API, so
-# they propagate as PUBLIC usage requirements, including GLFW GL headers.
+# P05: platform and graphics libraries are implementation details. Public
+# headers expose only engine-owned types; static-link consumers still receive
+# the link-only dependencies through the package configuration.
 target_link_libraries(Engine
-    PUBLIC glfw glm::glm OpenGL::GL
+    PRIVATE glfw OpenGL::GL
 )
 
 engine_apply_warnings(Engine)
@@ -124,7 +131,10 @@ if(ENGINE_BUILD_TESTS)
         src/Engine/Tests/AllocationProbe.cpp
         src/Engine/Testing/TestSeams.cpp
     )
-    target_link_libraries(EngineTests PRIVATE Engine)
+    # The deterministic fake platform includes the real GLFW header for its
+    # types/constants, so the test target still needs the build-only include
+    # path. This is not part of the public engine target.
+    target_link_libraries(EngineTests PRIVATE Engine glfw)
     target_include_directories(EngineTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_compile_definitions(EngineTests PRIVATE ENGINE_TESTING=1)
     engine_apply_warnings(EngineTests)
@@ -187,6 +197,7 @@ endif()
 if(ENGINE_BUILD_SANDBOX)
     add_executable(Sandbox samples/Sandbox/main.cpp)
     target_link_libraries(Sandbox PRIVATE Engine)
+    target_include_directories(Sandbox PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
     engine_apply_warnings(Sandbox)
     engine_apply_sanitizers(Sandbox)
 endif()
@@ -199,7 +210,8 @@ if(ENGINE_BUILD_BENCHMARKS)
         message(FATAL_ERROR "Benchmarks require an uninstrumented Release build")
     endif()
     add_executable(FoundationBench benchmarks/FoundationBench.cpp)
-    target_link_libraries(FoundationBench PRIVATE Engine)
+    # The opt-in --null-lifecycle path queries GLFW platform hints directly.
+    target_link_libraries(FoundationBench PRIVATE Engine glfw)
 
     engine_apply_warnings(FoundationBench)
 endif()

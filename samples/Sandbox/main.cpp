@@ -1,6 +1,5 @@
-#define GL_GLEXT_PROTOTYPES
 #include "Engine/Core/Application.hpp"
-#include <GL/gl.h>
+#include <glad/gl.h>
 #include <iostream>
 #include <string>
 namespace {
@@ -11,10 +10,10 @@ class Sandbox final : public Engine::Application {
     void Initialize() override { m_Start = GetTime(); }
     void Update(float) override {
         auto &input = GetInputSystem();
-        if (input.GetKeyboard().IsKeyJustPressed(GLFW_KEY_ESCAPE))
+        if (input.GetKeyboard().IsKeyJustPressed(Engine::Key::Escape))
             Close();
         if (auto *pad = input.GetFirstGamepad())
-            m_Red = 0.2f + 0.1f * pad->GetAxis(GLFW_GAMEPAD_AXIS_LEFT_X);
+            m_Red = 0.2f + 0.1f * pad->GetAxis(Engine::GamepadAxis::LeftX);
         ++m_Frames;
         if (m_Limit > 0 && m_Frames >= m_Limit)
             Close();

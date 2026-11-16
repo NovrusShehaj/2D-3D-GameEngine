@@ -9,11 +9,10 @@ acquired, pinned, attributed, and shipped.
 The project uses a hybrid policy. The category is chosen by dependency size and
 packaging stability, not by convenience:
 
-1. **System/platform dependencies.** OpenGL, GLFW, and GLM are supplied by the
-   host or by a prefix passed through `CMAKE_PREFIX_PATH`. They are not vendored
-   in this repository. The supported minimums are CMake 3.21, GLFW 3.3, a C++17
-   compiler, and an OpenGL 3.3 core implementation. Distributors must retain the
-   upstream notices listed below.
+1. **System/platform dependencies.** OpenGL and GLFW are supplied by the host or
+   by a prefix passed through `CMAKE_PREFIX_PATH`. The supported minimums are
+   CMake 3.21, GLFW 3.3, a C++17 compiler, and an OpenGL 3.3 core
+   implementation. Distributors must retain the upstream notices listed below.
 2. **Vendored small libraries.** Single-file or small source libraries (for
    example image decoders, audio backends, or a generated GL loader) live under
    `third_party/<name>/`. The directory must contain the upstream source at a
@@ -55,14 +54,18 @@ packaging stability, not by convenience:
 | Component | Version used | Licence | Acquisition | Notice |
 | --- | --- | --- | --- | --- |
 | GLFW | 3.3 minimum; 3.4.0 validated in Phase 00/01 | zlib/libpng-style | System package or `CMAKE_PREFIX_PATH` | [`docs/dependency-notices/GLFW.txt`](docs/dependency-notices/GLFW.txt) |
-| GLM | 1.0.1 validated; GLM 1.0 API | MIT option selected (GLM also offers the Happy Bunny variant) | System package or `CMAKE_PREFIX_PATH` | [`docs/dependency-notices/GLM.txt`](docs/dependency-notices/GLM.txt) |
+| glad OpenGL loader | 2.0.8; GL 3.3 core + `GL_KHR_debug` | Generated code: `(WTFPL OR CC0-1.0) AND Apache-2.0`; Khronos headers MIT | Vendored under `third_party/glad/` | [`third_party/glad/README.md`](third_party/glad/README.md), [`third_party/glad/LICENSE`](third_party/glad/LICENSE) |
 | Khronos OpenGL headers | System version used by the platform | MIT | System development package | [`docs/dependency-notices/Khronos.txt`](docs/dependency-notices/Khronos.txt) |
 | OpenGL implementation | System driver / Mesa | Vendor or Mesa licence | System runtime and driver | Not bundled; retain the distributor's notices |
 
-The source candidate contains no dependency binaries. The engine is built as a
-static library and links the system dependencies at the consumer's link step;
-the consumer is responsible for distributing the dependency binaries and
-notices it actually ships.
+The source candidate contains the vendored glad source and no dependency
+binaries. The engine is built as a static library and links the system
+dependencies at the consumer's link step; the consumer is responsible for
+distributing the dependency binaries and notices it actually ships.
+
+GLM was linked before P05 for the mouse vector type. P05 moved the public API to
+engine-owned `Vec2` and removed the GLM build dependency; `docs/dependency-notices/GLM.txt`
+is retained for older source archives and historical attribution.
 
 ## Build-only tools
 

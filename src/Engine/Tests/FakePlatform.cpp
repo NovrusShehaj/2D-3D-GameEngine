@@ -1,4 +1,5 @@
 #include "FakePlatform.hpp"
+#include <cstring>
 #include <utility>
 struct GLFWwindow {
     void *user = nullptr;
@@ -11,6 +12,7 @@ struct GLFWwindow {
     GLFWwindowfocusfun focus = nullptr;
     GLFWwindowsizefun size = nullptr;
     GLFWframebuffersizefun framebuffer = nullptr;
+    GLFWwindowcontentscalefun contentScale = nullptr;
     GLFWwindowclosefun closing = nullptr;
 };
 namespace Fake {
@@ -18,7 +20,7 @@ std::array<Pad, 16> pads{};
 bool failInit = false, failWindow = false, monitor = true, focused = true;
 int liveWindows = 0, initCount = 0, terminateCount = 0, destroyCount = 0, attachedAtDestroy = 0,
     viewports = 0, swaps = 0, waitCalls = 0;
-int fbWidth = 64, fbHeight = 64;
+int fbWidth = 64, fbHeight = 64, winWidth = 64, winHeight = 64;
 double time = 0, step = 0.016, lastWaitTimeout = 0;
 std::function<void()> poll;
 std::function<void(double)> wait;
@@ -30,6 +32,7 @@ void Reset() {
     initCount = terminateCount = destroyCount = attachedAtDestroy = viewports = swaps = 0;
     waitCalls = 0;
     fbWidth = fbHeight = 64;
+    winWidth = winHeight = 64;
     time = 0;
     step = 0.016;
     lastWaitTimeout = 0;
@@ -50,6 +53,8 @@ void Focus(GLFWwindow *w, int f) {
         w->focus(w, f);
 }
 void Resize(GLFWwindow *w, int x, int y, int fx, int fy) {
+    winWidth = x > 0 ? x : 0;
+    winHeight = y > 0 ? y : 0;
     fbWidth = fx;
     fbHeight = fy;
     if (w->size)
@@ -57,6 +62,19 @@ void Resize(GLFWwindow *w, int x, int y, int fx, int fy) {
     if (w->framebuffer)
         w->framebuffer(w, fx, fy);
 }
+void Key(Engine::Window &window, int key, int action) {
+    Key(static_cast<GLFWwindow *>(window.GetNativeHandle()), key, action);
+}
+void Character(Engine::Window &window, unsigned int codepoint) {
+    Character(static_cast<GLFWwindow *>(window.GetNativeHandle()), codepoint);
+}
+void Focus(Engine::Window &window, int focusValue) {
+    Focus(static_cast<GLFWwindow *>(window.GetNativeHandle()), focusValue);
+}
+void Resize(Engine::Window &window, int x, int y, int fx, int fy) {
+    Resize(static_cast<GLFWwindow *>(window.GetNativeHandle()), x, y, fx, fy);
+}
+void Close(Engine::Window &window) { window.RequestClose(); }
 void Hotplug(int id, int event) {
     if (joystick)
         joystick(id, event);
@@ -95,6 +113,14 @@ void glfwSwapBuffers(GLFWwindow *) { ++Fake::swaps; }
 void glfwGetFramebufferSize(GLFWwindow *, int *x, int *y) {
     *x = Fake::fbWidth;
     *y = Fake::fbHeight;
+}
+void glfwGetWindowSize(GLFWwindow *, int *x, int *y) {
+    *x = Fake::winWidth;
+    *y = Fake::winHeight;
+}
+void glfwGetWindowContentScale(GLFWwindow *, float *x, float *y) {
+    *x = 1.0f;
+    *y = 1.0f;
 }
 void glfwSetWindowUserPointer(GLFWwindow *w, void *p) { w->user = p; }
 void *glfwGetWindowUserPointer(GLFWwindow *w) { return w->user; }
@@ -152,6 +178,42 @@ CALLBACK(glfwSetCharCallback, GLFWcharfun, character)
 CALLBACK(glfwSetWindowFocusCallback, GLFWwindowfocusfun, focus)
 CALLBACK(glfwSetWindowSizeCallback, GLFWwindowsizefun, size)
 CALLBACK(glfwSetFramebufferSizeCallback, GLFWframebuffersizefun, framebuffer)
+CALLBACK(glfwSetWindowContentScaleCallback, GLFWwindowcontentscalefun, contentScale)
 CALLBACK(glfwSetWindowCloseCallback, GLFWwindowclosefun, closing)
+
+namespace {
+const unsigned char *FakeGlGetString(unsigned int name) {
+    if (name == 0x1F02u) { // GL_VERSION
+        return reinterpret_cast<const unsigned char *>("3.3.0");
+    }
+    return reinterpret_cast<const unsigned char *>("");
+}
+void FakeGlGetIntegerv(unsigned int, int *data) {
+    if (data != nullptr) {
+        *data = 0;
+    }
+}
+unsigned int FakeGlGetError() { return 0; }
+void FakeGlNoop() {}
+} // namespace
+
+GLFWglproc glfwGetProcAddress(const char *name) {
+    if (name == nullptr) {
+        return nullptr;
+    }
+    if (std::strcmp(name, "glGetString") == 0) {
+        return reinterpret_cast<GLFWglproc>(&FakeGlGetString);
+    }
+    if (std::strcmp(name, "glGetIntegerv") == 0) {
+        return reinterpret_cast<GLFWglproc>(&FakeGlGetIntegerv);
+    }
+    if (std::strcmp(name, "glGetError") == 0) {
+        return reinterpret_cast<GLFWglproc>(&FakeGlGetError);
+    }
+    if (std::strcmp(name, "glViewport") == 0) {
+        return reinterpret_cast<GLFWglproc>(&glViewport);
+    }
+    return reinterpret_cast<GLFWglproc>(&FakeGlNoop);
+}
 void glViewport(GLint, GLint, GLsizei, GLsizei) { ++Fake::viewports; }
 }

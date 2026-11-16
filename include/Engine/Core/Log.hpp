@@ -5,7 +5,7 @@
 // where the platform provides one.
 //
 // Contract:
-//  * Logging never throws, including from GLFW C callbacks and destructors.
+//  * Logging never throws, including from platform C callbacks and destructors.
 //    Formatting and sink failures are contained; the default sink is used as
 //    a fallback.
 //  * Level filtering is inclusive: a message is emitted when its level is at

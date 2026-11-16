@@ -39,6 +39,18 @@ in this file claims that a release has been published.
   `fixedUpdateRate`/`maxCatchUpSteps`, and `GetInterpolationAlpha()`.
 - Minimized/paused `glfwWaitEventsTimeout` pacing and an optional frame limiter
   when vsync is off.
+- Engine-owned `Platform/Window` with resize/framebuffer/focus/close/content-scale
+  events, OpenGL context creation, forward-compatible core hints, and
+  `GL_KHR_debug` logging.
+- Engine input enums (`Key`, `MouseButton`, `GamepadButton`, `GamepadAxis`,
+  `KeyAction`, `CursorMode`) across setters and queries, plus engine `Vec2`;
+  integer overloads remain as one-release compatibility shims.
+- `Application::OnWindowEvent()` receives queued resize, framebuffer-resize,
+  focus, close, and content-scale events.
+- Vendored glad 2.0.8 GL 3.3 core loader; GLFW/GL are no longer exposed by
+  public headers.
+- Windows (MSVC) and macOS (AppleClang) CI jobs running the unit label;
+  generator-neutral base presets.
 
 ### Changed
 
@@ -59,6 +71,8 @@ in this file claims that a release has been published.
   source-relative include.
 - The deterministic suite grows to 74 cases; the assertion death path is a
   separate CTest registration.
+- GLM was removed as a build dependency when `Mouse` moved to `Engine::Vec2`.
+  The public API no longer includes GLFW, OpenGL, or GLM headers.
 - CI is reorganized into GCC, Clang, format, and graphics jobs; the format gate
   uses the pinned clang-format 18.1.8 wheel.
 
