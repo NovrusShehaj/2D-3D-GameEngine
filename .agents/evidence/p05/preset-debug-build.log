@@ -1,0 +1,32 @@
+[  2%] Built target glad
+[ 27%] Built target Engine
+[ 34%] Built target GraphicsLifecycleTest
+[ 38%] Built target EngineAssertionTest
+[ 68%] Built target EngineTests
+[ 75%] Building CXX object CMakeFiles/header_Engine_Input_InputCodes_hpp.dir/Engine_Input_InputCodes_hpp.cpp.o
+[ 75%] Built target header_Engine_Input_InputCodes_hpp
+[ 70%] Building CXX object CMakeFiles/header_Engine_Input_Gamepad_hpp.dir/Engine_Input_Gamepad_hpp.cpp.o
+[ 77%] Built target header_Engine_Input_Gamepad_hpp
+[ 77%] Building CXX object CMakeFiles/header_Engine_Input_InputSystem_hpp.dir/Engine_Input_InputSystem_hpp.cpp.o
+[ 79%] Built target header_Engine_Input_InputSystem_hpp
+[ 79%] Building CXX object CMakeFiles/header_Engine_Input_Keyboard_hpp.dir/Engine_Input_Keyboard_hpp.cpp.o
+[ 81%] Built target header_Engine_Input_Keyboard_hpp
+[ 84%] Building CXX object CMakeFiles/header_Engine_Math_Vec2_hpp.dir/Engine_Math_Vec2_hpp.cpp.o
+[ 84%] Built target header_Engine_Math_Vec2_hpp
+[ 72%] Building CXX object CMakeFiles/header_Engine_Core_Log_hpp.dir/Engine_Core_Log_hpp.cpp.o
+[ 86%] Built target header_Engine_Core_Log_hpp
+[ 29%] Building CXX object CMakeFiles/header_Engine_Core_Application_hpp.dir/Engine_Core_Application_hpp.cpp.o
+[ 86%] Built target header_Engine_Core_Application_hpp
+[ 86%] Building CXX object CMakeFiles/header_Engine_Memory_Allocator_hpp.dir/Engine_Memory_Allocator_hpp.cpp.o
+[ 90%] Built target header_Engine_Memory_Allocator_hpp
+[ 81%] Building CXX object CMakeFiles/header_Engine_Input_Mouse_hpp.dir/Engine_Input_Mouse_hpp.cpp.o
+[ 90%] Built target header_Engine_Input_Mouse_hpp
+[ 88%] Building CXX object CMakeFiles/header_Engine_Memory_LinearAllocator_hpp.dir/Engine_Memory_LinearAllocator_hpp.cpp.o
+[ 93%] Built target header_Engine_Memory_LinearAllocator_hpp
+[100%] Built target Sandbox
+[ 93%] Building CXX object CMakeFiles/header_Engine_Memory_PoolAllocator_hpp.dir/Engine_Memory_PoolAllocator_hpp.cpp.o
+[100%] Built target header_Engine_Memory_PoolAllocator_hpp
+[ 90%] Building CXX object CMakeFiles/header_Engine_Memory_Memory_hpp.dir/Engine_Memory_Memory_hpp.cpp.o
+[100%] Built target header_Engine_Memory_Memory_hpp
+[ 95%] Building CXX object CMakeFiles/header_Engine_Platform_Window_hpp.dir/Engine_Platform_Window_hpp.cpp.o
+[100%] Built target header_Engine_Platform_Window_hpp

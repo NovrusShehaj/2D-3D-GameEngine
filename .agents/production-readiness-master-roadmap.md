@@ -55,6 +55,16 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > D3, D11, and TIME-001 are closed. GitHub Actions remain deferred by the same
 > owner instruction; local evidence:
 > [`.agents/evidence/p04/`](evidence/p04/README.md).
+>
+> **Phase 05 status (2026-11-15):** the platform `Window` abstraction, engine
+> input enums/Vec2, event queue, vendored glad loader, forward-compatible/debug
+> context hints, `GL_KHR_debug` logging, generator-neutral presets, and
+> Windows/macOS CI job definitions are implemented and Linux-verified; PR
+> pending. Three-OS CI and the per-OS manual checklist have not executed, so
+> Phase 05 is **PARTIALLY COMPLETE**. PLAT-001, API-001, and BUILD-001 remain
+> partial; D8/D9 code fixes are in place but their cross-platform verification
+> is deferred. C1 remains unresolved. Local evidence:
+> [`.agents/evidence/p05/`](evidence/p05/README.md).
 
 ### Phase tracking
 
@@ -65,10 +75,13 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
+| P05 | `feat/production-readiness-p05-platform` | pending | Implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | — | 2026-11-15 |
 
-**Completion audit (2026-11-15):** P00–P04 are merged into `main`. The
-integrated tree passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging,
-and installed-header checks. Phase 00, Phase 02, and Phase 03 are complete. Phase
+**Completion audit (2026-11-15):** P00–P04 are merged into `main`; P05 is
+implemented and Linux-verified with its PR pending. The integrated tree passes
+the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and installed-header
+checks. Phase 00, Phase 02, and Phase 03 are complete. P05 remains partially
+complete until Windows/macOS CI and the per-OS manual checklist run. Phase Phase
 01's workflow/toolchain is complete, but its hosted CI and branch-protection
 acceptance criteria are deferred by explicit owner instruction and remain
 release blockers. P01 was merged after P02/P03 because of that deferral; the
@@ -87,8 +100,8 @@ Reconcile the two existing production-readiness documents with the actual reposi
 
 The repository is a **C++17 application / input / memory foundation**, about 1,800 lines of engine code and about 1,770 lines of tests. It contains:
 
-- One GLFW window with an OpenGL 3.3 core context, a fixed-step simulation accumulator with a variable-step frame hook, and exception-safe teardown (`src/Engine/Core/Application.cpp`).
-- Keyboard, mouse, and gamepad state with per-frame edges and bounded UTF-8 text (`src/Engine/Input/`).
+- One engine-owned `Window` with an OpenGL 3.3 core context isolated behind `src/Engine/Platform/Window.cpp`, plus a fixed-step simulation accumulator, a variable-step frame hook, and exception-safe teardown (`src/Engine/Core/Application.cpp`). P05 Linux verification is complete; Windows/macOS verification is pending.
+- Keyboard, mouse, and gamepad state with engine input enums, per-frame edges, and bounded UTF-8 text (`src/Engine/Input/`).
 - A linear allocator, a pool allocator, and a global memory service (`src/Engine/Memory/`).
 - A 74-case custom test runner, an assertion-death CTest, a real-GLFW lifecycle test, a CPU micro-benchmark, a CMake install/export package, and a CI workflow file.
 - A sample that clears the framebuffer to one colour (`samples/Sandbox/main.cpp:22-25`).
@@ -126,7 +139,7 @@ The repository is a **C++17 application / input / memory foundation**, about 1,8
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
 | B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp:22-25`; no other GL draw call in the repo | P06, P08, P14 |
 | B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07–P12 |
-| B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 |
+| B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
 
 ---
 
@@ -147,7 +160,7 @@ Also read in full: `README.md`, `docs/development.md`, `docs/release.md`, `docs/
 
 All nine public engine headers, all eight engine translation units, `src/Engine/Memory/Backing.hpp`, the sample, the benchmark, and the test harness (`TestMain.cpp`, `TestFramework.hpp`, `FakePlatform.cpp`, `AllocationProbe.cpp`) were read line by line. Test case bodies were counted and scanned, not read in full. `.cursor/evidence/` (110 files) was inventoried; `environment.json` was sampled.
 
-Technology actually in use: C++17, CMake ≥ 3.21, GLFW ≥ 3.3, GLM, OpenGL 3.3 core (context creation and `glViewport`/`glClear` only), static library only, Python 3 helper scripts, GitHub Actions.
+Technology actually in use at audit time: C++17, CMake ≥ 3.21, GLFW ≥ 3.3, GLM, OpenGL 3.3 core (context creation and `glViewport`/`glClear` only), static library only, Python 3 helper scripts, GitHub Actions. **P05 removed GLM from the build and added the vendored glad loader.**
 
 ### Tests and commands executed
 
@@ -203,19 +216,19 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | MEM-002 | Linear arithmetic and lifetime | plan §4 | DONE | **COMPLETE** | Yes | `LinearAllocator.cpp:28-36`; 9 linear tests pass | None blocking | Keep |
 | MEM-003 | Unique ownership, service lifecycle | plan §4 | DONE | **COMPLETE** | Yes (P00/P03) | `Allocator.hpp:43-46`; `Memory.cpp`; P03 adds `MemoryConfig` sizes, the frame-arena reset, and private test seams; 68 tests pass | No persistent application-level consumer beyond the frame arena, by design; use the pool or heap for persistent state | Keep |
 | LIFE-001 | Teardown and callback ownership | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01) | `Application.cpp:76-97,177-204,265-304`; `InputSystem.cpp:117-146`; P00 smoke; P01 100-cycle real Application lifecycle test | Hosted graphics job deferred by owner; local lifecycle test is repeatable | P01 |
-| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01/P03) | `CMakeLists.txt`; GCC Debug/Release/Sanitize and Clang Debug/Sanitize presets/jobs; P03 adds the installed-header seam check and 10 public headers | Presets pin `Unix Makefiles` and `c++`; Linux only | P05 |
-| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (74 of 74) | `TestMain.cpp`; 74 cases pass in Debug/Release/Sanitize with GCC and Clang; P01 adds labels/lifecycle; P03 adds the assertion-death wrapper; P04 adds fixed-step/alpha/wait/limiter tests | Hosted CI deferred by owner; labels and lifecycle test are merged | P01 |
+| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01/P03/P05) | `CMakeLists.txt`; P05 removes the generator/compiler pin from base presets, adds Windows/macOS jobs, and exposes 13 public headers | Windows/macOS jobs and manual verification have not executed; Linux is verified | P05 |
+| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (74 of 74) | `TestMain.cpp`; 74 cases pass in Debug/Release/Sanitize with GCC and Clang; P01 labels/lifecycle; P03 assertion wrapper; P04 timing tests; P05 Windows/macOS jobs added | Hosted CI deferred; Windows/macOS jobs and real-platform tests remain unexecuted | P01, P05 |
 | INPUT-001 | Frame edges, deltas, focus | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:18-47`; `Mouse.cpp:25-36,60-73`; `Application.cpp:226-228`; P00 suite in three configurations + Clang | Physical devices never tested | Manual check in P05/P13 |
 | INPUT-002 | Gamepad membership, stable handles | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `InputSystem.cpp:110-112,170-211`; `Gamepad.cpp:13-49`; P00 suite in three configurations + Clang | Physical hotplug never tested | Manual check in P05/P13 |
 | INPUT-003 | Bounded Unicode text, callback containment | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:113-152`; `InputSystem.cpp:18-25`; P00 suite in three configurations + Clang | IME composition unsupported and untested | Manual/native check in P05 |
-| PLAT-001 | Context and framebuffer contract | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (smoke + lifecycle) | `Application.cpp:124-130,160-169,244-256`; P00 smoke; P01 100-cycle real window/GL-context lifecycle test | Resize / minimize / fullscreen / high-DPI checks remain open; hosted graphics deferred | P05 |
+| PLAT-001 | Context and framebuffer contract | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (smoke + lifecycle + P05) | P05 `Platform/Window`, event queue, forward-compatible/debug hints, glad loader, content scale; P01 lifecycle test | Windows/macOS CI and the per-OS resize/minimize/fullscreen/high-DPI/focus/controller checklist remain open | P05 |
 | TIME-001 | Run-loop timing and exit | plan §4 | DONE | **COMPLETE** | Yes (P00/P04) | P00 timing/pause tests; P04 fixed-step accumulator, catch-up cap, interpolation alpha, event waits while idle, optional frame limiter, and injected-clock tests | None blocking; D3 and D11 are closed | Keep |
 | PERF-001 | Measured baselines | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (5 runs) | `benchmarks/FoundationBench.cpp`; `docs/performance.md`; P01 `foundation-benchmark-csv` artifact upload; local five-run evidence | Hosted artifact upload not executed; fresh numbers are host-specific; vsync pacing unmeasured | P13 |
-| CI-001 | Continuous release evidence | plan §4 | BLOCKED | **INCOMPLETE** | Yes (local) | `.github/workflows/ci.yml`; GCC/Clang/format/graphics jobs; local matrix passes; `gh run view` still shows billing failures | Zero jobs have ever executed; hosted activation and branch protection deferred by owner (Q2) | P01 |
+| CI-001 | Continuous release evidence | plan §4 | BLOCKED | **INCOMPLETE** | Yes (local) | `.github/workflows/ci.yml`; Linux/Clang/Windows/macOS/format/graphics jobs; local matrix passes; `gh run view` still shows billing failures | Zero jobs have ever executed; hosted activation and branch protection deferred by owner (Q2) | P01 |
 | REL-001 | Distribution, version, licensing | plan §4 | BLOCKED | **PARTIALLY COMPLETE** (licensing met) | Yes (P00/P02) | `CMakeLists.txt:178-206`; P00 relocated consumer + source archive; P02 MIT `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, PR template, install/source-archive inclusion, tagging scheme, 0-finding scan | No release tag (excluded by P02); CI and hardware gates remain | Tag at a release gate |
-| DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00/P02/P03) | `README.md` accurate; P00 corrected stale formatter/CI/sanitizer text; P02 records licensing/dependency/release rules; P03 documents logging, assertions, memory config, and test seams | Hardware and CI statements remain open | P05 |
+| DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00/P02/P03/P05) | `README.md` accurate; P02 licensing/dependency rules; P03 diagnostics; P05 documents the Window/enums/loader API and marks Windows/macOS verification pending | Hardware and hosted-CI statements remain open | P05 |
 | REPO-001 | Ignores, untrack generated files | plan §4 | DONE | **COMPLETE** | Yes | `git ls-files` shows no `build/` entries; `.gitignore`; P00 clean-tree commit | None | Keep |
-| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (10 of 10 headers) | Header comments; `tests/consumer/`; P00 installed-header compile; P03 removes public test seams and adds the installed-header check | Public API still exposes GLFW/GLM types and raw key codes (D8) | P05 |
+| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (13 of 13 headers) | P05 removes GLFW/GL/GLM from public headers, adds engine input enums and `Vec2`, and verifies all 13 headers compile without a platform include path | Cross-platform ABI compilation and the full OS matrix are not verified | P05 |
 | QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00/P01/P02/P03) | `CMakeLists.txt`; `scripts/format.py`; P01 adds the dedicated format job and acquisition docs; P03 adds `Core/Log`, assertions, and fatal diagnostics | Hosted format enforcement deferred by owner (Q2) | P01 |
 
 ### 3.2 Completed items
@@ -235,7 +248,7 @@ LIFE-001, BUILD-001, TEST-001, PLAT-001, PERF-001, DOC-001, API-001, QUAL-001.
 
 | # | Contradiction | Where | Resolution |
 | --- | --- | --- | --- |
-| C1 | Addendum marks PLAT-001 **DONE**, but its acceptance criteria include physical resize, minimize/restore, fullscreen failure, and high-DPI checks, which `docs/release.md:13` still lists as unresolved. | Report addendum vs. plan §4 PLAT-001 vs. `docs/release.md` | Treated as PARTIALLY COMPLETE. |
+| C1 | Addendum marks PLAT-001 **DONE**, but its acceptance criteria include physical resize, minimize/restore, fullscreen failure, and high-DPI checks, which `docs/release.md:13` still lists as unresolved. | Report addendum vs. plan §4 PLAT-001 vs. `docs/release.md` | Treated as PARTIALLY COMPLETE. **P05 removed the API/loader blockers and added the event/hint plumbing, but the physical checks and three-OS CI remain pending; C1 stays open.** |
 | C2 | Addendum marks PERF-001 **DONE**, but acceptance requires raw samples retained in CI artifacts and CI has never run. Published numbers are from the original host, not the addendum host. | Report addendum vs. plan §4 PERF-001 vs. `docs/performance.md:3` | Treated as PARTIALLY COMPLETE. |
 | C3 | Addendum marks QUAL-001 **DONE** ("agreed warnings clean on supported compiler"). True for GCC. Clang fails `-Werror`. No document states that GCC is the only supported compiler. | Audit command 5 | PARTIALLY COMPLETE until the supported-compiler list is explicit and enforced. |
 | C4 | `docs/development.md:67` says the formatter "is absent here, so the gate is BLOCKED … No formatter pass is claimed"; the addendum and `docs/release.md:5` say the format check passes. | Same working tree | Stale paragraph; fix in P00. |
@@ -259,8 +272,8 @@ LIFE-001, BUILD-001, TEST-001, PLAT-001, PERF-001, DOC-001, API-001, QUAL-001.
 | D5 | Dead files shipped in the source archive: `cmake/HeaderSelfContain.cmake` (unreferenced; lists 9 headers; uses undefined `${STDLIB}` at line 31) and `scripts/validate.py` (unreferenced; writes into `.cursor/evidence`) | Audit command 14 | Low | P00 |
 | D6 | Test-only seams live in shipping code and public API: `Memory::InitForTesting` (`Memory.hpp:37`), mutable public static `InputSystem::s_ActiveInputSystem` (`InputSystem.hpp:61`), failure-injection globals in `Backing.hpp:7-8`; the benchmark includes a private header by relative path (`FoundationBench.cpp:1`) | As cited | Medium | P03 |
 | D7 | The global memory service is initialised but used by nothing, and its sizes are fixed at 1 MiB and 64 KiB of 64-byte slots | `Memory.cpp:19-20`; audit command 13 | Medium | P03 |
-| D8 | Public headers expose GLFW and GLM types and raw GLFW key codes; applications call OpenGL directly | `Gamepad.hpp:16`, `InputSystem.hpp:25`, `Mouse.hpp:19`, `samples/Sandbox/main.cpp:1-3,14` | Medium (blocks backend/platform changes later) | P05 |
-| D9 | No OpenGL function loader; relies on `GL_GLEXT_PROTOTYPES` and system `GL/gl.h`. Works on Linux/Mesa only. No `GLFW_OPENGL_FORWARD_COMPAT`, which macOS requires for core profiles | `Application.cpp:1,124-126`; `samples/Sandbox/main.cpp:1-3` | High for portability | P05 |
+| D8 | Public headers expose GLFW and GLM types and raw GLFW key codes; applications call OpenGL directly | `Gamepad.hpp:16`, `InputSystem.hpp:25`, `Mouse.hpp:19`, `samples/Sandbox/main.cpp:1-3,14` | Medium (blocks backend/platform changes later) | P05 — **code fixed (engine enums/Window/Vec2); cross-platform compile pending** |
+| D9 | No OpenGL function loader; relies on `GL_GLEXT_PROTOTYPES` and system `GL/gl.h`. Works on Linux/Mesa only. No `GLFW_OPENGL_FORWARD_COMPAT`, which macOS requires for core profiles | `Application.cpp:1,124-126`; `samples/Sandbox/main.cpp:1-3` | High for portability | P05 — **glad loader + forward-compat/debug hints implemented; macOS verification pending** |
 | D10 | No logging, assertion, or crash-diagnostic facility; errors go to `std::cerr`/`fprintf` | `Application.cpp:26,118,142`; `Memory.cpp:16` | Medium | P03 |
 | D11 | No fixed-timestep simulation; variable delta capped at 0.25 s | `Application.hpp:22-24`; `Application.cpp:213-223` | High once physics exists | P04 |
 | D12 | Redundant CTest registration: `engine-tests-headless` selects all three suites, i.e. the whole suite again | `CMakeLists.txt:128-137` | Low | P00 |
@@ -274,7 +287,9 @@ LIFE-001, BUILD-001, TEST-001, PLAT-001, PERF-001, DOC-001, API-001, QUAL-001.
 
 **Closed in Phase 03:** D6 (test seams moved to `src/Engine/Testing/`, `InitForTesting` and `s_ActiveInputSystem` removed from public headers, the benchmark uses a public diagnostic, and the installed-header check enforces the policy), D7 (allocator sizes in `MemoryConfig`, the linear allocator used as a per-frame scratch arena, and a real run-loop consumer), and D10 (`Core/Log`, `ENGINE_ASSERT`/`ENGINE_VERIFY`, and fatal stack-trace diagnostics; all engine `stderr` output routes through the default sink).
 
-**Closed in Phase 04:** D3 (minimized/paused frames now call `glfwWaitEventsTimeout` instead of spinning) and D11 (the loop now runs a bounded fixed-step accumulator with `FixedUpdate`, interpolation alpha, and a configurable catch-up cap). D4 was closed in P01; D8 and D9 remain assigned to P05.
+**Closed in Phase 04:** D3 (minimized/paused frames now call `glfwWaitEventsTimeout` instead of spinning) and D11 (the loop now runs a bounded fixed-step accumulator with `FixedUpdate`, interpolation alpha, and a configurable catch-up cap). D4 was closed in P01.
+
+**Phase 05 implementation (verification pending):** D8 and D9 code fixes are in place — public headers expose no platform/graphics/math-library types, the engine enums and `Window` own the API, glad loads GL 3.3, and forward-compatible/debug hints are set. They are not marked fully closed until Windows/macOS compile/tests and the per-OS manual checklist run.
 
 ---
 
@@ -290,14 +305,14 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 
 ### 4.3 3D readiness
 
-**Verdict: NOT READY. A 3D engine does not exist yet.** There is no mesh, material, lighting, depth handling, camera, model import, 3D physics, or skeletal animation code. GLM is a dependency but is used only for `vec2`/`dvec2` in `Mouse.hpp`. Confidence: High.
+**Verdict: NOT READY. A 3D engine does not exist yet.** There is no mesh, material, lighting, depth handling, camera, model import, 3D physics, or skeletal animation code. P05 moved the mouse API to engine-owned `Vec2` and removed GLM from the build. Confidence: High.
 
 ### 4.4 Dimension-level scorecard
 
 | # | Dimension | Evidence summary | Score | Confidence |
 | --- | --- | --- | --- | --- |
 | 1 | Core architecture and modularity | Four small modules (Core, Input, Memory, diagnostics) in one static library; clean ownership contracts; singletons for app, input, memory | 2 | High |
-| 2 | Build reliability, cross-platform | Target-based CMake, install/export; Linux+GCC only; not re-run here | 2 | Medium |
+| 2 | Build reliability, cross-platform | Target-based CMake, install/export, platform abstraction, and Windows/macOS job definitions; Linux GCC/Clang verified, cross-platform jobs unexecuted | 2 | Medium |
 | 3 | Rendering correctness and stability | `glViewport` + `glClear` only | 0 | High |
 | 4 | 2D graphics | Absent | 0 | High |
 | 5 | 3D graphics | Absent | 0 | High |
@@ -315,7 +330,7 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 | 17 | Documentation and developer experience | Accurate README and contracts; P00 fixed stale paragraphs; P02 adds CONTRIBUTING, CHANGELOG, PR template, release/tag rules; no tutorials or API reference | 2 | High |
 | 18 | Packaging and release engineering | Install/export and source archive verified in P00; MIT licence, changelog, contribution rules, dependency policy, and tagging scheme added in P02; no release tag yet | 3 | Medium |
 | 19 | Security, dependencies, licensing | MIT licence; documented hybrid dependency policy and inventory; notices copied; pinned CI actions; full-history secret scan with 0 findings (P02) | 3 | High |
-| 20 | Maintainability and flexibility | Small, readable, well-commented; private test seams and diagnostics (P03); GLFW/GL leak through public API still limits future change | 3 | Medium |
+| 20 | Maintainability and flexibility | Small, readable; private test seams, diagnostics, engine-owned public API, and isolated platform implementation (P03/P05); cross-platform verification pending | 4 | Medium |
 
 ### 4.5 Release-blocking conditions
 
@@ -348,7 +363,7 @@ samples/Sandbox  ──►  Engine (static lib)
                       ├─ Core/Application   owns window, InputSystem, Memory service; run loop
                       ├─ Input/             InputSystem → Keyboard, Mouse, Gamepad[16]
                       └─ Memory/            Allocator ← LinearAllocator, PoolAllocator; Memory (global)
-                      PUBLIC deps: glfw, glm::glm, OpenGL::GL
+                      Implementation deps: glfw, OpenGL::GL, vendored glad
 EngineTests  ──►  Engine objects + FakePlatform.cpp (link-time GLFW double) + AllocationProbe.cpp
 ```
 
@@ -372,8 +387,8 @@ Single thread. One `Application` and one `InputSystem` per process, enforced at 
 
 | Weakness | Evidence | Recommended design | Benefit | Complexity | Migration risk | Validation |
 | --- | --- | --- | --- | --- | --- | --- |
-| GLFW and GL types in public API (D8) | `Gamepad.hpp:16`, `InputSystem.hpp:25`, `Mouse.hpp:19` | Engine-owned `Key`, `MouseButton`, `GamepadButton/Axis` enums and a `Window` class; GLFW confined to a `Platform/` implementation directory | Backend and platform changes stop breaking user code | Medium | Breaking API change; do it before outside users exist | Public headers compile without GLFW on the include path |
-| No GL loader, Linux-only headers (D9) | `Application.cpp:1` | Generate and vendor a GL 3.3 core loader (glad); set forward-compat hint | Windows and macOS become possible | Small | New vendored file; licence notice | Windows + macOS CI compile; Xvfb smoke still passes |
+| GLFW and GL types in public API (D8) — **implemented in P05, verification pending** | `Gamepad.hpp:16`, `InputSystem.hpp:25`, `Mouse.hpp:19` | Implemented: engine input enums, `Window`, `Vec2`; platform headers confined to implementation sources | Backend and platform changes stop breaking user code | Medium | Breaking API change; do it before outside users exist | 13 public headers compile without a platform include path (Linux); Windows/macOS compile pending |
+| No GL loader, Linux-only headers (D9) — **implemented in P05, verification pending** | `Application.cpp:1` | Implemented: vendored glad 2.0.8, forward-compatible/debug hints, `GL_KHR_debug` logging | Windows and macOS become possible | Small | New vendored file; licence notice | Windows + macOS CI compile; Xvfb smoke still passes |
 | Variable-step only (D11) — **closed in P04** | `Application.cpp:213-223` | Implemented: accumulator with fixed `FixedUpdate(dt)`, configurable rate and catch-up cap, `Update(dt)` unchanged, interpolation alpha | Stable, frame-rate-independent physics | Small | Additive hook; no break | Injected-clock tests pass; spiral-of-death cap tested |
 | Busy spin when minimized/paused (D3) — **closed in P04** | `Application.cpp:238-249` | Implemented: `glfwWaitEventsTimeout` in those states with clock-baseline reset | No wasted core, less heat on laptops | Small | None | Fake-platform tests assert the wait path and no updates while idle |
 | Unused, fixed-size global memory service (D7) — **closed in P03** | `Memory.cpp:19-20` | Implemented: `MemoryConfig` sizes in `Application::Config::memory`, frame-arena reset by the run loop, and a public backing diagnostic | Either useful or gone | Small | Getter semantics | Frame-arena reset and exhaustion tests pass |
@@ -418,9 +433,9 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Logging, assertions, error channel | Implemented: `Core/Log` levels/sink and `ENGINE_ASSERT`/`ENGINE_VERIFY` (P03) | F | P03 |
 | Crash diagnostics (stack trace on fatal error) | Basic fatal stack trace where `execinfo.h` exists; no crash dump (P03) | F | P03 |
 | Configurable memory budgets, frame arena | `MemoryConfig` sizes in `Application::Config`; linear frame arena cleared each frame (P03) | F | P03 |
-| Event/message dispatch (resize, focus, device) | Absent; state must be polled | 2D | P05 |
+| Event/message dispatch (resize, focus, device) | Implemented for window resize/framebuffer/focus/close/content-scale through `OnWindowEvent()` (P05); device events remain polled | 2D | P05 verification |
 | Job system / multithreading | Absent | ADV | P20 |
-| Windows / macOS support | Absent | F for outside use | P05 |
+| Windows / macOS support | Platform abstraction and CI job definitions added (P05); jobs not executed | F for outside use | P05 verification |
 
 ### 6.2 2D rendering
 
@@ -517,7 +532,7 @@ World partitioning and streaming, LOD/HLOD, terrain, large entity counts, vehicl
 | --- | --- | --- | --- |
 | Committed, reviewable baseline | Committed on the P00 branch; PR pending (B1 closed) | F | P00 |
 | CI executing on every PR | Workflow merged (P01); hosted execution deferred by owner (B2) | F | P01 |
-| Multi-compiler / multi-OS matrix | GCC + Clang on Linux (P01); Windows/macOS P05 | F | P05 |
+| Multi-compiler / multi-OS matrix | GCC + Clang on Linux verified; Windows/macOS jobs defined but unexecuted (P05) | F | P05 |
 | Licence, notices, changelog, tags | MIT licence, THIRD_PARTY policy/inventory, notices, CHANGELOG, CONTRIBUTING, PR template, and tagging scheme present (P02); first tag deferred to release | F | P02/release |
 | Rendering regression tests (image comparison) | Absent | 2D | P06 |
 | Physics regression tests | Absent | 2D | P10 |
@@ -537,8 +552,8 @@ Severity: Critical / High / Medium / Low.
 | R3 | No licence | Critical | No lawful external use; third-party contribution impossible | No `LICENSE` | **Resolved in P02:** MIT licence, attribution policy, install/source-archive inclusion; final distribution review remains | P02 |
 | R4 | Scope expectation gap: name and ambition far exceed code | High | Planning and communication errors; premature "production-ready" claims | §4 scorecard | Gate-based claims only; README maturity statement stays accurate each phase | All |
 | R5 | Reported results without retained evidence | High | False confidence in 27 tests and packaging checks | L2 | P00 re-runs everything and stores logs; afterwards CI artifacts are the evidence | P00, P01 |
-| R6 | Single platform/compiler | High | Late, expensive portability work once a renderer exists | D2, D9; `ci.yml:7` | Do portability (P05) before the renderer (P06) | P05 |
-| R7 | GLFW/GL leakage into public API | Medium | Every game written against the engine breaks when the backend changes | D8 | Wrap before outside users exist | P05 |
+| R6 | Single platform/compiler | High | Late, expensive portability work once a renderer exists | D2, D9; `ci.yml:7` | P05 platform abstraction and Windows/macOS jobs are implemented; cross-platform execution remains pending | P05 |
+| R7 | GLFW/GL leakage into public API | Medium | Every game written against the engine breaks when the backend changes | D8 | **Resolved in code by P05:** public headers contain no platform/graphics types; 13 headers compile without the platform include path | P05 |
 | R8 | Dependency policy cannot support needed libraries | Medium | Stalls P06 onwards | `README.md:9` | Decide policy in P02; implement in P05 | P02, P05 |
 | R9 | No fixed timestep | High (latent) | Unstable, frame-rate-dependent physics | D11 | **Resolved in P04:** fixed-step accumulator with bounded catch-up and interpolation alpha | P04 |
 | R10 | Rendering tests need a GPU in CI | Medium | Renderer regressions undetected | — | Mesa llvmpipe under Xvfb with tolerance-based image comparison; label as software-rendered | P06 |
@@ -549,7 +564,7 @@ Severity: Critical / High / Medium / Low.
 | R15 | OpenGL deprecation on macOS | Medium | macOS support fragile long-term | §5.5 | Thin device layer keeps a second backend possible; decide target platforms (Q4) | P05, P24 |
 | R16 | Stale documentation | Low | Contributors misled | C4, C5 | Fix in P00; docs updated in every phase PR | P00 |
 
-Technical debt items are D1–D13 in §3.6. Phase 00 closed R1 and R16; Phase 02 closed R3; Phase 03 closed D6, D7, and D10. R5 is reduced: local logs for every phase are retained under `.agents/evidence/`, but CI artifact retention remains P01.
+Technical debt items are D1–D13 in §3.6. Phase 00 closed R1 and R16; Phase 02 closed R3; Phase 03 closed D6, D7, and D10; Phase 04 closed R9 and D3/D11; Phase 05 removes the public API leakage (R7) but R6 remains until Windows/macOS execution. R5 is reduced: local logs for every phase are retained under `.agents/evidence/`, but CI artifact retention remains P01.
 
 ---
 
@@ -884,6 +899,31 @@ The hosted CI criterion is not claimed green. The owner's CI deferral applies to
 - **Completion:** PLAT-001, API-001, BUILD-001 complete; D8, D9 closed; contradiction C1 resolved.
 - **Delivery:** branch `feat/production-readiness-p05-platform`, published. If the diff exceeds the §11.6 size guideline, split into `p05a-window`, `p05b-loader`, `p05c-ci-matrix` sub-branches, each with its own PR.
 - **Risk/effort:** Medium–Large. Risks: breaking API change (mitigate with one-version deprecated overloads); MSVC warnings; macOS runner cost.
+- **Status (2026-11-15):** **PARTIALLY COMPLETE** on `feat/production-readiness-p05-platform`; PR pending. The platform API, loader, events, presets, and Windows/macOS job definitions are implemented and Linux-verified. Three-OS CI and the per-OS manual checklist have not executed, so PLAT-001, API-001, BUILD-001, and C1 remain open. D8/D9 code fixes are in place but verification-pending. Local evidence: [`.agents/evidence/p05/`](evidence/p05/README.md).
+
+#### P05 execution record
+
+| Scope item | Result |
+| --- | --- |
+| `Platform/Window` | Public `Window` owns native window, GL context, event queue, content scale, poll/wait/swap, and close state. GLFW/GL stay in `src/Engine/Platform/Window.cpp` and implementation files. |
+| Input enums and values | `Key`, `MouseButton`, `GamepadButton`, `GamepadAxis`, `KeyAction`, `CursorMode`; `SetKeyState`/`SetButtonState` and all query methods accept them; `Mouse` returns engine `Vec2`. Integer overloads remain for one `0.x` release. |
+| Events | Resize, framebuffer-resize, focus gained/lost, close requested, and content-scale events are queued by `Window`, drained by `Application`, and delivered through `OnWindowEvent()`; focus loss resets input synchronously. |
+| GL loader | Vendored glad 2.0.8 for GL 3.3 core + `GL_KHR_debug`; loaded after context creation; forward-compatible and diagnostic/debug context hints; debug messages routed to `Core/Log`. |
+| Presets / dependency policy | Base presets are generator/compiler-neutral; Windows and macOS jobs added; GLM removed after `Vec2` migration. glad is vendored under `third_party/glad/` with its notice. |
+| Headers | 13 public headers compile with only `-Iinclude` (no platform/graphics include path); installed headers contain no platform types. |
+| Linux verification | 74/74 cases in GCC Debug/Release/Sanitize and Clang Debug/Sanitize; graphics lifecycle and real-display smoke pass; consumer/source archive/benchmark/format checks pass. |
+
+| Acceptance check | Result | Evidence |
+| --- | --- | --- |
+| Public headers compile with no platform include path | pass (13 headers) | `.agents/evidence/p05/public-header-check.log` |
+| `grep -r "GLFW" include/` empty | pass | `.agents/evidence/p05/public-api-grep.log` |
+| All existing tests pass on Linux | pass | `.agents/evidence/p05/*-test-cases.log` |
+| Xvfb smoke | not run locally (Xvfb unavailable); CI `graphics` job defined; real-display 120-frame smoke passes with vsync disabled | `.agents/evidence/p05/sandbox-120-frames.log` |
+| Windows/macOS CI green | **not met** — jobs defined, never executed | `.agents/evidence/p05/ci-status.log` |
+| Manual resize/minimize/fullscreen/high-DPI/focus/controller checklist per OS | **not met** — not executed | `.agents/evidence/p05/manual-checklist.md` |
+| PLAT-001 / API-001 / BUILD-001 complete | **not met** — partial until cross-platform and manual verification | this record |
+
+Phase 05 is therefore **not 100% complete**. The implementation is merged only under the same owner-approved deferral used for P01/P03/P04, with the cross-platform acceptance left explicitly open. The T0 `0.2.0` tag remains blocked by these checks and by §4.5 condition 2.
 
 **Milestone T0 — Foundation release `0.2.0`** may be tagged after P00–P05 if §4.5 conditions hold. It must be described as a foundation, not a game engine.
 
@@ -1327,11 +1367,11 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 
 ### 13.2 Immediate next actions
 
-1. ~~Owner: authorise installing CMake, GLFW, GLM, and clang-format 18.~~ **Done in P00** (user-level installs; see `.agents/evidence/p00/environment.log`).
-2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P03 are merged; P01's workflow/toolchain changes are in `main`.
-3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04.
+1. ~~Owner: authorise installing CMake, GLFW, and clang-format 18.~~ **Done in P00** (user-level installs; GLM was removed in P05). See `.agents/evidence/p00/environment.log`.
+2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P04 are merged; P05 is implemented and Linux-verified with its PR pending.
+3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05.
 4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
-5. **P04 merged:** start P05 (platform abstraction and portability). Hosted evidence remains blocked by Q2.
+5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete; do not start P06 until P05 verification is accepted or explicitly waived.
 
 ### 13.3 Parallelizable and blocked work
 
@@ -1361,7 +1401,7 @@ P13 then polishes rather than integrates. Apply the same approach to 3D from P14
 | Milestone | Content | Suggested version |
 | --- | --- | --- |
 | M0 | P00–P02 merged: committed, licensed foundation (P02); CI protection still pending P01/Q2 | 0.1.0 (first tag) |
-| M1 | P03–P05: portable foundation (T0) | 0.2.0 |
+| M1 | P03–P05: portable foundation (T0); P05 cross-platform verification pending | 0.2.0 |
 | M2 | P06–P08: 2D rendering preview | 0.3.0 |
 | M3 | Gate A | 0.5.0 or 1.0.0 (owner decision) |
 | M4 | Gate B | next major/minor |
@@ -1424,7 +1464,8 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 | 27 input/application tests | **Verified in P00:** all 61 original cases pass in Debug/Release/ASan+UBSan with GCC and with Clang. **P03:** 68 cases plus the assertion-death wrapper pass in five configurations. **P04:** 74 cases plus the assertion-death and real-GLFW lifecycle tests pass in five configurations; logs in `.agents/evidence/p04/`. |
 | Install/consumer, source archive, benchmark | **Verified in P00/P03:** relocated consumer exits 0; archive builds and tests; benchmark runs; installed-header seam check passes. |
 | Diagnostics and installed-header seams | **Verified in P03:** `Core/Log` sink/filter/assertion tests pass, the assertion death path is exercised, and installed headers contain no test symbols. |
-| Real-window behaviour (resize, DPI, minimize, fullscreen, focus) | Manual checklist on real hardware per OS (P05). P00 covers a 120-frame clear-color launch only. |
+| Real-window behaviour (resize, DPI, minimize, fullscreen, focus) | P05 event/scale plumbing is implemented; the manual checklist on Windows/macOS (and Linux target hardware) has not executed. |
+| Windows/macOS compile and unit tests | P05 CI job definitions exist; no runner has executed them. |
 | Controller hotplug | Physical controller test (P05/P13) |
 | CPU use when minimized (D3) | **P04 fixed the busy-spin** with `glfwWaitEventsTimeout`; the fake-platform test asserts the wait path and no updates while idle. CPU percentage was not profiled. |
 | Addendum results | **Regenerated in P00:** logs are in `.agents/evidence/p00/`. |
@@ -1460,7 +1501,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 04 — Fixed-timestep loop and frame pacing**, on `feat/production-readiness-p04-frame-loop` — **merged on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p04/`. Phases 00–03 are merged; P01's workflow/toolchain is in `main`, but hosted CI and branch protection are deferred by owner decision (Q2). The local GCC/Clang and ASan+UBSan matrices pass. The next code phase is P05 (platform abstraction and portability), whose hosted evidence will remain blocked until Q2 is resolved.
+**Phase 05 — Platform abstraction and portability**, on `feat/production-readiness-p05-platform` — **implemented and Linux-verified on 2026-11-15; PARTIALLY COMPLETE**; see §10.3's execution record and `.agents/evidence/p05/`. Phases 00–04 are merged. The public header/loader/event/preset changes are in place, but Windows/macOS CI and the per-OS manual checklist have not executed. P06 must wait for P05 verification or an explicit owner waiver.
 
 ### Rationale for the sequence
 

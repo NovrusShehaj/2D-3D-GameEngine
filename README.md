@@ -1,12 +1,12 @@
 # GameEngine
 
-A C++17 **experimental engine foundation**: one GLFW window, keyboard/mouse/gamepad input, and linear/pool allocators. Sandbox clears an OpenGL framebuffer. **2D/3D drawing, ECS, assets, custom math, physics, audio, scripting, and an editor are absent.** GLM supplies vector types.
+A C++17 **experimental engine foundation**: one platform window behind an engine-owned abstraction, keyboard/mouse/gamepad input with engine enums, and linear/pool allocators. Sandbox clears an OpenGL framebuffer. **2D/3D drawing, ECS, assets, physics, audio, scripting, and an editor are absent.** The public API contains no platform or graphics headers.
 
 ## Status and dependencies
 
-This is not a production release. Linux code-level tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). Physical window/GPU/controller behavior beyond a clear-color smoke, other operating systems, and remote CI execution remain unverified where listed there.
+This is not a production release. Linux code-level tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). The public API no longer exposes platform or graphics headers, and Windows/macOS CI jobs exist, but those jobs and the per-OS manual checklist have not executed. Physical window/GPU/controller behavior beyond a clear-color smoke, other operating systems, and remote CI execution remain unverified where listed there.
 
-Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, GLM, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`. Future non-system dependencies follow [THIRD_PARTY.md](THIRD_PARTY.md): small libraries are vendored with their licences, larger ones use `FetchContent` pinned to a full commit hash, and floating versions are not accepted. Distribution is static only.
+Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default; glad is vendored for function loading. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`. Future non-system dependencies follow [THIRD_PARTY.md](THIRD_PARTY.md): small libraries are vendored with their licences, larger ones use `FetchContent` pinned to a full commit hash, and floating versions are not accepted. Distribution is static only.
 
 ## Build, test, run
 

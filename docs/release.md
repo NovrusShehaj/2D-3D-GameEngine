@@ -4,23 +4,26 @@ Static C++17 source/library distribution is the proposed scope. No release or
 publication has been performed. Phase 00 committed the verified baseline to
 `main` through PR #1 (merge commit `06d110e`); Phase 02 added the MIT licence
 and release-hygiene documents; Phase 03 added logging, assertions, configurable
-memory, and the frame arena. See `.agents/evidence/p00/`,
-`.agents/evidence/p02/`, and `.agents/evidence/p03/`.
+memory, and the frame arena; Phase 04 added the fixed-timestep loop; Phase 05
+added the engine-owned platform window, input enums, event queue, and vendored
+GL loader. See `.agents/evidence/p00/`, `.agents/evidence/p02/`,
+`.agents/evidence/p03/`, `.agents/evidence/p04/`, and `.agents/evidence/p05/`.
 
 Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
 configurations (74 cases plus the assertion-death and real-GLFW lifecycle
-tests, three CTest registrations, zero sanitizer findings), target-based builds, all 10 public
-headers compiling standalone, the installed-header seam check, a relocated
-package consumer, a source archive built from a clean tree, the pinned
-`clang-format` 18 check, and a self-terminating 120-frame clear-color smoke
-against a real OpenGL context. Those results are reproducible with the commands
-in [development](development.md); raw logs are in the phase evidence
-directories.
+tests, three CTest registrations, zero sanitizer findings), target-based builds,
+all 13 public headers compiling standalone with no platform/graphics include
+path, the installed-header seam check, a relocated package consumer, a source
+archive built from a clean tree, the pinned `clang-format` 18 check, and a
+self-terminating 120-frame clear-color smoke against a real OpenGL context.
+Those results are reproducible with the commands in
+[development](development.md); raw logs are in the phase evidence directories.
 
-Not verified: any operating system other than Linux, physical GPU/vsync pacing,
-physical controller hotplug, IME text input, remote CI execution, and the final
-binary-distribution review. Licensing and the history secret scan are resolved
-for the source candidate.
+Not verified: any operating system other than Linux, the added Windows/macOS CI
+jobs, the per-OS manual resize/DPI/minimize/fullscreen/focus/controller
+checklist, physical GPU/vsync pacing, IME text input, remote CI execution, and
+the final binary-distribution review. Licensing and the history secret scan are
+resolved for the source candidate.
 
 ## Unresolved release gates
 
@@ -65,9 +68,9 @@ allowed when the changelog records the change and gives a migration note.
   new patch release.
 - The `CHANGELOG.md` entry is the source of the release notes.
 - The planned milestones are: M0 `0.1.0` (P00–P02 merged; CI-protected and
-  licensed), M1 `0.2.0` (P03–P05, portable foundation), M2 `0.3.0` (P06–P08,
-  2D rendering preview), M3 Gate A `0.5.0` or `1.0.0`, then the 3D and advanced
-  milestones in the roadmap.
+  licensed), M1 `0.2.0` (P03–P05, portable foundation; P05 verification
+  pending), M2 `0.3.0` (P06–P08, 2D rendering preview), M3 Gate A `0.5.0` or
+  `1.0.0`, then the 3D and advanced milestones in the roadmap.
 - No tag is created by Phase 02. The first tag remains blocked by CI activation
   and the hardware gates above.
 
@@ -87,18 +90,22 @@ OpenGL 3.3 core is requested for the clear-color sample; no renderer is
 provided. Shared-library builds fail configure until an export policy exists.
 CMake 3.21 replaces 3.15 to support schema-3 presets. Package compatibility is
 `SameMinorVersion` while the project is in `0.x`. See development.md for input,
-allocator and hook API breaks. Package config discovers OpenGL, GLFW and GLM
-and exports `GameEngine::Engine`. Source candidates exclude generated outputs,
+allocator and hook API breaks. Package config discovers OpenGL and GLFW and
+exports `GameEngine::Engine`. GLM was removed in P05 when the mouse API moved
+to engine-owned `Vec2`. Source candidates exclude generated outputs,
 audit binaries and private local files. Distribute the confirmed engine licence
 and dependency notices before publishing.
 
 ## Dependency attribution inventory
 
-GLFW uses a zlib/libpng-style licence; GLM offers the Happy Bunny variant or
-MIT, and this project selects MIT; the Khronos OpenGL headers use MIT. OpenGL is
-supplied by the system driver. The exact upstream notices are copied into
-[`docs/dependency-notices/`](dependency-notices/). These dependency terms do not
-grant a licence to the engine. Packaged static dependencies and driver
+GLFW uses a zlib/libpng-style licence; the vendored glad loader carries its
+generated-code terms and Khronos notices; the Khronos OpenGL headers use MIT.
+OpenGL is supplied by the system driver. GLM was removed as a build dependency
+in P05 when the mouse API moved to engine-owned `Vec2`; its historical notice
+remains under `docs/dependency-notices/`. The exact upstream notices are copied
+into [`docs/dependency-notices/`](dependency-notices/) and
+`third_party/glad/`. These dependency terms do not grant a licence to the
+engine. Packaged static dependencies and driver
 redistribution require retaining the applicable notices. No dependency binaries
 are bundled in the candidate source archive.
 

@@ -1,0 +1,9 @@
+Workflow jobs defined in .github/workflows/ci.yml (not executed on Windows/macOS):
+16:  linux:
+96:  clang:
+136:  windows:
+137:    name: windows (MSVC Debug)
+157:  macos:
+158:    name: macos (AppleClang Debug)
+176:  format:
+196:  graphics:
