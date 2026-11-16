@@ -110,6 +110,9 @@ set(ENGINE_SOURCES
     src/Engine/Render2D/TiledLoader.cpp
     src/Engine/Render2D/Tilemap.cpp
     src/Engine/Render/Framebuffer.cpp
+    src/Engine/Scene/Scene.cpp
+    src/Engine/Scene/SceneManager.cpp
+    src/Engine/Scene/SceneSerializer.cpp
     src/Engine/Render/GlUtil.cpp
     src/Engine/Render/IndexBuffer.cpp
     src/Engine/Render/RenderCounters.cpp
@@ -160,6 +163,7 @@ if(ENGINE_BUILD_TESTS)
     add_executable(EngineTests
         src/Engine/Tests/TestMain.cpp
         src/Engine/Tests/AssetTest.cpp
+        src/Engine/Tests/SceneTest.cpp
         src/Engine/Tests/IntegrationTest.cpp
         src/Engine/Tests/LinearAllocatorTest.cpp
         src/Engine/Tests/PoolAllocatorTest.cpp

@@ -50,7 +50,17 @@ bool JsonAsset::Has(std::string_view path) const noexcept {
     if (!m_Impl) {
         return false;
     }
-    return m_Impl->values.find(std::string(path)) != m_Impl->values.end();
+    const std::string key(path);
+    if (m_Impl->values.find(key) != m_Impl->values.end()) {
+        return true;
+    }
+    const std::string prefix = key + '.';
+    for (const auto &entry : m_Impl->values) {
+        if (entry.first.compare(0, prefix.size(), prefix) == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 std::size_t JsonAsset::GetArraySize(std::string_view path) const noexcept {
