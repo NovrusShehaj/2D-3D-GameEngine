@@ -88,8 +88,9 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 >
 > **Phase 08 status (2026-11-16):** sprite batching/atlases, Camera2D virtual
 > resolution/integer scaling, chunked tilemaps, bitmap text, debug draw, and
-> Tiled JSON import are implemented and Linux/llvmpipe-verified; PR pending.
-> Hosted CI and Windows/macOS execution remain blocked by billing (B2).
+> Tiled JSON import are implemented and Linux/llvmpipe-verified through
+> [PR #9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9); hosted CI
+> and Windows/macOS execution remain blocked by billing (B2).
 
 ### Phase tracking
 
@@ -103,10 +104,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Merged — implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | `234fcb3` | 2026-11-15 |
 | P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — local verification complete; CI image acceptance open; **PARTIALLY COMPLETE** | `9b5715d` | 2026-11-16 |
 | P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Merged — local verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `a96c1f6` | 2026-11-16 |
-| P08 | `feat/production-readiness-p08-render2d` | pending | Implementation/Linux+llvmpipe verification complete; PR pending | — | 2026-11-16 |
+| P08 | `feat/production-readiness-p08-render2d` | [#9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9) | Implementation/Linux+llvmpipe verification complete; hosted CI/Windows/macOS pending | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P07 are merged into `main`; P08 is
-implemented and Linux/llvmpipe-verified with its PR pending. P07 is
+implemented and Linux/llvmpipe-verified through PR #9. P07 is
 merged through PR #8 as `a96c1f6` and is complete for its local acceptance
 criteria. P06 is merged through PR #7 as `9b5715d` but remains **PARTIALLY
 COMPLETE** until its explicit CI software-renderer criterion runs. P05 is
@@ -1048,7 +1049,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** image tests pass; a Tiled sample map renders identically (within tolerance) to a committed reference image; resize keeps aspect per the documented policy.
 - **Delivery:** branch `feat/production-readiness-p08-render2d` (or the two sub-branches), published, PR(s) with screenshots.
 - **Risk/effort:** Large. Risk: PR size — split as above.
-- **Status (2026-11-16):** **COMPLETE (local implementation)** — implemented and Linux/llvmpipe-verified on `feat/production-readiness-p08-render2d`; PR pending. Hosted CI and Windows/macOS execution remain blocked by billing (B2), and the 10k-sprite timing is a local baseline, not a gate.
+- **Status (2026-11-16):** **COMPLETE (local implementation)** — implemented and Linux/llvmpipe-verified on `feat/production-readiness-p08-render2d` through [PR #9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9). Hosted CI and Windows/macOS execution remain blocked by billing (B2), and the 10k-sprite timing is a local baseline, not a gate.
 
 #### P08 execution record
 

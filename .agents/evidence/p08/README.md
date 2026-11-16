@@ -1,7 +1,8 @@
 # Phase 08 evidence — 2D rendering
 
 Date: 2026-11-16 (UTC). Branch:
-`feat/production-readiness-p08-render2d`. PR: pending at capture time.
+`feat/production-readiness-p08-render2d`. PR:
+[NovrusShehaj/2D-3D-GameEngine#9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9).
 
 ## Status
 
