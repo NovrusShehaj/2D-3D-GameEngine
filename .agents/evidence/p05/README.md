@@ -57,6 +57,7 @@ The T0 `0.2.0` tag remains blocked.
 | Fresh preset configure/build/test, all five presets | pass; default `Unix Makefiles` with no generator pin | `preset-*-configure.log`, `preset-*-build.log`, `preset-*-ctest.log` |
 | GCC Debug/Release/Sanitize full CTest | pass; 74/74 cases, lifecycle, assertion death | `final-debug-ctest.log`, `final-release-ctest.log`, `final-sanitize-ctest.log` |
 | Clang Debug/Sanitize full CTest | pass; 74/74 cases, zero warnings | `final-clang-debug-ctest.log`, `final-clang-sanitize-ctest.log` |
+| Post-merge `main` re-run, all five presets | pass; 3/3 CTest registrations each | `main-*-ctest.log`, `main-format.log`, `main-actionlint.log` |
 | Negative runner controls | `--intentional-failure` exit 1; `--filter=nonexistent-test` exit 3 | `negative-*.log` |
 | Public headers with only `-Iinclude` | pass; 13/13, no platform/graphics include path | `public-header-check.log` |
 | Public API platform grep | empty | `public-api-grep.log` |
