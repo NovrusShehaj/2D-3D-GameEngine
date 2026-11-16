@@ -95,8 +95,9 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 >
 > **Phase 09 status (2026-11-16):** the in-house sparse-set scene, generational
 > entities, core components, ordered systems, event bus, scene manager, and
-> versioned JSON serialization are implemented and Linux-verified; PR pending.
-> Hosted CI and Windows/macOS execution remain blocked by billing (B2).
+> versioned JSON serialization are implemented and Linux-verified through
+> [PR #10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10); hosted CI
+> and Windows/macOS execution remain blocked by billing (B2).
 
 ### Phase tracking
 
@@ -111,10 +112,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — local verification complete; CI image acceptance open; **PARTIALLY COMPLETE** | `9b5715d` | 2026-11-16 |
 | P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Merged — local verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `a96c1f6` | 2026-11-16 |
 | P08 | `feat/production-readiness-p08-render2d` | [#9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9) | Merged — local 2D verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `70ab912` | 2026-11-16 |
-| P09 | `feat/production-readiness-p09-scene` | pending | Implementation/Linux verification complete; PR pending | — | 2026-11-16 |
+| P09 | `feat/production-readiness-p09-scene` | [#10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10) | Implementation/Linux verification complete; hosted CI/Windows/macOS pending | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P08 are merged into `main`; P09 is
-implemented and Linux-verified with its PR pending. P08 is
+implemented and Linux-verified through PR #10. P08 is
 merged through PR #9 as `70ab912` and is complete for its local acceptance
 criteria. P07 is
 merged through PR #8 as `a96c1f6` and is complete for its local acceptance
@@ -1093,7 +1094,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** round-trip and version tests pass; scene transition leaks nothing (asset and entity counters return to baseline).
 - **Delivery:** branch `feat/production-readiness-p09-scene`, published, one PR including the ADR.
 - **Risk/effort:** Medium–Large. Risk: over-engineering the entity model — the ADR must cite Gate A needs, not Gate C.
-- **Status (2026-11-16):** **COMPLETE (local implementation)** — implemented and Linux-verified on `feat/production-readiness-p09-scene`; PR pending. Hosted CI and Windows/macOS execution remain blocked by billing (B2).
+- **Status (2026-11-16):** **COMPLETE (local implementation)** — implemented and Linux-verified on `feat/production-readiness-p09-scene` through [PR #10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10). Hosted CI and Windows/macOS execution remain blocked by billing (B2).
 
 #### P09 execution record
 

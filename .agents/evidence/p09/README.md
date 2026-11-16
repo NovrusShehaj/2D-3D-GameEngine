@@ -1,7 +1,8 @@
 # Phase 09 evidence — scene, entities, and serialization
 
 Date: 2026-11-16 (UTC). Branch:
-`feat/production-readiness-p09-scene`. PR: pending at capture time.
+`feat/production-readiness-p09-scene`. PR:
+[NovrusShehaj/2D-3D-GameEngine#10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10).
 
 ## Status
 
