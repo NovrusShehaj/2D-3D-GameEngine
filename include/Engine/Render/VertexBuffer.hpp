@@ -24,6 +24,7 @@ class VertexBuffer {
     VertexBuffer &operator=(VertexBuffer &&other) noexcept;
 
     bool Create(const void *data, std::size_t size, BufferUsage usage = BufferUsage::Static);
+    bool Update(const void *data, std::size_t size, std::size_t offset = 0);
     void Destroy() noexcept;
 
     bool IsValid() const noexcept { return m_Handle != 0; }

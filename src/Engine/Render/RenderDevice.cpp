@@ -135,15 +135,19 @@ void RenderDevice::SetDepthWrite(bool enabled) noexcept {
 }
 
 void RenderDevice::SetBlend(bool enabled) noexcept {
-    if (!IsValid() || m_Blend == enabled) {
+    SetBlendMode(enabled ? BlendMode::Alpha : BlendMode::None);
+}
+
+void RenderDevice::SetBlendMode(BlendMode mode) noexcept {
+    if (!IsValid() || m_BlendMode == mode) {
         return;
     }
-    m_Blend = enabled;
-    if (enabled) {
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    } else {
+    m_BlendMode = mode;
+    if (mode == BlendMode::None) {
         glDisable(GL_BLEND);
+    } else {
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, mode == BlendMode::Additive ? GL_ONE : GL_ONE_MINUS_SRC_ALPHA);
     }
     ++m_StateChanges;
 }
@@ -223,6 +227,21 @@ void RenderDevice::SetUniformVec4(const Shader &shader, const char *name, Color 
     if (location >= 0) {
         glUniform4f(location, value.r, value.g, value.b, value.a);
         if (Detail::CheckGlError("uniform vec4")) {
+            ++m_ErrorCount;
+        }
+    }
+}
+
+void RenderDevice::SetUniformMat4(const Shader &shader, const char *name,
+                                  const Mat4 &value) noexcept {
+    if (!IsValid() || !shader.IsValid() || name == nullptr) {
+        return;
+    }
+    glUseProgram(shader.m_Program);
+    const GLint location = glGetUniformLocation(shader.m_Program, name);
+    if (location >= 0) {
+        glUniformMatrix4fv(location, 1, GL_FALSE, value.Data());
+        if (Detail::CheckGlError("uniform mat4")) {
             ++m_ErrorCount;
         }
     }

@@ -216,6 +216,7 @@ jobs:
           mkdir -p build/evidence
           timeout 30s xvfb-run -a build/debug/Sandbox --frames 120 --metrics
           xvfb-run -a build/debug/Sandbox --frames 2 --metrics --screenshot build/evidence/p06-sandbox.ppm
+          cp tests/assets/sample-map-reference.png build/evidence/p08-sample-map.png
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

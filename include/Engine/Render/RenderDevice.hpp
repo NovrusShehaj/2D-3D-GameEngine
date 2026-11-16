@@ -5,6 +5,7 @@
 // must outlive every resource created while it is current.
 #pragma once
 
+#include "Engine/Math/Mat4.hpp"
 #include "RenderTypes.hpp"
 
 #include <cstdint>
@@ -43,6 +44,7 @@ class RenderDevice {
     void SetDepthTest(bool enabled) noexcept;
     void SetDepthWrite(bool enabled) noexcept;
     void SetBlend(bool enabled) noexcept;
+    void SetBlendMode(BlendMode mode) noexcept;
     void SetScissor(bool enabled, int x, int y, int width, int height) noexcept;
 
     void BindTexture(const Texture2D &texture, std::uint32_t unit = 0) noexcept;
@@ -50,6 +52,7 @@ class RenderDevice {
     void SetUniformInt(const Shader &shader, const char *name, int value) noexcept;
     void SetUniformFloat(const Shader &shader, const char *name, float value) noexcept;
     void SetUniformVec4(const Shader &shader, const char *name, Color value) noexcept;
+    void SetUniformMat4(const Shader &shader, const char *name, const Mat4 &value) noexcept;
 
     void Draw(const VertexBuffer &vertices, const VertexLayout &layout, const Shader &shader,
               PrimitiveType primitive, std::uint32_t count,
@@ -72,7 +75,7 @@ class RenderDevice {
     std::uint32_t m_VertexArray = 0;
     bool m_DepthTest = false;
     bool m_DepthWrite = true;
-    bool m_Blend = false;
+    BlendMode m_BlendMode = BlendMode::None;
     bool m_Scissor = false;
     int m_ViewportX = 0;
     int m_ViewportY = 0;

@@ -6,6 +6,7 @@
 
 #include "Asset.hpp"
 
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -28,6 +29,9 @@ class JsonAsset final : public Asset {
 
     bool IsValid() const noexcept;
     bool Has(std::string_view path) const noexcept;
+    // Number of indexed elements at path (contiguous array keys flattened as
+    // path.0, path.1, ...). Returns zero when absent/not an array.
+    std::size_t GetArraySize(std::string_view path) const noexcept;
 
     std::string GetString(std::string_view path, std::string fallback = {}) const;
     double GetNumber(std::string_view path, double fallback = 0.0) const;

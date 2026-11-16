@@ -1,0 +1,12 @@
+Test project /tmp/opencode/p08-final/source-check/build
+    Start 1: engine-tests
+1/2 Test #1: engine-tests .....................   Passed    0.01 sec
+    Start 3: engine-assertion-failure
+2/2 Test #3: engine-assertion-failure .........   Passed    0.07 sec
+
+100% tests passed out of 2
+
+Label Time Summary:
+unit    =   0.08 sec*proc (2 tests)
+
+Total Test time (real) =   0.08 sec

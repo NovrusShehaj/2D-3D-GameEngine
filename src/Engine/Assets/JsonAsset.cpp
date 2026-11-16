@@ -4,6 +4,7 @@
 
 #include "JsonParser.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace Engine::Assets {
@@ -50,6 +51,37 @@ bool JsonAsset::Has(std::string_view path) const noexcept {
         return false;
     }
     return m_Impl->values.find(std::string(path)) != m_Impl->values.end();
+}
+
+std::size_t JsonAsset::GetArraySize(std::string_view path) const noexcept {
+    if (!m_Impl) {
+        return 0;
+    }
+    const std::string prefix = path.empty() ? std::string{} : std::string(path) + '.';
+    std::size_t maximum = 0;
+    bool found = false;
+    for (const auto &entry : m_Impl->values) {
+        if (!prefix.empty() && entry.first.compare(0, prefix.size(), prefix) != 0) {
+            continue;
+        }
+        const std::string_view remainder(entry.first.data() + prefix.size(),
+                                         entry.first.size() - prefix.size());
+        if (remainder.empty()) {
+            continue;
+        }
+        std::size_t index = 0;
+        std::size_t digits = 0;
+        while (digits < remainder.size() && remainder[digits] >= '0' && remainder[digits] <= '9') {
+            index = index * 10 + static_cast<std::size_t>(remainder[digits] - '0');
+            ++digits;
+        }
+        if (digits == 0 || (digits < remainder.size() && remainder[digits] != '.')) {
+            continue;
+        }
+        found = true;
+        maximum = std::max(maximum, index);
+    }
+    return found ? maximum + 1 : 0;
 }
 
 std::string JsonAsset::GetString(std::string_view path, std::string fallback) const {

@@ -23,6 +23,7 @@ class IndexBuffer {
 
     bool Create(const std::uint32_t *indices, std::uint32_t count,
                 BufferUsage usage = BufferUsage::Static);
+    bool Update(const std::uint32_t *indices, std::uint32_t count, std::uint32_t offset = 0);
     void Destroy() noexcept;
 
     bool IsValid() const noexcept { return m_Handle != 0; }

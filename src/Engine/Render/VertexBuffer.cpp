@@ -65,6 +65,19 @@ bool VertexBuffer::Create(const void *data, std::size_t size, BufferUsage usage)
     return true;
 }
 
+bool VertexBuffer::Update(const void *data, std::size_t size, std::size_t offset) {
+    if (m_Handle == 0 || data == nullptr || size == 0 || offset > m_Size ||
+        size > m_Size - offset) {
+        Log::Error("[render] vertex buffer update rejected (invalid range)");
+        return false;
+    }
+    Detail::ClearGlErrors();
+    glBindBuffer(GL_ARRAY_BUFFER, m_Handle);
+    glBufferSubData(GL_ARRAY_BUFFER, static_cast<GLintptr>(offset), static_cast<GLsizeiptr>(size),
+                    data);
+    return !Detail::CheckGlError("vertex buffer update");
+}
+
 void VertexBuffer::Destroy() noexcept {
     if (m_Handle != 0) {
         GLuint handle = m_Handle;

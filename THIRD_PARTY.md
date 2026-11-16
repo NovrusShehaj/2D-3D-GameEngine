@@ -57,11 +57,12 @@ packaging stability, not by convenience:
 | glad OpenGL loader | 2.0.8; GL 3.3 core + `GL_KHR_debug` | Generated code: `(WTFPL OR CC0-1.0) AND Apache-2.0`; Khronos headers MIT | Vendored under `third_party/glad/` | [`third_party/glad/README.md`](third_party/glad/README.md), [`third_party/glad/LICENSE`](third_party/glad/LICENSE) |
 | stb_image | commit `9600522de53973336fa033a289858a4354cbb04c`; PNG/JPEG only | Public domain or MIT | Vendored under `third_party/stb/` | [`third_party/stb/README.md`](third_party/stb/README.md), [`third_party/stb/LICENSE`](third_party/stb/LICENSE) |
 | picojson | v1.3.0, commit `25fc213cca61ea22b3c2e4db8def9927562ba5f7` | BSD-2-Clause | Vendored under `third_party/picojson/` | [`third_party/picojson/README.md`](third_party/picojson/README.md), [`third_party/picojson/LICENSE`](third_party/picojson/LICENSE) |
+| font8x8_basic | commit `8e279d2d864e79128e96188a6b9526cfa3fbfef9` | Public domain | Vendored under `third_party/font8x8/` | [`third_party/font8x8/README.md`](third_party/font8x8/README.md), [`third_party/font8x8/LICENSE`](third_party/font8x8/LICENSE) |
 | Khronos OpenGL headers | System version used by the platform | MIT | System development package | [`docs/dependency-notices/Khronos.txt`](docs/dependency-notices/Khronos.txt) |
 | OpenGL implementation | System driver / Mesa | Vendor or Mesa licence | System runtime and driver | Not bundled; retain the distributor's notices |
 
-The source candidate contains the vendored glad, stb_image, and picojson
-sources and no dependency binaries. The engine is built as a static library and
+The source candidate contains the vendored glad, stb_image, picojson, and
+font8x8 sources and no dependency binaries. The engine is built as a static library and
 links the system dependencies at the consumer's link step; the consumer is
 responsible for distributing the dependency binaries and notices it actually
 ships. The installed package also carries the vendored licence/README files
