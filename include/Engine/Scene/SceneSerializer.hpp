@@ -1,0 +1,20 @@
+// SceneSerializer.hpp
+//
+// P09: versioned, deterministic JSON scene format. Version 1 is the current
+// format; newer versions fail clearly and are never silently downgraded.
+#pragma once
+
+#include "Engine/Scene/Scene.hpp"
+
+#include <string>
+#include <string_view>
+
+namespace Engine::Scene {
+
+class SceneSerializer {
+  public:
+    static bool Load(std::string_view json, Scene &scene, std::string &error);
+    static bool Save(const Scene &scene, std::string &json, std::string &error);
+};
+
+} // namespace Engine::Scene

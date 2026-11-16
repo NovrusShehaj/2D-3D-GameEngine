@@ -1,0 +1,17 @@
+{
+  "format": "GameEngine.Scene",
+  "version": 1,
+  "entities": [
+    {
+      "tag": {"name": "hero"},
+      "transform": {"x": 10, "y": 20, "scaleX": 2, "scaleY": 3, "rotation": 0.5},
+      "sprite": {"texture": "sprites/hero.png", "sourceX": 1, "sourceY": 2, "sourceWidth": 3, "sourceHeight": 4, "tintR": 0.100000001, "tintG": 0.200000003, "tintB": 0.300000012, "tintA": 0.400000006, "layer": 2, "order": 3, "flipX": true, "flipY": false},
+      "tilemap": {"map": "maps/level.json"},
+      "camera": {"x": 5, "y": 6, "zoom": 2, "primary": false}
+    },
+    {
+      "tag": {"name": "enemy"},
+      "transform": {"x": 30, "y": 40, "scaleX": 1, "scaleY": 1, "rotation": 0}
+    }
+  ]
+}

@@ -196,6 +196,27 @@ comparison, and a 10,000-sprite baseline (printed as `stress_10000_ms`, not a
 performance gate). It is labelled `graphics`/`render2d` and exits 77 without a
 display.
 
+## Scene, entities, and serialization
+
+P09 uses the in-house sparse-set model recorded in
+[ADR 0001](adr/0001-entity-model.md), not EnTT. `Scene` owns 1-based
+`Entity { index, generation }` handles and dense component pools for
+`Transform2D`, `Sprite`, `TilemapRef`, `Camera`, and `Tag`. Destruction removes
+components, increments the generation, and recycles the index; stale handles
+return null. `View<T>()` returns a handle copy so callers can destroy while
+iterating. Systems are registered as `FixedUpdate` or `Update` and run in
+registration order. `EventBus` publishes typed events and copies matching
+handlers before dispatch, so handlers may subscribe/unsubscribe safely.
+
+`SceneSerializer` writes a canonical, fixed-order JSON scene with
+`format: "GameEngine.Scene"`, `version: 1`, and one object per entity. Fields
+are emitted only for present components. Version 1 is current; newer versions
+fail with a clear error and are never silently downgraded. The committed
+fixture is `tests/assets/scene-v1.json`; the round-trip test loads it, saves it,
+and byte-compares the normalised output. `SceneManager` loads through the asset
+cache, keeps the old scene if a transition fails, and unloads scenes and asset
+references before shutdown.
+
 ## Diagnostics, assertions, and test seams
 
 `Engine::Core/Log` provides `Trace`, `Debug`, `Info`, `Warning`, `Error`, and `Fatal` levels with a process-global sink. The default sink writes to stderr; `Log::SetSink` replaces it and `Log::ResetSink` restores the default. Level filtering is inclusive and defaults to `Info`. Logging never throws: formatting, allocation, and sink failures are contained, including inside GLFW C callbacks. The sink is not synchronized; the engine remains main-thread only.
@@ -208,9 +229,9 @@ Test-only state lives behind `src/Engine/Testing/TestSeams.hpp` and is compiled 
 
 EngineTests links a deterministic fake GLFW/viewport implementation only into the test executable. It does not certify a native driver. Tests cover failure injection through actual allocation sites, platform acquisition errors, hooks, clock/poll ordering, input boundaries, memory lifecycle, logging/sink filtering, and the frame arena. Test-only seams live in `src/Engine/Testing/TestSeams.hpp` and are compiled only into EngineTests with `ENGINE_TESTING`; they are not installed. AllocationProbe replaces new/delete only in EngineTests. Real Sandbox and FoundationBench link the real GLFW library.
 
-`engine-tests` runs 80 cases; `engine-assertion-failure` is a separate CTest wrapper that verifies the fatal assertion/verification path emits its message and aborts. `GraphicsLifecycleTest` is the real-platform counterpart: it constructs and destroys a real Application (window, OpenGL context, input, and Memory service) 100 times. `RenderTests` adds offscreen triangle, textured-quad, shader-error, and resource-counter image tests. `Render2DTests` adds batching, camera, bitmap text, debug draw, Tiled/tilemap reference-image, and 10k-sprite tests. All graphics executables exit 77 when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set so a headless `ctest` records a skip; CI runs them under Xvfb on Mesa llvmpipe.
+`engine-tests` runs 85 cases; `engine-assertion-failure` is a separate CTest wrapper that verifies the fatal assertion/verification path emits its message and aborts. `GraphicsLifecycleTest` is the real-platform counterpart: it constructs and destroys a real Application (window, OpenGL context, input, and Memory service) 100 times. `RenderTests` adds offscreen triangle, textured-quad, shader-error, and resource-counter image tests. `Render2DTests` adds batching, camera, bitmap text, debug draw, Tiled/tilemap reference-image, and 10k-sprite tests. All graphics executables exit 77 when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set so a headless `ctest` records a skip; CI runs them under Xvfb on Mesa llvmpipe.
 
-Run `EngineTests --list` for cases; `--suite=log`, `--suite=memory`, `--suite=input`, `--suite=application`, and `--suite=assets` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds for `engine-tests` and `engine-assertion-failure`, 60 seconds for `render-core`, 120 seconds for `render2d-core`, and 120 seconds for `graphics-window-lifecycle`. Every public header is compiled as the first include in an independent target with propagated dependencies.
+Run `EngineTests --list` for cases; `--suite=log`, `--suite=memory`, `--suite=input`, `--suite=application`, `--suite=assets`, and `--suite=scene` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds for `engine-tests` and `engine-assertion-failure`, 60 seconds for `render-core`, 120 seconds for `render2d-core`, and 120 seconds for `graphics-window-lifecycle`. Every public header is compiled as the first include in an independent target with propagated dependencies.
 
 After installing to a stage, verify the installed-header seam policy:
 

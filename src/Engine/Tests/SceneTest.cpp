@@ -1,0 +1,227 @@
+// SceneTest.cpp
+// P09: entity lifetime, components, ordered systems, events, serialization,
+// version rejection, fixture round-trip, and scene transition.
+#include "Engine/Scene/Scene.hpp"
+#include "Engine/Assets/AssetManager.hpp"
+#include "Engine/Scene/SceneManager.hpp"
+#include "Engine/Scene/SceneSerializer.hpp"
+#include "TestFramework.hpp"
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+using Engine::Scene::Camera;
+using Engine::Scene::Entity;
+using Engine::Scene::Scene;
+using Engine::Scene::SceneSerializer;
+using Engine::Scene::Sprite;
+using Engine::Scene::Tag;
+using Engine::Scene::TilemapRef;
+using Engine::Scene::Transform2D;
+
+std::filesystem::path AssetRoot() { return std::filesystem::current_path() / "tests" / "assets"; }
+
+bool WriteFile(const std::filesystem::path &path, const std::string &contents) {
+    std::ofstream output(path, std::ios::binary);
+    if (!output) {
+        return false;
+    }
+    output.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+    return static_cast<bool>(output);
+}
+
+bool ReadFile(const std::filesystem::path &path, std::string &contents) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        return false;
+    }
+    input.seekg(0, std::ios::end);
+    const std::streamoff size = input.tellg();
+    if (size < 0) {
+        return false;
+    }
+    input.seekg(0, std::ios::beg);
+    contents.resize(static_cast<std::size_t>(size));
+    if (size > 0) {
+        input.read(contents.data(), size);
+    }
+    return static_cast<bool>(input);
+}
+
+void MakeScene(Scene &scene) {
+    Entity hero = scene.CreateEntity();
+    scene.Add(hero, Tag{"hero"});
+    Transform2D transform;
+    transform.position = {10.0f, 20.0f};
+    transform.scale = {2.0f, 3.0f};
+    transform.rotation = 0.5f;
+    scene.Add(hero, transform);
+    Sprite sprite;
+    sprite.texture = "sprites/hero.png";
+    sprite.source = {1.0f, 2.0f, 3.0f, 4.0f};
+    sprite.tint = {0.1f, 0.2f, 0.3f, 0.4f};
+    sprite.layer = 2;
+    sprite.order = 3;
+    sprite.flipX = true;
+    scene.Add(hero, sprite);
+    scene.Add(hero, TilemapRef{"maps/level.json"});
+    Camera camera;
+    camera.position = {5.0f, 6.0f};
+    camera.zoom = 2.0f;
+    camera.primary = false;
+    scene.Add(hero, camera);
+
+    Entity enemy = scene.CreateEntity();
+    scene.Add(enemy, Tag{"enemy"});
+    scene.Add(enemy, Transform2D{{30.0f, 40.0f}, {1.0f, 1.0f}, 0.0f});
+}
+
+void TestEntityLifetimeAndComponents() {
+    Scene scene;
+    Entity first = scene.CreateEntity();
+    Entity second = scene.CreateEntity();
+    REQUIRE(first.IsValid() && second.IsValid());
+    CHECK(scene.GetEntityCount() == 2);
+    scene.Add(first, Tag{"first"});
+    Transform2D transform;
+    transform.position = {1.0f, 2.0f};
+    scene.Add(first, transform);
+    REQUIRE(scene.Get<Tag>(first) != nullptr);
+    CHECK(scene.Get<Tag>(first)->name == "first");
+    REQUIRE(scene.Get<Transform2D>(first) != nullptr);
+    CHECK(scene.Get<Transform2D>(first)->position.x == 1.0f);
+
+    CHECK(scene.DestroyEntity(first));
+    CHECK(!scene.IsAlive(first));
+    CHECK(scene.Get<Tag>(first) == nullptr);
+    CHECK(scene.GetEntityCount() == 1);
+    CHECK(!scene.DestroyEntity(first));
+
+    Entity third = scene.CreateEntity();
+    CHECK(third.GetIndex() == first.GetIndex());
+    CHECK(third != first);
+    CHECK(scene.IsAlive(third));
+    REQUIRE_THROWS_AS(scene.Add(first, Tag{"stale"}), std::invalid_argument);
+    CHECK(scene.DestroyEntity(third));
+    CHECK(scene.DestroyEntity(second));
+    CHECK(scene.GetEntityCount() == 0);
+}
+
+void TestIterationSystemsAndEvents() {
+    Scene scene;
+    for (int i = 0; i < 100; ++i) {
+        Entity entity = scene.CreateEntity();
+        scene.Add(entity, Transform2D{{static_cast<float>(i), 0.0f}, {1.0f, 1.0f}, 0.0f});
+    }
+    const auto entities = scene.GetEntities();
+    REQUIRE(entities.size() == 100);
+    for (Entity entity : entities) {
+        CHECK(scene.DestroyEntity(entity));
+    }
+    CHECK(scene.GetEntityCount() == 0);
+    CHECK(scene.View<Transform2D>().empty());
+
+    std::vector<int> order;
+    scene.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &, float) { order.push_back(1); });
+    scene.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &, float) { order.push_back(2); });
+    scene.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { order.push_back(3); });
+    scene.FixedUpdate(0.1f);
+    CHECK(order == std::vector<int>({1, 2}));
+    scene.Update(0.1f);
+    CHECK(order == std::vector<int>({1, 2, 3}));
+
+    struct Ping {
+        int value = 0;
+    };
+    int sum = 0;
+    auto subscription =
+        scene.GetEvents().Subscribe<Ping>([&](const Ping &event) { sum += event.value; });
+    CHECK(scene.GetEvents().Publish(Ping{5}));
+    CHECK(scene.GetEvents().Publish(Ping{7}));
+    CHECK(sum == 12);
+    CHECK(scene.GetEvents().Unsubscribe(subscription));
+    CHECK(!scene.GetEvents().Publish(Ping{9}));
+    CHECK(sum == 12);
+}
+
+void TestSerializerRoundTrip() {
+    Scene scene;
+    MakeScene(scene);
+    std::string error;
+    std::string saved;
+    REQUIRE(SceneSerializer::Save(scene, saved, error));
+    CHECK(!saved.empty());
+    if (const char *fixture = std::getenv("ENGINE_SCENE_FIXTURE_OUT")) {
+        CHECK(WriteFile(fixture, saved));
+        return;
+    }
+
+    Scene loaded;
+    REQUIRE(SceneSerializer::Load(saved, loaded, error));
+    CHECK(loaded.GetEntityCount() == 2);
+    const auto entities = loaded.GetEntities();
+    REQUIRE(entities.size() == 2);
+    const Tag *tag = loaded.Get<Tag>(entities[0]);
+    REQUIRE(tag != nullptr);
+    CHECK(tag->name == "hero");
+    const Sprite *sprite = loaded.Get<Sprite>(entities[0]);
+    REQUIRE(sprite != nullptr);
+    CHECK(sprite->texture == "sprites/hero.png");
+    CHECK(sprite->source.width == 3.0f);
+    CHECK(sprite->tint.a == 0.4f);
+    CHECK(sprite->flipX);
+    CHECK(loaded.Get<Camera>(entities[0]) != nullptr);
+    CHECK(loaded.Get<TilemapRef>(entities[0]) != nullptr);
+
+    std::string second;
+    REQUIRE(SceneSerializer::Save(loaded, second, error));
+    CHECK(saved == second);
+
+    std::string fixtureContents;
+    REQUIRE(ReadFile(AssetRoot() / "scene-v1.json", fixtureContents));
+    Scene fixtureScene;
+    REQUIRE(SceneSerializer::Load(fixtureContents, fixtureScene, error));
+    std::string normalised;
+    REQUIRE(SceneSerializer::Save(fixtureScene, normalised, error));
+    CHECK(normalised == fixtureContents);
+}
+
+void TestVersionRejection() {
+    Scene scene;
+    std::string error;
+    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":2,"entities":[]})",
+                                 scene, error));
+    CHECK(error.find("version") != std::string::npos);
+    CHECK(SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":1,"entities":[]})", scene,
+                                error));
+    CHECK(scene.GetEntityCount() == 0);
+}
+
+void TestSceneManagerTransition() {
+    Engine::Assets::AssetManager assets(nullptr, AssetRoot());
+    Engine::Scene::SceneManager manager;
+    std::string error;
+    REQUIRE(manager.Load(assets, "scene-v1.json", error));
+    REQUIRE(manager.GetActive() != nullptr);
+    CHECK(manager.GetEntityCount() == 2);
+    CHECK(assets.GetLiveAssetCount() == 0);
+    REQUIRE(manager.Transition(assets, "scene-v1.json", error));
+    CHECK(manager.GetEntityCount() == 2);
+    CHECK(assets.GetLiveAssetCount() == 0);
+    manager.Unload();
+    CHECK(manager.GetActive() == nullptr);
+    CHECK(manager.GetEntityCount() == 0);
+    CHECK(assets.GetLiveAssetCount() == 0);
+}
+} // namespace
+
+ENGINE_TEST(scene, entity_lifetime_and_components) { TestEntityLifetimeAndComponents(); }
+ENGINE_TEST(scene, iteration_systems_and_events) { TestIterationSystemsAndEvents(); }
+ENGINE_TEST(scene, serializer_round_trip_and_fixture) { TestSerializerRoundTrip(); }
+ENGINE_TEST(scene, serializer_version_rejection) { TestVersionRejection(); }
+ENGINE_TEST(scene, manager_transition_has_no_leaks) { TestSceneManagerTransition(); }

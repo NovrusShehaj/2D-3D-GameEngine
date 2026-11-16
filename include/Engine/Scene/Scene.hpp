@@ -1,0 +1,118 @@
+// Scene.hpp
+//
+// P09: in-house sparse-set entity/component scene with ordered fixed/update
+// systems and a gameplay event bus.
+#pragma once
+
+#include "ComponentPool.hpp"
+#include "Components.hpp"
+#include "Entity.hpp"
+#include "EventBus.hpp"
+
+#include <cstddef>
+#include <functional>
+#include <stdexcept>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace Engine::Scene {
+
+class Scene {
+  public:
+    using System = std::function<void(Scene &, float)>;
+    enum class SystemPhase { FixedUpdate, Update };
+
+    Scene() = default;
+    ~Scene() = default;
+
+    Scene(const Scene &) = delete;
+    Scene &operator=(const Scene &) = delete;
+
+    Entity CreateEntity();
+    bool DestroyEntity(Entity entity) noexcept;
+    bool IsAlive(Entity entity) const noexcept;
+    std::size_t GetEntityCount() const noexcept { return m_AliveCount; }
+    std::vector<Entity> GetEntities() const;
+
+    template <typename T> T &Add(Entity entity, T component) {
+        if (!IsAlive(entity)) {
+            throw std::invalid_argument("component add requires a live entity");
+        }
+        return Pool<T>().Add(entity, std::move(component));
+    }
+
+    template <typename T> T *Get(Entity entity) noexcept {
+        return IsAlive(entity) ? Pool<T>().Get(entity) : nullptr;
+    }
+
+    template <typename T> const T *Get(Entity entity) const noexcept {
+        return IsAlive(entity) ? Pool<T>().Get(entity) : nullptr;
+    }
+
+    template <typename T> bool Has(Entity entity) const noexcept {
+        return Get<T>(entity) != nullptr;
+    }
+
+    template <typename T> bool Remove(Entity entity) noexcept {
+        return IsAlive(entity) ? Pool<T>().Remove(entity) : false;
+    }
+
+    // Returns a copy so callers may destroy entities while iterating it.
+    template <typename T> std::vector<Entity> View() const { return Pool<T>().Entities(); }
+
+    void AddSystem(SystemPhase phase, System system);
+    void ClearSystems() noexcept;
+    void FixedUpdate(float deltaTime);
+    void Update(float deltaTime);
+
+    EventBus &GetEvents() noexcept { return m_Events; }
+    const EventBus &GetEvents() const noexcept { return m_Events; }
+
+    // Clears entities, components, systems, and event subscriptions.
+    void Clear() noexcept;
+
+  private:
+    struct EntityRecord {
+        std::uint32_t generation = 1;
+        bool alive = false;
+    };
+
+    template <typename T> ComponentPool<T> &Pool() {
+        static_assert(std::is_same_v<T, Transform2D> || std::is_same_v<T, Sprite> ||
+                          std::is_same_v<T, TilemapRef> || std::is_same_v<T, Camera> ||
+                          std::is_same_v<T, Tag>,
+                      "unsupported scene component");
+        if constexpr (std::is_same_v<T, Transform2D>) {
+            return m_Transforms;
+        } else if constexpr (std::is_same_v<T, Sprite>) {
+            return m_Sprites;
+        } else if constexpr (std::is_same_v<T, TilemapRef>) {
+            return m_Tilemaps;
+        } else if constexpr (std::is_same_v<T, Camera>) {
+            return m_Cameras;
+        } else {
+            return m_Tags;
+        }
+    }
+
+    template <typename T> const ComponentPool<T> &Pool() const {
+        return const_cast<Scene *>(this)->Pool<T>();
+    }
+
+    std::vector<EntityRecord> m_Entities;
+    std::vector<std::uint32_t> m_Free;
+    std::size_t m_AliveCount = 0;
+
+    ComponentPool<Transform2D> m_Transforms;
+    ComponentPool<Sprite> m_Sprites;
+    ComponentPool<TilemapRef> m_Tilemaps;
+    ComponentPool<Camera> m_Cameras;
+    ComponentPool<Tag> m_Tags;
+
+    std::vector<System> m_FixedSystems;
+    std::vector<System> m_UpdateSystems;
+    EventBus m_Events;
+};
+
+} // namespace Engine::Scene

@@ -80,6 +80,16 @@ in this file claims that a release has been published.
 - `Render2DTests` covering batching/sorting, transforms, camera scaling, text,
   debug primitives, Tiled/tilemap reference comparison, and a 10k-sprite
   baseline.
+- In-house sparse-set `Scene` with generational `Entity` handles, `Transform2D`,
+  `Sprite`, `TilemapRef`, `Camera`, and `Tag` component pools, ordered
+  fixed/update systems, and a typed gameplay `EventBus`.
+- Versioned canonical JSON `SceneSerializer`, committed `scene-v1.json` fixture
+  with byte-stable round-trip, and transactional `SceneManager` load/transition/
+  unload.
+- ADR 0001 choosing the in-house component store over EnTT for Gate A.
+- Scene tests for handle staleness/reuse, iteration during destruction, system
+  order, events, JSON round-trip, newer-version rejection, and transition
+  baselines.
 
 
 ### Changed
@@ -99,7 +109,7 @@ in this file claims that a release has been published.
   it an explicit frame scratch arena.
 - `FoundationBench` uses the public live-backing count instead of a private
   source-relative include.
-- The deterministic suite grows to 80 cases; the assertion death path is a
+- The deterministic suite grows to 85 cases; the assertion death path is a
   separate CTest registration.
 - GLM was removed as a build dependency when `Mouse` moved to `Engine::Vec2`.
   The public API no longer includes GLFW, OpenGL, or GLM headers.
