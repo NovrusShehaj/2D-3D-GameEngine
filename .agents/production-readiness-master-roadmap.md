@@ -92,6 +92,11 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > through [PR #9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9)
 > (merge commit `70ab912`); hosted CI and Windows/macOS execution remain
 > blocked by billing (B2).
+>
+> **Phase 09 status (2026-11-16):** the in-house sparse-set scene, generational
+> entities, core components, ordered systems, event bus, scene manager, and
+> versioned JSON serialization are implemented and Linux-verified; PR pending.
+> Hosted CI and Windows/macOS execution remain blocked by billing (B2).
 
 ### Phase tracking
 
@@ -106,8 +111,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — local verification complete; CI image acceptance open; **PARTIALLY COMPLETE** | `9b5715d` | 2026-11-16 |
 | P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Merged — local verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `a96c1f6` | 2026-11-16 |
 | P08 | `feat/production-readiness-p08-render2d` | [#9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9) | Merged — local 2D verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `70ab912` | 2026-11-16 |
+| P09 | `feat/production-readiness-p09-scene` | pending | Implementation/Linux verification complete; PR pending | — | 2026-11-16 |
 
-**Completion audit (2026-11-16):** P00–P08 are merged into `main`; P08 is
+**Completion audit (2026-11-16):** P00–P08 are merged into `main`; P09 is
+implemented and Linux-verified with its PR pending. P08 is
 merged through PR #9 as `70ab912` and is complete for its local acceptance
 criteria. P07 is
 merged through PR #8 as `a96c1f6` and is complete for its local acceptance
@@ -139,12 +146,13 @@ The repository is a **C++17 application / platform / render / input / memory fou
 - A `RenderDevice` and RAII shader/buffer/texture/framebuffer objects with shader diagnostics, draw/state/resource counters, and offscreen image tests (`src/Engine/Render/`).
 - A 2D renderer: sprite batching/atlases, Camera2D virtual resolution, chunked tilemaps, bitmap text, debug draw, and Tiled JSON import (`src/Engine/Render2D/`).
 - An asset root/cache with typed generational handles, reference counting, PNG/JPEG/text/JSON loaders, placeholders, and path sanitisation (`src/Engine/Assets/`).
+- An in-house sparse-set scene with generational entities, core 2D components, ordered systems, a typed event bus, and versioned JSON load/save/transition (`src/Engine/Scene/`).
 - Keyboard, mouse, and gamepad state with engine input enums, per-frame edges, and bounded UTF-8 text (`src/Engine/Input/`).
 - A linear allocator, a pool allocator, and a global memory service (`src/Engine/Memory/`).
-- An 80-case custom test runner, an assertion-death CTest, a real-GLFW lifecycle test, render and render2d software image-test executables, a CPU micro-benchmark, a CMake install/export package, and a CI workflow file.
+- An 85-case custom test runner, an assertion-death CTest, a real-GLFW lifecycle test, render and render2d software image-test executables, a CPU micro-benchmark, a CMake install/export package, and a CI workflow file.
 - A sample that draws a textured quad (`samples/Sandbox/main.cpp`).
 
-**It contains no 2D sprite/tile/text pipeline, no 3D scene/mesh pipeline, no physics, no scene or entity model, no audio, no animation, no UI, no scripting, and no editor.** The asset layer is foundational only: no hot reload, async streaming, cooking, or model import. The README states this accurately (`README.md:3`).
+**It contains no 3D scene/mesh pipeline, no physics, no audio, no animation, no UI, no scripting, and no editor.** The asset and scene layers are foundational only: no hot reload, async streaming, cooking, prefab inheritance, or model import. The README states this accurately (`README.md:3`).
 
 ### Key findings
 
@@ -176,7 +184,7 @@ The repository is a **C++17 application / platform / render / input / memory fou
 | B2 | CI has never run | `gh run list`: every run, including P01–P03, fails before any step with the billing annotation | P01 — **workflow merged; hosted activation and protection deferred by owner (Q2)** |
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
 | B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer merged:** shaders, buffers, textures, framebuffers, draw/state; P08 adds 2D sprites/tiles/text; 3D scenes remain P14 |
-| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07 — **asset foundation merged:** root/cache/handles and PNG/JPEG/text/JSON loaders; scene/physics/audio/UI remain P08–P12 |
+| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07/P09 — **asset and scene foundations in place:** cache/handles, loaders, entities/components, JSON scenes; physics/audio/UI remain P10–P12 |
 | B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
 
 ---
@@ -254,8 +262,8 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | MEM-002 | Linear arithmetic and lifetime | plan §4 | DONE | **COMPLETE** | Yes | `LinearAllocator.cpp:28-36`; 9 linear tests pass | None blocking | Keep |
 | MEM-003 | Unique ownership, service lifecycle | plan §4 | DONE | **COMPLETE** | Yes (P00/P03) | `Allocator.hpp:43-46`; `Memory.cpp`; P03 adds `MemoryConfig` sizes, the frame-arena reset, and private test seams; 68 tests pass | No persistent application-level consumer beyond the frame arena, by design; use the pool or heap for persistent state | Keep |
 | LIFE-001 | Teardown and callback ownership | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01) | `Application.cpp:76-97,177-204,265-304`; `InputSystem.cpp:117-146`; P00 smoke; P01 100-cycle real Application lifecycle test | Hosted graphics job deferred by owner; local lifecycle test is repeatable | P01 |
-| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01/P03/P05/P06/P07/P08) | `CMakeLists.txt`; P05 removes the generator/compiler pin from base presets and adds Windows/macOS jobs; P06 adds the render target/image tests; P07 adds private vendored parser objects; P08 adds Render2D and font objects; 34 public headers | Windows/macOS jobs and manual verification have not executed; Linux is verified | P05, P06, P07, P08 |
-| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (80 of 80 + render/render2d) | `TestMain.cpp`; 80 cases pass in Debug/Release/Sanitize with GCC and Clang; P01 labels/lifecycle; P03 assertion wrapper; P04 timing tests; P05 Windows/macOS jobs; P06 render-core image tests; P07 asset/fuzz cases; P08 2D image/reference/stress tests | Hosted CI deferred; Windows/macOS jobs and hosted image/fuzz tests remain unexecuted | P01, P05, P06, P07, P08 |
+| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01/P03/P05/P06/P07/P08/P09) | `CMakeLists.txt`; P05 removes the generator/compiler pin from base presets and adds Windows/macOS jobs; P06 adds the render target/image tests; P07 adds private vendored parser objects; P08 adds Render2D and font objects; P09 adds scene/serialization; 41 public headers | Windows/macOS jobs and manual verification have not executed; Linux is verified | P05, P06, P07, P08, P09 |
+| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (85 of 85 + render/render2d) | `TestMain.cpp`; 85 cases pass in Debug/Release/Sanitize with GCC and Clang; P01 labels/lifecycle; P03 assertion wrapper; P04 timing tests; P05 Windows/macOS jobs; P06 render-core image tests; P07 asset/fuzz; P08 2D image/reference/stress; P09 scene lifetime/serialization/transition | Hosted CI deferred; Windows/macOS jobs and hosted image/fuzz tests remain unexecuted | P01, P05, P06, P07, P08, P09 |
 | INPUT-001 | Frame edges, deltas, focus | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:18-47`; `Mouse.cpp:25-36,60-73`; `Application.cpp:226-228`; P00 suite in three configurations + Clang | Physical devices never tested | Manual check in P05/P13 |
 | INPUT-002 | Gamepad membership, stable handles | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `InputSystem.cpp:110-112,170-211`; `Gamepad.cpp:13-49`; P00 suite in three configurations + Clang | Physical hotplug never tested | Manual check in P05/P13 |
 | INPUT-003 | Bounded Unicode text, callback containment | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:113-152`; `InputSystem.cpp:18-25`; P00 suite in three configurations + Clang | IME composition unsupported and untested | Manual/native check in P05 |
@@ -266,7 +274,7 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | REL-001 | Distribution, version, licensing | plan §4 | BLOCKED | **PARTIALLY COMPLETE** (licensing met) | Yes (P00/P02) | `CMakeLists.txt:178-206`; P00 relocated consumer + source archive; P02 MIT `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, PR template, install/source-archive inclusion, tagging scheme, 0-finding scan | No release tag (excluded by P02); CI and hardware gates remain | Tag at a release gate |
 | DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00/P02/P03/P05) | `README.md` accurate; P02 licensing/dependency rules; P03 diagnostics; P05 documents the Window/enums/loader API and marks Windows/macOS verification pending | Hardware and hosted-CI statements remain open | P05 |
 | REPO-001 | Ignores, untrack generated files | plan §4 | DONE | **COMPLETE** | Yes | `git ls-files` shows no `build/` entries; `.gitignore`; P00 clean-tree commit | None | Keep |
-| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (34 of 34 headers) | P05 removes GLFW/GL/GLM from public headers; P06 adds GL-free render headers; P07 adds handle/cache/loader headers; P08 adds GL-free 2D headers; all 34 compile without a platform/graphics include path | Cross-platform ABI compilation and the full OS matrix are not verified | P05, P06, P07, P08 |
+| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (41 of 41 headers) | P05 removes GLFW/GL/GLM from public headers; P06 adds GL-free render headers; P07 adds handle/cache/loader headers; P08 adds GL-free 2D headers; P09 adds scene/entity headers; all 41 compile without a platform/graphics include path | Cross-platform ABI compilation and the full OS matrix are not verified | P05, P06, P07, P08, P09 |
 | QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00/P01/P02/P03) | `CMakeLists.txt`; `scripts/format.py`; P01 adds the dedicated format job and acquisition docs; P03 adds `Core/Log`, assertions, and fatal diagnostics | Hosted format enforcement deferred by owner (Q2) | P01 |
 
 ### 3.2 Completed items
@@ -362,7 +370,7 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 | 11 | Asset pipeline | Absent | 0 | High |
 | 12 | Gameplay APIs and extensibility | Four virtual hooks on `Application` (`Application.hpp:79-82`) | 1 | High |
 | 13 | Editor and tools | Absent | 0 | High |
-| 14 | Testing and QA | 80 engine cases, asset-handle/cache/path/JSON/fuzz tests, assertion-death wrapper, real-GLFW lifecycle test, render-core triangle/quad asset image tests, render2d batching/camera/text/debug/tilemap/Tiled-reference/stress tests on llvmpipe, injected-clock/fixed-step tests, failure injection, installed-header check, negative-runner controls; never run in hosted CI | 4 | Medium |
+| 14 | Testing and QA | 85 engine cases, asset-handle/cache/path/JSON/fuzz tests, scene lifetime/round-trip/version/transition tests, assertion-death wrapper, real-GLFW lifecycle test, render-core triangle/quad asset image tests, render2d batching/camera/text/debug/tilemap/Tiled-reference/stress tests on llvmpipe, injected-clock/fixed-step tests, failure injection, installed-header check, negative-runner controls; never run in hosted CI | 4 | Medium |
 | 15 | Performance and scalability | Allocator/input micro-benchmarks from another host; nothing else measurable | 1 | Low |
 | 16 | Error handling and diagnostics | Exceptions with rollback; `Core/Log` levels and sinks, `ENGINE_ASSERT`/`ENGINE_VERIFY`, and fatal stack trace (P03); no crash-dump or signal-handler capture | 3 | High |
 | 17 | Documentation and developer experience | Accurate README and contracts; P00 fixed stale paragraphs; P02 adds CONTRIBUTING, CHANGELOG, PR template, release/tag rules; no tutorials or API reference | 2 | High |
@@ -534,12 +542,12 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Entity/component model, scene load/save, transitions | Absent | 2D | P09 |
+| Entity/component model, scene load/save, transitions | Implemented: sparse-set entities/components, versioned JSON, transactional SceneManager (P09) | 2D | P09 |
 | Input action mapping and rebinding | Absent (raw device state only) | 2D | P12 |
 | Game-state stack (menu, play, pause) | Absent | 2D | P12 |
 | Save/load, checkpoints | Absent | 2D | P12 |
 | Camera follow, bounds, transitions | Absent | 2D | P12 |
-| Event system for gameplay | Absent | 2D | P09 |
+| Event system for gameplay | Typed EventBus with safe dispatch/unsubscribe (P09) | 2D | P09 |
 | Scripting | Absent | OPT | P21 |
 | AI navigation, behaviours | Absent | ADV | P23 |
 
@@ -1085,6 +1093,26 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** round-trip and version tests pass; scene transition leaks nothing (asset and entity counters return to baseline).
 - **Delivery:** branch `feat/production-readiness-p09-scene`, published, one PR including the ADR.
 - **Risk/effort:** Medium–Large. Risk: over-engineering the entity model — the ADR must cite Gate A needs, not Gate C.
+- **Status (2026-11-16):** **COMPLETE (local implementation)** — implemented and Linux-verified on `feat/production-readiness-p09-scene`; PR pending. Hosted CI and Windows/macOS execution remain blocked by billing (B2).
+
+#### P09 execution record
+
+| Scope item | Result |
+| --- | --- |
+| ADR | [ADR 0001](../docs/adr/0001-entity-model.md) selects the in-house sparse-set store for Gate A scale and rejects EnTT for now. |
+| Entity handles | 1-based `Entity { index, generation }`; destroy increments generation and recycles the index; stale handles fail lookup and cannot receive components. |
+| Components | Dense sparse-set pools for `Transform2D`, `Sprite`, `TilemapRef`, `Camera`, and `Tag`. |
+| Systems/events | Ordered `FixedUpdate`/`Update` system lists and a typed `EventBus` that copies handlers before dispatch. |
+| Serialization | Canonical fixed-order JSON, `format: GameEngine.Scene`, `version: 1`, fixed component fields, and committed `scene-v1.json` fixture. |
+| Scene manager | Transactional load/transition, unload, entity-count baseline, and asset-cache release; failed transitions retain the old scene. |
+| Tests | Handle staleness/reuse, iteration during destruction, systems/events, JSON round-trip/byte-normalisation, newer-version rejection, and transition counters. |
+
+| Acceptance check | Result | Evidence |
+| --- | --- | --- |
+| Round-trip and version tests pass | pass | `.agents/evidence/p09/` |
+| Scene transition leaks nothing | pass: entity count and asset live count return to baseline | `.agents/evidence/p09/` |
+| Previous-version fixture | `tests/assets/scene-v1.json` committed; no second format version exists yet | repository fixture |
+| Hosted CI / Windows / macOS | **not met** — Actions never start (B2); no runner execution | `.agents/evidence/p09/ci-status.log` |
 
 ### Phase 10 — 2D collision, queries, and character controller
 

@@ -9,23 +9,25 @@ added the engine-owned platform window, input enums, event queue, and vendored
 GL loader; Phase 06 added the OpenGL 3.3 render device and software-rendered
 image tests; Phase 07 added the asset root, typed handle/cache system, and
 PNG/JPEG/text/JSON loaders; Phase 08 added sprite batching, camera/virtual
-resolution, tilemaps, bitmap text, debug draw, and Tiled JSON import. See
-`.agents/evidence/p00/`, `.agents/evidence/p02/`, `.agents/evidence/p03/`,
-`.agents/evidence/p04/`, `.agents/evidence/p05/`, `.agents/evidence/p06/`,
-`.agents/evidence/p07/`, and `.agents/evidence/p08/`.
+resolution, tilemaps, bitmap text, debug draw, and Tiled JSON import; Phase 09
+added the in-house scene/entity model, ordered systems, event bus, scene
+manager, and versioned JSON serialization. See `.agents/evidence/p00/`,
+`.agents/evidence/p02/`, `.agents/evidence/p03/`, `.agents/evidence/p04/`,
+`.agents/evidence/p05/`, `.agents/evidence/p06/`, `.agents/evidence/p07/`,
+`.agents/evidence/p08/`, and `.agents/evidence/p09/`.
 
 Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
-configurations (80 cases plus the assertion-death, real-GLFW lifecycle, and
+configurations (85 cases plus the assertion-death, real-GLFW lifecycle, and
 render/render2d image tests, five CTest registrations, zero sanitizer findings),
-target-based builds, all 34 public headers compiling standalone with no
+target-based builds, all 41 public headers compiling standalone with no
 platform/graphics include path, the installed-header seam check, a relocated
 package consumer, a source archive built from a clean tree, the pinned
 `clang-format` 18 check, and a self-terminating 120-frame textured-quad smoke
-against a real OpenGL context. P06 triangle/quad, P07 asset render/fuzz, and P08
-sprite/camera/text/debug/tilemap/Tiled-reference tests pass on Mesa llvmpipe
-with tolerance-based comparison. Those results are reproducible with the
-commands in [development](development.md); raw logs are in the phase evidence
-directories.
+against a real OpenGL context. P06 triangle/quad, P07 asset render/fuzz, P08
+sprite/camera/text/debug/tilemap/Tiled-reference, and P09 scene
+round-trip/version/transition tests pass on Mesa llvmpipe or headless CTest.
+Those results are reproducible with the commands in
+[development](development.md); raw logs are in the phase evidence directories.
 
 Not verified: any operating system other than Linux, the added Windows/macOS CI
 jobs, the per-OS manual resize/DPI/minimize/fullscreen/focus/controller
@@ -94,9 +96,9 @@ first; history rewriting requires explicit owner approval.
 
 ## Compatibility and package contract
 
-OpenGL 3.3 core is requested; the P06 render device provides primitive
-triangle/quad drawing, textures, and framebuffers, but no 2D sprite or 3D scene
-pipeline. Shared-library builds fail configure until an export policy exists.
+OpenGL 3.3 core is requested; P06 provides primitive rendering and P08 provides
+the 2D sprite/tilemap/text pipeline, but no 3D scene/mesh pipeline exists.
+Shared-library builds fail configure until an export policy exists.
 CMake 3.21 replaces 3.15 to support schema-3 presets. Package compatibility is
 `SameMinorVersion` while the project is in `0.x`. See development.md for input,
 allocator and hook API breaks. Package config discovers OpenGL and GLFW and
@@ -130,8 +132,8 @@ are bundled in the candidate source archive.
    Clang; run the `unit` and `graphics` labels under `LIBGL_ALWAYS_SOFTWARE=1`.
    The unit label includes the assertion-death wrapper; the graphics label
    includes the real-GLFW lifecycle test, the triangle/textured-quad and 2D
-   sprite/tilemap/text/reference-image tests, and the 120-frame Sandbox smoke
-   plus screenshot.
+   sprite/tilemap/text/reference-image tests, the scene serializer/manager
+   tests, and the 120-frame Sandbox smoke plus screenshot.
 4. Run the relocated installed-package consumer, confirm no absolute source
    path is exported, and run
    `cmake -DINSTALL_PREFIX=<stage> -P cmake/CheckInstalledHeaders.cmake`.
