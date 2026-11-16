@@ -93,3 +93,12 @@ Documented design boundaries: no slopes, impulses/joints/rigid-body stacking,
 multi-rider platform crush/push policy, disk-backed streaming above 64 MiB, DSP
 or 3D spatialization. The first three physics choices are explained by ADR 0002;
 streaming is incremental decoding from compressed asset memory (ADR 0003).
+
+## Publication audit
+
+Branch publication verified with `git ls-remote`; [PR #11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11)
+is open. Hosted [run 70](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43937158062)
+reports all ten jobs failed without returned steps/logs, including audio TSan.
+The connector did not expose the underlying diagnostic; the pre-existing
+billing/runner blocker remains unresolved. See `ci-status.log`; no hosted pass
+or merge is claimed. Final follow-up commits change documentation/evidence only.
