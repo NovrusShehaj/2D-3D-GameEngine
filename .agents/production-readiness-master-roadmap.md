@@ -152,7 +152,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > **Phase 16–17 status (2026-11-16): implementation/local acceptance complete;
 > overall PARTIALLY COMPLETE.** Owner-requested combined branch
 > `feat/production-readiness-p16-p17-physics-animation` starts from P14–P15
-> `fa2fb03`; its planned PR is stacked on that existing published branch so the
+> `fa2fb03`; [draft PR #13](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13)
+> is published and stacked on that existing branch so the
 > diff contains only P16–P17. Jolt rigid bodies/characters/queries/constraints/CCD,
 > fixed-step interpolation/sync/debug lines and miniaudio spatial voices are
 > implemented. glTF skins/TRS clips, GPU skinning, blends, state machine/events
@@ -166,6 +167,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > [P16–P17](evidence/p16-p17/README.md).
 > Gate A, the P14 dependency's acceptance/merge, hosted supported-OS/driver
 > checks, per-OS physical audio checks and review/cooling/merge remain open.
+> Hosted [run 75](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43967707877)
+> reports eleven failed jobs without returned steps/logs; no hosted pass is claimed.
 > No production-ready claim or release tag is made.
 
 ### Phase tracking
@@ -191,8 +194,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P14 | `feat/production-readiness-p14-p15-render3d-lighting` | [#12 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12) | Published — implementation/local verification complete; **PARTIALLY COMPLETE** pending Gate A, hosted OS/driver checks, review/merge | — | 2026-11-16 |
 | P15 | `feat/production-readiness-p14-p15-render3d-lighting` | [#12 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12) | Published — local images/culling/instancing/shadow bias/resource/timing checks pass; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
 
-| P16 | `feat/production-readiness-p16-p17-physics-animation` | Pending publication | Implementation/local acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
-| P17 | `feat/production-readiness-p16-p17-physics-animation` | Pending publication | Local pose/image/100-character acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
+| P16 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — implementation/local acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
+| P17 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — local pose/image/100-character acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance

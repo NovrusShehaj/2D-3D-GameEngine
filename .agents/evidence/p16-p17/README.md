@@ -47,7 +47,7 @@ resource teardown are exercised. APIs, ownership, bounds and exclusions are in
 | Extracted source archive | fresh full build; six physics/animation/audio/render tests pass | `p16-source-*.log` |
 | Relocated static package consumer | links/executes Jolt-backed world, skeletal pose, renderer/import, 2D physics and audio | `p16-consumer-final-*.log`, export check |
 | Public headers / installed seams | 62 headers compile independently, no installed private test seams | `p16-public-headers.log`, `p16-headers.log` |
-| Pinned clang-format 18.1.8 / actionlint 1.7.12 / diff check | pass | corresponding logs (empty on success) |
+| Pinned clang-format 18.1.8 / actionlint 1.7.12 / authored diff check | pass | corresponding logs (empty on success) |
 | Integrated sample | 180-frame scripted walk; 60-frame crowd and root-motion runs; zero resources at shutdown | sample logs, `p16-demo.mp4`, PNG previews |
 
 The Debug/Release/Clang Debug full suites preceded the final palette validation,
@@ -120,4 +120,21 @@ replaced with mocks. Miniaudio's null device uses the real mixer.
 Gate A is not passed and P14–P15 is an unmerged draft dependency. Supported-OS
 hosted jobs, physical spatial-audio listening, review/cooling period and merge
 remain unverified. No existing phase is retrospectively declared complete.
-Publication and hosted-run audit will be added below after the branch is pushed.
+Branch is published with [draft PR #13](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13),
+stacked on [P14–P15 PR #12](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12).
+The local phase delta starts at fa2fb03. The dependency pin is isolated in commit
+307f7c8; runtime/tests/docs/evidence are in e6bf7c7. Follow-up commits only record
+publication and verification metadata.
+
+The whitespace gate applies to authored files, using
+`git diff fa2fb03 --check -- . ":!.agents/evidence/**"`. Captured raw test logs
+retain their original trailing blank lines and are excluded from that whitespace
+check; diagnostic bytes are preserved.
+
+Hosted [workflow run 75](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43967707877)
+for e6bf7c7 completed with failure. All eleven jobs report failure with null steps
+and logs_url in the connector response. `hosted-workflow-audit.json` preserves
+that response. The connector did not expose the underlying diagnostic. This
+matches the earlier pattern recorded by P14–P15, but no specific billing or
+infrastructure cause is inferred from absent logs. No hosted pass is claimed;
+local green results remain distinct from this unresolved delivery gate.
