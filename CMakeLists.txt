@@ -130,8 +130,8 @@ if(ENGINE_BUILD_TESTS)
     engine_apply_warnings(EngineTests)
     engine_apply_sanitizers(EngineTests)
 
-    # P03: the death test must abort after emitting the fatal message. CTest
-    # inverts the exit code with WILL_FAIL and checks the captured output.
+    # P03: the death test must abort after emitting the fatal message. The
+    # CMake wrapper checks both the nonzero exit and the captured output.
     add_executable(EngineAssertionTest src/Engine/Tests/AssertionDeathTest.cpp)
     target_link_libraries(EngineAssertionTest PRIVATE Engine)
     engine_apply_warnings(EngineAssertionTest)
@@ -143,13 +143,30 @@ if(ENGINE_BUILD_TESTS)
     add_test(NAME engine-tests
         COMMAND EngineTests
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
-    set_tests_properties(engine-tests PROPERTIES TIMEOUT 30)
+    set_tests_properties(engine-tests PROPERTIES TIMEOUT 30 LABELS unit)
+
+    # P01: real-platform lifecycle regression. EngineTests deliberately links
+    # the fake GLFW double; this executable links the real library and creates
+    # and destroys a window plus GL context 100 times. CI runs it under Xvfb;
+    # without a display it exits 77, which CTest records as a skip.
+    add_executable(GraphicsLifecycleTest tests/graphics/WindowLifecycle.cpp)
+    target_link_libraries(GraphicsLifecycleTest PRIVATE Engine)
+    engine_apply_warnings(GraphicsLifecycleTest)
+    engine_apply_sanitizers(GraphicsLifecycleTest)
+
+    add_test(NAME graphics-window-lifecycle
+        COMMAND GraphicsLifecycleTest
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(graphics-window-lifecycle PROPERTIES
+        TIMEOUT 120
+        LABELS graphics
+        SKIP_RETURN_CODE 77)
 
     add_test(NAME engine-assertion-failure
         COMMAND ${CMAKE_COMMAND}
             -DTEST_EXECUTABLE=$<TARGET_FILE:EngineAssertionTest>
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectAssertionFailure.cmake)
-    set_tests_properties(engine-assertion-failure PROPERTIES TIMEOUT 30)
+    set_tests_properties(engine-assertion-failure PROPERTIES TIMEOUT 30 LABELS unit)
 
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)

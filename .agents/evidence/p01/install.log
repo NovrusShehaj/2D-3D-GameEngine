@@ -1,0 +1,23 @@
+-- Install configuration: "Release"
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/lib/libEngine.a
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Core
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Core/Application.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Core/Log.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Input
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Input/Gamepad.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Input/Keyboard.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Input/Mouse.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Input/InputSystem.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Memory
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Memory/Allocator.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Memory/LinearAllocator.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Memory/PoolAllocator.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/include/Engine/Memory/Memory.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/lib/cmake/GameEngine/EngineTargets.cmake
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/lib/cmake/GameEngine/EngineTargets-release.cmake
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/lib/cmake/GameEngine/GameEngineConfig.cmake
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/lib/cmake/GameEngine/GameEngineConfigVersion.cmake
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/share/doc/GameEngine/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/share/doc/GameEngine/THIRD_PARTY.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/stage/share/doc/GameEngine/CHANGELOG.md

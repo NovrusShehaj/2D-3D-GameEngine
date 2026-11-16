@@ -31,6 +31,10 @@ in this file claims that a release has been published.
   scratch arena reset by the run loop, and `Memory::GetLiveBackingCount()`.
 - Private test seams under `src/Engine/Testing/`, the assertion death test, and
   `cmake/CheckInstalledHeaders.cmake`.
+- `GraphicsLifecycleTest`: 100 real Application/window/GL-context create and
+  destroy cycles, labelled `graphics`, with a headless skip.
+- `unit`/`graphics` CTest labels, release/CI test presets, Clang configure/build
+  presets, and the `foundation-benchmark-csv` artifact upload.
 
 ### Changed
 
@@ -51,6 +55,8 @@ in this file claims that a release has been published.
   source-relative include.
 - The deterministic suite grows to 68 cases; the assertion death path is a
   separate CTest registration.
+- CI is reorganized into GCC, Clang, format, and graphics jobs; the format gate
+  uses the pinned clang-format 18.1.8 wheel.
 
 ### Fixed
 
@@ -67,10 +73,9 @@ in this file claims that a release has been published.
   validation script, the five comment-only test headers, and the duplicate
   `engine-tests-headless` CTest registration.
 
-## Pending Phase 01
+## CI activation status
 
-The CI/toolchain work is being developed in parallel on
-`feat/production-readiness-p01-ci` (PR #2). It is not part of this changelog
-until it merges; its entries will cover the GCC/Clang matrices, the dedicated
-format job, `unit`/`graphics` labels, the real-GLFW lifecycle test, and the
-benchmark artifact upload.
+The Phase 01 workflow/toolchain is merged, but hosted GitHub Actions execution
+and branch protection were deferred by owner instruction. No hosted run is
+claimed green; CI-001, TEST-001, PERF-001's CI-artifact criterion, and QUAL-001
+remain open until a hosted matrix executes. This is a release blocker.

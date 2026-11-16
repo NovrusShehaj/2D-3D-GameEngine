@@ -1,0 +1,20 @@
+Phase 01 CI activation — owner-deferred
+Date: 2026-11-15
+PR: https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2 (merged)
+Branch: feat/production-readiness-p01-ci
+
+The owner instructed that GitHub Actions be skipped for now. The workflow,
+Clang matrix, dedicated format job, presets, labels, lifecycle test, and
+benchmark artifact upload are merged; hosted execution and branch protection
+are not.
+
+Every recorded PR run failed before any step with the billing annotation:
+
+  The job was not started because recent account payments have failed or
+  your spending limit needs to be increased. Please check the 'Billing &
+  plans' section in your settings
+
+This is the same repository-billing blocker recorded as B2. No hosted green
+run is claimed, no required checks are configured, and release gate §4.5
+condition 2 remains open. The local GCC/Clang matrices and lifecycle/packaging
+evidence are the phase's accepted interim evidence.

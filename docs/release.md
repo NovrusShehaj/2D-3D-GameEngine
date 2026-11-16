@@ -8,8 +8,8 @@ memory, and the frame arena. See `.agents/evidence/p00/`,
 `.agents/evidence/p02/`, and `.agents/evidence/p03/`.
 
 Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
-configurations (68 cases plus the assertion-death wrapper, two CTest
-registrations, zero sanitizer findings), target-based builds, all 10 public
+configurations (68 cases plus the assertion-death and real-GLFW lifecycle
+tests, three CTest registrations, zero sanitizer findings), target-based builds, all 10 public
 headers compiling standalone, the installed-header seam check, a relocated
 package consumer, a source archive built from a clean tree, the pinned
 `clang-format` 18 check, and a self-terminating 120-frame clear-color smoke
@@ -110,8 +110,9 @@ are bundled in the candidate source archive.
    `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, and the
    dependency notices.
 3. Run Debug, Release, and ASan+UBSan with GCC plus Debug and Sanitize with
-   Clang; run the full CTest suite, including `engine-assertion-failure`. When
-   the P01 `unit`/`graphics` labels are merged, run those as well.
+   Clang; run the `unit` and `graphics` labels. The unit label includes the
+   assertion-death wrapper; the graphics label includes the real-GLFW lifecycle
+   test and the 120-frame Sandbox smoke.
 4. Run the relocated installed-package consumer, confirm no absolute source
    path is exported, and run
    `cmake -DINSTALL_PREFIX=<stage> -P cmake/CheckInstalledHeaders.cmake`.
