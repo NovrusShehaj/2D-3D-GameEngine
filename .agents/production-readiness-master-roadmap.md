@@ -53,9 +53,18 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | Phase | Branch | PR | State | Merge commit | Date |
 | --- | --- | --- | --- | --- | --- |
 | P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | `06d110e` | 2026-11-15 |
-| P01 | `feat/production-readiness-p01-ci` | [#2](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2) | Merged — workflow/toolchain integrated; hosted CI and branch protection deferred by owner (Q2) | PR #2 merge | 2026-11-15 |
+| P01 | `feat/production-readiness-p01-ci` | [#2](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2) | Merged — workflow/toolchain integrated; hosted CI and branch protection deferred by owner (Q2) | `99483ed` | 2026-11-15 |
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
+
+**Completion audit (2026-11-15):** all four phase branches/PRs are merged into
+`main`; the integrated tree passes the local GCC/Clang, ASan+UBSan, lifecycle,
+packaging, and installed-header checks. Phase 00, Phase 02, and Phase 03 are
+complete. Phase 01's workflow/toolchain is complete, but its hosted CI and
+branch-protection acceptance criteria are deferred by explicit owner
+instruction and remain release blockers. P01 was merged after P02/P03 because
+of that deferral; the dependency order was overridden knowingly, not by a
+failed check being treated as a pass.
 
 ---
 
