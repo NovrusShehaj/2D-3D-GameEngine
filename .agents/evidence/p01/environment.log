@@ -1,4 +1,4 @@
-date: 2026-11-15T20:52:29Z
+date: 2026-11-16T00:32:23Z
 host: Linux 7.2.15-1-omarchy x86_64
 distro: "Omarchy"
 gcc: g++ (GCC) 16.2.1 20260810
@@ -8,4 +8,3 @@ clang-format: clang-format version 18.1.8
 glfw: 3.4.0
 glm: 1.0.1
 display: DISPLAY=:0 WAYLAND_DISPLAY=wayland-1
-dependency prefix: /tmp/opencode/p00-deps/prefix

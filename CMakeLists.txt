@@ -74,6 +74,7 @@ endfunction()
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
     src/Engine/Core/Application.cpp
+    src/Engine/Core/Log.cpp
     src/Engine/Input/InputSystem.cpp
     src/Engine/Input/Keyboard.cpp
     src/Engine/Input/Mouse.cpp
@@ -118,12 +119,23 @@ if(ENGINE_BUILD_TESTS)
         src/Engine/Tests/StressTest.cpp
         src/Engine/Tests/InputTest.cpp
         src/Engine/Tests/ApplicationTest.cpp
+        src/Engine/Tests/LogTest.cpp
         src/Engine/Tests/FakePlatform.cpp
         src/Engine/Tests/AllocationProbe.cpp
+        src/Engine/Testing/TestSeams.cpp
     )
     target_link_libraries(EngineTests PRIVATE Engine)
+    target_include_directories(EngineTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_definitions(EngineTests PRIVATE ENGINE_TESTING=1)
     engine_apply_warnings(EngineTests)
     engine_apply_sanitizers(EngineTests)
+
+    # P03: the death test must abort after emitting the fatal message. The
+    # CMake wrapper checks both the nonzero exit and the captured output.
+    add_executable(EngineAssertionTest src/Engine/Tests/AssertionDeathTest.cpp)
+    target_link_libraries(EngineAssertionTest PRIVATE Engine)
+    engine_apply_warnings(EngineAssertionTest)
+    engine_apply_sanitizers(EngineAssertionTest)
 
     # The runner is deterministic and headless: EngineTests links the fake
     # platform, so one CTest registration covers memory, input, and
@@ -149,6 +161,12 @@ if(ENGINE_BUILD_TESTS)
         TIMEOUT 120
         LABELS graphics
         SKIP_RETURN_CODE 77)
+
+    add_test(NAME engine-assertion-failure
+        COMMAND ${CMAKE_COMMAND}
+            -DTEST_EXECUTABLE=$<TARGET_FILE:EngineAssertionTest>
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectAssertionFailure.cmake)
+    set_tests_properties(engine-assertion-failure PROPERTIES TIMEOUT 30 LABELS unit)
 
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)
@@ -203,10 +221,12 @@ if(ENGINE_ENABLE_INSTALL)
         NAMESPACE GameEngine::
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
 
+    # P02: while in 0.x, a consumer built against 0.1 must not silently accept
+    # a future 0.2 package. Revisit this at 1.0.0.
     write_basic_package_version_file(
         ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
         VERSION ${PROJECT_VERSION}
-        COMPATIBILITY SameMajorVersion)
+        COMPATIBILITY SameMinorVersion)
 
     configure_package_config_file(
         cmake/GameEngineConfig.cmake.in
@@ -217,4 +237,11 @@ if(ENGINE_ENABLE_INSTALL)
         ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfig.cmake
         ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
+
+    # P02: keep the licence and attribution with the installed package.
+    install(FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine)
 endif()

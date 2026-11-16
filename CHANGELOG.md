@@ -1,0 +1,81 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The project uses
+semantic versioning from 1.0.0 onward; while in `0.x`, breaking changes are
+allowed when they include a migration note and a changelog entry.
+
+The first release tag will be `v0.1.0` only when the roadmap's M0 conditions
+hold and the release gates in [`docs/release.md`](docs/release.md) pass. Nothing
+in this file claims that a release has been published.
+
+## [Unreleased]
+
+### Added
+
+- MIT `LICENSE` for the engine, copyright (c) 2026 Novrus Shehaj.
+- `THIRD_PARTY.md` with the hybrid system/vendored/pinned-`FetchContent`
+  dependency policy, the current inventory, and release attribution rules.
+- `CONTRIBUTING.md`: build/test/format workflow, branch and commit conventions,
+  review policy, dependency rules, security reporting, and release process.
+- `.github/PULL_REQUEST_TEMPLATE.md` aligned with the roadmap's phase checklist.
+- `docs/security-scan.md` and the redacted full-history gitleaks report under
+  `.agents/evidence/p02/`.
+- `CHANGELOG.md` and a `docs/release.md` versioning/tagging scheme.
+- CMake install rules for `LICENSE`, `THIRD_PARTY.md`, and `CHANGELOG.md`.
+- `Engine::Core/Log`: level filtering, a pluggable sink, a default stderr sink,
+  and a fatal path with a stack trace where supported.
+- `ENGINE_ASSERT` (debug-only, not evaluated under `NDEBUG`) and
+  `ENGINE_VERIFY` (always evaluated), both routed through the fatal handler.
+- `MemoryConfig` sizes in `Application::Config::memory`, the per-frame linear
+  scratch arena reset by the run loop, and `Memory::GetLiveBackingCount()`.
+- Private test seams under `src/Engine/Testing/`, the assertion death test, and
+  `cmake/CheckInstalledHeaders.cmake`.
+- `GraphicsLifecycleTest`: 100 real Application/window/GL-context create and
+  destroy cycles, labelled `graphics`, with a headless skip.
+- `unit`/`graphics` CTest labels, release/CI test presets, Clang configure/build
+  presets, and the `foundation-benchmark-csv` artifact upload.
+
+### Changed
+
+- README licensing and dependency-policy text now records the MIT grant and the
+  hybrid acquisition policy instead of the previous blocked/no-grant state.
+- `docs/release.md` records the resolved licensing gate, the secret-scan status,
+  and the versioning/tagging rules.
+- CMake package compatibility changes from `SameMajorVersion` to
+  `SameMinorVersion` while the project is in `0.x`, so a `0.1` consumer is not
+  silently paired with a future `0.2` package.
+- `scripts/source_archive.py` includes `LICENSE`, `CHANGELOG.md`,
+  `CONTRIBUTING.md`, and `THIRD_PARTY.md`.
+- Application, GLFW callback, and Memory diagnostics now route through
+  `Core/Log`; the default sink is the only direct stderr writer in the engine.
+- The run loop clears the linear allocator at the start of every frame, making
+  it an explicit frame scratch arena.
+- `FoundationBench` uses the public live-backing count instead of a private
+  source-relative include.
+- The deterministic suite grows to 68 cases; the assertion death path is a
+  separate CTest registration.
+- CI is reorganized into GCC, Clang, format, and graphics jobs; the format gate
+  uses the pinned clang-format 18.1.8 wheel.
+
+### Fixed
+
+- Phase 00 baseline: allocation probe new/delete family matching, clean-tree
+  source-archive creation, unused `kTiny`, stale formatter/CI/sanitizer text,
+  and the pre-P00 release-note commit statement.
+- Phase 03 closed D6 (test seams removed from public headers), D7 (configurable
+  memory and a real frame-arena consumer), and D10 (logging, assertions, and
+  fatal diagnostics).
+
+### Removed
+
+- Phase 00 removed the unreferenced header-self-containment helper, the unused
+  validation script, the five comment-only test headers, and the duplicate
+  `engine-tests-headless` CTest registration.
+
+## CI activation status
+
+The Phase 01 workflow/toolchain is merged, but hosted GitHub Actions execution
+and branch protection were deferred by owner instruction. No hosted run is
+claimed green; CI-001, TEST-001, PERF-001's CI-artifact criterion, and QUAL-001
+remain open until a hosted matrix executes. This is a release blocker.

@@ -1,27 +1,127 @@
 # 0.1.0 foundation release candidate — NOT READY
 
-Static C++17 source/library distribution is the proposed scope. No release or publication has been performed. Phase 00 committed the verified baseline to `main` through PR #1 (merge commit `06d110e`); see `.agents/evidence/p00/`.
+Static C++17 source/library distribution is the proposed scope. No release or
+publication has been performed. Phase 00 committed the verified baseline to
+`main` through PR #1 (merge commit `06d110e`); Phase 02 added the MIT licence
+and release-hygiene documents; Phase 03 added logging, assertions, configurable
+memory, and the frame arena. See `.agents/evidence/p00/`,
+`.agents/evidence/p02/`, and `.agents/evidence/p03/`.
 
-Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan configurations (61 cases, one CTest registration, zero sanitizer findings), target-based builds, all 9 public headers compiling standalone, a relocated package consumer, a source archive built from a clean tree, the pinned `clang-format` 18 check, and a self-terminating 120-frame clear-color smoke against a real OpenGL context. Those results are reproducible with the commands in [development](development.md); raw Phase 00 logs are in `.agents/evidence/p00/`.
+Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
+configurations (68 cases plus the assertion-death and real-GLFW lifecycle
+tests, three CTest registrations, zero sanitizer findings), target-based builds, all 10 public
+headers compiling standalone, the installed-header seam check, a relocated
+package consumer, a source archive built from a clean tree, the pinned
+`clang-format` 18 check, and a self-terminating 120-frame clear-color smoke
+against a real OpenGL context. Those results are reproducible with the commands
+in [development](development.md); raw logs are in the phase evidence
+directories.
 
-Not verified: any operating system other than Linux, physical GPU/vsync pacing, physical controller hotplug, IME text input, remote CI execution, and distribution licensing.
+Not verified: any operating system other than Linux, physical GPU/vsync pacing,
+physical controller hotplug, IME text input, remote CI execution, and the final
+binary-distribution review. Licensing and the history secret scan are resolved
+for the source candidate.
 
 ## Unresolved release gates
 
-- Owner must confirm license grant, copyright holders and attribution. No LICENSE exists and no MIT grant is asserted.
-- Remote CI must actually pass all jobs. The workflow is configured and locally validated but has never executed, because the repository's GitHub Actions jobs do not start (billing).
-- Manually check resize/high DPI, minimize/restore, focus, Unicode and controller reconnect on target hardware. Record hardware, driver, context and vsync.
-- Measure separate vsync-on pacing and vsync-off timing on the same graphics runner. Current CPU measurements cannot establish graphics performance.
-- An authorized process must resolve release secret-content clearance. Filename checks alone are not clearance.
+- **Licence:** selected as MIT (see [LICENSE](../LICENSE)). Keep `LICENSE`,
+  `THIRD_PARTY.md`, and the dependency notices in every source and binary
+  distribution. The owner still owns the final distribution review.
+- **CI:** the workflow must pass all jobs on the release commit. The workflow
+  is configured and locally validated but has not executed because the
+  repository's GitHub Actions jobs do not start (billing). P01 owns activation.
+- **Hardware:** manually check resize/high DPI, minimize/restore, focus, Unicode
+  and controller reconnect on target hardware. Record hardware, driver, context
+  and vsync.
+- **Pacing:** measure separate vsync-on and vsync-off timing on the same graphics
+  runner. Current CPU measurements cannot establish graphics performance.
+- **Secret content:** the Phase 02 full-history scan found no secrets; re-run it
+  before tagging. A filename check alone is not clearance.
+
+## Licensing
+
+The engine is licensed under the [MIT License](../LICENSE), copyright (c) 2026
+Novrus Shehaj. Contributions are accepted under the same MIT terms; see
+[CONTRIBUTING](../CONTRIBUTING.md).
+
+Third-party components retain their own licences. The acquisition policy and
+inventory are in [THIRD_PARTY](../THIRD_PARTY.md); the copied upstream notices
+are in [`docs/dependency-notices/`](dependency-notices/). The source archive
+includes the engine licence and attribution file; binary distributors must
+retain the notices required by the dependencies they ship.
+
+## Versioning and tagging
+
+The project follows semantic versioning. While in `0.x`, breaking changes are
+allowed when the changelog records the change and gives a migration note.
+`1.0.0` is declared at Release Gate A at the earliest.
+
+- Release tags use `vMAJOR.MINOR.PATCH`, for example `v0.2.0`.
+- Pre-releases use `vMAJOR.MINOR.PATCH-rc.N`, for example `v0.2.0-rc.1`.
+- Tags are annotated and created only from `main` after the roadmap's
+  release-blocking conditions and the phase acceptance criteria pass. Sign the
+  tag when a signing key is available.
+- A published tag is never moved or deleted. If a release is wrong, publish a
+  new patch release.
+- The `CHANGELOG.md` entry is the source of the release notes.
+- The planned milestones are: M0 `0.1.0` (P00–P02 merged; CI-protected and
+  licensed), M1 `0.2.0` (P03–P05, portable foundation), M2 `0.3.0` (P06–P08,
+  2D rendering preview), M3 Gate A `0.5.0` or `1.0.0`, then the 3D and advanced
+  milestones in the roadmap.
+- No tag is created by Phase 02. The first tag remains blocked by CI activation
+  and the hardware gates above.
+
+## Secret-content clearance
+
+The Phase 02 scan used gitleaks 8.30.1 over all commits reachable from all refs
+with `--redact`. It scanned the full history reachable from all refs (~4.65 MB)
+and found **0 secrets**. The
+redacted report and command log are in `.agents/evidence/p02/`; the method and
+reproduction command are in [security-scan](security-scan.md). Re-run the scan
+before every tag. If a future scan finds a real secret, revoke or rotate it
+first; history rewriting requires explicit owner approval.
 
 ## Compatibility and package contract
 
-OpenGL 3.3 core is requested for the clear-color sample; no renderer is provided. Shared-library builds fail configure until an export policy exists. CMake 3.21 replaces 3.15 to support schema-3 presets. See development.md for input, allocator and hook API breaks. Package config discovers OpenGL, GLFW and GLM and exports GameEngine::Engine. Source candidates exclude generated outputs, audit binaries and private local files. Distribute confirmed engine license and dependency notices before publishing.
+OpenGL 3.3 core is requested for the clear-color sample; no renderer is
+provided. Shared-library builds fail configure until an export policy exists.
+CMake 3.21 replaces 3.15 to support schema-3 presets. Package compatibility is
+`SameMinorVersion` while the project is in `0.x`. See development.md for input,
+allocator and hook API breaks. Package config discovers OpenGL, GLFW and GLM
+and exports `GameEngine::Engine`. Source candidates exclude generated outputs,
+audit binaries and private local files. Distribute the confirmed engine licence
+and dependency notices before publishing.
 
 ## Dependency attribution inventory
 
-The local dependency source includes GLFW's zlib/libpng-style LICENSE.md and GLM's copying.txt (MIT or modified MIT alternatives in that file). Khronos core headers contain their own copyright/license notices. OpenGL is supplied by the system library/driver. These dependency terms do not grant a license to this engine. The exact source notices are copied into `docs/dependency-notices/` for review; packaged static dependencies/driver redistribution require selecting the applicable terms and retaining notices. No dependency binaries are bundled in the candidate source archive.
+GLFW uses a zlib/libpng-style licence; GLM offers the Happy Bunny variant or
+MIT, and this project selects MIT; the Khronos OpenGL headers use MIT. OpenGL is
+supplied by the system driver. The exact upstream notices are copied into
+[`docs/dependency-notices/`](dependency-notices/). These dependency terms do not
+grant a licence to the engine. Packaged static dependencies and driver
+redistribution require retaining the applicable notices. No dependency binaries
+are bundled in the candidate source archive.
 
 ## Release checklist
 
-Confirm all 18 roadmap acceptance rows in `.cursor/production-readiness-completion-report.md`, including partially blocked subcriteria. Rebuild a candidate source archive, run Debug/Release/sanitizers, verify relocated installation and clean exported paths, preserve raw five-run benchmarks, validate README commands, confirm licensing and all hardware/remote gates. An item with an unverified required subcriterion is BLOCKED, even if its code is implemented. No universal FPS claim is supported.
+1. Confirm the current roadmap phase acceptance rows and §14.1 definition of
+   done; an item with an unverified required subcriterion stays BLOCKED.
+2. Rebuild a candidate source archive from a clean tree and confirm it contains
+   `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, and the
+   dependency notices.
+3. Run Debug, Release, and ASan+UBSan with GCC plus Debug and Sanitize with
+   Clang; run the `unit` and `graphics` labels. The unit label includes the
+   assertion-death wrapper; the graphics label includes the real-GLFW lifecycle
+   test and the 120-frame Sandbox smoke.
+4. Run the relocated installed-package consumer, confirm no absolute source
+   path is exported, and run
+   `cmake -DINSTALL_PREFIX=<stage> -P cmake/CheckInstalledHeaders.cmake`.
+5. Preserve five raw benchmark runs and download the CI benchmark artifact when
+   CI is active.
+6. Run the format gate, the full-history secret scan, and `git diff --check` on
+   a clean tree.
+7. Execute the physical hardware checklist and the vsync-on/vsync-off pacing
+   measurement.
+8. Confirm required CI checks are green on the release commit.
+9. Add the changelog entry, create the annotated tag from `main`, and publish
+   the release notes. Do not tag while any gate above is unresolved.

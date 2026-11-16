@@ -1,10 +1,10 @@
 Test project /home/nov/Github/2D-3D-GameEngine/build/clang-debug
     Start 2: graphics-window-lifecycle
-1/1 Test #2: graphics-window-lifecycle ........   Passed    7.31 sec
+1/1 Test #2: graphics-window-lifecycle ........   Passed    6.83 sec
 
 100% tests passed out of 1
 
 Label Time Summary:
-graphics    =   7.31 sec*proc (1 test)
+graphics    =   6.83 sec*proc (1 test)
 
-Total Test time (real) =   7.31 sec
+Total Test time (real) =   6.83 sec

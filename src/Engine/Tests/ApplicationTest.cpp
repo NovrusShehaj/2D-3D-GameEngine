@@ -1,10 +1,12 @@
 #include "Engine/Core/Application.hpp"
 #include "Engine/Memory/Memory.hpp"
+#include "Engine/Testing/TestSeams.hpp"
 #include "FakePlatform.hpp"
 #include "TestFramework.hpp"
 #include <cmath>
 #include <limits>
 #include <stdexcept>
+#include <vector>
 namespace {
 struct App : Engine::Application {
     explicit App(const Engine::Config &c = {}) : Application(c) {}
@@ -48,6 +50,30 @@ ENGINE_TEST(application, destruction_and_100_cycles) {
     CHECK(Fake::terminateCount == 100);
     CHECK(Fake::attachedAtDestroy == 0);
 }
+ENGINE_TEST(application, frame_arena_resets_each_frame) {
+    Fake::Reset();
+    struct ArenaApp final : Engine::Application {
+        explicit ArenaApp(const Engine::Config &config = {}) : Application(config) {}
+        std::vector<std::size_t> usedAtEntry;
+        void Update(float) override {
+            auto *arena = Engine::Memory::GetLinearAllocator();
+            REQUIRE(arena != nullptr);
+            usedAtEntry.push_back(arena->GetUsed());
+            CHECK(arena->Allocate(64) != nullptr);
+            if (usedAtEntry.size() == 3) {
+                Close();
+            }
+        }
+    };
+
+    ArenaApp app;
+    app.Run();
+    REQUIRE(app.usedAtEntry.size() == 3);
+    for (std::size_t used : app.usedAtEntry) {
+        CHECK(used == 0);
+    }
+}
+
 ENGINE_TEST(application, hooks_and_single_owner) {
     for (int stage = 0; stage <= 4; ++stage) {
         Fake::Reset();
@@ -200,13 +226,12 @@ ENGINE_TEST(input, sparse_hotplug_failed_fetch_and_stable_borrow) {
     Fake::Reset();
 }
 
-#include "../Memory/Backing.hpp"
 #include "AllocationProbe.hpp"
 ENGINE_TEST(application, every_cpp_allocation_failure_rolls_back) {
     bool reachedSuccess = false;
     for (int point = 0; point < 80; ++point) {
         Fake::Reset();
-        const auto before = Engine::MemoryDetail::liveBackings;
+        const auto before = Engine::Memory::GetLiveBackingCount();
         Probe::failAfter = point;
         try {
             App app;
@@ -218,7 +243,7 @@ ENGINE_TEST(application, every_cpp_allocation_failure_rolls_back) {
         CHECK(Fake::liveWindows == 0);
         CHECK(Fake::attachedAtDestroy == 0);
         CHECK(!Engine::Memory::IsInitialized());
-        CHECK(Engine::MemoryDetail::liveBackings == before);
+        CHECK(Engine::Memory::GetLiveBackingCount() == before);
         if (reachedSuccess)
             break;
     }
@@ -228,10 +253,11 @@ ENGINE_TEST(application, every_cpp_allocation_failure_rolls_back) {
 ENGINE_TEST(application, minimize_restore_and_backing_failures) {
     for (int point : {0, 1}) {
         Fake::Reset();
-        Engine::MemoryDetail::backingFailureCountdown = point;
+        Engine::Testing::SetBackingFailureCountdown(point);
         REQUIRE_THROWS_AS(App{}, std::bad_alloc);
+        Engine::Testing::ResetBackingFailureCountdown();
         CHECK(!Engine::Memory::IsInitialized());
-        CHECK(Engine::MemoryDetail::liveBackings == 0);
+        CHECK(Engine::Memory::GetLiveBackingCount() == 0);
     }
     Fake::Reset();
     {

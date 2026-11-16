@@ -2,7 +2,7 @@
 
 ## Build from a fresh clone
 
-Everything below needs only a C++17 compiler, CMake 3.21+, a formatter, and installed GLFW 3.3+/GLM/OpenGL development packages. No repository-local tool tree is required; configuration never downloads dependencies.
+Everything below needs only a C++17 compiler, CMake 3.21+, a formatter, and installed GLFW 3.3+/GLM/OpenGL development packages. No repository-local tool tree is required. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`; future non-system dependencies follow [THIRD_PARTY.md](../THIRD_PARTY.md): vendored small libraries or `FetchContent` pinned to a full commit hash. Floating versions are not accepted.
 
 Install the dependencies for your platform, then build. On Debian/Ubuntu:
 
@@ -71,6 +71,12 @@ outside the repository.
 
 Historical command-level evidence from the original completion session, including arguments, exit codes and logs, is in `.cursor/evidence/commands.json`. That session used a local `.tools/` tool tree on a different machine; it is retained as a record and is not required to build.
 
+Submission, review, dependency, security, and release rules are in
+[CONTRIBUTING.md](../CONTRIBUTING.md). Dependency acquisition and attribution
+are in [THIRD_PARTY.md](../THIRD_PARTY.md); the secret-scan result is in
+[security-scan.md](security-scan.md); version and tag rules are in
+[release.md](release.md).
+
 ## Architecture
 
 Engine owns one main-thread Application, its window, InputSystem and Memory service. Copy/move ownership is forbidden. Callbacks detach before input/window destruction; the window user pointer belongs to Application. Standalone InputSystem borrows a live window and owns its callbacks exclusively. A second InputSystem or Application is rejected. Methods are not synchronized; calling from another thread violates the contract.
@@ -83,13 +89,31 @@ Gamepad slots retain their object identity until InputSystem destruction. GetGam
 
 Linear allocation supports power-of-two alignment by padding the actual backing address; it returns null if size plus padding cannot fit. Zero size returns null, zero capacity is valid. Pool construction requires positive object size, power-of-two alignment no greater than max_align_t, and at least one slot. Stride also aligns free-list pointers. Allocate() uses the configured contract; explicit Allocate(size, alignment) rejects zero/oversized/incompatible requests. Invalid/null/interior/foreign/double frees leave state unchanged. One byte of occupancy metadata per slot makes frees constant time. Neither allocator destroys caller objects. Destroy placement objects before Clear; Clear invalidates every borrow, resets usage and preserves peak. Memory Init is transactional, rejects repeated Init, and Shutdown is idempotent; service getters return null outside its lifetime.
 
-No engine factory is exposed: Sandbox constructs its local derived type directly. API compatibility breaks include optional gamepad pointer lookup, explicit BeginFrame, bounded UTF-8 text, stricter allocations, noncopyable ownership, one-shot Run, and CMake 3.21 minimum.
+`MemoryConfig` (`linearSize`, `poolSlotSize`, `poolSlotAlignment`, `poolSize`) is part of `Application::Config::memory`; defaults are 1 MiB, 64-byte slots, `max_align_t` alignment, and 64 KiB. The linear allocator is the per-frame scratch arena: the run loop clears it at the start of every frame, so allocations made during `Initialize` and previous frames are invalid before the first `Update`. Use the pool allocator or the heap for state that must outlive a frame. `Memory::ResetFrameArena()` exposes the same reset for tests; `Memory::GetLiveBackingCount()` is a diagnostic count of native backing allocations.
+
+No engine factory is exposed: Sandbox constructs its local derived type directly. API compatibility breaks include optional gamepad pointer lookup, explicit BeginFrame, bounded UTF-8 text, stricter allocations, noncopyable ownership, one-shot Run, configurable memory sizes, and CMake 3.21 minimum. The test seams `Memory::InitForTesting` and `InputSystem::s_ActiveInputSystem` are no longer public; they were never supported application APIs.
+
+## Diagnostics, assertions, and test seams
+
+`Engine::Core/Log` provides `Trace`, `Debug`, `Info`, `Warning`, `Error`, and `Fatal` levels with a process-global sink. The default sink writes to stderr; `Log::SetSink` replaces it and `Log::ResetSink` restores the default. Level filtering is inclusive and defaults to `Info`. Logging never throws: formatting, allocation, and sink failures are contained, including inside GLFW C callbacks. The sink is not synchronized; the engine remains main-thread only.
+
+`ENGINE_ASSERT(condition)` is a debug assertion. Under `NDEBUG` it compiles out and does not evaluate the condition. `ENGINE_VERIFY(condition)` always evaluates and fails in every configuration. Both route through `Log::FatalMessage`, which logs the file/line expression, prints a stack trace where the platform provides `execinfo.h`, and aborts. The fatal handler is not a signal handler and is not async-signal-safe.
+
+Test-only state lives behind `src/Engine/Testing/TestSeams.hpp` and is compiled only into `EngineTests` with `ENGINE_TESTING`. It is not installed. The native-backing failure hook and countdown live in the test target, not the shipping library; the benchmark uses the public `Memory::GetLiveBackingCount()` diagnostic instead of a private header. `cmake/CheckInstalledHeaders.cmake` rejects `InitForTesting`, `s_ActiveInputSystem`, or `backingFailureCountdown` in an installed include tree.
 
 ## Tests and quality
 
-EngineTests links a deterministic fake GLFW/viewport implementation only into the test executable. It does not certify a native driver. Tests cover failure injection through actual allocation sites, platform acquisition errors, hooks, clock/poll ordering, input boundaries, and memory lifecycle. Internal backing allocation counters live in `src/Engine/Memory/Backing.hpp`; tests alone change the failure countdown. AllocationProbe replaces new/delete only in EngineTests. Real Sandbox and FoundationBench link the real GLFW library.
+EngineTests links a deterministic fake GLFW/viewport implementation only into the test executable. It does not certify a native driver. Tests cover failure injection through actual allocation sites, platform acquisition errors, hooks, clock/poll ordering, input boundaries, memory lifecycle, logging/sink filtering, and the frame arena. Test-only seams live in `src/Engine/Testing/TestSeams.hpp` and are compiled only into EngineTests with `ENGINE_TESTING`; they are not installed. AllocationProbe replaces new/delete only in EngineTests. Real Sandbox and FoundationBench link the real GLFW library.
 
-`GraphicsLifecycleTest` is the real-platform counterpart: it constructs and destroys a real Application (window, OpenGL context, input, and Memory service) 100 times. It is labelled `graphics`, and exits 77 when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set so a headless `ctest` records a skip. CI runs it under Xvfb.
+`engine-tests` runs 68 cases; `engine-assertion-failure` is a separate CTest wrapper that verifies the fatal assertion/verification path emits its message and aborts. `GraphicsLifecycleTest` is the real-platform counterpart: it constructs and destroys a real Application (window, OpenGL context, input, and Memory service) 100 times. It is labelled `graphics`, and exits 77 when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set so a headless `ctest` records a skip. CI runs it under Xvfb.
+
+Run `EngineTests --list` for cases; `--suite=log`, `--suite=memory`, `--suite=input`, and `--suite=application` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds for `engine-tests` and `graphics-window-lifecycle`. Every public header is compiled as the first include in an independent target with propagated dependencies.
+
+After installing to a stage, verify the installed-header seam policy:
+
+```sh
+cmake -DINSTALL_PREFIX=<stage> -P cmake/CheckInstalledHeaders.cmake
+```
 
 Run `EngineTests --list` for cases; `--suite=memory`, `--suite=input`, and `--suite=application` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds for `engine-tests` and 120 seconds for `graphics-window-lifecycle`. Every public header is compiled as the first include in an independent target with propagated dependencies.
 
@@ -108,12 +132,12 @@ Warnings: GCC/Clang Wall, Wextra, Wpedantic, Wconversion, Wsign-conversion, Wsha
 
 CI defines four job families:
 
-- `linux (Debug|Release|Sanitize)`: GCC with `ENGINE_WARNINGS_AS_ERRORS=ON`, the unit suite, and the negative runner controls. Release also runs five benchmarks, installs and relocates the package consumer, builds and tests the source archive, and uploads the benchmark CSVs as the `foundation-benchmark-csv` artifact.
+- `linux (Debug|Release|Sanitize)`: GCC with `ENGINE_WARNINGS_AS_ERRORS=ON`, the unit suite, and the negative runner controls. Release also runs five benchmarks, installs and relocates the package consumer, runs the installed-header seam check, builds and tests the source archive, and uploads the benchmark CSVs as the `foundation-benchmark-csv` artifact.
 - `clang (Debug|Sanitize)`: the same unit suite with Clang and `-Werror`.
 - `format`: one dedicated clang-format 18 gate.
 - `graphics`: the real-GLFW lifecycle test and the 120-frame Sandbox smoke under Xvfb.
 
-CI runs on every pull request and on pushes to `main`. Activation requires a working Actions billing/plan for this private repository (Q2); the workflow itself does not weaken any P00 check. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
+CI runs on every pull request and on pushes to `main`. Activation requires a working Actions billing/plan for this private repository (Q2); the workflow itself does not weaken any P00 check. Local evidence is retained under `.agents/evidence/`. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
 
 Once activated, `main` is protected with a pull request requirement, strict required checks for the jobs above, and no force pushes or deletions. This is a single-maintainer project (Q8), so the human-review requirement uses the roadmap's documented substitute: a self-review against the PR checklist with a 24-hour cooling period, recorded in the PR. Add a second reviewer to the rule when one exists.
 

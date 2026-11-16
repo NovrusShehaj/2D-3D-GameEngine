@@ -1,1 +1,2 @@
 SKIP: no DISPLAY or WAYLAND_DISPLAY; run under Xvfb in CI
+direct headless exit=77

@@ -4,8 +4,8 @@
 // NDEBUG), modulo alignment with alignment=0 (division by zero), and
 // overflow-prone offset math. Tests cover both baseline behavior and regressions.
 #include "Engine/Memory/LinearAllocator.hpp"
+#include "Engine/Testing/TestSeams.hpp"
 
-#include "../Memory/Backing.hpp"
 #include "TestFramework.hpp"
 
 #include <cstddef>
@@ -112,7 +112,7 @@ ENGINE_TEST(memory, linear_allocate_failure_throws_bad_alloc) {
     // constructor throws rather than returning a broken object.
     bool thrown = false;
     try {
-        Engine::MemoryDetail::backingFailureCountdown = 0;
+        Engine::Testing::SetBackingFailureCountdown(0);
         Engine::LinearAllocator huge(64);
         (void)huge;
     } catch (const std::bad_alloc &) {
@@ -120,6 +120,7 @@ ENGINE_TEST(memory, linear_allocate_failure_throws_bad_alloc) {
     } catch (...) {
         thrown = false;
     }
+    Engine::Testing::ResetBackingFailureCountdown();
     CHECK(thrown);
 }
 

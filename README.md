@@ -6,7 +6,7 @@ A C++17 **experimental engine foundation**: one GLFW window, keyboard/mouse/game
 
 This is not a production release. Linux code-level tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). Physical window/GPU/controller behavior beyond a clear-color smoke, other operating systems, and remote CI execution remain unverified where listed there.
 
-Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, GLM, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default. Dependencies must already be installed or supplied through `CMAKE_PREFIX_PATH`; configuration never downloads them. Distribution is static only.
+Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, GLM, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`. Future non-system dependencies follow [THIRD_PARTY.md](THIRD_PARTY.md): small libraries are vendored with their licences, larger ones use `FetchContent` pinned to a full commit hash, and floating versions are not accepted. Distribution is static only.
 
 ## Build, test, run
 
@@ -48,16 +48,28 @@ int main() { Demo app; app.Run(); }
 
 One Application may be alive at a time. All engine/platform operations belong to the main thread. `Run()` is allowed once. Native resources are cleaned up on failure and on destruction without Run. `Shutdown()` runs only after Initialize returns successfully; derived resources should use RAII so a throwing Initialize is safe. Input/window borrows expire when Run finishes or the application is destroyed. See [public contracts](docs/development.md).
 
+## Diagnostics and memory
+
+`Engine::Log` provides level-filtered logging with a pluggable sink and a default stderr sink. `ENGINE_ASSERT` is compiled out under `NDEBUG`; `ENGINE_VERIFY` always checks. Fatal failures log their file/line and abort after a stack trace where the platform supports one.
+
+`Application::Config::memory` sets the linear and pool allocator sizes. The linear allocator is a per-frame scratch arena cleared at the start of every frame; use the pool or heap for state that outlives a frame. Test-only seams are not installed with the public headers.
+
 ## Repository
 
-- `include/Engine`, `src/Engine`: application, input, memory, and separate test runner.
+- `include/Engine`, `src/Engine`: application, input, memory, diagnostics, and separate test runner.
 - `samples/Sandbox`: clear-color sample; `benchmarks`: CPU measurement harness.
 - `tests/consumer`, `cmake`: consumer validation and install/export configuration.
 - `docs`, `.github/workflows`: development, performance, release, and CI guidance.
-- [`.agents/production-readiness-master-roadmap.md`](.agents/production-readiness-master-roadmap.md): current production-readiness roadmap and Phase 00 evidence; [`.cursor`](.cursor): preserved audit, progress, and completion evidence.
+- [`.agents/production-readiness-master-roadmap.md`](.agents/production-readiness-master-roadmap.md): current production-readiness roadmap and phase evidence; [`.cursor`](.cursor): preserved audit, progress, and completion evidence.
+- [LICENSE](LICENSE), [THIRD_PARTY.md](THIRD_PARTY.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md): licensing, dependency attribution, change history, and contribution rules.
 
-Contributions should build Debug/Release, run headless tests, add failure-path regressions, and follow the warning/format policy in [development](docs/development.md). [Performance](docs/performance.md) reports measurements without FPS promises. [Release notes](docs/release.md) list compatibility changes and outstanding gates.
+Contributions should build Debug/Release, run headless tests, add failure-path regressions, and follow the warning/format policy in [development](docs/development.md). Read [CONTRIBUTING.md](CONTRIBUTING.md) for branch, review, dependency, and security rules; [CHANGELOG.md](CHANGELOG.md) records notable changes. [Performance](docs/performance.md) reports measurements without FPS promises. [Release notes](docs/release.md) list compatibility changes and outstanding gates.
 
 ## Licensing
 
-**BLOCKED: owner confirmation required.** The earlier README said MIT, but no LICENSE establishes a grant or attribution. No license or ownership has been invented; this repository is not cleared for distribution. See dependency notices and remaining decisions in [release notes](docs/release.md).
+GameEngine is released under the [MIT License](LICENSE), copyright (c) 2026
+Novrus Shehaj. Third-party dependencies retain their own licences. See
+[THIRD_PARTY.md](THIRD_PARTY.md) for the acquisition policy and current
+inventory, and [`docs/dependency-notices/`](docs/dependency-notices/) for the
+copied upstream notices. The secret-content scan result is recorded in
+[`docs/security-scan.md`](docs/security-scan.md).

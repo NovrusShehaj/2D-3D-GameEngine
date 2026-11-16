@@ -55,10 +55,8 @@ class InputSystem {
 
     int GetConnectedGamepadCount() const noexcept { return m_ConnectedGamepads; }
 
-    // Internal: owner of the process-global GLFW joystick callback. GLFW
-    // registers joystick callbacks per-library, so exactly one InputSystem
-    // may exist per process (enforced in the constructor).
-    static InputSystem *s_ActiveInputSystem;
+    // GLFW registers joystick callbacks per-library, so exactly one
+    // InputSystem may exist per process (enforced in the constructor).
     void OnJoystickEvent(int jid, int event) noexcept;
     bool CallbackFailed() const noexcept { return m_CallbackFailed; }
     void RecordCallbackFailure() noexcept { m_CallbackFailed = true; }

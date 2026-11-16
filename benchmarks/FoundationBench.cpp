@@ -1,4 +1,3 @@
-#include "../src/Engine/Memory/Backing.hpp"
 #include "Engine/Core/Application.hpp"
 #include "Engine/Memory/Memory.hpp"
 #include <algorithm>
@@ -122,16 +121,16 @@ int main(int argc, char **argv) {
         glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_NULL);
         Engine::Config config;
         config.createOpenGLContext = false;
-        const auto before = Engine::MemoryDetail::liveBackings;
+        const auto before = Engine::Memory::GetLiveBackingCount();
         try {
             Measure("application_null_start_stop", 1, [&] { Engine::Application app(config); });
         } catch (const std::exception &e) {
             std::cerr << "BLOCKED null lifecycle: " << e.what() << '\n';
             return 3;
         }
-        if (Engine::MemoryDetail::liveBackings != before || Engine::Memory::IsInitialized())
+        if (Engine::Memory::GetLiveBackingCount() != before || Engine::Memory::IsInitialized())
             return 1;
-        std::cout << "lifecycle,111,live_backings," << Engine::MemoryDetail::liveBackings
+        std::cout << "lifecycle,111,live_backings," << Engine::Memory::GetLiveBackingCount()
                   << ",context,none,vsync,not_applicable\n";
 #else
         std::cerr << "BLOCKED null lifecycle requires GLFW 3.4+\n";

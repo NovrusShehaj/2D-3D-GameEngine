@@ -62,6 +62,7 @@ jobs:
           done
           cmake --install build/release --prefix "$PWD/build/stage"
           mv build/stage build/relocated
+          cmake -DINSTALL_PREFIX="$PWD/build/relocated" -P cmake/CheckInstalledHeaders.cmake
           cmake -S tests/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$PWD/build/relocated"
           cmake --build build/consumer --parallel 2
           "build/consumer/consumer"
