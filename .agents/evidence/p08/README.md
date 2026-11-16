@@ -2,7 +2,8 @@
 
 Date: 2026-11-16 (UTC). Branch:
 `feat/production-readiness-p08-render2d`. PR:
-[NovrusShehaj/2D-3D-GameEngine#9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9).
+[NovrusShehaj/2D-3D-GameEngine#9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9),
+merged as `70ab912`.
 
 ## Status
 
@@ -33,6 +34,7 @@ Windows/macOS execution remain blocked by the Actions billing issue (B2).
 | --- | --- | --- |
 | GCC Debug/Release/Sanitize full CTest | pass; 5/5 registrations | `debug-ctest.log`, `release-ctest.log`, `sanitize-ctest.log` |
 | Clang Debug/Sanitize full CTest | pass; zero warnings | `clang-*-ctest.log` |
+| Post-merge `main` re-run, all five presets | pass; 5/5 registrations each | `main-*-ctest.log`, `main-*-render2d-tests.log` |
 | Sprite batching/sorting | pass; 4 sprites -> 1 draw, two textures -> 2 draws | `*-render2d-tests.log` |
 | Tint/flip image test | pass within tolerance | `*-render2d-tests.log` |
 | Camera resize/aspect policy | pass at 1280×720 and 1000×700 | `*-render2d-tests.log` |
