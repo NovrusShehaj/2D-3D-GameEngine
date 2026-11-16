@@ -74,15 +74,17 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > the textured-quad Sandbox are implemented and Linux-verified on Mesa
 > llvmpipe and merged through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7)
 > (merge commit `9b5715d`); hosted CI remains blocked by billing (B2), so the
-> image-test CI path and Windows/macOS execution are not claimed.
+> image-test CI path and Windows/macOS execution are not claimed. P06 is
+> therefore **PARTIALLY COMPLETE**, because its acceptance explicitly requires
+> the CI software renderer.
 >
 > **Phase 07 status (2026-11-16):** asset-root resolution, typed generational
 > handles, reference-counted cache/unload, PNG/JPEG (stb_image), text/shader
 > source, and JSON (picojson) loaders, placeholders, and path sanitisation are
 > implemented and Linux/llvmpipe-verified and merged through
 > [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) (merge
-> commit `a96c1f6`); hosted CI and Windows/macOS execution remain blocked by
-> billing (B2).
+> commit `a96c1f6`). P07 is **COMPLETE (local implementation)**; hosted CI and
+> Windows/macOS execution remain blocked by billing (B2).
 
 ### Phase tracking
 
@@ -94,12 +96,13 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
 | P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Merged — implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | `234fcb3` | 2026-11-15 |
-| P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — implementation/Linux+llvmpipe verification complete; hosted CI and Windows/macOS pending | `9b5715d` | 2026-11-16 |
-| P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Merged — implementation/Linux+llvmpipe verification complete; hosted CI and Windows/macOS pending | `a96c1f6` | 2026-11-16 |
+| P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — local verification complete; CI image acceptance open; **PARTIALLY COMPLETE** | `9b5715d` | 2026-11-16 |
+| P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Merged — local verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `a96c1f6` | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P07 are merged into `main`; P07 is
-merged through PR #8 as `a96c1f6` and Linux/llvmpipe-verified. P06 is
-merged through PR #7 as `9b5715d` and Linux/llvmpipe-verified. P05 is
+merged through PR #8 as `a96c1f6` and is complete for its local acceptance
+criteria. P06 is merged through PR #7 as `9b5715d` but remains **PARTIALLY
+COMPLETE** until its explicit CI software-renderer criterion runs. P05 is
 merged through PR #6 as `234fcb3` and is Linux-verified. The integrated tree
 passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and
 installed-header checks. Phase 00, Phase 02, and Phase 03 are complete. P05
@@ -965,7 +968,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** all image tests within tolerance on the CI software renderer; resource counters zero at exit; Sandbox draws a textured quad.
 - **Delivery:** branch `feat/production-readiness-p06-render-core`, published, one PR with a screenshot.
 - **Risk/effort:** Medium. Risk: software-renderer pixel differences — tolerance thresholds, never exact equality.
-- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED**, merged through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) as `9b5715d`. Hosted CI remains blocked by billing (B2), so the CI image path and Windows/macOS execution are pending.
+- **Status (2026-11-16):** **PARTIALLY COMPLETE** — implementation is merged through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) as `9b5715d` and passes locally on Mesa llvmpipe, but its explicit CI software-renderer acceptance has not run. Hosted CI remains blocked by billing (B2); Windows/macOS execution is also pending.
 
 #### P06 execution record
 
@@ -1002,7 +1005,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** no crash or sanitizer finding on any malformed input in the test corpus; cache reports zero live assets at shutdown.
 - **Delivery:** branch `feat/production-readiness-p07-assets`, published, one PR.
 - **Risk/effort:** Medium. Risk: file parsing is the engine's first untrusted-input surface — fuzz corpus is mandatory, not optional.
-- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED**, merged through [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) as `a96c1f6`. Hosted CI remains blocked by billing (B2), so hosted fuzz/image execution and Windows/macOS verification are pending.
+- **Status (2026-11-16):** **COMPLETE (local implementation)** — merged through [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) as `a96c1f6`; local unit, sanitizer, path/fuzz, JSON, and PNG/JPEG render tests pass. Hosted fuzz/image execution and Windows/macOS verification remain unexecuted under the project-wide CI blocker (B2).
 
 #### P07 execution record
 
@@ -1473,7 +1476,7 @@ P13 then polishes rather than integrates. Apply the same approach to 3D from P14
 | --- | --- | --- |
 | M0 | P00–P02 merged: committed, licensed foundation (P02); CI protection still pending P01/Q2 | 0.1.0 (first tag) |
 | M1 | P03–P05: portable foundation (T0); P05 cross-platform verification pending | 0.2.0 |
-| M2 | P06–P08: 2D rendering preview; P06/P07 merged, P08 pending | 0.3.0 |
+| M2 | P06–P08: 2D rendering preview; P06/P07 merged (P06 CI acceptance open), P08 pending | 0.3.0 |
 | M3 | Gate A | 0.5.0 or 1.0.0 (owner decision) |
 | M4 | Gate B | next major/minor |
 | M5 | Gate C | later major |

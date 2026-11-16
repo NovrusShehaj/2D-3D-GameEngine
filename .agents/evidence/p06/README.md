@@ -9,9 +9,10 @@ merged as `9b5715d`.
 
 The render device, RAII resources, state, counters, shader diagnostics, image
 tests, and textured-quad Sandbox are implemented and **Linux-verified on Mesa
-llvmpipe**. P06 is locally complete. Hosted CI and Windows/macOS execution are
-not claimed because GitHub Actions still fail before any job starts due to the
-repository billing block (B2).
+llvmpipe**. The local implementation is complete, but P06 remains **PARTIALLY
+COMPLETE** because its acceptance explicitly requires the CI software renderer.
+Hosted CI and Windows/macOS execution are not claimed because GitHub Actions
+still fail before any job starts due to the repository billing block (B2).
 
 ## Scope delivered
 

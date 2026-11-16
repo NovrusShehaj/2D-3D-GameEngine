@@ -10,8 +10,8 @@ merged as `a96c1f6`.
 Asset-root resolution, path sanitisation, typed generational handles,
 reference-counted caching, explicit unload/shutdown, PNG/JPEG/text/JSON loaders,
 placeholders, and malformed-input tests are implemented and **Linux/llvmpipe
-verified**. Hosted CI and Windows/macOS execution remain blocked by the Actions
-billing issue (B2).
+verified**. P07 is **COMPLETE (local implementation)**; hosted CI and
+Windows/macOS execution remain blocked by the Actions billing issue (B2).
 
 ## Scope delivered
 
