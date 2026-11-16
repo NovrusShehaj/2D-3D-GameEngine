@@ -50,8 +50,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 >
 > **Phase 04 status (2026-11-15):** the fixed-step accumulator,
 > `FixedUpdate`, interpolation alpha, configurable catch-up cap, idle event
-> waits, and optional vsync-off frame limiter are implemented and locally
-> verified on `feat/production-readiness-p04-frame-loop`; PR pending.
+> waits, and optional vsync-off frame limiter are merged through
+> [PR #5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5).
 > D3, D11, and TIME-001 are closed. GitHub Actions remain deferred by the same
 > owner instruction; local evidence:
 > [`.agents/evidence/p04/`](evidence/p04/README.md).
@@ -64,12 +64,11 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P01 | `feat/production-readiness-p01-ci` | [#2](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2) | Merged — workflow/toolchain integrated; hosted CI and branch protection deferred by owner (Q2) | `99483ed` | 2026-11-15 |
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
-| P04 | `feat/production-readiness-p04-frame-loop` | pending | Implementation/local verification complete; PR pending; hosted CI deferred by owner (P01/Q2) | — | 2026-11-15 |
+| P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | PR #5 merge | 2026-11-15 |
 
-**Completion audit (2026-11-15):** P00–P03 are merged into `main`; P04 is
-implemented and locally verified with its PR pending. The integrated tree
-passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and
-installed-header checks. Phase 00, Phase 02, and Phase 03 are complete. Phase
+**Completion audit (2026-11-15):** P00–P04 are merged into `main`. The
+integrated tree passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging,
+and installed-header checks. Phase 00, Phase 02, and Phase 03 are complete. Phase
 01's workflow/toolchain is complete, but its hosted CI and branch-protection
 acceptance criteria are deferred by explicit owner instruction and remain
 release blockers. P01 was merged after P02/P03 because of that deferral; the
@@ -844,7 +843,7 @@ The hosted sanitizer criterion was **deferred by explicit owner instruction on 2
 - **Completion:** D3, D11 closed; TIME-001 complete.
 - **Delivery:** branch `feat/production-readiness-p04-frame-loop`, published, one PR.
 - **Risk/effort:** Small. Risk: changing loop order breaks input edge timing — the 19 input tests guard this.
-- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p04-frame-loop`; PR pending. D3, D11, and TIME-001 are closed. GitHub Actions remain deferred by the owner's CI waiver; the local GCC/Clang and ASan+UBSan matrices pass. Local evidence: [`.agents/evidence/p04/`](evidence/p04/README.md).
+- **Status (2026-11-15):** **COMPLETE** and merged through [PR #5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5). D3, D11, and TIME-001 are closed. GitHub Actions remain deferred by the owner's CI waiver; the local GCC/Clang and ASan+UBSan matrices pass. Local evidence: [`.agents/evidence/p04/`](evidence/p04/README.md).
 
 #### P04 execution record
 
@@ -1332,7 +1331,7 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P03 are merged; P01's workflow/toolchain changes are in `main`.
 3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04.
 4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
-5. **P04 implemented locally:** merge the P04 PR, then start P05 (platform abstraction and portability). Hosted evidence remains blocked by Q2.
+5. **P04 merged:** start P05 (platform abstraction and portability). Hosted evidence remains blocked by Q2.
 
 ### 13.3 Parallelizable and blocked work
 
@@ -1461,7 +1460,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 04 — Fixed-timestep loop and frame pacing**, on `feat/production-readiness-p04-frame-loop` — **implemented and locally verified on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p04/`. Phases 00–03 are merged; P01's workflow/toolchain is in `main`, but hosted CI and branch protection are deferred by owner decision (Q2). The local GCC/Clang and ASan+UBSan matrices pass. The next code phase is P05 (platform abstraction and portability), whose hosted evidence will remain blocked until Q2 is resolved.
+**Phase 04 — Fixed-timestep loop and frame pacing**, on `feat/production-readiness-p04-frame-loop` — **merged on 2026-11-15**; see §10.3's execution record and `.agents/evidence/p04/`. Phases 00–03 are merged; P01's workflow/toolchain is in `main`, but hosted CI and branch protection are deferred by owner decision (Q2). The local GCC/Clang and ASan+UBSan matrices pass. The next code phase is P05 (platform abstraction and portability), whose hosted evidence will remain blocked until Q2 is resolved.
 
 ### Rationale for the sequence
 

@@ -1,7 +1,8 @@
 # Phase 04 evidence — fixed-timestep loop and frame pacing
 
 Date: 2026-11-15 (UTC). Branch: `feat/production-readiness-p04-frame-loop`.
-PR: pending publication.
+PR: [NovrusShehaj/2D-3D-GameEngine#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5)
+(merged).
 
 ## Status
 
