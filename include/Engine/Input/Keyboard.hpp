@@ -8,14 +8,15 @@
 //    and IsKeyPressed()==false on the next Update. Edges never persist
 //    beyond their frame.
 //  * IsKeyPressed() includes the frame in which the key was first pressed.
-//  * SetKeyState() expects GLFW_PRESS / GLFW_RELEASE action codes; other
-//    values (e.g. GLFW_REPEAT) are ignored so edges stay exact. Repeat
-//    reporting is available via GLFW's raw callback users, not this API.
+//  * SetKeyState() takes KeyAction values; repeat and unknown actions are
+//    ignored so edges stay exact. Raw integer codes remain for compatibility.
 //  * Text input is UTF-8, bounded to kMaxTextInput bytes per frame.
 //    Invalid Unicode scalars and overflow are recorded (TextOverflowed()/
 //    TextHadInvalidScalar()) instead of corrupting the buffer. Append while
 //    disabled is rejected. Appending never throws and never grows unbounded.
 #pragma once
+
+#include "InputCodes.hpp"
 
 #include <array>
 #include <cstddef>
@@ -42,13 +43,21 @@ class Keyboard {
     void BeginFrame() noexcept;
     void Update() noexcept;
 
-    // GLFW event ingress; contains no allocation and never throws.
-    void SetKeyState(int key, int action) noexcept;
-    void OnFocusLost() noexcept; // INPUT-001: release/reset on focus loss.
+    // Platform event ingress; contains no allocation and never throws.
+    void SetKeyState(Key key, KeyAction action) noexcept;
+    void SetKeyState(int key, int action) noexcept; // Compatibility overload.
+    void OnFocusLost() noexcept;                    // INPUT-001: release/reset on focus loss.
 
+    KeyState GetKeyState(Key key) const noexcept;
+    bool IsKeyPressed(Key key) const noexcept;
+    bool IsKeyJustPressed(Key key) const noexcept;
+    bool IsKeyReleased(Key key) const noexcept;
+    bool IsKeyJustReleased(Key key) const noexcept;
+
+    // Compatibility overloads for one 0.x release. Prefer Key above.
     KeyState GetKeyState(int key) const noexcept;
-    bool IsKeyPressed(int key) const noexcept;     // Held (incl. first frame).
-    bool IsKeyJustPressed(int key) const noexcept; // True during the edge frame only.
+    bool IsKeyPressed(int key) const noexcept;
+    bool IsKeyJustPressed(int key) const noexcept;
     bool IsKeyReleased(int key) const noexcept;
     bool IsKeyJustReleased(int key) const noexcept;
 

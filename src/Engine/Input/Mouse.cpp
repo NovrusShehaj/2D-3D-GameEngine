@@ -1,38 +1,49 @@
 // Mouse.cpp
 // INPUT-001: edge flags separate from held state, accumulated scroll,
-// initial cursor sampling, and owner-window cursor mode.
+// initial cursor sampling, and owner-window cursor mode. P05 keeps GLFW in
+// this implementation file.
 #include "Engine/Input/Mouse.hpp"
 
+#include "Engine/Platform/Window.hpp"
+
+#define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
 namespace Engine {
 
-Mouse::Mouse(GLFWwindow *owningWindow) noexcept : m_OwningWindow(owningWindow) {
+Mouse::Mouse(Window *owningWindow) noexcept : m_Window(owningWindow) {
     m_Raw.fill(false);
     m_JustPressed.fill(false);
     m_JustReleased.fill(false);
-    // INPUT-001: sample the initial cursor so the first delta is not a jump
-    // from (0,0) to the real position.
-    if (m_OwningWindow != nullptr) {
+    if (m_Window != nullptr && m_Window->GetNativeHandle() != nullptr) {
         double x = 0.0;
         double y = 0.0;
-        glfwGetCursorPos(m_OwningWindow, &x, &y);
-        m_Position = glm::dvec2(x, y);
+        glfwGetCursorPos(static_cast<GLFWwindow *>(m_Window->GetNativeHandle()), &x, &y);
+        m_PositionX = x;
+        m_PositionY = y;
     }
-    m_PreviousPosition = m_Position;
+    m_PreviousX = m_PositionX;
+    m_PreviousY = m_PositionY;
 }
 
 void Mouse::BeginFrame() noexcept {
-    // Per-frame edges expire exactly once per frame (INPUT-001).
     m_JustPressed.fill(false);
     m_JustReleased.fill(false);
-    m_PreviousPosition = m_Position;
+    m_PreviousX = m_PositionX;
+    m_PreviousY = m_PositionY;
 }
 
 void Mouse::EndFrame() noexcept {
-    m_PositionDelta = glm::vec2(m_Position - m_PreviousPosition);
-    m_ScrollDelta = glm::vec2(m_ScrollAccum);
-    m_ScrollAccum = glm::dvec2(0.0, 0.0); // Reset exactly once per frame.
+    m_PositionDelta.x = static_cast<float>(m_PositionX - m_PreviousX);
+    m_PositionDelta.y = static_cast<float>(m_PositionY - m_PreviousY);
+    m_ScrollDelta.x = static_cast<float>(m_ScrollAccumX);
+    m_ScrollDelta.y = static_cast<float>(m_ScrollAccumY);
+    m_ScrollAccumX = 0.0;
+    m_ScrollAccumY = 0.0;
+}
+
+void Mouse::SetButtonState(MouseButton button, KeyAction action) noexcept {
+    SetButtonState(static_cast<int>(button), static_cast<int>(action));
 }
 
 void Mouse::SetButtonState(int button, int action) noexcept {
@@ -40,12 +51,12 @@ void Mouse::SetButtonState(int button, int action) noexcept {
         return;
     }
     const std::size_t index = static_cast<std::size_t>(button);
-    if (action == GLFW_PRESS) {
+    if (action == static_cast<int>(KeyAction::Press)) {
         if (!m_Raw[index]) {
             m_JustPressed[index] = true;
         }
         m_Raw[index] = true;
-    } else if (action == GLFW_RELEASE) {
+    } else if (action == static_cast<int>(KeyAction::Release)) {
         if (m_Raw[index]) {
             m_JustReleased[index] = true;
         }
@@ -54,22 +65,45 @@ void Mouse::SetButtonState(int button, int action) noexcept {
 }
 
 void Mouse::SetCursorPosition(double xpos, double ypos) noexcept {
-    m_Position = glm::dvec2(xpos, ypos);
+    m_PositionX = xpos;
+    m_PositionY = ypos;
 }
 
 void Mouse::SetScrollOffset(double xoffset, double yoffset) noexcept {
-    // INPUT-001: accumulate; the old code overwrote prior events.
-    m_ScrollAccum += glm::dvec2(xoffset, yoffset);
+    m_ScrollAccumX += xoffset;
+    m_ScrollAccumY += yoffset;
 }
 
 void Mouse::OnFocusLost() noexcept {
     m_Raw.fill(false);
     m_JustPressed.fill(false);
     m_JustReleased.fill(false);
-    m_ScrollAccum = glm::dvec2(0.0, 0.0);
-    m_ScrollDelta = glm::vec2(0.0f);
-    m_PositionDelta = glm::vec2(0.0f);
-    m_PreviousPosition = m_Position;
+    m_ScrollAccumX = 0.0;
+    m_ScrollAccumY = 0.0;
+    m_ScrollDelta = {};
+    m_PositionDelta = {};
+    m_PreviousX = m_PositionX;
+    m_PreviousY = m_PositionY;
+}
+
+Mouse::ButtonState Mouse::GetButtonState(MouseButton button) const noexcept {
+    return GetButtonState(static_cast<int>(button));
+}
+
+bool Mouse::IsButtonPressed(MouseButton button) const noexcept {
+    return IsButtonPressed(static_cast<int>(button));
+}
+
+bool Mouse::IsButtonJustPressed(MouseButton button) const noexcept {
+    return IsButtonJustPressed(static_cast<int>(button));
+}
+
+bool Mouse::IsButtonReleased(MouseButton button) const noexcept {
+    return IsButtonReleased(static_cast<int>(button));
+}
+
+bool Mouse::IsButtonJustReleased(MouseButton button) const noexcept {
+    return IsButtonJustReleased(static_cast<int>(button));
 }
 
 Mouse::ButtonState Mouse::GetButtonState(int button) const noexcept {
@@ -84,43 +118,50 @@ Mouse::ButtonState Mouse::GetButtonState(int button) const noexcept {
         return JUST_RELEASED;
     }
     if (m_JustPressed[i] && m_JustReleased[i]) {
-        return JUST_PRESSED; // Same-frame tap surfaces as the press edge.
+        return JUST_PRESSED;
     }
     return m_Raw[i] ? PRESSED : RELEASED;
 }
 
 bool Mouse::IsButtonPressed(int button) const noexcept {
-    if (button < 0 || button >= static_cast<int>(kButtonCount))
+    if (button < 0 || button >= static_cast<int>(kButtonCount)) {
         return false;
+    }
     return m_Raw[static_cast<std::size_t>(button)];
 }
 
 bool Mouse::IsButtonJustPressed(int button) const noexcept {
-    if (button < 0 || button >= static_cast<int>(kButtonCount))
+    if (button < 0 || button >= static_cast<int>(kButtonCount)) {
         return false;
+    }
     return m_JustPressed[static_cast<std::size_t>(button)];
 }
 
 bool Mouse::IsButtonReleased(int button) const noexcept { return !IsButtonPressed(button); }
 
 bool Mouse::IsButtonJustReleased(int button) const noexcept {
-    if (button < 0 || button >= static_cast<int>(kButtonCount))
+    if (button < 0 || button >= static_cast<int>(kButtonCount)) {
         return false;
+    }
     return m_JustReleased[static_cast<std::size_t>(button)];
 }
 
-glm::vec2 Mouse::GetPosition() const noexcept { return glm::vec2(m_Position); }
+Vec2 Mouse::GetPosition() const noexcept {
+    return {static_cast<float>(m_PositionX), static_cast<float>(m_PositionY)};
+}
 
-glm::vec2 Mouse::GetPositionDelta() const noexcept { return m_PositionDelta; }
+Vec2 Mouse::GetPositionDelta() const noexcept { return m_PositionDelta; }
 
-glm::vec2 Mouse::GetScrollDelta() const noexcept { return m_ScrollDelta; }
+Vec2 Mouse::GetScrollDelta() const noexcept { return m_ScrollDelta; }
 
-void Mouse::SetCursorMode(int mode) noexcept {
-    // INPUT-001: apply to the owning window; the old code used
-    // glfwGetCurrentContext(), which is not necessarily this window.
-    if (m_OwningWindow != nullptr) {
-        glfwSetInputMode(m_OwningWindow, GLFW_CURSOR, mode);
+void Mouse::SetCursorMode(CursorMode mode) noexcept {
+    if (m_Window != nullptr) {
+        m_Window->SetCursorMode(mode);
     }
+}
+
+CursorMode Mouse::GetCursorMode() const noexcept {
+    return m_Window != nullptr ? m_Window->GetCursorMode() : CursorMode::Normal;
 }
 
 } // namespace Engine

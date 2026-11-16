@@ -1,5 +1,9 @@
 #include "Engine/Core/Application.hpp"
 #include "Engine/Memory/Memory.hpp"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -108,8 +112,8 @@ int main(int argc, char **argv) {
         keyboard.BeginFrame();
         mouse.BeginFrame();
         for (int i = 0; i < 256; ++i) {
-            keyboard.SetKeyState(i, GLFW_PRESS);
-            keyboard.SetKeyState(i, GLFW_RELEASE);
+            keyboard.SetKeyState(static_cast<Engine::Key>(i), Engine::KeyAction::Press);
+            keyboard.SetKeyState(static_cast<Engine::Key>(i), Engine::KeyAction::Release);
             keyboard.AppendTextInput(0x1F600);
             mouse.SetScrollOffset(1, 1);
         }

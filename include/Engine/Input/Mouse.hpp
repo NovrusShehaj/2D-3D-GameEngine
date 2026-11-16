@@ -1,26 +1,18 @@
 // Mouse.hpp
 //
-// Mouse state (INPUT-001).
-//
-// Frame contract (must be driven by InputSystem):
-//  * BeginFrame()  — expires last frame's JUST_* edges and snapshots the
-//    cursor position; call before polling events.
-//  * EndFrame()    — finalizes the position delta and publishes accumulated
-//    scroll; call after polling events, before user Update.
-//  * Edges never persist beyond their frame; scroll from multiple events in
-//    one frame accumulates instead of overwriting (the old code overwrote).
-//  * The initial cursor position is sampled once so the first delta is sane.
-//  * Cursor mode applies to the owning window recorded at construction, not
-//    to "whatever context is current" (the old behavior).
+// Mouse state (INPUT-001/P05). The public API uses engine button/cursor enums
+// and Vec2; platform and math-library types stay out of this header.
 #pragma once
+
+#include "Engine/Math/Vec2.hpp"
+#include "InputCodes.hpp"
 
 #include <array>
 #include <cstddef>
-#include <glm/glm.hpp>
-
-struct GLFWwindow;
 
 namespace Engine {
+
+class Window;
 
 class Mouse {
   public:
@@ -28,7 +20,7 @@ class Mouse {
 
     static constexpr std::size_t kButtonCount = 8;
 
-    explicit Mouse(GLFWwindow *owningWindow) noexcept;
+    explicit Mouse(Window *owningWindow) noexcept;
 
     Mouse(const Mouse &) = delete;
     Mouse &operator=(const Mouse &) = delete;
@@ -36,35 +28,45 @@ class Mouse {
     void BeginFrame() noexcept;
     void EndFrame() noexcept;
 
-    // GLFW event ingress; never throws, never allocates.
-    void SetButtonState(int button, int action) noexcept;
+    void SetButtonState(MouseButton button, KeyAction action) noexcept;
+    void SetButtonState(int button, int action) noexcept; // Compatibility overload.
     void SetCursorPosition(double xpos, double ypos) noexcept;
     void SetScrollOffset(double xoffset, double yoffset) noexcept;
-    void OnFocusLost() noexcept; // INPUT-001: reset transients on focus loss.
+    void OnFocusLost() noexcept;
 
+    ButtonState GetButtonState(MouseButton button) const noexcept;
+    bool IsButtonPressed(MouseButton button) const noexcept;
+    bool IsButtonJustPressed(MouseButton button) const noexcept;
+    bool IsButtonReleased(MouseButton button) const noexcept;
+    bool IsButtonJustReleased(MouseButton button) const noexcept;
+
+    // Compatibility overloads for one 0.x release. Prefer MouseButton above.
     ButtonState GetButtonState(int button) const noexcept;
-    bool IsButtonPressed(int button) const noexcept;     // Held incl. first frame.
-    bool IsButtonJustPressed(int button) const noexcept; // Edge frame only.
+    bool IsButtonPressed(int button) const noexcept;
+    bool IsButtonJustPressed(int button) const noexcept;
     bool IsButtonReleased(int button) const noexcept;
     bool IsButtonJustReleased(int button) const noexcept;
 
-    glm::vec2 GetPosition() const noexcept;
-    glm::vec2 GetPositionDelta() const noexcept; // Published by EndFrame().
-    glm::vec2 GetScrollDelta() const noexcept;   // Accumulated; published by EndFrame().
+    Vec2 GetPosition() const noexcept;
+    Vec2 GetPositionDelta() const noexcept;
+    Vec2 GetScrollDelta() const noexcept;
 
-    // mode: GLFW_CURSOR_NORMAL / GLFW_CURSOR_HIDDEN / GLFW_CURSOR_DISABLED.
-    void SetCursorMode(int mode) noexcept;
+    void SetCursorMode(CursorMode mode) noexcept;
+    CursorMode GetCursorMode() const noexcept;
 
   private:
     std::array<bool, kButtonCount> m_Raw{};
     std::array<bool, kButtonCount> m_JustPressed{};
     std::array<bool, kButtonCount> m_JustReleased{};
-    glm::dvec2 m_Position{0.0, 0.0};
-    glm::dvec2 m_PreviousPosition{0.0, 0.0};
-    glm::vec2 m_PositionDelta{0.0f, 0.0f};
-    glm::vec2 m_ScrollDelta{0.0f, 0.0f};
-    glm::dvec2 m_ScrollAccum{0.0, 0.0};
-    GLFWwindow *m_OwningWindow = nullptr; // Borrowed; set by InputSystem.
+    double m_PositionX = 0.0;
+    double m_PositionY = 0.0;
+    double m_PreviousX = 0.0;
+    double m_PreviousY = 0.0;
+    Vec2 m_PositionDelta{};
+    Vec2 m_ScrollDelta{};
+    double m_ScrollAccumX = 0.0;
+    double m_ScrollAccumY = 0.0;
+    Window *m_Window = nullptr; // Borrowed; set by InputSystem.
 };
 
 } // namespace Engine

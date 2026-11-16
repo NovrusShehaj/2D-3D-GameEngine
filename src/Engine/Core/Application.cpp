@@ -1,14 +1,12 @@
-#define GL_GLEXT_PROTOTYPES
 // Application.cpp
 // LIFE-001: exception-safe ownership with defined teardown order.
-// TIME-001: double-precision baseline, capped deltas, stop-after-close.
-// PLAT-001: documented context baseline, framebuffer/viewport handling.
+// TIME-001/P04: fixed/variable timing, idle waits, frame limiter.
+// PLAT-001/P05: platform window/event abstraction and GL function table.
 #include "Engine/Core/Application.hpp"
 
-#include "Engine/Core/Log.hpp"
 #include "Engine/Memory/Memory.hpp"
 
-#include <GLFW/glfw3.h>
+#include <glad/gl.h>
 
 #include <chrono>
 #include <climits>
@@ -22,53 +20,17 @@ namespace Engine {
 namespace {
 // Single active application per process (LIFE-001/QUAL-001).
 Application *s_ActiveApplication = nullptr;
-
-void ErrorCallback(int error, const char *description) noexcept {
-    Log::Error("[glfw] error ", error, ": ", description != nullptr ? description : "unknown");
-}
-
-Application *AppFromWindow(GLFWwindow *window) noexcept {
-    if (window == nullptr)
-        return nullptr;
-    return static_cast<Application *>(glfwGetWindowUserPointer(window));
-}
-
 } // namespace
 
-void Application::HandleResize(GLFWwindow *window, int width, int height) noexcept {
-    // PLAT-001: logical and framebuffer sizes are distinct (high-DPI);
-    // zero-size frames skip render/swap rather than dividing by zero.
-    if (auto *app = AppFromWindow(window)) {
-        app->m_Width = static_cast<std::size_t>(width > 0 ? width : 0);
-        app->m_Height = static_cast<std::size_t>(height > 0 ? height : 0);
-    }
-}
-
-void Application::HandleFramebufferResize(GLFWwindow *window, int width, int height) noexcept {
-    if (auto *app = AppFromWindow(window)) {
-        app->m_FramebufferWidth = static_cast<std::size_t>(width > 0 ? width : 0);
-        app->m_FramebufferHeight = static_cast<std::size_t>(height > 0 ? height : 0);
-    }
-}
-
-void Application::HandleWindowClose(GLFWwindow *window) noexcept {
-    if (auto *app = AppFromWindow(window)) {
-        app->Close(); // TIME-001: close is honored before another update.
-    }
-}
-
-Application::Application(const Config &config)
-    : m_Config(config), m_Width(config.width), m_Height(config.height) {
-    // LIFE-001: one owner per process; also guards against partial global
-    // state from a second concurrent application.
+Application::Application(const Config &config) : m_Config(config), m_Window() {
     if (s_ActiveApplication != nullptr) {
         throw std::logic_error("An Application instance is already active in this process");
     }
     s_ActiveApplication = this;
 
-    // PLAT-001: dimensions must be positive and fit GLFW's signed API range.
-    if (m_Width == 0 || m_Height == 0 || m_Width > static_cast<std::size_t>(INT_MAX) ||
-        m_Height > static_cast<std::size_t>(INT_MAX)) {
+    if (m_Config.width == 0 || m_Config.height == 0 ||
+        m_Config.width > static_cast<std::size_t>(INT_MAX) ||
+        m_Config.height > static_cast<std::size_t>(INT_MAX)) {
         s_ActiveApplication = nullptr;
         throw std::invalid_argument(
             "Config width/height must be nonzero and within signed int range");
@@ -87,7 +49,6 @@ Application::Application(const Config &config)
     }
 
     try {
-        // MEM-003/P03: Init is transactional; failure aborts construction.
         if (!Memory::Init(m_Config.memory)) {
             throw std::runtime_error("Memory::Init failed or already initialized");
         }
@@ -97,11 +58,8 @@ Application::Application(const Config &config)
             throw std::runtime_error("Failed to initialize application window");
         }
 
-        // LIFE-001: input is created while the window is alive and destroyed
-        // before the window (DestroyWindow ordering below).
         m_InputSystem = std::make_unique<InputSystem>(m_Window);
     } catch (...) {
-        // LIFE-001: roll back everything acquired so far, then rethrow.
         m_InputSystem.reset();
         DestroyWindow();
         ShutdownPlatform();
@@ -111,8 +69,6 @@ Application::Application(const Config &config)
 }
 
 Application::~Application() {
-    // LIFE-001: destructor never calls user hooks; native resources are
-    // released here only if Run() was never reached (Run releases its own).
     m_InputSystem.reset();
     DestroyWindow();
     ShutdownPlatform();
@@ -122,95 +78,27 @@ Application::~Application() {
 }
 
 bool Application::InitializeWindow() {
-    if (m_Window != nullptr) {
-        return true;
-    }
-
-    glfwSetErrorCallback(ErrorCallback);
-    if (glfwInit() != GLFW_TRUE) {
-        Log::Error("Failed to initialize GLFW");
-        return false;
-    }
-    m_GlfwInitialized = true; // LIFE-001: exactly one matching glfwTerminate.
-
-    glfwDefaultWindowHints();
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, m_Config.contextMajor);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, m_Config.contextMinor);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
-    if (!m_Config.createOpenGLContext) {
-        glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API); // Headless test window.
-    }
-
-    if (m_Config.fullscreen && glfwGetPrimaryMonitor() == nullptr)
-        throw std::runtime_error("Fullscreen requested without a primary monitor");
-
-    m_Window = glfwCreateWindow(static_cast<int>(m_Width), static_cast<int>(m_Height),
-                                m_Config.title.c_str(),
-                                m_Config.fullscreen ? glfwGetPrimaryMonitor() : nullptr, nullptr);
-    if (m_Window == nullptr) {
-        // PLAT-001: the GLFW error callback names the reason (unsupported
-        // context, missing platform, invalid monitor, ...). glfwTerminate
-        // is NOT called here; the constructor rollback terminates once.
-        Log::Error("Failed to create GLFW window (requested GL ", m_Config.contextMajor, ".",
-                   m_Config.contextMinor, " core)");
-        return false;
-    }
-
-    if (m_Config.createOpenGLContext) {
-        glfwMakeContextCurrent(m_Window);
-        glfwSwapInterval(m_Config.vsync ? 1 : 0);
-        m_HasGLContext = true;
-    }
-
-    if (m_Config.diagnostics) {
-        Log::Info("GLFW ", glfwGetVersionString(), "; context ",
-                  m_HasGLContext ? glfwGetWindowAttrib(m_Window, GLFW_CONTEXT_VERSION_MAJOR) : 0,
-                  '.',
-                  m_HasGLContext ? glfwGetWindowAttrib(m_Window, GLFW_CONTEXT_VERSION_MINOR) : 0,
-                  "; vsync ", m_Config.vsync ? "on" : "off");
-    }
-    // PLAT-001: record both logical and framebuffer sizes.
-    int fbWidth = 0;
-    int fbHeight = 0;
-    glfwGetFramebufferSize(m_Window, &fbWidth, &fbHeight);
-    if (fbWidth > 0)
-        m_FramebufferWidth = static_cast<std::size_t>(fbWidth);
-    if (fbHeight > 0)
-        m_FramebufferHeight = static_cast<std::size_t>(fbHeight);
-
-    if (m_HasGLContext)
-        glViewport(0, 0, fbWidth, fbHeight);
-    glfwSetWindowUserPointer(m_Window, this);
-    glfwSetWindowSizeCallback(m_Window, HandleResize);
-    glfwSetFramebufferSizeCallback(m_Window, HandleFramebufferResize);
-    glfwSetWindowCloseCallback(m_Window, HandleWindowClose);
-    return true;
+    WindowConfig config;
+    config.title = m_Config.title;
+    config.width = m_Config.width;
+    config.height = m_Config.height;
+    config.vsync = m_Config.vsync;
+    config.diagnostics = m_Config.diagnostics;
+    config.fullscreen = m_Config.fullscreen;
+    config.contextMajor = m_Config.contextMajor;
+    config.contextMinor = m_Config.contextMinor;
+    config.createOpenGLContext = m_Config.createOpenGLContext;
+    return m_Window.Create(config);
 }
 
 void Application::DestroyWindow() noexcept {
     // LIFE-001 defined teardown order: input (which detaches its callbacks)
     // dies first while the window is still alive, then the window.
     m_InputSystem.reset();
-    if (m_Window != nullptr) {
-        // Clear all callbacks before destruction so no event can re-enter.
-        glfwSetWindowCloseCallback(m_Window, nullptr);
-        glfwSetFramebufferSizeCallback(m_Window, nullptr);
-        glfwSetWindowSizeCallback(m_Window, nullptr);
-        glfwSetWindowUserPointer(m_Window, nullptr);
-        glfwDestroyWindow(m_Window);
-        m_Window = nullptr;
-        m_HasGLContext = false;
-    }
+    m_Window.Destroy();
 }
 
 void Application::ShutdownPlatform() noexcept {
-    // LIFE-001: GLFW dies after the window; Memory last. Each teardown step
-    // runs at most once, tracked by explicit flags.
-    if (m_GlfwInitialized) {
-        glfwTerminate();
-        m_GlfwInitialized = false;
-    }
     if (m_MemoryInitialized) {
         Memory::Shutdown();
         m_MemoryInitialized = false;
@@ -223,9 +111,9 @@ void Application::FrameLoop() {
     constexpr double kIdleWaitSeconds = 0.1;
     const double fixedDelta = 1.0 / m_Config.fixedUpdateRate;
     double accumulator = 0.0;
-    m_LastFrameTime = glfwGetTime();
+    m_LastFrameTime = m_Window.GetTime();
 
-    while (!m_ShouldStop && glfwWindowShouldClose(m_Window) == 0) {
+    while (!m_ShouldStop && !m_Window.ShouldClose()) {
         const auto frameStart = std::chrono::steady_clock::now();
 
         // P03: the linear allocator is a frame scratch arena. Clear it at the
@@ -234,11 +122,11 @@ void Application::FrameLoop() {
         Memory::ResetFrameArena();
 
         // TIME-001: double-precision timing, finite nonnegative capped delta.
-        double now = glfwGetTime();
+        double now = m_Window.GetTime();
         double rawDelta = now - m_LastFrameTime;
         m_LastFrameTime = now;
         if (!(rawDelta > 0.0) || std::isnan(rawDelta)) {
-            rawDelta = 0.0; // Clock went backwards or produced zero/NaN.
+            rawDelta = 0.0;
         }
         if (rawDelta > static_cast<double>(kMaxDeltaTime)) {
             rawDelta = static_cast<double>(kMaxDeltaTime);
@@ -248,37 +136,36 @@ void Application::FrameLoop() {
 
         // INPUT-001 frame contract: BeginFrame -> PollEvents -> Update.
         m_InputSystem->BeginFrame();
-        glfwPollEvents();
+        m_Window.PollEvents();
         m_InputSystem->Update();
 
-        // TIME-001: after polling a close event, stop before another
-        // update/render pass (the old code updated once more).
-        if (m_ShouldStop || glfwWindowShouldClose(m_Window) != 0) {
+        // P05: deliver queued window events to the application hook. Focus loss
+        // is handled synchronously by InputSystem's Window handler, so the
+        // event is informational here.
+        for (const WindowEvent &event : m_Window.TakeEvents()) {
+            OnWindowEvent(event);
+        }
+
+        if (m_ShouldStop || m_Window.ShouldClose()) {
             break;
         }
 
         // TIME-001/P04: pause and minimized frames wait for events instead of
         // spinning. Discard the waited time so it cannot become simulation
         // time on the next active frame.
-        if (m_Config.pauseWhenUnfocused &&
-            glfwGetWindowAttrib(m_Window, GLFW_FOCUSED) != GLFW_TRUE) {
-            glfwWaitEventsTimeout(kIdleWaitSeconds);
-            m_LastFrameTime = glfwGetTime();
+        if (m_Config.pauseWhenUnfocused && !m_Window.IsFocused()) {
+            m_Window.WaitEventsTimeout(kIdleWaitSeconds);
+            m_LastFrameTime = m_Window.GetTime();
             continue;
         }
 
-        // PLAT-001: a zero-size framebuffer (minimized) skips render/swap.
-        int fbWidth = 0;
-        int fbHeight = 0;
-        glfwGetFramebufferSize(m_Window, &fbWidth, &fbHeight);
-        if (fbWidth <= 0 || fbHeight <= 0) {
-            glfwWaitEventsTimeout(kIdleWaitSeconds);
-            m_LastFrameTime = glfwGetTime();
+        const std::size_t fbWidth = m_Window.GetFramebufferWidth();
+        const std::size_t fbHeight = m_Window.GetFramebufferHeight();
+        if (fbWidth == 0 || fbHeight == 0) {
+            m_Window.WaitEventsTimeout(kIdleWaitSeconds);
+            m_LastFrameTime = m_Window.GetTime();
             continue;
         }
-
-        m_FramebufferWidth = static_cast<std::size_t>(fbWidth);
-        m_FramebufferHeight = static_cast<std::size_t>(fbHeight);
 
         // P04: fixed-step accumulator. Drop time beyond the catch-up budget
         // rather than allowing a spiral, then run at most that many steps.
@@ -304,13 +191,13 @@ void Application::FrameLoop() {
         }
 
         Update(deltaTime);
-        if (m_HasGLContext) {
-            glViewport(0, 0, fbWidth, fbHeight);
+        if (m_Window.HasOpenGLContext()) {
+            glViewport(0, 0, static_cast<GLsizei>(fbWidth), static_cast<GLsizei>(fbHeight));
             Render();
         }
 
-        if (m_HasGLContext) {
-            glfwSwapBuffers(m_Window);
+        if (m_Window.HasOpenGLContext()) {
+            m_Window.SwapBuffers();
         }
 
         // P04: optional frame limiter for vsync-disabled presentation.
@@ -328,7 +215,6 @@ void Application::FrameLoop() {
 }
 
 void Application::Run() {
-    // LIFE-001: Run executes exactly once; repeated calls are rejected.
     if (m_RanOnce) {
         throw std::logic_error("Application::Run may only be called once");
     }
@@ -339,15 +225,12 @@ void Application::Run() {
 
     try {
         Initialize();
-        initializeCompleted = true; // Set only if Initialize returned normally.
+        initializeCompleted = true;
         FrameLoop();
     } catch (...) {
-        // LIFE-001: the first exception is rethrown after native teardown.
         pendingException = std::current_exception();
     }
 
-    // Pairing rule: user Shutdown runs exactly when Initialize completed
-    // (normally). If Initialize itself threw, Shutdown is not called.
     if (initializeCompleted) {
         try {
             Shutdown();
@@ -358,7 +241,6 @@ void Application::Run() {
         }
     }
 
-    // LIFE-001: unconditional native teardown in defined order.
     m_InputSystem.reset();
     DestroyWindow();
     ShutdownPlatform();
@@ -368,6 +250,6 @@ void Application::Run() {
     }
 }
 
-double Application::GetTime() const noexcept { return m_GlfwInitialized ? glfwGetTime() : 0.0; }
+double Application::GetTime() const noexcept { return m_Window.GetTime(); }
 
 } // namespace Engine

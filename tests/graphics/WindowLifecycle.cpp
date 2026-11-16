@@ -39,7 +39,7 @@ int main() {
 
             {
                 Engine::Application app(config);
-                if (app.GetWindow() == nullptr) {
+                if (!app.GetWindow().IsValid()) {
                     std::cerr << "FAIL: no window on cycle " << cycle << '\n';
                     return 1;
                 }
