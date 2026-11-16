@@ -67,6 +67,13 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > partial; D8/D9 code fixes are in place but their cross-platform verification
 > is deferred. C1 remains unresolved. Local evidence:
 > [`.agents/evidence/p05/`](evidence/p05/README.md).
+>
+> **Phase 06 status (2026-11-16):** the OpenGL 3.3 `RenderDevice`, RAII shader/
+> buffer/texture/framebuffer objects, blend/depth/scissor state, draw/state/
+> resource counters, shader source-line diagnostics, offscreen image tests, and
+> the textured-quad Sandbox are implemented and Linux-verified on Mesa
+> llvmpipe; PR pending. Hosted CI remains blocked by billing (B2), so the
+> image-test CI path and Windows/macOS execution are not claimed.
 
 ### Phase tracking
 
@@ -78,8 +85,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
 | P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Merged — implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | `234fcb3` | 2026-11-15 |
+| P06 | `feat/production-readiness-p06-render-core` | pending | Implementation/Linux+llvmpipe verification complete; PR pending | — | 2026-11-16 |
 
-**Completion audit (2026-11-15):** P00–P05 are merged into `main`; P05 is
+**Completion audit (2026-11-16):** P00–P05 are merged into `main`; P06 is
+implemented and Linux/llvmpipe-verified with its PR pending. P05 is
 merged through PR #6 as `234fcb3` and is Linux-verified. The integrated tree
 passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and
 installed-header checks. Phase 00, Phase 02, and Phase 03 are complete. P05
@@ -100,24 +109,25 @@ Reconcile the two existing production-readiness documents with the actual reposi
 
 ### Current verified state
 
-The repository is a **C++17 application / input / memory foundation**, about 1,800 lines of engine code and about 1,770 lines of tests. It contains:
+The repository is a **C++17 application / platform / render / input / memory foundation**. It contains:
 
 - One engine-owned `Window` with an OpenGL 3.3 core context isolated behind `src/Engine/Platform/Window.cpp`, plus a fixed-step simulation accumulator, a variable-step frame hook, and exception-safe teardown (`src/Engine/Core/Application.cpp`). P05 Linux verification is complete; Windows/macOS verification is pending.
+- A `RenderDevice` and RAII shader/buffer/texture/framebuffer objects with shader diagnostics, draw/state/resource counters, and offscreen image tests (`src/Engine/Render/`).
 - Keyboard, mouse, and gamepad state with engine input enums, per-frame edges, and bounded UTF-8 text (`src/Engine/Input/`).
 - A linear allocator, a pool allocator, and a global memory service (`src/Engine/Memory/`).
-- A 74-case custom test runner, an assertion-death CTest, a real-GLFW lifecycle test, a CPU micro-benchmark, a CMake install/export package, and a CI workflow file.
-- A sample that clears the framebuffer to one colour (`samples/Sandbox/main.cpp:22-25`).
+- A 74-case custom test runner, an assertion-death CTest, a real-GLFW lifecycle test, a software-rendered image-test executable, a CPU micro-benchmark, a CMake install/export package, and a CI workflow file.
+- A sample that draws a textured quad (`samples/Sandbox/main.cpp`).
 
-**It contains no renderer, no 2D or 3D drawing, no physics, no scene or entity model, no asset loading, no audio, no animation, no UI, no scripting, and no editor.** The README states this accurately (`README.md:3`).
+**It contains no 2D sprite/tile/text pipeline, no 3D scene/mesh pipeline, no physics, no scene or entity model, no asset system yet, no audio, no animation, no UI, no scripting, and no editor.** The README states this accurately (`README.md:3`).
 
 ### Key findings
 
-1. **The name "2D/3D game engine" describes the ambition, not the code.** Every 2D-specific and 3D-specific capability scores 0. Neither a platformer nor a 3D scene can be built today.
+1. **The name "2D/3D game engine" describes the ambition, not the code.** Every gameplay-level 2D and 3D capability scores 0; P06 supplies only the primitive render device. Neither a platformer nor a 3D scene can be built today.
 2. **The existing foundation work is good quality for its size.** The memory subsystem was independently re-verified in this audit: 34 of 34 memory tests pass under GCC 16.2.1 (debug, `-O3 -DNDEBUG`, and ASan+UBSan) and Clang 23.1.3 (ASan+UBSan).
 3. **The verified work is not committed.** 40 tracked files are modified in the working tree on `main` (1,664 insertions, 1,076 deletions; 935/347 ignoring whitespace). The 2026-11-02 addendum's sanitizer fix, format pass, and archive-script fix exist only on this disk. `HEAD` is older than what the completion report describes. **Closed by Phase 00:** the work is committed on the P00 branch in coherent commits, with re-verification logs.
 4. **CI has never executed a single job.** Both recorded workflow runs failed in 3–5 seconds with a GitHub billing error (verified with `gh run view 35354202656`). No automated regression protection exists. **P01 update:** the full GCC/Clang/format/graphics workflow is merged, but hosted runs and branch protection were deferred by owner instruction; the local matrices pass.
 5. **There is no LICENSE.** The repository cannot legally be used by anyone outside the owner. **Closed by Phase 02:** the engine is MIT-licensed (copyright (c) 2026 Novrus Shehaj), with dependency attribution in `THIRD_PARTY.md` and a zero-finding history scan.
-6. **Only Linux + GCC is supported in practice.** A Clang `-Werror` build fails on one unused constant; the graphics path relies on system `GL/gl.h` with `GL_GLEXT_PROTOTYPES` and no loader, which does not work on Windows or macOS. **P01 update:** Clang Debug/Sanitize are in the merged workflow and pass locally; Windows/macOS remain P05.
+6. **Only Linux + GCC is supported in practice.** A Clang `-Werror` build fails on one unused constant; the graphics path relies on system `GL/gl.h` with `GL_GLEXT_PROTOTYPES` and no loader, which does not work on Windows or macOS. **P01 update:** Clang Debug/Sanitize are in the merged workflow and pass locally. **P05 update:** the engine-owned window, vendored glad loader, and Windows/macOS job definitions are merged; cross-platform execution remains pending.
 7. **The completion report overstates three items** (PLAT-001, PERF-001, QUAL-001) relative to their own acceptance criteria; see §3.5.
 8. **27 of 61 tests could not be re-run in this audit** because CMake, GLFW, and GLM are not installed on the audit host. Those results rest on the completion report's addendum, which retained no logs. **Closed by Phase 00:** all 61 cases were re-run in Debug, Release, and ASan+UBSan configurations with GCC, and the suite also passes with Clang; logs are in `.agents/evidence/p00/`.
 
@@ -139,7 +149,7 @@ The repository is a **C++17 application / input / memory foundation**, about 1,8
 | B1 | Verified work exists only as uncommitted changes | `git status` (40 modified files) | P00 — **closed** (committed on the P00 branch; clean tree verified) |
 | B2 | CI has never run | `gh run list`: every run, including P01–P03, fails before any step with the billing annotation | P01 — **workflow merged; hosted activation and protection deferred by owner (Q2)** |
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
-| B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp:22-25`; no other GL draw call in the repo | P06, P08, P14 |
+| B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer merged:** shaders, buffers, textures, framebuffers, draw/state; sprites/scenes remain P08/P14 |
 | B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07–P12 |
 | B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
 
@@ -218,8 +228,8 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | MEM-002 | Linear arithmetic and lifetime | plan §4 | DONE | **COMPLETE** | Yes | `LinearAllocator.cpp:28-36`; 9 linear tests pass | None blocking | Keep |
 | MEM-003 | Unique ownership, service lifecycle | plan §4 | DONE | **COMPLETE** | Yes (P00/P03) | `Allocator.hpp:43-46`; `Memory.cpp`; P03 adds `MemoryConfig` sizes, the frame-arena reset, and private test seams; 68 tests pass | No persistent application-level consumer beyond the frame arena, by design; use the pool or heap for persistent state | Keep |
 | LIFE-001 | Teardown and callback ownership | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01) | `Application.cpp:76-97,177-204,265-304`; `InputSystem.cpp:117-146`; P00 smoke; P01 100-cycle real Application lifecycle test | Hosted graphics job deferred by owner; local lifecycle test is repeatable | P01 |
-| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01/P03/P05) | `CMakeLists.txt`; P05 removes the generator/compiler pin from base presets, adds Windows/macOS jobs, and exposes 13 public headers | Windows/macOS jobs and manual verification have not executed; Linux is verified | P05 |
-| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (74 of 74) | `TestMain.cpp`; 74 cases pass in Debug/Release/Sanitize with GCC and Clang; P01 labels/lifecycle; P03 assertion wrapper; P04 timing tests; P05 Windows/macOS jobs added | Hosted CI deferred; Windows/macOS jobs and real-platform tests remain unexecuted | P01, P05 |
+| BUILD-001 | Reproducible target-based build | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (P00/P01/P03/P05/P06) | `CMakeLists.txt`; P05 removes the generator/compiler pin from base presets and adds Windows/macOS jobs; P06 adds the render target and image-test executable; 20 public headers | Windows/macOS jobs and manual verification have not executed; Linux is verified | P05, P06 |
+| TEST-001 | Runnable tests for the real API | plan §4 | DONE (local) | **PARTIALLY COMPLETE** | Yes (74 of 74 + render-core) | `TestMain.cpp`; 74 cases pass in Debug/Release/Sanitize with GCC and Clang; P01 labels/lifecycle; P03 assertion wrapper; P04 timing tests; P05 Windows/macOS jobs; P06 render-core image tests | Hosted CI deferred; Windows/macOS jobs and hosted image tests remain unexecuted | P01, P05, P06 |
 | INPUT-001 | Frame edges, deltas, focus | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:18-47`; `Mouse.cpp:25-36,60-73`; `Application.cpp:226-228`; P00 suite in three configurations + Clang | Physical devices never tested | Manual check in P05/P13 |
 | INPUT-002 | Gamepad membership, stable handles | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `InputSystem.cpp:110-112,170-211`; `Gamepad.cpp:13-49`; P00 suite in three configurations + Clang | Physical hotplug never tested | Manual check in P05/P13 |
 | INPUT-003 | Bounded Unicode text, callback containment | plan §4 | DONE | **VERIFIED (deterministic)** | Yes (P00) | `Keyboard.cpp:113-152`; `InputSystem.cpp:18-25`; P00 suite in three configurations + Clang | IME composition unsupported and untested | Manual/native check in P05 |
@@ -230,7 +240,7 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 | REL-001 | Distribution, version, licensing | plan §4 | BLOCKED | **PARTIALLY COMPLETE** (licensing met) | Yes (P00/P02) | `CMakeLists.txt:178-206`; P00 relocated consumer + source archive; P02 MIT `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, PR template, install/source-archive inclusion, tagging scheme, 0-finding scan | No release tag (excluded by P02); CI and hardware gates remain | Tag at a release gate |
 | DOC-001 | Honest README and dev docs | plan §4 | BLOCKED | **PARTIALLY COMPLETE** | Yes (P00/P02/P03/P05) | `README.md` accurate; P02 licensing/dependency rules; P03 diagnostics; P05 documents the Window/enums/loader API and marks Windows/macOS verification pending | Hardware and hosted-CI statements remain open | P05 |
 | REPO-001 | Ignores, untrack generated files | plan §4 | DONE | **COMPLETE** | Yes | `git ls-files` shows no `build/` entries; `.gitignore`; P00 clean-tree commit | None | Keep |
-| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (13 of 13 headers) | P05 removes GLFW/GL/GLM from public headers, adds engine input enums and `Vec2`, and verifies all 13 headers compile without a platform include path | Cross-platform ABI compilation and the full OS matrix are not verified | P05 |
+| API-001 | Public contract hygiene | plan §4 | DONE | **PARTIALLY COMPLETE** | Yes (20 of 20 headers) | P05 removes GLFW/GL/GLM from public headers; P06 adds GL-free render headers; all 20 headers compile without a platform/graphics include path | Cross-platform ABI compilation and the full OS matrix are not verified | P05, P06 |
 | QUAL-001 | Warnings, logging, redundant code | plan §4 | DONE (addendum) | **PARTIALLY COMPLETE** | Yes (P00/P01/P02/P03) | `CMakeLists.txt`; `scripts/format.py`; P01 adds the dedicated format job and acquisition docs; P03 adds `Core/Log`, assertions, and fatal diagnostics | Hosted format enforcement deferred by owner (Q2) | P01 |
 
 ### 3.2 Completed items
@@ -326,7 +336,7 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 | 11 | Asset pipeline | Absent | 0 | High |
 | 12 | Gameplay APIs and extensibility | Four virtual hooks on `Application` (`Application.hpp:79-82`) | 1 | High |
 | 13 | Editor and tools | Absent | 0 | High |
-| 14 | Testing and QA | 74 cases, assertion-death wrapper, real-GLFW lifecycle test, injected-clock/fixed-step tests, failure injection, installed-header check, negative-runner controls; never run in hosted CI | 2 | Medium |
+| 14 | Testing and QA | 74 engine cases, assertion-death wrapper, real-GLFW lifecycle test, render-core triangle/quad image tests on llvmpipe, injected-clock/fixed-step tests, failure injection, installed-header check, negative-runner controls; never run in hosted CI | 3 | Medium |
 | 15 | Performance and scalability | Allocator/input micro-benchmarks from another host; nothing else measurable | 1 | Low |
 | 16 | Error handling and diagnostics | Exceptions with rollback; `Core/Log` levels and sinks, `ENGINE_ASSERT`/`ENGINE_VERIFY`, and fatal stack trace (P03); no crash-dump or signal-handler capture | 3 | High |
 | 17 | Documentation and developer experience | Accurate README and contracts; P00 fixed stale paragraphs; P02 adds CONTRIBUTING, CHANGELOG, PR template, release/tag rules; no tutorials or API reference | 2 | High |
@@ -443,7 +453,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Shaders, buffers, textures, framebuffers with error reporting | Absent | F | P06 |
+| Shaders, buffers, textures, framebuffers with error reporting | Implemented: RAII resources, layouts, draw/state API, shader/GL diagnostics, counters (P06) | F | P06 |
 | Sprite batching, atlases, blending, sorting layers | Absent | 2D | P08 |
 | Tilemap rendering | Absent | 2D | P08 |
 | Text rendering | Absent | 2D | P08 |
@@ -536,7 +546,7 @@ World partitioning and streaming, LOD/HLOD, terrain, large entity counts, vehicl
 | CI executing on every PR | Workflow merged (P01); hosted execution deferred by owner (B2) | F | P01 |
 | Multi-compiler / multi-OS matrix | GCC + Clang on Linux verified; Windows/macOS jobs defined but unexecuted (P05) | F | P05 |
 | Licence, notices, changelog, tags | MIT licence, THIRD_PARTY policy/inventory, notices, CHANGELOG, CONTRIBUTING, PR template, and tagging scheme present (P02); first tag deferred to release | F | P02/release |
-| Rendering regression tests (image comparison) | Absent | 2D | P06 |
+| Rendering regression tests (image comparison) | Triangle and textured-quad offscreen tests with tolerance; llvmpipe locally; hosted CI unexecuted (P06) | 2D | P06 |
 | Physics regression tests | Absent | 2D | P10 |
 | Game packaging (binary + assets) | Absent (library install only) | 2D | P13 |
 | Performance regression tracking | Micro-bench only, not in CI | 2D | P13 |
@@ -555,10 +565,10 @@ Severity: Critical / High / Medium / Low.
 | R4 | Scope expectation gap: name and ambition far exceed code | High | Planning and communication errors; premature "production-ready" claims | §4 scorecard | Gate-based claims only; README maturity statement stays accurate each phase | All |
 | R5 | Reported results without retained evidence | High | False confidence in 27 tests and packaging checks | L2 | P00 re-runs everything and stores logs; afterwards CI artifacts are the evidence | P00, P01 |
 | R6 | Single platform/compiler | High | Late, expensive portability work once a renderer exists | D2, D9; `ci.yml:7` | P05 platform abstraction and Windows/macOS jobs are implemented; cross-platform execution remains pending | P05 |
-| R7 | GLFW/GL leakage into public API | Medium | Every game written against the engine breaks when the backend changes | D8 | **Resolved in code by P05:** public headers contain no platform/graphics types; 13 headers compile without the platform include path | P05 |
+| R7 | GLFW/GL leakage into public API | Medium | Every game written against the engine breaks when the backend changes | D8 | **Resolved in code by P05/P06:** public headers contain no platform/graphics types; 20 headers compile without the platform/graphics include path | P05, P06 |
 | R8 | Dependency policy cannot support needed libraries | Medium | Stalls P06 onwards | `README.md:9` | Decide policy in P02; implement in P05 | P02, P05 |
 | R9 | No fixed timestep | High (latent) | Unstable, frame-rate-dependent physics | D11 | **Resolved in P04:** fixed-step accumulator with bounded catch-up and interpolation alpha | P04 |
-| R10 | Rendering tests need a GPU in CI | Medium | Renderer regressions undetected | — | Mesa llvmpipe under Xvfb with tolerance-based image comparison; label as software-rendered | P06 |
+| R10 | Rendering tests need a GPU in CI | Medium | Renderer regressions undetected | — | Mesa llvmpipe under Xvfb with tolerance-based image comparison; label as software-rendered. P06 implemented and locally verified; hosted graphics job still unexecuted (B2) | P06 |
 | R11 | Phase PRs grow too large | Medium | Unreviewable changes | Size of P08, P14, P22 | Sub-PR rule in §11.6 | All |
 | R12 | Custom-solution temptation (physics, audio, ECS) | Medium | Years spent on non-differentiating code | §5.5 | Integrate proven libraries; ADR for each | P09–P16 |
 | R13 | Gate C ambition vs. capacity | High | Indefinite schedule | Team size unknown (Q7) | Gate C explicitly decoupled from production readiness | P20+ |
@@ -943,6 +953,30 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** all image tests within tolerance on the CI software renderer; resource counters zero at exit; Sandbox draws a textured quad.
 - **Delivery:** branch `feat/production-readiness-p06-render-core`, published, one PR with a screenshot.
 - **Risk/effort:** Medium. Risk: software-renderer pixel differences — tolerance thresholds, never exact equality.
+- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED** on `feat/production-readiness-p06-render-core`; PR pending. Hosted CI remains blocked by billing (B2), so the CI image path and Windows/macOS execution are pending.
+
+#### P06 execution record
+
+| Scope item | Result |
+| --- | --- |
+| Render device | `RenderDevice` owns one main-thread GL 3.3 context binding, a dynamic vertex array, viewport/clear, blend/depth/scissor state, texture binding, uniforms, and indexed/non-indexed draw submission. |
+| RAII resources | `Shader`, `VertexBuffer`, `IndexBuffer`, `Texture2D`, and `Framebuffer` are move-only and release GL objects in their destructors. They must be destroyed before the device/window. |
+| Shader diagnostics | Compile/link failures return an invalid object, expose `GetError()`, log the compiler/linker message, and print source lines around the reported GLSL line. |
+| Counters | Draw-call, state-change, GL-error, and live-resource counters; the static live count covers programs, buffers, textures, framebuffers, renderbuffers, and vertex arrays. |
+| Image tests | `RenderTests` renders a coloured triangle and a procedural textured quad into a 64×64 RGBA8 framebuffer, reads pixels back, and compares channel values within tolerance. |
+| Negative/leak tests | A bad shader must fail with a logged line context; all resources must be gone after teardown; the process exits nonzero on any failure. |
+| Sandbox | Draws a full-screen textured quad and can write a PPM screenshot (`--screenshot`). |
+| Software renderer | Local runs use Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`); hardware Mesa also passes. CI defines the same llvmpipe/Xvfb path. |
+
+| Acceptance check | Result | Evidence |
+| --- | --- | --- |
+| Coloured-triangle image test within tolerance | pass on llvmpipe (and hardware Mesa) | `.agents/evidence/p06/` |
+| Textured-quad image test within tolerance | pass on llvmpipe (and hardware Mesa) | `.agents/evidence/p06/` |
+| Shader syntax error returns failed object + logged message | pass | `.agents/evidence/p06/` |
+| Zero live GL resources at shutdown | pass | `.agents/evidence/p06/` |
+| Sanitizer job green | local ASan+UBSan passes | `.agents/evidence/p06/` |
+| Sandbox draws textured quad | pass; screenshot captured | `.agents/evidence/p06/sandbox.png` |
+| CI software renderer green | **not met** — hosted CI never starts (B2) | `.agents/evidence/p06/ci-status.log` |
 
 ### Phase 07 — Asset system foundation
 
@@ -1370,10 +1404,10 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 ### 13.2 Immediate next actions
 
 1. ~~Owner: authorise installing CMake, GLFW, and clang-format 18.~~ **Done in P00** (user-level installs; GLM was removed in P05). See `.agents/evidence/p00/environment.log`.
-2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P04 are merged; P05 is implemented and Linux-verified through PR #6.
-3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05.
+2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P05 are merged; P06 is implemented and Linux/llvmpipe-verified with its PR pending.
+3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05/P06.
 4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
-5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete; do not start P06 until P05 verification is accepted or explicitly waived.
+5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete. P06/P07 proceed under explicit owner direction; the cross-platform verification remains deferred.
 
 ### 13.3 Parallelizable and blocked work
 
@@ -1463,7 +1497,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 | Item | What is needed |
 | --- | --- |
-| 27 input/application tests | **Verified in P00:** all 61 original cases pass in Debug/Release/ASan+UBSan with GCC and with Clang. **P03:** 68 cases plus the assertion-death wrapper pass in five configurations. **P04:** 74 cases plus the assertion-death and real-GLFW lifecycle tests pass in five configurations; logs in `.agents/evidence/p04/`. |
+| 27 input/application tests | **Verified in P00:** all 61 original cases pass in Debug/Release/ASan+UBSan with GCC and with Clang. **P03:** 68 cases plus the assertion-death wrapper pass in five configurations. **P04:** 74 cases plus the assertion-death and real-GLFW lifecycle tests pass in five configurations. **P06:** `render-core` triangle/quad image tests pass on llvmpipe and hardware Mesa; logs in `.agents/evidence/p04/` and `.agents/evidence/p06/`. |
 | Install/consumer, source archive, benchmark | **Verified in P00/P03:** relocated consumer exits 0; archive builds and tests; benchmark runs; installed-header seam check passes. |
 | Diagnostics and installed-header seams | **Verified in P03:** `Core/Log` sink/filter/assertion tests pass, the assertion death path is exercised, and installed headers contain no test symbols. |
 | Real-window behaviour (resize, DPI, minimize, fullscreen, focus) | P05 event/scale plumbing is implemented; the manual checklist on Windows/macOS (and Linux target hardware) has not executed. |

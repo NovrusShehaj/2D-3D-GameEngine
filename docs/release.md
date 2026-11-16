@@ -6,23 +6,26 @@ publication has been performed. Phase 00 committed the verified baseline to
 and release-hygiene documents; Phase 03 added logging, assertions, configurable
 memory, and the frame arena; Phase 04 added the fixed-timestep loop; Phase 05
 added the engine-owned platform window, input enums, event queue, and vendored
-GL loader. See `.agents/evidence/p00/`, `.agents/evidence/p02/`,
-`.agents/evidence/p03/`, `.agents/evidence/p04/`, and `.agents/evidence/p05/`.
+GL loader; Phase 06 added the OpenGL 3.3 render device and software-rendered
+image tests. See `.agents/evidence/p00/`, `.agents/evidence/p02/`,
+`.agents/evidence/p03/`, `.agents/evidence/p04/`, `.agents/evidence/p05/`, and
+`.agents/evidence/p06/`.
 
 Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
 configurations (74 cases plus the assertion-death and real-GLFW lifecycle
-tests, three CTest registrations, zero sanitizer findings), target-based builds,
-all 13 public headers compiling standalone with no platform/graphics include
+tests, four CTest registrations, zero sanitizer findings), target-based builds,
+all 20 public headers compiling standalone with no platform/graphics include
 path, the installed-header seam check, a relocated package consumer, a source
 archive built from a clean tree, the pinned `clang-format` 18 check, and a
-self-terminating 120-frame clear-color smoke against a real OpenGL context.
-Those results are reproducible with the commands in
+self-terminating 120-frame textured-quad smoke against a real OpenGL context.
+The P06 triangle/quad image tests pass on Mesa llvmpipe with tolerance-based
+comparison. Those results are reproducible with the commands in
 [development](development.md); raw logs are in the phase evidence directories.
 
 Not verified: any operating system other than Linux, the added Windows/macOS CI
 jobs, the per-OS manual resize/DPI/minimize/fullscreen/focus/controller
-checklist, physical GPU/vsync pacing, IME text input, remote CI execution, and
-the final binary-distribution review. Licensing and the history secret scan are
+checklist, physical GPU/vsync pacing, image tests on hosted CI, IME text input,
+remote CI execution, and the final binary-distribution review. Licensing and the history secret scan are
 resolved for the source candidate.
 
 ## Unresolved release gates
@@ -86,8 +89,9 @@ first; history rewriting requires explicit owner approval.
 
 ## Compatibility and package contract
 
-OpenGL 3.3 core is requested for the clear-color sample; no renderer is
-provided. Shared-library builds fail configure until an export policy exists.
+OpenGL 3.3 core is requested; the P06 render device provides primitive
+triangle/quad drawing, textures, and framebuffers, but no 2D sprite or 3D scene
+pipeline. Shared-library builds fail configure until an export policy exists.
 CMake 3.21 replaces 3.15 to support schema-3 presets. Package compatibility is
 `SameMinorVersion` while the project is in `0.x`. See development.md for input,
 allocator and hook API breaks. Package config discovers OpenGL and GLFW and
@@ -117,9 +121,10 @@ are bundled in the candidate source archive.
    `LICENSE`, `THIRD_PARTY.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, and the
    dependency notices.
 3. Run Debug, Release, and ASan+UBSan with GCC plus Debug and Sanitize with
-   Clang; run the `unit` and `graphics` labels. The unit label includes the
-   assertion-death wrapper; the graphics label includes the real-GLFW lifecycle
-   test and the 120-frame Sandbox smoke.
+   Clang; run the `unit` and `graphics` labels under `LIBGL_ALWAYS_SOFTWARE=1`.
+   The unit label includes the assertion-death wrapper; the graphics label
+   includes the real-GLFW lifecycle test, the triangle/textured-quad image
+   tests, and the 120-frame Sandbox smoke plus screenshot.
 4. Run the relocated installed-package consumer, confirm no absolute source
    path is exported, and run
    `cmake -DINSTALL_PREFIX=<stage> -P cmake/CheckInstalledHeaders.cmake`.
