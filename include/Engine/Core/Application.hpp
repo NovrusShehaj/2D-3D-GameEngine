@@ -8,20 +8,29 @@
 //    alive per process (GLFW global state; enforced).
 //  * Construction is exception-safe: a failure at any acquisition point
 //    releases everything acquired before it and rethrows.
-//  * Run() executes Initialize -> loop(Update/Render) -> Shutdown. Native
-//    resources (input, window, GLFW, Memory) are released by Run()'s exit
-//    path or, if Run() was never called, by the destructor. The destructor
-//    never calls user hooks (no derived virtual cleanup from base death).
+//  * Run() executes Initialize -> loop(FixedUpdate/Update/Render) -> Shutdown.
+//    Native resources (input, window, GLFW, Memory) are released by Run()'s
+//    exit path or, if Run() was never called, by the destructor. The
+//    destructor never calls user hooks (no derived virtual cleanup from base
+//    death).
 //  * User hook exceptions: Run() guarantees Shutdown() runs after Initialize
 //    succeeded, that native teardown always completes, and that the first
 //    exception is rethrown to the caller after cleanup.
 //
-// Timing contract (TIME-001):
+// Timing contract (TIME-001/P04):
 //  * The delta-time baseline is sampled immediately before the loop starts,
 //    so the first frame does not include initialization/test time.
 //  * Deltas are finite and nonnegative and capped at kMaxDeltaTime (0.25 s);
 //    longer stalls (e.g. breakpoints) are clipped, dropping elapsed
-//    simulation time. No fixed-step determinism is provided.
+//    simulation time.
+//  * FixedUpdate(fixedDt) runs from an accumulator at fixedUpdateRate (default
+//    60 Hz). At most maxCatchUpSteps steps run per frame; excess accumulated
+//    time is dropped rather than causing a spiral. Update(dt) remains the
+//    variable-step per-frame hook. GetInterpolationAlpha() returns the
+//    accumulator remainder divided by fixedDt in [0, 1) for rendering.
+//  * Minimized or unfocused-paused frames call glfwWaitEventsTimeout instead
+//    of spinning. With vsync disabled, frameLimiter can pace active frames to
+//    frameLimitRate.
 //
 // Context and framebuffer contract (PLAT-001):
 //  * The requested OpenGL context version is configurable (default 3.3
@@ -60,6 +69,14 @@ struct Config {
     bool createOpenGLContext = true; // false: contextless headless window.
     bool pauseWhenUnfocused = false; // TIME-001: optional pause policy.
     MemoryConfig memory;             // P03: allocator sizes and frame arena.
+
+    // P04 timing. fixedUpdateRate and frameLimitRate must be finite and > 0;
+    // maxCatchUpSteps must be >= 1. The frame limiter applies only when vsync
+    // is false.
+    double fixedUpdateRate = 60.0;
+    std::size_t maxCatchUpSteps = 8;
+    bool frameLimiter = false;
+    double frameLimitRate = 60.0;
 };
 
 class Application {
@@ -72,13 +89,15 @@ class Application {
     Application(const Application &) = delete;
     Application &operator=(const Application &) = delete;
 
-    // Runs Initialize -> frame loop -> Shutdown exactly once per app.
+    // Runs Initialize -> fixed/variable frame loop -> Shutdown exactly once.
     // Rethrows the first hook/construction-scope exception after native
     // cleanup. A second call throws std::logic_error.
     void Run();
 
-    // Hooks for derived applications.
+    // Hooks for derived applications. FixedUpdate runs at a deterministic
+    // fixed rate before Update; Update remains the variable-step frame hook.
     virtual void Initialize() {}
+    virtual void FixedUpdate(float) {}
     virtual void Update(float) {}
     virtual void Render() {}
     virtual void Shutdown() {}
@@ -86,6 +105,8 @@ class Application {
     GLFWwindow *GetWindow() const noexcept { return m_Window; }
     double GetTime() const noexcept; // Seconds since GLFW init (double).
     float GetDeltaTime() const noexcept { return m_LastDeltaTime; }
+    // P04: accumulator remainder divided by the fixed step, in [0, 1).
+    float GetInterpolationAlpha() const noexcept { return m_InterpolationAlpha; }
 
     std::size_t GetWidth() const noexcept { return m_Width; }
     std::size_t GetHeight() const noexcept { return m_Height; }
@@ -130,6 +151,7 @@ class Application {
     bool m_ShouldStop = false;
     bool m_RanOnce = false;
     float m_LastDeltaTime = 0.0f;
+    float m_InterpolationAlpha = 0.0f;
     double m_LastFrameTime = 0.0;
 };
 

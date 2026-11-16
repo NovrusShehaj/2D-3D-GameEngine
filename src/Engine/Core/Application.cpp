@@ -10,10 +10,12 @@
 
 #include <GLFW/glfw3.h>
 
+#include <chrono>
 #include <climits>
 #include <cmath>
 #include <exception>
 #include <stdexcept>
+#include <thread>
 
 namespace Engine {
 
@@ -70,6 +72,18 @@ Application::Application(const Config &config)
         s_ActiveApplication = nullptr;
         throw std::invalid_argument(
             "Config width/height must be nonzero and within signed int range");
+    }
+
+    // P04: reject timing configurations that would divide by zero or produce
+    // an unbounded catch-up loop.
+    const bool invalidTiming = !std::isfinite(m_Config.fixedUpdateRate) ||
+                               !(m_Config.fixedUpdateRate > 0.0) || m_Config.maxCatchUpSteps == 0 ||
+                               (m_Config.frameLimiter && (!std::isfinite(m_Config.frameLimitRate) ||
+                                                          !(m_Config.frameLimitRate > 0.0)));
+    if (invalidTiming) {
+        s_ActiveApplication = nullptr;
+        throw std::invalid_argument(
+            "Config timing requires finite positive rates and maxCatchUpSteps >= 1");
     }
 
     try {
@@ -204,11 +218,16 @@ void Application::ShutdownPlatform() noexcept {
 }
 
 void Application::FrameLoop() {
-    // TIME-001: baseline immediately before the loop; no init/test time in
-    // the first delta.
+    // TIME-001/P04: baseline immediately before the loop; no init/test time in
+    // the first delta. The accumulator persists across frames.
+    constexpr double kIdleWaitSeconds = 0.1;
+    const double fixedDelta = 1.0 / m_Config.fixedUpdateRate;
+    double accumulator = 0.0;
     m_LastFrameTime = glfwGetTime();
 
     while (!m_ShouldStop && glfwWindowShouldClose(m_Window) == 0) {
+        const auto frameStart = std::chrono::steady_clock::now();
+
         // P03: the linear allocator is a frame scratch arena. Clear it at the
         // start of every frame so Initialize and previous-frame allocations
         // cannot leak into user Update/Render code.
@@ -238,10 +257,13 @@ void Application::FrameLoop() {
             break;
         }
 
-        // TIME-001: optional pause policy while unfocused (event polling
-        // continues; user hooks and swapping are skipped).
+        // TIME-001/P04: pause and minimized frames wait for events instead of
+        // spinning. Discard the waited time so it cannot become simulation
+        // time on the next active frame.
         if (m_Config.pauseWhenUnfocused &&
             glfwGetWindowAttrib(m_Window, GLFW_FOCUSED) != GLFW_TRUE) {
+            glfwWaitEventsTimeout(kIdleWaitSeconds);
+            m_LastFrameTime = glfwGetTime();
             continue;
         }
 
@@ -250,11 +272,37 @@ void Application::FrameLoop() {
         int fbHeight = 0;
         glfwGetFramebufferSize(m_Window, &fbWidth, &fbHeight);
         if (fbWidth <= 0 || fbHeight <= 0) {
+            glfwWaitEventsTimeout(kIdleWaitSeconds);
+            m_LastFrameTime = glfwGetTime();
             continue;
         }
 
         m_FramebufferWidth = static_cast<std::size_t>(fbWidth);
         m_FramebufferHeight = static_cast<std::size_t>(fbHeight);
+
+        // P04: fixed-step accumulator. Drop time beyond the catch-up budget
+        // rather than allowing a spiral, then run at most that many steps.
+        accumulator += static_cast<double>(deltaTime);
+        const double maxAccumulated = fixedDelta * static_cast<double>(m_Config.maxCatchUpSteps);
+        if (accumulator > maxAccumulated) {
+            accumulator = maxAccumulated;
+        }
+        while (accumulator >= fixedDelta) {
+            FixedUpdate(static_cast<float>(fixedDelta));
+            accumulator -= fixedDelta;
+            if (m_ShouldStop) {
+                break;
+            }
+        }
+        if (m_ShouldStop) {
+            break;
+        }
+
+        m_InterpolationAlpha = static_cast<float>(accumulator / fixedDelta);
+        if (!(m_InterpolationAlpha >= 0.0f && m_InterpolationAlpha < 1.0f)) {
+            m_InterpolationAlpha = 0.0f;
+        }
+
         Update(deltaTime);
         if (m_HasGLContext) {
             glViewport(0, 0, fbWidth, fbHeight);
@@ -263,6 +311,18 @@ void Application::FrameLoop() {
 
         if (m_HasGLContext) {
             glfwSwapBuffers(m_Window);
+        }
+
+        // P04: optional frame limiter for vsync-disabled presentation.
+        if (m_Config.frameLimiter && !m_Config.vsync) {
+            const auto frameEnd = std::chrono::steady_clock::now();
+            const double targetSeconds = 1.0 / m_Config.frameLimitRate;
+            const double elapsedSeconds =
+                std::chrono::duration<double>(frameEnd - frameStart).count();
+            if (elapsedSeconds < targetSeconds) {
+                std::this_thread::sleep_for(
+                    std::chrono::duration<double>(targetSeconds - elapsedSeconds));
+            }
         }
     }
 }

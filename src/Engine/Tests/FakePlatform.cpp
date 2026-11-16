@@ -17,20 +17,24 @@ namespace Fake {
 std::array<Pad, 16> pads{};
 bool failInit = false, failWindow = false, monitor = true, focused = true;
 int liveWindows = 0, initCount = 0, terminateCount = 0, destroyCount = 0, attachedAtDestroy = 0,
-    viewports = 0, swaps = 0;
+    viewports = 0, swaps = 0, waitCalls = 0;
 int fbWidth = 64, fbHeight = 64;
-double time = 0, step = 0.016;
+double time = 0, step = 0.016, lastWaitTimeout = 0;
 std::function<void()> poll;
+std::function<void(double)> wait;
 GLFWjoystickfun joystick = nullptr;
 void Reset() {
     pads = {};
     failInit = failWindow = false;
     monitor = focused = true;
     initCount = terminateCount = destroyCount = attachedAtDestroy = viewports = swaps = 0;
+    waitCalls = 0;
     fbWidth = fbHeight = 64;
     time = 0;
     step = 0.016;
+    lastWaitTimeout = 0;
     poll = {};
+    wait = {};
 }
 void Key(GLFWwindow *w, int key, int action) {
     if (w->key)
@@ -99,6 +103,12 @@ void glfwSetWindowShouldClose(GLFWwindow *w, int v) { w->close = v; }
 void glfwPollEvents() {
     if (Fake::poll)
         Fake::poll();
+}
+void glfwWaitEventsTimeout(double timeout) {
+    ++Fake::waitCalls;
+    Fake::lastWaitTimeout = timeout;
+    if (Fake::wait)
+        Fake::wait(timeout);
 }
 double glfwGetTime() {
     const double t = Fake::time;

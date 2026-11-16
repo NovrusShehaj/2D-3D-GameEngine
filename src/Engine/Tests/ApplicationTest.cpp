@@ -74,6 +74,183 @@ ENGINE_TEST(application, frame_arena_resets_each_frame) {
     }
 }
 
+ENGINE_TEST(application, fixed_update_accumulator_and_alpha) {
+    Fake::Reset();
+    Engine::Config config;
+    config.fixedUpdateRate = 50.0; // fixed step 0.02 s
+    config.maxCatchUpSteps = 8;
+    Fake::step = 0.01;
+
+    struct FixedApp final : Engine::Application {
+        explicit FixedApp(const Engine::Config &c) : Application(c) {}
+        int fixedUpdates = 0;
+        int updates = 0;
+        float lastFixedDelta = 0.0f;
+        std::vector<float> alphas;
+        void FixedUpdate(float dt) override {
+            ++fixedUpdates;
+            lastFixedDelta = dt;
+        }
+        void Update(float) override {
+            ++updates;
+            alphas.push_back(GetInterpolationAlpha());
+            if (updates == 5) {
+                Close();
+            }
+        }
+    };
+
+    FixedApp app(config);
+    app.Run();
+    REQUIRE(app.updates == 5);
+    CHECK(app.fixedUpdates == 2); // floor(5 * 0.01 s * 50 Hz)
+    CHECK(std::abs(app.lastFixedDelta - 0.02f) < 1e-5f);
+    REQUIRE(app.alphas.size() == 5);
+    for (float alpha : app.alphas) {
+        CHECK(alpha >= 0.0f);
+        CHECK(alpha < 1.0f);
+    }
+    CHECK(std::abs(app.alphas.back() - 0.5f) < 1e-4f);
+}
+
+ENGINE_TEST(application, fixed_update_stall_is_capped) {
+    Fake::Reset();
+    Engine::Config config;
+    config.fixedUpdateRate = 60.0;
+    config.maxCatchUpSteps = 3;
+    Fake::step = 10.0; // Capped frame delta is 0.25 s; fixed step is ~0.0167 s.
+
+    struct StallApp final : Engine::Application {
+        explicit StallApp(const Engine::Config &c) : Application(c) {}
+        int fixedUpdates = 0;
+        int updates = 0;
+        void FixedUpdate(float) override { ++fixedUpdates; }
+        void Update(float) override {
+            ++updates;
+            Close();
+        }
+    };
+
+    StallApp app(config);
+    app.Run();
+    CHECK(app.updates == 1);
+    CHECK(app.fixedUpdates == 3); // Exactly the catch-up budget, not 15.
+}
+
+ENGINE_TEST(application, pause_waits_and_does_not_spin) {
+    Fake::Reset();
+    Engine::Config config;
+    config.pauseWhenUnfocused = true;
+
+    struct PauseApp final : Engine::Application {
+        explicit PauseApp(const Engine::Config &c) : Application(c) {}
+        int updates = 0;
+        void Update(float) override {
+            ++updates;
+            Close();
+        }
+    };
+
+    PauseApp app(config);
+    Fake::focused = false;
+    int waits = 0;
+    Fake::wait = [&](double timeout) {
+        ++waits;
+        CHECK(timeout > 0.0);
+        CHECK(timeout <= 0.2);
+        if (waits == 3) {
+            Fake::focused = true;
+        }
+    };
+    app.Run();
+    CHECK(Fake::waitCalls == 3);
+    CHECK(Fake::lastWaitTimeout > 0.0);
+    CHECK(app.updates == 1);
+}
+
+ENGINE_TEST(application, minimized_waits_and_does_not_spin) {
+    Fake::Reset();
+    Engine::Config config;
+
+    struct MinimizedApp final : Engine::Application {
+        explicit MinimizedApp(const Engine::Config &c) : Application(c) {}
+        int updates = 0;
+        void Update(float) override {
+            ++updates;
+            Close();
+        }
+    };
+
+    MinimizedApp app(config);
+    Fake::fbWidth = 0;
+    Fake::fbHeight = 0;
+    int waits = 0;
+    Fake::wait = [&](double timeout) {
+        ++waits;
+        CHECK(timeout > 0.0);
+        CHECK(timeout <= 0.2);
+        if (waits == 2) {
+            Fake::fbWidth = 64;
+            Fake::fbHeight = 64;
+        }
+    };
+    app.Run();
+    CHECK(Fake::waitCalls == 2);
+    CHECK(Fake::lastWaitTimeout > 0.0);
+    CHECK(app.updates == 1);
+}
+
+ENGINE_TEST(application, invalid_timing_config_is_rejected) {
+    Fake::Reset();
+    Engine::Config config;
+
+    config.fixedUpdateRate = 0.0;
+    REQUIRE_THROWS_AS(App{config}, std::invalid_argument);
+
+    config = {};
+    config.fixedUpdateRate = std::numeric_limits<double>::quiet_NaN();
+    REQUIRE_THROWS_AS(App{config}, std::invalid_argument);
+
+    config = {};
+    config.maxCatchUpSteps = 0;
+    REQUIRE_THROWS_AS(App{config}, std::invalid_argument);
+
+    config = {};
+    config.frameLimiter = true;
+    config.frameLimitRate = 0.0;
+    REQUIRE_THROWS_AS(App{config}, std::invalid_argument);
+
+    CHECK(!Engine::Memory::IsInitialized());
+}
+
+ENGINE_TEST(application, frame_limiter_runs_without_changing_fixed_steps) {
+    Fake::Reset();
+    Engine::Config config;
+    config.vsync = false;
+    config.frameLimiter = true;
+    config.frameLimitRate = 1000.0;
+    config.fixedUpdateRate = 100.0;
+    Fake::step = 0.01;
+
+    struct LimiterApp final : Engine::Application {
+        explicit LimiterApp(const Engine::Config &c) : Application(c) {}
+        int fixedUpdates = 0;
+        int updates = 0;
+        void FixedUpdate(float) override { ++fixedUpdates; }
+        void Update(float) override {
+            ++updates;
+            if (updates == 2) {
+                Close();
+            }
+        }
+    };
+
+    LimiterApp app(config);
+    app.Run();
+    CHECK(app.updates == 2);
+    CHECK(app.fixedUpdates >= 1); // The limiter must not suppress simulation.
+}
+
 ENGINE_TEST(application, hooks_and_single_owner) {
     for (int stage = 0; stage <= 4; ++stage) {
         Fake::Reset();

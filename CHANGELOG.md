@@ -35,6 +35,10 @@ in this file claims that a release has been published.
   destroy cycles, labelled `graphics`, with a headless skip.
 - `unit`/`graphics` CTest labels, release/CI test presets, Clang configure/build
   presets, and the `foundation-benchmark-csv` artifact upload.
+- `FixedUpdate(fixedDt)` with a persistent accumulator, configurable
+  `fixedUpdateRate`/`maxCatchUpSteps`, and `GetInterpolationAlpha()`.
+- Minimized/paused `glfwWaitEventsTimeout` pacing and an optional frame limiter
+  when vsync is off.
 
 ### Changed
 
@@ -53,7 +57,7 @@ in this file claims that a release has been published.
   it an explicit frame scratch arena.
 - `FoundationBench` uses the public live-backing count instead of a private
   source-relative include.
-- The deterministic suite grows to 68 cases; the assertion death path is a
+- The deterministic suite grows to 74 cases; the assertion death path is a
   separate CTest registration.
 - CI is reorganized into GCC, Clang, format, and graphics jobs; the format gate
   uses the pinned clang-format 18.1.8 wheel.
@@ -66,6 +70,9 @@ in this file claims that a release has been published.
 - Phase 03 closed D6 (test seams removed from public headers), D7 (configurable
   memory and a real frame-arena consumer), and D10 (logging, assertions, and
   fatal diagnostics).
+- Phase 04 closed D3 (idle busy-spin) and D11 (variable-step-only simulation)
+  and completed TIME-001: fixed-step accumulator, catch-up cap, interpolation
+  alpha, event waits while idle, and optional frame limiting.
 
 ### Removed
 

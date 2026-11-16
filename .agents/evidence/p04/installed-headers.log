@@ -1,0 +1,10 @@
+/tmp/opencode/p04-work/stage/include/Engine/Core/Application.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Core/Log.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Input/Gamepad.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Input/InputSystem.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Input/Keyboard.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Input/Mouse.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Memory/Allocator.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Memory/LinearAllocator.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Memory/Memory.hpp
+/tmp/opencode/p04-work/stage/include/Engine/Memory/PoolAllocator.hpp
