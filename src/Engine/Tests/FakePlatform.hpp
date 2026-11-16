@@ -10,10 +10,11 @@ struct Pad {
 extern std::array<Pad, 16> pads;
 extern bool failInit, failWindow, monitor, focused;
 extern int liveWindows, initCount, terminateCount, destroyCount, attachedAtDestroy, viewports,
-    swaps;
+    swaps, waitCalls;
 extern int fbWidth, fbHeight;
-extern double time, step;
+extern double time, step, lastWaitTimeout;
 extern std::function<void()> poll;
+extern std::function<void(double)> wait;
 void Reset();
 void Key(GLFWwindow *, int, int);
 void Character(GLFWwindow *, unsigned int);
