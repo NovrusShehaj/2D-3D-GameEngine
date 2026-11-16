@@ -48,4 +48,14 @@ void CharacterController::Step(Physics2D::World &world, CharacterInput input, fl
         }
     }
 }
+void CharacterController::Launch(float upwardSpeed) {
+    if (!std::isfinite(upwardSpeed) || upwardSpeed < 0)
+        throw std::invalid_argument("invalid launch speed");
+    m_Velocity.y = -upwardSpeed;
+    m_Grounded = false;
+    m_Support = 0;
+    m_Coyote = 0;
+    m_Buffer = 0;
+    m_JumpHeld = false;
+}
 } // namespace Engine::Gameplay

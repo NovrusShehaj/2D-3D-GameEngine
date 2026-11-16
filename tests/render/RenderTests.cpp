@@ -308,6 +308,18 @@ void TestAssetTextureAndRender(Engine::Render::RenderDevice &device) {
         CHECK_RENDER(asset->GetWidth() == 2);
         CHECK_RENDER(asset->GetHeight() == 2);
         CHECK_RENDER(asset->GetTexture().IsValid());
+        // P13: loaded textures default to linear sampling; pixel-art content
+        // can request nearest for later loads.
+        CHECK_RENDER(manager.GetTextureFilter() == Engine::Render::TextureFilter::Linear);
+        CHECK_RENDER(asset->GetTexture().GetFilter() == Engine::Render::TextureFilter::Linear);
+        {
+            Engine::Assets::AssetManager pixelArt(&device, root);
+            pixelArt.SetTextureFilter(Engine::Render::TextureFilter::Nearest);
+            auto nearest = pixelArt.Load<Engine::Assets::TextureAsset>("textures/checker.png");
+            const auto *crisp = pixelArt.Get(nearest);
+            CHECK_RENDER(crisp != nullptr &&
+                         crisp->GetTexture().GetFilter() == Engine::Render::TextureFilter::Nearest);
+        }
 
         Engine::Render::Framebuffer framebuffer;
         if (!framebuffer.Create(64, 64)) {

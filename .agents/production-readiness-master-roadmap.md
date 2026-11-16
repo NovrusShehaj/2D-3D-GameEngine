@@ -113,6 +113,27 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > Native Wayland libdecor/GTK leaks were observed; full X11 sanitizer runs pass
 > with leak detection enabled. No suppression or physical audio check is claimed.
 
+> **Phase 12–13 status (2026-11-16): IN PROGRESS — not complete.** Work is on the
+> owner-requested combined branch `feat/production-readiness-p12-p13-gameplay-slice`
+> (stacked on the unmerged P10–P11 branch; **not yet published, no PR**).
+> Implemented and passing locally (GCC Debug, Linux, real Mesa/Intel GL): P12 action
+> maps (dead zones, rebinding, versioned binding files, latch, recordings), sprite
+> animation state machine, game-state stack, versioned/checksummed saves with atomic
+> write and interrupted-write recovery, checkpoints, camera follow, retained UI with
+> gamepad navigation, particles, and `Application::ProcessInput` (EngineTests 104/104).
+> P13 `samples/Platformer2D` ("Lumen Leap"): two Tiled-format levels, menu, pause,
+> checkpoints, save/continue, enemies, collectibles, music/effects, keyboard/gamepad
+> bindings; recorded-input playthrough through the fake platform passes with identical
+> hashes at 30/60/144/1000 fps; the real binary replays to victory with zero leaked
+> GPU/asset/voice/memory resources. Integration found and fixed engine defects: trigger
+> edge-touch crossings and seam ray misses (P10), linear-only texture loads and UV
+> bleed (P07/P08), missing `CharacterController::Launch` and action re-press edges.
+> **Not yet done:** tutorial/getting-started/API docs, release notes, ADR, CI and
+> packaging steps, clang-format pass, full GCC/Clang/sanitizer/TSan matrix, evidence
+> directory, package verification run, 30-minute soak evidence, publication/PR.
+> Gate A remains **not passed** (also blocked by hosted CI, Windows/macOS, reference
+> machine, and second-person doc review). No tag created.
+
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |

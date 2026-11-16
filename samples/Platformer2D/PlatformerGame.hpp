@@ -1,0 +1,163 @@
+// PlatformerGame.hpp
+//
+// P13: "Lumen Leap", the Gate A 2D vertical slice. The game is a library so
+// the same code runs in the interactive sample (main.cpp), the deterministic
+// fake-platform playthrough test, and the packaged build.
+//
+// Engine systems exercised: Application hooks (ProcessInput/FixedUpdate/
+// Update/Render), ActionMap + ActionLatch + ActionRecording, GameStateStack,
+// UI::Canvas/UIRenderer, Animation state machines, Physics2D world triggers and
+// queries, Gameplay::CharacterController, CameraFollow, SaveFile/WriteFileAtomic
+// and CheckpointTracker, Scene entities/components, Tiled levels through
+// AssetManager, TilemapRenderer/SpriteBatch/TextRenderer, ParticleEmitter, and
+// AudioSystem buses.
+//
+// Determinism: the simulation advances only in FixedUpdate and reads only the
+// ActionFrame consumed for that tick (live latch or replay). Rendering, audio,
+// particles, and wall-clock time never feed back into it, so a recording
+// reproduces the same per-tick hash at any render rate.
+#pragma once
+
+#include "Engine/Input/ActionMap.hpp"
+#include "Engine/Input/ActionRecording.hpp"
+#include "Engine/Math/Rect.hpp"
+#include "Engine/Math/Vec2.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace Engine {
+class InputSystem;
+class Window;
+struct WindowEvent;
+namespace Physics2D {
+class World;
+}
+} // namespace Engine
+
+namespace Platformer {
+
+// Action ids, registered in this order by the game.
+enum Action : Engine::ActionId {
+    Move = 0,
+    Jump,
+    Down,
+    Pause,
+    UiUp,
+    UiDown,
+    UiConfirm,
+    UiBack,
+    ActionCount
+};
+
+struct GameOptions {
+    std::filesystem::path assetRoot;     // empty: AssetManager::ResolveRoot()
+    std::filesystem::path saveDirectory; // empty: DefaultSaveDirectory("LumenLeap")
+    bool render = true;                  // false: no GPU resources (headless tests)
+    bool nullAudio = false;              // null mixer (deterministic, no device)
+    bool pauseOnFocusLoss = true;        // live mode only; never during replays
+    const Engine::ActionRecording *replay = nullptr; // per-tick input when set
+    bool record = false;                             // keep every consumed frame
+    int exitAfterVictoryTicks = -1; // >= 0: WantsQuit() this many ticks after victory
+    bool loopReplay = false;        // restart from the title when a replay ends in victory
+};
+
+struct GameStats {
+    int coins = 0;          // collected, all levels
+    int coinsAvailable = 0; // in levels entered so far
+    int deaths = 0;
+    int stomps = 0;
+    int checkpoints = 0;    // activations
+    int levelsCompleted = 0;
+    int saves = 0;          // successful save-file writes
+    int restarts = 0;       // loopReplay restarts
+    bool victory = false;
+};
+
+struct PlayerView {
+    bool present = false; // a level is loaded
+    bool alive = false;
+    Engine::Rect bounds;
+    Engine::Vec2 velocity;
+    bool grounded = false;
+};
+
+struct EnemyView {
+    Engine::Rect bounds;
+    bool alive = false;
+};
+
+struct ResourceReport {
+    std::uint64_t liveAssets = 0;
+    std::uint64_t liveVoices = 0;
+    std::uint64_t liveEntities = 0;
+    std::uint64_t liveBodies = 0;
+    std::uint64_t liveRenderResources = 0;
+};
+
+class Game {
+  public:
+    static constexpr int kLevelCount = 2;
+    static constexpr float kFixedStep = 1.0f / 60.0f;
+
+    explicit Game(GameOptions options);
+    ~Game();
+
+    Game(const Game &) = delete;
+    Game &operator=(const Game &) = delete;
+
+    // Application::Initialize: loads content, bindings, audio, and (with
+    // render=true and a GL context) GPU resources. Throws on missing content.
+    void Initialize(Engine::Window &window);
+    void ProcessInput(Engine::InputSystem &input);
+    void FixedUpdate(float deltaTime);
+    void Update(float deltaTime);
+    void Render(std::size_t framebufferWidth, std::size_t framebufferHeight, float alpha);
+    void OnWindowEvent(const Engine::WindowEvent &event);
+    // Releases every resource; returns the counters observed just before the
+    // asset cache, audio, and render device were destroyed. Idempotent.
+    ResourceReport Shutdown();
+
+    bool WantsQuit() const noexcept;
+    void RequestQuit() noexcept;
+
+    // Introspection (tests, autopilot, diagnostics). Read-only.
+    std::string GetStateName() const;
+    int GetLevelIndex() const noexcept;
+    PlayerView GetPlayer() const;
+    std::vector<EnemyView> GetEnemies() const;
+    std::vector<Engine::Rect> GetHazards() const;
+    const Engine::Physics2D::World *GetWorld() const noexcept;
+    std::string GetCheckpointId() const;
+    bool IsRebinding() const noexcept;
+    const GameStats &GetStats() const noexcept;
+    std::uint64_t GetTick() const noexcept;
+    std::uint64_t GetHash() const noexcept;
+    // With loopReplay: the hash of the most recently completed run.
+    std::uint64_t GetLastRunHash() const noexcept;
+    const Engine::ActionFrame &GetLastTickInput() const noexcept;
+    const Engine::ActionRecording &GetRecording() const noexcept;
+    Engine::ActionMap &GetActions() noexcept;
+    std::filesystem::path GetSavePath() const;
+    std::filesystem::path GetBindingsPath() const;
+    ResourceReport GetResources() const;
+    std::size_t GetLiveParticleCount() const;
+    // Reads the default framebuffer (bottom-up RGBA8) after Render(); false
+    // when rendering is disabled.
+    bool ReadFramebuffer(int width, int height, std::vector<unsigned char> &rgba) const;
+
+    // Implementation detail shared with the state classes in PlatformerGame.cpp.
+    struct Impl;
+
+  private:
+    std::unique_ptr<Impl> m_Impl;
+};
+
+// Stable hex text for hashes in recordings and logs.
+std::string HashToHex(std::uint64_t hash);
+
+} // namespace Platformer

@@ -8,7 +8,8 @@
 //    process (platform global state; enforced).
 //  * Construction is exception-safe: a failure at any acquisition point
 //    releases everything acquired before it and rethrows.
-//  * Run() executes Initialize -> loop(FixedUpdate/Update/Render) -> Shutdown.
+//  * Run() executes Initialize -> loop(ProcessInput/FixedUpdate/Update/Render)
+//    -> Shutdown.
 //    Native resources are released by Run()'s exit path or, if Run() was never
 //    called, by the destructor. The destructor never calls user hooks.
 //  * User hook exceptions: Run() guarantees Shutdown() runs after Initialize
@@ -80,6 +81,11 @@ class Application {
 
     // Hooks for derived applications.
     virtual void Initialize() {}
+    // P12: once per active frame, after input/window events are processed and
+    // before this frame's FixedUpdate steps. Evaluate action maps here so fixed
+    // ticks see this frame's input without an extra frame of latency. Not
+    // called on paused/minimized frames or after a close request.
+    virtual void ProcessInput(float) {}
     virtual void FixedUpdate(float) {}
     virtual void Update(float) {}
     // Render hooks own viewport setup through RenderDevice or SpriteBatch.

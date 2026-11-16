@@ -240,11 +240,71 @@ void JumpTests() {
     zero.EndStep();
     CHECK(zc.GetVelocity().y < 0);
 }
+// P13 regressions found by the vertical slice: an edge touch is not a trigger
+// crossing, a real overlap or pass-through still is, and Launch() bounces.
+void SliceRegressions() {
+    World w;
+    const auto trigger = w.Add({{100, 0, 16, 16}, {}, true});
+    const auto mover = w.Add({{80, 0, 10, 14}});
+    w.BeginStep();
+    w.Move(mover, {10, -2}); // ends exactly touching x = 100
+    w.EndStep();
+    CHECK(w.GetTriggerEvents().empty());
+    w.BeginStep();
+    w.Move(mover, {1, 0}); // one unit of real overlap
+    w.EndStep();
+    CHECK(w.GetTriggerEvents().size() == 1 && w.GetTriggerEvents()[0].entered);
+    w.BeginStep();
+    w.Move(mover, {200, 0}); // leaves in one step
+    w.EndStep();
+    CHECK(w.GetTriggerEvents().size() == 1 && !w.GetTriggerEvents()[0].entered);
+    w.BeginStep();
+    w.Move(mover, {-300, 0}); // fast pass-through still registers both edges
+    w.EndStep();
+    CHECK(w.GetTriggerEvents().size() == 2);
+    (void)trigger;
+
+    World ground;
+    Render2D::Tilemap map;
+    map.width = 4;
+    map.height = 1;
+    map.tileWidth = 16;
+    map.tileHeight = 16;
+    map.tilesetColumns = 1;
+    map.tilesetRows = 1;
+    map.tiles.assign(4, 1);
+    ground.AddTileGrid(map, {0, 100});
+    const auto body = ground.Add({{10, 86, 10, 14}});
+    Gameplay::CharacterController c(body);
+    ground.BeginStep();
+    c.Step(ground, {}, 1.0f / 60);
+    ground.EndStep();
+    CHECK(c.IsGrounded());
+    c.Launch(240);
+    CHECK(!c.IsGrounded() && Near(c.GetVelocity().y, -240));
+    ground.BeginStep();
+    c.Step(ground, {}, 1.0f / 60); // jump not held: the launch is not cut short
+    ground.EndStep();
+    CHECK(c.GetVelocity().y < -200 && ground.Get(body)->bounds.y < 86);
+    // A vertical ray exactly on the seam between two ground tiles hits one.
+    const auto seam = ground.RayCast({32, 90}, {0, 40}); // seam of tiles 1 and 2
+    CHECK(seam.body != 0 && Near(seam.fraction, 0.25f));
+    CHECK(ground.RayCast({64, 90}, {0, 40}).body == 0); // right edge of the last tile: open
+    CHECK(ground.RayCast({0, 90}, {0, 40}).body != 0);  // left edge of the first tile: closed
+    bool threw = false;
+    try {
+        c.Launch(-1);
+    } catch (const std::invalid_argument &) {
+        threw = true;
+    }
+    CHECK(threw);
+}
 int main() {
     try {
         CollisionTests();
         PlatformsAndTriggers();
         JumpTests();
+        SliceRegressions();
         const auto baseline = Replay(60);
         for (int rate : {30, 60, 144, 1000}) {
             const auto trace = Replay(rate);

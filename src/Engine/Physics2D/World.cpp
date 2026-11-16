@@ -32,7 +32,10 @@ Hit Sweep(Rect a, Vec2 d, Rect b) {
         const float bhi = axis == 0 ? b.Right() : b.Bottom();
         const float delta = axis == 0 ? d.x : d.y;
         if (delta == 0) {
-            if (hi <= blo || lo >= bhi)
+            // P13 fix: a zero-extent axis (a ray) uses half-open [blo, bhi), like
+            // Rect::Contains, so a ray on the seam between two tiles hits one.
+            const bool outside = lo == hi ? (lo < blo || lo >= bhi) : (hi <= blo || lo >= bhi);
+            if (outside)
                 return {};
             continue;
         }
@@ -202,9 +205,13 @@ MoveResult World::Move(BodyId id, Vec2 d, bool ignoreOneWay, BodyId ignoreBody) 
         Vec2 travel = d * (hit.body ? hit.fraction : 1.0f);
         for (auto other : Candidates(Union(box, travel))) {
             const auto &o = m_Bodies.at(other);
-            if (other != id && (c.trigger || o.trigger) && Matches(c.filter, o.filter) &&
-                (Intersects(box, o.bounds) || Sweep(box, travel, o.bounds).body))
-                m_Crossings.insert(std::minmax(id, other));
+            // P13 fix: a sweep that only reaches the trigger's edge at the end of the
+            // motion (fraction == 1) is a zero-area touch, not a crossing.
+            if (other != id && (c.trigger || o.trigger) && Matches(c.filter, o.filter)) {
+                const Hit crossing = Sweep(box, travel, o.bounds);
+                if (Intersects(box, o.bounds) || (crossing.body && crossing.fraction < 1))
+                    m_Crossings.insert(std::minmax(id, other));
+            }
         }
         box.x += travel.x;
         box.y += travel.y;

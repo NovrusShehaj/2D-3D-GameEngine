@@ -1,0 +1,438 @@
+// main.cpp
+// P13: Lumen Leap executable. Interactive by default; replay, demo, soak,
+// performance-capture, and resource-check modes support Release Gate A.
+#include "PlatformerGame.hpp"
+
+#include "Engine/Assets/AssetManager.hpp"
+#include "Engine/Core/Application.hpp"
+#include "Engine/Core/Log.hpp"
+#include "Engine/Gameplay/SaveGame.hpp"
+#include "Engine/Memory/Memory.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+struct Options {
+    bool nullAudio = false;
+    std::string replay;
+    bool demo = false;
+    bool loop = false;
+    std::string record;
+    long long frames = 0;
+    double seconds = 0.0;
+    std::string saveDirectory;
+    std::string assetRoot;
+    double fps = 0.0;
+    bool uncapped = false;
+    std::string perfCsv;
+    std::string video;
+    bool exitOnVictory = false;
+    bool checkResources = false;
+    std::size_t width = 1280;
+    std::size_t height = 720;
+    bool fullscreen = false;
+    bool skipWithoutDisplay = false;
+    std::string screenshotDir;
+    long long screenshotEvery = 0;
+};
+
+const char *const kUsage =
+    "Usage: Platformer2D [options]\n"
+    "  --null-audio            use the null mixer (no audio device)\n"
+    "  --replay FILE           drive the game from an action recording\n"
+    "  --demo                  replay the bundled demo (assets/platformer/demo.rec)\n"
+    "  --loop                  with a replay: restart from the title after victory\n"
+    "  --record FILE           write every consumed action frame on exit\n"
+    "  --exit-on-victory       quit 60 ticks after the victory screen appears\n"
+    "  --frames N | --seconds S  stop after N rendered frames / S wall seconds\n"
+    "  --fps N | --uncapped    disable vsync; limit to N fps or run uncapped\n"
+    "  --perf-csv FILE         write per-frame CPU and interval times\n"
+    "  --video FILE.mp4        pipe rendered frames to ffmpeg (POSIX)\n"
+    "  --check-resources       nonzero exit if GPU/assets/voices/memory leak\n"
+    "  --save-dir DIR          save/bindings directory (default: per-user data)\n"
+    "  --asset-root DIR        content root (default: ENGINE_ASSET_ROOT, ./assets, exe/assets)\n"
+    "  --size WxH, --fullscreen\n"
+    "  --skip-without-display  exit 77 (CTest skip) when no display is available\n"
+    "  --screenshots DIR N     write a lossless PPM of every Nth rendered frame\n";
+
+Options Parse(int argc, char **argv) {
+    Options options;
+    const auto value = [&](int &i, const char *name) -> std::string {
+        if (i + 1 >= argc) {
+            throw std::invalid_argument(std::string(name) + " needs a value\n" + kUsage);
+        }
+        return argv[++i];
+    };
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--null-audio") {
+            options.nullAudio = true;
+        } else if (arg == "--replay") {
+            options.replay = value(i, "--replay");
+        } else if (arg == "--demo") {
+            options.demo = true;
+        } else if (arg == "--loop") {
+            options.loop = true;
+        } else if (arg == "--record") {
+            options.record = value(i, "--record");
+        } else if (arg == "--frames") {
+            options.frames = std::stoll(value(i, "--frames"));
+        } else if (arg == "--seconds") {
+            options.seconds = std::stod(value(i, "--seconds"));
+        } else if (arg == "--save-dir") {
+            options.saveDirectory = value(i, "--save-dir");
+        } else if (arg == "--asset-root") {
+            options.assetRoot = value(i, "--asset-root");
+        } else if (arg == "--fps") {
+            options.fps = std::stod(value(i, "--fps"));
+        } else if (arg == "--uncapped") {
+            options.uncapped = true;
+        } else if (arg == "--perf-csv") {
+            options.perfCsv = value(i, "--perf-csv");
+        } else if (arg == "--video") {
+            options.video = value(i, "--video");
+        } else if (arg == "--exit-on-victory") {
+            options.exitOnVictory = true;
+        } else if (arg == "--check-resources") {
+            options.checkResources = true;
+        } else if (arg == "--screenshots") {
+            options.screenshotDir = value(i, "--screenshots");
+            options.screenshotEvery = std::stoll(value(i, "--screenshots"));
+        } else if (arg == "--skip-without-display") {
+            options.skipWithoutDisplay = true;
+        } else if (arg == "--fullscreen") {
+            options.fullscreen = true;
+        } else if (arg == "--size") {
+            const std::string size = value(i, "--size");
+            const auto x = size.find('x');
+            if (x == std::string::npos) {
+                throw std::invalid_argument("--size expects WxH");
+            }
+            options.width = static_cast<std::size_t>(std::stoul(size.substr(0, x)));
+            options.height = static_cast<std::size_t>(std::stoul(size.substr(x + 1)));
+        } else if (arg == "--help" || arg == "-h") {
+            std::cout << kUsage;
+            std::exit(0);
+        } else {
+            throw std::invalid_argument("unknown option " + arg + "\n" + kUsage);
+        }
+    }
+    if (options.fps < 0.0 || options.frames < 0 || options.seconds < 0.0) {
+        throw std::invalid_argument("negative limits are invalid");
+    }
+    return options;
+}
+
+Engine::Config MakeConfig(const Options &options) {
+    Engine::Config config;
+    config.title = "Lumen Leap - GameEngine 2D slice";
+    config.width = options.width;
+    config.height = options.height;
+    config.fullscreen = options.fullscreen;
+    config.fixedUpdateRate = 60.0;
+    if (options.uncapped || options.fps > 0.0) {
+        config.vsync = false;
+        config.frameLimiter = options.fps > 0.0;
+        config.frameLimitRate = options.fps > 0.0 ? options.fps : 60.0;
+    }
+    return config;
+}
+
+class PlatformerApp final : public Engine::Application {
+  public:
+    PlatformerApp(const Options &options, const Engine::ActionRecording *replay)
+        : Application(MakeConfig(options)), m_Options(options), m_Game(MakeGameOptions(options, replay)) {}
+
+    void Initialize() override {
+        m_Game.Initialize(GetWindow());
+        m_Start = Clock::now();
+        m_LastFrame = m_Start;
+    }
+
+    void ProcessInput(float) override {
+        m_FrameStart = Clock::now();
+        m_Game.ProcessInput(GetInputSystem());
+    }
+    void FixedUpdate(float dt) override { m_Game.FixedUpdate(dt); }
+    void Update(float dt) override {
+        m_Game.Update(dt);
+        if (m_Game.WantsQuit()) {
+            Close();
+        }
+        if (m_Options.frames > 0 && m_Frames + 1 >= m_Options.frames) {
+            Close();
+        }
+        if (m_Options.seconds > 0.0 &&
+            std::chrono::duration<double>(Clock::now() - m_Start).count() >= m_Options.seconds) {
+            Close();
+        }
+    }
+    void Render() override {
+        m_Game.Render(GetFramebufferWidth(), GetFramebufferHeight(), GetInterpolationAlpha());
+        const auto end = Clock::now();
+        ++m_Frames;
+        if (!m_Options.perfCsv.empty()) {
+            m_CpuMs.push_back(std::chrono::duration<double, std::milli>(end - m_FrameStart).count());
+            m_IntervalMs.push_back(
+                std::chrono::duration<double, std::milli>(m_FrameStart - m_LastFrame).count());
+        }
+        m_LastFrame = m_FrameStart;
+        CaptureFrame();
+        CaptureScreenshot();
+    }
+    void OnWindowEvent(const Engine::WindowEvent &event) override { m_Game.OnWindowEvent(event); }
+
+    void Shutdown() override {
+#if !defined(_WIN32)
+        if (m_Video != nullptr) {
+            pclose(m_Video);
+            m_Video = nullptr;
+            std::cout << "video " << m_VideoWidth << "x" << m_VideoHeight
+                      << " skipped_frames=" << m_VideoSkipped << '\n';
+        }
+#endif
+        m_Final = m_Game.Shutdown();
+        if (!m_Options.record.empty()) {
+            Engine::ActionRecording recording = m_Game.GetRecording();
+            recording.SetMetadata("hash", Platformer::HashToHex(m_Game.GetHash()));
+            recording.SetMetadata("ticks", std::to_string(m_Game.GetTick()));
+            std::string error;
+            if (!Engine::Gameplay::WriteFileAtomic(m_Options.record, recording.Serialize(), error)) {
+                Engine::Log::Error("[platformer] could not write recording: ", error);
+            }
+        }
+        WritePerformance();
+    }
+
+    const Platformer::Game &GetGame() const { return m_Game; }
+    const Platformer::ResourceReport &GetFinalResources() const { return m_Final; }
+    long long GetFrames() const { return m_Frames; }
+
+  private:
+    static Platformer::GameOptions MakeGameOptions(const Options &options,
+                                                   const Engine::ActionRecording *replay) {
+        Platformer::GameOptions game;
+        game.assetRoot = options.assetRoot;
+        game.saveDirectory = options.saveDirectory;
+        game.nullAudio = options.nullAudio;
+        game.replay = replay;
+        game.record = !options.record.empty();
+        game.loopReplay = options.loop && replay != nullptr;
+        if (options.exitOnVictory || game.loopReplay) {
+            game.exitAfterVictoryTicks = 60;
+        }
+        return game;
+    }
+
+    void CaptureFrame() {
+#if !defined(_WIN32)
+        if (m_Options.video.empty()) {
+            return;
+        }
+        // Open the encoder once the window has settled (startup resizes happen
+        // in the first frames on some window systems), then keep that size.
+        if (m_Video == nullptr && !m_VideoFailed && m_Frames >= 3) {
+            m_VideoWidth = GetFramebufferWidth();
+            m_VideoHeight = GetFramebufferHeight();
+            const std::string command =
+                "ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgba -s " +
+                std::to_string(m_VideoWidth) + "x" + std::to_string(m_VideoHeight) +
+                " -r 60 -i - -vf vflip -c:v libx264 -pix_fmt yuv420p -crf 20 \"" + m_Options.video +
+                "\"";
+            m_Video = popen(command.c_str(), "w");
+            m_VideoFailed = m_Video == nullptr;
+            if (m_VideoFailed) {
+                Engine::Log::Error("[platformer] could not start ffmpeg for --video");
+            }
+        }
+        if (m_Video == nullptr || GetFramebufferWidth() != m_VideoWidth ||
+            GetFramebufferHeight() != m_VideoHeight) {
+            ++m_VideoSkipped;
+            return;
+        }
+        // Rendering goes straight to the default framebuffer; read it back.
+        if (m_Game.ReadFramebuffer(static_cast<int>(m_VideoWidth), static_cast<int>(m_VideoHeight),
+                                   m_Pixels)) {
+            std::fwrite(m_Pixels.data(), 1, m_Pixels.size(), m_Video);
+        }
+#endif
+    }
+
+    void CaptureScreenshot() {
+        if (m_Options.screenshotDir.empty() || m_Options.screenshotEvery <= 0 ||
+            m_Frames % m_Options.screenshotEvery != 0) {
+            return;
+        }
+        const int width = static_cast<int>(GetFramebufferWidth());
+        const int height = static_cast<int>(GetFramebufferHeight());
+        if (!m_Game.ReadFramebuffer(width, height, m_Pixels)) {
+            return;
+        }
+        std::filesystem::create_directories(m_Options.screenshotDir);
+        char name[64];
+        std::snprintf(name, sizeof(name), "/frame-%06lld.ppm", m_Frames);
+        std::ofstream out(m_Options.screenshotDir + name, std::ios::binary);
+        out << "P6\n" << width << ' ' << height << "\n255\n";
+        for (int y = height - 1; y >= 0; --y) {
+            for (int x = 0; x < width; ++x) {
+                const std::size_t index =
+                    (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
+                     static_cast<std::size_t>(x)) * 4u;
+                out.write(reinterpret_cast<const char *>(m_Pixels.data() + index), 3);
+            }
+        }
+    }
+
+    void WritePerformance() const {
+        if (m_Options.perfCsv.empty() || m_CpuMs.empty()) {
+            return;
+        }
+        std::ofstream out(m_Options.perfCsv);
+        out << "frame,cpu_ms,interval_ms\n";
+        for (std::size_t i = 0; i < m_CpuMs.size(); ++i) {
+            out << i << ',' << m_CpuMs[i] << ',' << m_IntervalMs[i] << '\n';
+        }
+        const auto percentile = [](std::vector<double> values, double p) {
+            std::sort(values.begin(), values.end());
+            const std::size_t index =
+                std::min(values.size() - 1, static_cast<std::size_t>(p * static_cast<double>(values.size())));
+            return values[index];
+        };
+        // Skip the first frame's interval (it spans initialization).
+        std::vector<double> intervals(m_IntervalMs.begin() + 1, m_IntervalMs.end());
+        if (intervals.empty()) {
+            intervals.push_back(0.0);
+        }
+        std::cout << "perf frames=" << m_CpuMs.size() << " cpu_p50_ms=" << percentile(m_CpuMs, 0.5)
+                  << " cpu_p99_ms=" << percentile(m_CpuMs, 0.99)
+                  << " interval_p50_ms=" << percentile(intervals, 0.5)
+                  << " interval_p99_ms=" << percentile(intervals, 0.99)
+                  << " interval_max_ms=" << percentile(intervals, 1.0) << '\n';
+    }
+
+    Options m_Options;
+    Platformer::Game m_Game;
+    Platformer::ResourceReport m_Final;
+    Clock::time_point m_Start, m_LastFrame, m_FrameStart;
+    long long m_Frames = 0;
+    std::vector<double> m_CpuMs, m_IntervalMs;
+    std::vector<unsigned char> m_Pixels;
+#if !defined(_WIN32)
+    FILE *m_Video = nullptr;
+    bool m_VideoFailed = false;
+    long long m_VideoSkipped = 0;
+    std::size_t m_VideoWidth = 0, m_VideoHeight = 0;
+#endif
+};
+
+} // namespace
+
+int main(int argc, char **argv) {
+    try {
+        const Options options = Parse(argc, argv);
+#if !defined(_WIN32) && !defined(__APPLE__)
+        if (options.skipWithoutDisplay) {
+            const char *display = std::getenv("DISPLAY");
+            const char *wayland = std::getenv("WAYLAND_DISPLAY");
+            if ((display == nullptr || display[0] == '\0') &&
+                (wayland == nullptr || wayland[0] == '\0')) {
+                std::cout << "SKIP: no display\n";
+                return 77;
+            }
+        }
+#endif
+        Engine::ActionRecording replay;
+        const Engine::ActionRecording *replayPointer = nullptr;
+        std::string replayPath = options.replay;
+        if (options.demo) {
+            const auto root = options.assetRoot.empty() ? Engine::Assets::AssetManager::ResolveRoot()
+                                                        : std::filesystem::path(options.assetRoot);
+            replayPath = (root / "platformer" / "demo.rec").string();
+        }
+        if (!replayPath.empty()) {
+            std::string text;
+            std::string error;
+            if (!Engine::Gameplay::ReadFile(replayPath, text, error) ||
+                !replay.Deserialize(text, error)) {
+                throw std::runtime_error("could not load replay " + replayPath + ": " + error);
+            }
+            replayPointer = &replay;
+        }
+
+        Options effective = options;
+        if (replayPointer != nullptr && effective.saveDirectory.empty()) {
+            // Replays start from a fresh save so the title menu matches the recording.
+            const auto directory =
+                std::filesystem::temp_directory_path() /
+                ("lumen-leap-replay-" +
+                 std::to_string(Clock::now().time_since_epoch().count()));
+            effective.saveDirectory = directory.string();
+        }
+
+        bool victory = false;
+        std::uint64_t hash = 0;
+        Platformer::ResourceReport resources;
+        long long frames = 0;
+        int restarts = 0;
+        {
+            PlatformerApp app(effective, replayPointer);
+            app.Run();
+            victory = app.GetGame().GetStats().victory || app.GetGame().GetStats().restarts > 0;
+            hash = app.GetGame().GetHash();
+            restarts = app.GetGame().GetStats().restarts;
+            resources = app.GetFinalResources();
+            frames = app.GetFrames();
+            std::cout << "frames=" << frames << " ticks=" << app.GetGame().GetTick()
+                      << " coins=" << app.GetGame().GetStats().coins
+                      << " deaths=" << app.GetGame().GetStats().deaths
+                      << " levels=" << app.GetGame().GetStats().levelsCompleted
+                      << " restarts=" << restarts << " victory=" << (victory ? 1 : 0)
+                      << " hash=" << Platformer::HashToHex(hash) << '\n';
+        }
+        if (replayPointer != nullptr && options.saveDirectory.empty()) {
+            std::error_code ignored;
+            std::filesystem::remove_all(effective.saveDirectory, ignored);
+        }
+
+        int status = 0;
+        if (options.exitOnVictory && replayPointer != nullptr) {
+            const std::string expected = replay.GetMetadata("hash");
+            if (!victory) {
+                std::cerr << "FAIL: replay ended without victory\n";
+                status = 1;
+            } else if (!options.loop && !expected.empty() && expected != Platformer::HashToHex(hash)) {
+                std::cerr << "FAIL: replay hash " << Platformer::HashToHex(hash)
+                          << " != recorded " << expected << '\n';
+                status = 1;
+            }
+        }
+        if (options.checkResources) {
+            const std::size_t backings = Engine::Memory::GetLiveBackingCount();
+            std::cout << "resources assets=" << resources.liveAssets
+                      << " voices=" << resources.liveVoices
+                      << " gpu=" << resources.liveRenderResources << " memory_backings=" << backings
+                      << '\n';
+            if (resources.liveAssets != 0 || resources.liveVoices != 0 ||
+                resources.liveRenderResources != 0 || backings != 0) {
+                std::cerr << "FAIL: resources leaked at exit\n";
+                status = 1;
+            }
+        }
+        return status;
+    } catch (const std::exception &exception) {
+        std::cerr << "Platformer2D: " << exception.what() << '\n';
+        return 1;
+    }
+}

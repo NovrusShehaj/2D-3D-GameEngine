@@ -165,6 +165,12 @@ void Application::FrameLoop() {
             continue;
         }
 
+        // P12: per-frame input processing before this frame's fixed ticks.
+        ProcessInput(deltaTime);
+        if (m_ShouldStop) {
+            break;
+        }
+
         // P04: fixed-step accumulator. Drop time beyond the catch-up budget
         // rather than allowing a spiral, then run at most that many steps.
         accumulator += static_cast<double>(deltaTime);
