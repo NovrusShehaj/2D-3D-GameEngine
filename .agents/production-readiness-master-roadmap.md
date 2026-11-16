@@ -64,7 +64,7 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P01 | `feat/production-readiness-p01-ci` | [#2](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/2) | Merged — workflow/toolchain integrated; hosted CI and branch protection deferred by owner (Q2) | `99483ed` | 2026-11-15 |
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
-| P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | PR #5 merge | 2026-11-15 |
+| P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
 
 **Completion audit (2026-11-15):** P00–P04 are merged into `main`. The
 integrated tree passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging,
