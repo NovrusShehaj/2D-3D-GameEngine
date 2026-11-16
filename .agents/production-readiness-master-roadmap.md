@@ -79,8 +79,9 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > **Phase 07 status (2026-11-16):** asset-root resolution, typed generational
 > handles, reference-counted cache/unload, PNG/JPEG (stb_image), text/shader
 > source, and JSON (picojson) loaders, placeholders, and path sanitisation are
-> implemented and Linux/llvmpipe-verified; PR pending. Hosted CI and
-> Windows/macOS execution remain blocked by billing (B2).
+> implemented and Linux/llvmpipe-verified through
+> [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8); hosted CI
+> and Windows/macOS execution remain blocked by billing (B2).
 
 ### Phase tracking
 
@@ -93,10 +94,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
 | P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Merged — implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | `234fcb3` | 2026-11-15 |
 | P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — implementation/Linux+llvmpipe verification complete; hosted CI and Windows/macOS pending | `9b5715d` | 2026-11-16 |
-| P07 | `feat/production-readiness-p07-assets` | pending | Implementation/Linux+llvmpipe verification complete; PR pending | — | 2026-11-16 |
+| P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Implementation/Linux+llvmpipe verification complete; hosted CI and Windows/macOS pending | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P06 are merged into `main`; P07 is
-implemented and Linux/llvmpipe-verified with its PR pending. P06 is
+implemented and Linux/llvmpipe-verified through PR #8. P06 is
 merged through PR #7 as `9b5715d` and Linux/llvmpipe-verified. P05 is
 merged through PR #6 as `234fcb3` and is Linux-verified. The integrated tree
 passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and
@@ -160,7 +161,7 @@ The repository is a **C++17 application / platform / render / input / memory fou
 | B2 | CI has never run | `gh run list`: every run, including P01–P03, fails before any step with the billing annotation | P01 — **workflow merged; hosted activation and protection deferred by owner (Q2)** |
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
 | B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer merged:** shaders, buffers, textures, framebuffers, draw/state; sprites/scenes remain P08/P14 |
-| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07 — **asset foundation in progress:** root/cache/handles and PNG/JPEG/text/JSON loaders; scene/physics/audio/UI remain P08–P12 |
+| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07 — **asset foundation in PR #8:** root/cache/handles and PNG/JPEG/text/JSON loaders; scene/physics/audio/UI remain P08–P12 |
 | B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
 
 ---
@@ -1000,7 +1001,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** no crash or sanitizer finding on any malformed input in the test corpus; cache reports zero live assets at shutdown.
 - **Delivery:** branch `feat/production-readiness-p07-assets`, published, one PR.
 - **Risk/effort:** Medium. Risk: file parsing is the engine's first untrusted-input surface — fuzz corpus is mandatory, not optional.
-- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED** on `feat/production-readiness-p07-assets`; PR pending. Hosted CI remains blocked by billing (B2), so hosted fuzz/image execution and Windows/macOS verification are pending.
+- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED** on `feat/production-readiness-p07-assets` through [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8). Hosted CI remains blocked by billing (B2), so hosted fuzz/image execution and Windows/macOS verification are pending.
 
 #### P07 execution record
 

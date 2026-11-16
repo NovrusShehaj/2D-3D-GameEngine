@@ -1,7 +1,8 @@
 # Phase 07 evidence — asset system foundation
 
 Date: 2026-11-16 (UTC). Branch:
-`feat/production-readiness-p07-assets`. PR: pending at capture time.
+`feat/production-readiness-p07-assets`. PR:
+[NovrusShehaj/2D-3D-GameEngine#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8).
 
 ## Status
 
