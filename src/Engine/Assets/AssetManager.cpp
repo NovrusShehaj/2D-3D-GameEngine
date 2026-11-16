@@ -1,0 +1,481 @@
+// AssetManager.cpp
+// P07: root/path resolution, cache, loaders, placeholders, and lifetime.
+#include "Engine/Assets/AssetManager.hpp"
+
+#include "Engine/Core/Log.hpp"
+#include "Engine/Render/RenderDevice.hpp"
+#include "JsonParser.hpp"
+#include "StbImage.hpp"
+
+#include <cstdlib>
+#include <fstream>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#if defined(__linux__)
+#include <limits.h>
+#include <unistd.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#elif defined(_WIN32)
+#include <windows.h>
+#endif
+
+namespace Engine::Assets {
+namespace {
+
+constexpr std::uintmax_t kMaxAssetBytes = 64u * 1024u * 1024u;
+
+std::filesystem::path AbsoluteNoThrow(const std::filesystem::path &path) {
+    std::error_code error;
+    const std::filesystem::path absolute = std::filesystem::absolute(path, error);
+    return error ? path : absolute;
+}
+
+std::filesystem::path ExecutableDirectory() {
+#if defined(__linux__)
+    std::error_code error;
+    const std::filesystem::path executable = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (!error) {
+        return executable.parent_path();
+    }
+#elif defined(__APPLE__)
+    std::uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    if (size > 0) {
+        std::string buffer(size, '\0');
+        if (_NSGetExecutablePath(buffer.data(), &size) == 0) {
+            std::error_code error;
+            const std::filesystem::path executable =
+                std::filesystem::weakly_canonical(buffer.c_str(), error);
+            return error ? std::filesystem::path(buffer.c_str()).parent_path()
+                         : executable.parent_path();
+        }
+    }
+#elif defined(_WIN32)
+    std::vector<wchar_t> buffer(MAX_PATH, L'\0');
+    for (;;) {
+        const DWORD length =
+            GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+        if (length == 0) {
+            break;
+        }
+        if (length < buffer.size() - 1) {
+            return std::filesystem::path(buffer.data()).parent_path();
+        }
+        buffer.resize(buffer.size() * 2);
+    }
+#endif
+    return {};
+}
+
+bool IsDirectory(const std::filesystem::path &path) {
+    std::error_code error;
+    return std::filesystem::is_directory(path, error) && !error;
+}
+
+bool ReadFile(const std::filesystem::path &path, std::string &contents, std::string &error) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) {
+        error = "cannot open file";
+        return false;
+    }
+    input.seekg(0, std::ios::end);
+    const std::streamoff size = input.tellg();
+    if (size < 0 || static_cast<std::uintmax_t>(size) > kMaxAssetBytes) {
+        error = "file is empty or exceeds the asset size limit";
+        return false;
+    }
+    input.seekg(0, std::ios::beg);
+    contents.resize(static_cast<std::size_t>(size));
+    if (size > 0) {
+        input.read(contents.data(), size);
+        if (!input) {
+            error = "file read failed";
+            contents.clear();
+            return false;
+        }
+    }
+    return true;
+}
+
+std::string TypeKey(std::type_index type) { return std::string(type.name()); }
+
+} // namespace
+
+struct AssetManager::Impl {
+    struct Slot {
+        std::uint32_t generation = 1;
+        bool used = false;
+        std::type_index type = std::type_index(typeid(void));
+        std::string key;
+        std::string relativePath;
+        std::uint32_t references = 0;
+        std::shared_ptr<void> asset;
+    };
+
+    Render::RenderDevice *renderer = nullptr;
+    std::filesystem::path root;
+    std::vector<Slot> slots;
+    std::unordered_map<std::string, std::size_t> byKey;
+};
+
+AssetManager::AssetManager(Render::RenderDevice *renderer, std::filesystem::path root)
+    : m_Impl(std::make_unique<Impl>()) {
+    m_Impl->renderer = renderer;
+    if (root.empty()) {
+        root = ResolveRoot();
+    }
+    std::error_code error;
+    const std::filesystem::path canonical = std::filesystem::weakly_canonical(root, error);
+    m_Impl->root = error ? AbsoluteNoThrow(root) : canonical;
+    if (!IsDirectory(m_Impl->root)) {
+        Log::Warning("[assets] asset root does not exist: ", m_Impl->root.string());
+    }
+}
+
+AssetManager::~AssetManager() { Shutdown(); }
+
+const std::filesystem::path &AssetManager::GetRoot() const noexcept { return m_Impl->root; }
+
+std::filesystem::path AssetManager::ResolveRoot() {
+    const char *environment = std::getenv("ENGINE_ASSET_ROOT");
+    if (environment != nullptr && environment[0] != '\0') {
+        const std::filesystem::path configured = AbsoluteNoThrow(environment);
+        if (IsDirectory(configured)) {
+            return configured;
+        }
+        Log::Warning("[assets] ENGINE_ASSET_ROOT is not a directory: ", configured.string());
+    }
+
+    std::error_code error;
+    const std::filesystem::path working = std::filesystem::current_path(error);
+    if (!error) {
+        const std::filesystem::path development = working / "assets";
+        if (IsDirectory(development)) {
+            return development;
+        }
+    }
+
+    const std::filesystem::path executable = ExecutableDirectory();
+    if (!executable.empty()) {
+        const std::filesystem::path beside = executable / "assets";
+        if (IsDirectory(beside)) {
+            return beside;
+        }
+        const std::filesystem::path packaged =
+            executable.parent_path() / "share" / "GameEngine" / "assets";
+        if (IsDirectory(packaged)) {
+            return packaged;
+        }
+    }
+
+    return error ? std::filesystem::path("assets") : working / "assets";
+}
+
+bool AssetManager::ResolvePath(std::string_view relativePath,
+                               std::filesystem::path &resolved) const {
+    if (relativePath.empty() || relativePath.find('\0') != std::string_view::npos) {
+        return false;
+    }
+
+    const std::filesystem::path relative{std::string(relativePath)};
+    if (relative.is_absolute() || relative.has_root_name() || relative.has_root_directory()) {
+        return false;
+    }
+    for (const std::filesystem::path &component : relative) {
+        if (component == "..") {
+            return false;
+        }
+    }
+    if (relative == "." || relative.filename().empty()) {
+        return false;
+    }
+
+    std::error_code error;
+    const std::filesystem::path canonicalRoot =
+        std::filesystem::weakly_canonical(m_Impl->root, error);
+    if (error) {
+        return false;
+    }
+    const std::filesystem::path candidate =
+        std::filesystem::weakly_canonical(canonicalRoot / relative, error);
+    if (error) {
+        return false;
+    }
+    const std::filesystem::path relativeToRoot = candidate.lexically_relative(canonicalRoot);
+    if (relativeToRoot.empty() || relativeToRoot == ".") {
+        return false;
+    }
+    for (const std::filesystem::path &component : relativeToRoot) {
+        if (component == "..") {
+            return false;
+        }
+    }
+    resolved = candidate;
+    return true;
+}
+
+std::string AssetManager::CacheKey(std::string_view relativePath) const {
+    std::filesystem::path resolved;
+    if (ResolvePath(relativePath, resolved)) {
+        const std::filesystem::path relative = resolved.lexically_relative(m_Impl->root);
+        if (!relative.empty()) {
+            return relative.generic_string();
+        }
+    }
+    return std::string(relativePath);
+}
+
+AssetManager::RawHandle AssetManager::InsertAsset(std::string_view relativePath,
+                                                  std::type_index type,
+                                                  std::shared_ptr<void> asset) {
+    const std::string key = TypeKey(type) + "|" + CacheKey(relativePath);
+    const auto existing = m_Impl->byKey.find(key);
+    if (existing != m_Impl->byKey.end()) {
+        Impl::Slot &slot = m_Impl->slots[existing->second];
+        ++slot.references;
+        return {static_cast<std::uint32_t>(existing->second + 1), slot.generation};
+    }
+
+    std::size_t index = m_Impl->slots.size();
+    for (std::size_t i = 0; i < m_Impl->slots.size(); ++i) {
+        if (!m_Impl->slots[i].used) {
+            index = i;
+            break;
+        }
+    }
+    if (index == m_Impl->slots.size()) {
+        m_Impl->slots.emplace_back();
+    }
+
+    Impl::Slot &slot = m_Impl->slots[index];
+    slot.used = true;
+    slot.type = type;
+    slot.key = key;
+    slot.relativePath = std::string(relativePath);
+    slot.references = 1;
+    slot.asset = std::move(asset);
+    m_Impl->byKey[key] = index;
+    return {static_cast<std::uint32_t>(index + 1), slot.generation};
+}
+
+void AssetManager::DestroySlot(std::size_t index) noexcept {
+    if (index >= m_Impl->slots.size()) {
+        return;
+    }
+    Impl::Slot &slot = m_Impl->slots[index];
+    if (!slot.used) {
+        return;
+    }
+    m_Impl->byKey.erase(slot.key);
+    slot.asset.reset();
+    slot.used = false;
+    slot.type = std::type_index(typeid(void));
+    slot.key.clear();
+    slot.relativePath.clear();
+    slot.references = 0;
+    ++slot.generation;
+    if (slot.generation == 0) {
+        slot.generation = 1;
+    }
+}
+
+void *AssetManager::GetRaw(std::uint32_t index, std::uint32_t generation,
+                           std::type_index type) noexcept {
+    if (index == 0 || index > m_Impl->slots.size()) {
+        return nullptr;
+    }
+    Impl::Slot &slot = m_Impl->slots[index - 1];
+    if (!slot.used || slot.generation != generation || slot.type != type) {
+        return nullptr;
+    }
+    return slot.asset.get();
+}
+
+const void *AssetManager::GetRaw(std::uint32_t index, std::uint32_t generation,
+                                 std::type_index type) const noexcept {
+    if (index == 0 || index > m_Impl->slots.size()) {
+        return nullptr;
+    }
+    const Impl::Slot &slot = m_Impl->slots[index - 1];
+    if (!slot.used || slot.generation != generation || slot.type != type) {
+        return nullptr;
+    }
+    return slot.asset.get();
+}
+
+bool AssetManager::ReleaseRaw(std::uint32_t index, std::uint32_t generation, std::type_index type) {
+    if (index == 0 || index > m_Impl->slots.size()) {
+        return false;
+    }
+    Impl::Slot &slot = m_Impl->slots[index - 1];
+    if (!slot.used || slot.generation != generation || slot.type != type || slot.references == 0) {
+        Log::Warning("[assets] release ignored for a stale or mismatched handle");
+        return false;
+    }
+    --slot.references;
+    if (slot.references == 0) {
+        DestroySlot(index - 1);
+    }
+    return true;
+}
+
+bool AssetManager::UnloadRaw(std::uint32_t index, std::uint32_t generation, std::type_index type) {
+    if (index == 0 || index > m_Impl->slots.size()) {
+        return false;
+    }
+    Impl::Slot &slot = m_Impl->slots[index - 1];
+    if (!slot.used || slot.generation != generation || slot.type != type) {
+        Log::Warning("[assets] unload ignored for a stale or mismatched handle");
+        return false;
+    }
+    DestroySlot(index - 1);
+    return true;
+}
+
+std::uint32_t AssetManager::GetReferenceCountRaw(std::uint32_t index, std::uint32_t generation,
+                                                 std::type_index type) const {
+    if (index == 0 || index > m_Impl->slots.size()) {
+        return 0;
+    }
+    const Impl::Slot &slot = m_Impl->slots[index - 1];
+    if (!slot.used || slot.generation != generation || slot.type != type) {
+        return 0;
+    }
+    return slot.references;
+}
+
+std::uint64_t AssetManager::GetLiveAssetCount() const noexcept {
+    std::uint64_t count = 0;
+    for (const Impl::Slot &slot : m_Impl->slots) {
+        if (slot.used) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+void AssetManager::Shutdown() noexcept {
+    if (!m_Impl) {
+        return;
+    }
+    for (std::size_t i = 0; i < m_Impl->slots.size(); ++i) {
+        DestroySlot(i);
+    }
+    m_Impl->slots.clear();
+    m_Impl->byKey.clear();
+}
+
+AssetManager::RawHandle AssetManager::LoadText(std::string_view relativePath) {
+    std::filesystem::path resolved;
+    std::string error;
+    if (!ResolvePath(relativePath, resolved)) {
+        error = "path rejected";
+    } else {
+        std::string text;
+        if (ReadFile(resolved, text, error)) {
+            auto asset = std::make_shared<TextAsset>();
+            asset->m_Text = std::move(text);
+            asset->MarkLoaded(std::string(relativePath));
+            return InsertAsset(relativePath, std::type_index(typeid(TextAsset)), asset);
+        }
+    }
+
+    Log::Error("[assets] text placeholder for ", relativePath, ": ", error);
+    auto asset = std::make_shared<TextAsset>();
+    asset->MarkPlaceholder(std::string(relativePath), error);
+    return InsertAsset(relativePath, std::type_index(typeid(TextAsset)), asset);
+}
+
+AssetManager::RawHandle AssetManager::LoadJson(std::string_view relativePath) {
+    std::filesystem::path resolved;
+    std::string error;
+    auto asset = std::make_shared<JsonAsset>();
+    if (!ResolvePath(relativePath, resolved)) {
+        error = "path rejected";
+    } else {
+        std::string text;
+        if (ReadFile(resolved, text, error)) {
+            std::string parseError;
+            if (asset->Parse(text, parseError)) {
+                asset->MarkLoaded(std::string(relativePath));
+                return InsertAsset(relativePath, std::type_index(typeid(JsonAsset)), asset);
+            }
+            error = "JSON: " + parseError;
+        }
+    }
+
+    Log::Error("[assets] JSON placeholder for ", relativePath, ": ", error);
+    asset->MarkPlaceholder(std::string(relativePath), error);
+    return InsertAsset(relativePath, std::type_index(typeid(JsonAsset)), asset);
+}
+
+AssetManager::RawHandle AssetManager::LoadTexture(std::string_view relativePath) {
+    std::filesystem::path resolved;
+    std::string error;
+    if (!ResolvePath(relativePath, resolved)) {
+        error = "path rejected";
+    } else if (m_Impl->renderer == nullptr) {
+        error = "no render device";
+    } else {
+        std::string bytes;
+        if (ReadFile(resolved, bytes, error)) {
+            std::vector<unsigned char> rgba;
+            int width = 0;
+            int height = 0;
+            int channels = 0;
+            std::string decodeError;
+            if (Detail::DecodeImage(reinterpret_cast<const unsigned char *>(bytes.data()),
+                                    bytes.size(), width, height, channels, rgba, decodeError)) {
+                Render::Texture2D texture;
+                Render::TextureDesc desc;
+                desc.width = width;
+                desc.height = height;
+                desc.format = Render::TextureFormat::RGBA8;
+                desc.filter = Render::TextureFilter::Linear;
+                desc.wrap = Render::TextureWrap::ClampToEdge;
+                desc.pixels = rgba.data();
+                if (texture.Create(desc)) {
+                    auto asset = std::make_shared<TextureAsset>();
+                    asset->m_Texture = std::move(texture);
+                    asset->m_Width = width;
+                    asset->m_Height = height;
+                    asset->m_Channels = channels;
+                    asset->MarkLoaded(std::string(relativePath));
+                    return InsertAsset(relativePath, std::type_index(typeid(TextureAsset)), asset);
+                }
+                error = "texture upload failed";
+            } else {
+                error = "image: " + decodeError;
+            }
+        }
+    }
+
+    Log::Error("[assets] texture placeholder for ", relativePath, ": ", error);
+    auto asset = std::make_shared<TextureAsset>();
+    if (m_Impl->renderer != nullptr) {
+        static const unsigned char placeholderPixels[] = {255, 0, 255, 255, 0,   0, 0,   255,
+                                                          0,   0, 0,   255, 255, 0, 255, 255};
+        Render::TextureDesc desc;
+        desc.width = 2;
+        desc.height = 2;
+        desc.format = Render::TextureFormat::RGBA8;
+        desc.filter = Render::TextureFilter::Nearest;
+        desc.wrap = Render::TextureWrap::ClampToEdge;
+        desc.pixels = placeholderPixels;
+        if (asset->m_Texture.Create(desc)) {
+            asset->m_Width = 2;
+            asset->m_Height = 2;
+            asset->m_Channels = 4;
+        } else {
+            Log::Error("[assets] placeholder texture upload failed");
+        }
+    }
+    asset->MarkPlaceholder(std::string(relativePath), error);
+    return InsertAsset(relativePath, std::type_index(typeid(TextureAsset)), asset);
+}
+
+} // namespace Engine::Assets
