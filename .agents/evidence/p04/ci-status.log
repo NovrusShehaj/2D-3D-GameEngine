@@ -1,0 +1,12 @@
+Phase 04 CI status
+Date: 2026-11-15
+Branch: feat/production-readiness-p04-frame-loop
+PR: pending publication
+
+GitHub Actions remain deferred by explicit owner instruction. No hosted run
+is claimed.
+
+The repository's workflow jobs still fail before starting with the billing
+annotation recorded as B2. The local GCC/Clang and ASan+UBSan matrices in this
+directory are the accepted phase evidence. This does not satisfy release gate
+condition 2; a release still requires a green hosted CI run.

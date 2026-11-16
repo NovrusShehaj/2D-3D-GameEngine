@@ -54,6 +54,8 @@ One Application may be alive at a time. All engine/platform operations belong to
 
 `Application::Config::memory` sets the linear and pool allocator sizes. The linear allocator is a per-frame scratch arena cleared at the start of every frame; use the pool or heap for state that outlives a frame. Test-only seams are not installed with the public headers.
 
+`FixedUpdate` runs from an accumulator at `Config::fixedUpdateRate` (default 60 Hz) with a `maxCatchUpSteps` budget; `Update` remains variable-step and `GetInterpolationAlpha()` is available for rendering. Minimized or paused frames wait for events instead of spinning, and an optional frame limiter is available when vsync is off.
+
 ## Repository
 
 - `include/Engine`, `src/Engine`: application, input, memory, diagnostics, and separate test runner.

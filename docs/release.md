@@ -8,7 +8,7 @@ memory, and the frame arena. See `.agents/evidence/p00/`,
 `.agents/evidence/p02/`, and `.agents/evidence/p03/`.
 
 Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
-configurations (68 cases plus the assertion-death and real-GLFW lifecycle
+configurations (74 cases plus the assertion-death and real-GLFW lifecycle
 tests, three CTest registrations, zero sanitizer findings), target-based builds, all 10 public
 headers compiling standalone, the installed-header seam check, a relocated
 package consumer, a source archive built from a clean tree, the pinned
