@@ -59,8 +59,9 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > **Phase 05 status (2026-11-15):** the platform `Window` abstraction, engine
 > input enums/Vec2, event queue, vendored glad loader, forward-compatible/debug
 > context hints, `GL_KHR_debug` logging, generator-neutral presets, and
-> Windows/macOS CI job definitions are implemented and Linux-verified; PR
-> pending. Three-OS CI and the per-OS manual checklist have not executed, so
+> Windows/macOS CI job definitions are implemented and Linux-verified through
+> [PR #6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6).
+> Three-OS CI and the per-OS manual checklist have not executed, so
 > Phase 05 is **PARTIALLY COMPLETE**. PLAT-001, API-001, and BUILD-001 remain
 > partial; D8/D9 code fixes are in place but their cross-platform verification
 > is deferred. C1 remains unresolved. Local evidence:
@@ -75,10 +76,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
-| P05 | `feat/production-readiness-p05-platform` | pending | Implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | — | 2026-11-15 |
+| P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | — | 2026-11-15 |
 
 **Completion audit (2026-11-15):** P00–P04 are merged into `main`; P05 is
-implemented and Linux-verified with its PR pending. The integrated tree passes
+implemented and Linux-verified through PR #6. The integrated tree passes
 the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and installed-header
 checks. Phase 00, Phase 02, and Phase 03 are complete. P05 remains partially
 complete until Windows/macOS CI and the per-OS manual checklist run. Phase Phase
@@ -899,7 +900,7 @@ The hosted CI criterion is not claimed green. The owner's CI deferral applies to
 - **Completion:** PLAT-001, API-001, BUILD-001 complete; D8, D9 closed; contradiction C1 resolved.
 - **Delivery:** branch `feat/production-readiness-p05-platform`, published. If the diff exceeds the §11.6 size guideline, split into `p05a-window`, `p05b-loader`, `p05c-ci-matrix` sub-branches, each with its own PR.
 - **Risk/effort:** Medium–Large. Risks: breaking API change (mitigate with one-version deprecated overloads); MSVC warnings; macOS runner cost.
-- **Status (2026-11-15):** **PARTIALLY COMPLETE** on `feat/production-readiness-p05-platform`; PR pending. The platform API, loader, events, presets, and Windows/macOS job definitions are implemented and Linux-verified. Three-OS CI and the per-OS manual checklist have not executed, so PLAT-001, API-001, BUILD-001, and C1 remain open. D8/D9 code fixes are in place but verification-pending. Local evidence: [`.agents/evidence/p05/`](evidence/p05/README.md).
+- **Status (2026-11-15):** **PARTIALLY COMPLETE** on `feat/production-readiness-p05-platform` through [PR #6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6). The platform API, loader, events, presets, and Windows/macOS job definitions are implemented and Linux-verified. Three-OS CI and the per-OS manual checklist have not executed, so PLAT-001, API-001, BUILD-001, and C1 remain open. D8/D9 code fixes are in place but verification-pending. Local evidence: [`.agents/evidence/p05/`](evidence/p05/README.md).
 
 #### P05 execution record
 
@@ -1368,7 +1369,7 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 ### 13.2 Immediate next actions
 
 1. ~~Owner: authorise installing CMake, GLFW, and clang-format 18.~~ **Done in P00** (user-level installs; GLM was removed in P05). See `.agents/evidence/p00/environment.log`.
-2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P04 are merged; P05 is implemented and Linux-verified with its PR pending.
+2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P04 are merged; P05 is implemented and Linux-verified through PR #6.
 3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05.
 4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
 5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete; do not start P06 until P05 verification is accepted or explicitly waived.
