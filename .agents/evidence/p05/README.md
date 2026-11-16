@@ -15,7 +15,10 @@ macOS CI plus a manual checklist on each OS. Those did not execute:
 
 - GitHub Actions fail before any job starts because of the repository's billing
   block (see `ci-status.log`). The Windows and macOS jobs are defined in
-  `.github/workflows/ci.yml` but have never run (`ci-jobs.log`).
+  `.github/workflows/ci.yml` but have never run (`ci-jobs.log`). The first PR
+  run also reported `macos-14` as an unsupported configuration (that image was
+  retired on 2026-11-02); the job now uses the supported `macos-15` label, and
+  the next run still failed on billing before job start.
 - No Windows or macOS host, cross-toolchain, or runner is available locally.
 - Xvfb is not installed, so the CI `graphics` job could not be reproduced
   locally; the real-display lifecycle test and Sandbox smoke did run.

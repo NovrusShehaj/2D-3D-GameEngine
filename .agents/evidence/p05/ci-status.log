@@ -1,52 +1,60 @@
-Captured: Mon Nov 16 03:39:59 AM UTC 2026
+Captured: Mon Nov 16 03:49:40 AM UTC 2026
 
-completed	failure	docs(p04): record the merge commit	Foundation validation	main	push	43787355566	5s	2026-11-16T01:37:35Z
-completed	failure	Merge pull request #5 from NovrusShehaj/feat/production-readiness-p04…	Foundation validation	main	push	43787113609	5s	2026-11-16T01:35:07Z
-completed	failure	P04: fixed timestep and frame pacing	Foundation validation	feat/production-readiness-p04-frame-loop	pull_request	43787110360	5s	2026-11-16T01:35:05Z
-completed	failure	P04: fixed timestep and frame pacing	Foundation validation	feat/production-readiness-p04-frame-loop	pull_request	43787017492	6s	2026-11-16T01:34:07Z
-completed	failure	docs: record the P00–P03 completion audit	Foundation validation	main	push	43781204902	4s	2026-11-16T00:34:50Z
-completed	failure	Merge pull request #2 from NovrusShehaj/feat/production-readiness-p01-ci	Foundation validation	main	push	43781094503	5s	2026-11-16T00:33:39Z
-completed	failure	P01: CI activation and toolchain matrix	Foundation validation	feat/production-readiness-p01-ci	pull_request	43781069826	5s	2026-11-16T00:33:24Z
-completed	failure	docs(p03): record the merge commit	Foundation validation	main	push	43779493559	4s	2026-11-16T00:17:32Z
-completed	failure	Merge pull request #4 from NovrusShehaj/feat/production-readiness-p03…	Foundation validation	main	push	43779459986	3s	2026-11-16T00:17:12Z
-completed	failure	P03: core diagnostics, memory configuration, and test seams	Foundation validation	feat/production-readiness-p03-core-diagnostics	pull_request	43779457348	4s	2026-11-16T00:17:10Z
+completed	failure	P05: platform abstraction and portability (partial, Linux-verified)	Foundation validation	feat/production-readiness-p05-platform	pull_request	43800347379	5s	2026-11-16T03:48:36Z
+completed	cancelled	P05: platform abstraction and portability (partial, Linux-verified)	Foundation validation	feat/production-readiness-p05-platform	pull_request	43800282443	5s	2026-11-16T03:47:54Z
+completed	cancelled	P05: platform abstraction and portability (partial, Linux-verified)	Foundation validation	feat/production-readiness-p05-platform	pull_request	43800255823	4s	2026-11-16T03:47:37Z
 
---- latest run view ---
+--- latest PR run (commit d3c81b8) ---
 
-X main Foundation validation · 43787355566
-Triggered via push about 2 hours ago
+X feat/production-readiness-p05-platform Foundation validation NovrusShehaj/2D-3D-GameEngine#6 · 43800347379
+Triggered via pull_request about 1 minute ago
 
 JOBS
-X clang (Sanitize) in 2s (ID 133037862069)
-X format in 3s (ID 133037862310)
-X linux (Sanitize) in 2s (ID 133037862313)
-X clang (Debug) in 3s (ID 133037862534)
-X linux (Debug) in 2s (ID 133037862619)
-X graphics in 2s (ID 133037862723)
-X linux (Release) in 2s (ID 133037862814)
+X graphics in 2s (ID 133078842417)
+X linux (Release) in 2s (ID 133078842590)
+X format in 3s (ID 133078842606)
+X clang (Sanitize) in 3s (ID 133078842610)
+X macos (AppleClang Debug) in 2s (ID 133078842640)
+X windows (MSVC Debug) in 3s (ID 133078842654)
+X linux (Sanitize) in 2s (ID 133078842662)
+X linux (Debug) in 3s (ID 133078842683)
+X clang (Debug) in 3s (ID 133078842774)
 
 ANNOTATIONS
-X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
-clang (Sanitize): .github#1
-
-X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
-format: .github#1
-
-X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
-linux (Sanitize): .github#1
-
-X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
-clang (Debug): .github#1
-
-X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
-linux (Debug): .github#1
-
 X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
 graphics: .github#1
 
 X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
 linux (Release): .github#1
 
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+format: .github#1
 
-To see what failed, try: gh run view 43787355566 --log-failed
-View this run on GitHub: https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43787355566
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+clang (Sanitize): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+macos (AppleClang Debug): .github#1
+
+- Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+macos (AppleClang Debug): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+windows (MSVC Debug): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+linux (Sanitize): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+linux (Debug): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+clang (Debug): .github#1
+
+
+To see what failed, try: gh run view 43800347379 --log-failed
+View this run on GitHub: https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43800347379
+
+--- note ---
+All jobs still fail before starting: recent account payments failed / spending limit.
+The first PR run also reported macos-14 as an unsupported configuration; the workflow now uses macos-15.
