@@ -100,6 +100,19 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > (merge commit `451aa73`); hosted CI and Windows/macOS execution remain
 > blocked by billing (B2).
 
+> **Phase 10–11 status (2026-11-16):** implementation and local automated
+> verification are complete on the owner-requested combined branch
+> `feat/production-readiness-p10-p11-physics-audio`, published with
+> [PR #11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11).
+> Swept 2D collision/controller and miniaudio playback are implemented; five
+> GCC/Clang configurations pass all 7 CTest registrations, and the instrumented
+> audio TSan suite passes. Evidence, five local box benchmarks and a short
+> sample recording: [P10–P11 evidence](evidence/p10-p11/README.md).
+> Overall status remains **PARTIALLY COMPLETE**: hosted CI/CI-runner benchmark,
+> Windows/macOS execution, per-OS audible checks, and review/merge remain open.
+> Native Wayland libdecor/GTK leaks were observed; full X11 sanitizer runs pass
+> with leak detection enabled. No suppression or physical audio check is claimed.
+
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
@@ -114,6 +127,9 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Merged — local verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `a96c1f6` | 2026-11-16 |
 | P08 | `feat/production-readiness-p08-render2d` | [#9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9) | Merged — local 2D verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `70ab912` | 2026-11-16 |
 | P09 | `feat/production-readiness-p09-scene` | [#10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10) | Merged — local scene verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `451aa73` | 2026-11-16 |
+
+| P10 | `feat/production-readiness-p10-p11-physics-audio` | [#11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11) | Published — implementation/local automated checks complete; **PARTIALLY COMPLETE** pending hosted baseline/OS checks/review/merge | — | 2026-11-16 |
+| P11 | `feat/production-readiness-p10-p11-physics-audio` | [#11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11) | Published — local decode/mixing/ASan/TSan complete; **PARTIALLY COMPLETE** pending per-OS audible/hosted checks/review/merge | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance
@@ -187,7 +203,7 @@ The repository is a **C++17 application / platform / render / input / memory fou
 | B2 | CI has never run | `gh run list`: every run, including P01–P03, fails before any step with the billing annotation | P01 — **workflow merged; hosted activation and protection deferred by owner (Q2)** |
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
 | B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer merged:** shaders, buffers, textures, framebuffers, draw/state; P08 adds 2D sprites/tiles/text; 3D scenes remain P14 |
-| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07/P09 — **asset and scene foundations in place:** cache/handles, loaders, entities/components, JSON scenes; physics/audio/UI remain P10–P12 |
+| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07/P09 — **asset and scene foundations in place:** cache/handles, loaders, entities/components, JSON scenes; physics/audio added by P10–P11; UI remains P12 |
 | B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
 
 ---
@@ -515,9 +531,9 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
 | Fixed-step integration | Absent | F | P04 |
-| 2D AABB/tile collision, layers, triggers, queries | Absent | 2D | P10 |
-| 2D kinematic character controller (grounding, one-way platforms, coyote time, jump buffering) | Absent | 2D | P10 |
-| 2D rigid bodies, joints | Absent | OPT for platformers | P10 (decision) |
+| 2D AABB/tile collision, layers, triggers, queries | P10 implemented and locally verified; hosted acceptance open | 2D | P10 |
+| 2D kinematic character controller (grounding, one-way platforms, coyote time, jump buffering) | P10 implemented and locally verified; slopes deferred by ADR 0002 | 2D | P10 |
+| 2D rigid bodies, joints | Deferred by ADR 0002 (Box2D later when required) | OPT for platformers | P10 (decision) |
 | 3D rigid bodies, colliders, constraints, CCD, queries | Absent | 3D | P16 |
 | 3D character controller | Absent | 3D | P16 |
 | Vehicles, suspension | Absent | ADV | P23 |
@@ -535,7 +551,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
 | Asset root / path resolution, typed handles, cache, lifetime | Implemented: root resolution, sanitisation, generational handles, refcount/unload, zero-live shutdown (P07) | F | P07 |
-| Image, shader, font, audio, map loaders | PNG/JPEG, text/shader source, JSON, Tiled map, and built-in bitmap font (P08); audio loaders remain P11 | 2D | P07, P08, P11 |
+| Image, shader, font, audio, map loaders | PNG/JPEG, text/shader source, JSON, Tiled map, and built-in bitmap font (P08); WAV/OGG/MP3 added by P11 | 2D | P07, P08, P11 |
 | Model/material import | Absent | 3D | P14 |
 | Hot reload | Absent | OPT (high DX value) | P19 |
 | Offline cooking, packed archives | Absent | 3D / release | P13 (basic pack), P22 |
@@ -558,7 +574,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Sound effects, music streaming, buses, volume | Absent | 2D | P11 |
+| Sound effects, music streaming, buses, volume | P11 implemented (incremental compressed-memory music); per-OS audible checks open | 2D | P11 |
 | 3D spatial audio, environmental effects | Absent | 3D / ADV | P16 (basic), P24 |
 | In-game UI (HUD, menus, focus navigation) | Absent | 2D | P12 |
 | Developer UI (overlay, inspectors) | Absent | F for productivity | P19 |
@@ -584,7 +600,7 @@ World partitioning and streaming, LOD/HLOD, terrain, large entity counts, vehicl
 | Multi-compiler / multi-OS matrix | GCC + Clang on Linux verified; Windows/macOS jobs defined but unexecuted (P05) | F | P05 |
 | Licence, notices, changelog, tags | MIT licence, THIRD_PARTY policy/inventory, notices, CHANGELOG, CONTRIBUTING, PR template, and tagging scheme present (P02); first tag deferred to release | F | P02/release |
 | Rendering regression tests (image comparison) | Triangle/textured-quad, 2D sprite/text/debug/tilemap, and Tiled reference tests with tolerance; llvmpipe locally; hosted CI unexecuted (P06/P08) | 2D | P06, P08 |
-| Physics regression tests | Absent | 2D | P10 |
+| Physics regression tests | P10 deterministic regression suite and local baselines; CI baseline open | 2D | P10 |
 | Game packaging (binary + assets) | Absent (library install only) | 2D | P13 |
 | Performance regression tracking | Micro-bench only, not in CI | 2D | P13 |
 
@@ -1125,8 +1141,38 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Dependencies:** P04, P09.
 - **Verification:** deterministic unit tests (same inputs → same positions, bit-identical on one platform); regression scenes: resting on ground for 10,000 steps without jitter or sinking, corner cases at tile seams, fast-mover against thin wall, one-way platform from below/above, moving-platform carry; performance sample of 1,000 dynamic boxes on the CI runner recorded as a baseline.
 - **Acceptance:** all regression scenes pass at 30, 60, 144, and uncapped render rates with identical simulation results (fixed step); no tunnelling in the documented speed range.
-- **Delivery:** branch `feat/production-readiness-p10-physics2d`, published, one PR with a short recording.
+- **Delivery (owner override):** combined branch `feat/production-readiness-p10-p11-physics-audio`, published with [PR #11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11); short recording in `evidence/p10-p11/physics-audio-demo.mp4`. The original separate P10 branch is superseded for this execution.
 - **Risk/effort:** Large. Risk: "feel" is subjective — expose tunables and ship a tuned default exercised by the P13 slice.
+
+
+**Execution record (2026-11-16): implementation/local automated verification complete;
+overall PARTIALLY COMPLETE.**
+
+- [x] `Physics2D::World`: swept AABB movement, tile-grid expansion, spatial hash,
+  stable IDs, symmetric layers/masks, buffered trigger enter/exit, ray/box/overlap
+  queries and collider debug drawing.
+- [x] `Gameplay::CharacterController`: grounding, one-way/drop-through surfaces,
+  horizontal/vertical moving-platform carry, coyote time, jump buffer, variable
+  height and exposed tuned defaults; zero-grace direct jumps also tested.
+- [x] ADR 0002: defer slopes and Box2D rigid bodies. Movement is kinematic;
+  multi-rider pushing/crushing needs a future gameplay policy. See
+  `docs/adr/0002-physics2d.md` and `docs/physics-audio.md` for platform ordering.
+- [x] Regressions: 10,000 resting steps; seams, corners, 0.01-unit thin wall at
+  10,000 units/tick; one-way from below/above; moving-platform carry. Required
+  regression traces are byte-identical at 30/60/144/1,000 FPS schedules (the last
+  represents high uncapped rendering), 10,000 simulation ticks each.
+- [x] Real `PhysicsAudio2D` loop/input/render/physics/audio sample and recording.
+  Sample exposed/fixed Application's raw viewport reset bypassing renderer state.
+- [x] Five local Release baselines for 1,000 caller-driven boxes / 600 ticks;
+  CI Release workflow now records its own baseline. No impulse/stacking claim.
+- [x] GCC Debug/Release/ASan+UBSan and Clang Debug/ASan+UBSan: 7/7 full CTest
+  registrations; public header/package/source archive/format/workflow checks pass.
+- [ ] Hosted CI-runner baseline and supported-OS execution (B2/Q2).
+- [ ] Review/cooling period and merge. Published PR is not phase completion.
+
+Evidence: [P10–P11](evidence/p10-p11/README.md). Supported sweep bounds, float
+precision, initial-overlap rejection and 600,000 units/s at 60 Hz maximum are
+specified in `docs/physics-audio.md`; no tunnelling observed in the tested range.
 
 ### Phase 11 — Audio
 
@@ -1136,8 +1182,34 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Dependencies:** P07.
 - **Verification:** null-device tests for lifecycle and mixing state; decode tests against small fixtures; malformed-file corpus under ASan; manual audible check recorded per OS.
 - **Acceptance:** no audio thread sanitizer findings (add a TSan job for the audio tests); clean shutdown with playing sounds.
-- **Delivery:** branch `feat/production-readiness-p11-audio`, published, one PR.
+- **Delivery (owner override):** same combined branch and [PR #11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11) as P10. The original separate P11 branch is superseded for this execution.
 - **Risk/effort:** Medium. Risk: first multithreaded code in the engine — confine shared state to the library's documented thread-safe API.
+
+
+**Execution record (2026-11-16): implementation/local automated verification complete;
+overall PARTIALLY COMPLETE.**
+
+- [x] Pinned miniaudio behind `Audio/`, with WAV/OGG/MP3 typed asset loaders,
+  one-shot/loop voices, incremental compressed-memory music, master/music/SFX
+  volumes, focus pause/resume policy, library-contained callbacks and null mixer.
+- [x] ADR 0003 documents main-thread control/library mixer boundaries, retained
+  source ownership, cached-block latency and 64 MiB compressed-source limit.
+  Disk-backed streaming above that bound remains an extension.
+- [x] Null lifecycle/mixing/decode tests; malformed random/truncated corpus under
+  ASan/UBSan; asset-unload survival; shutdown with active voices and zero counts.
+- [x] TSan passes with instrumented mixer/decoders and concurrent creation,
+  pause/resume and destruction of voices during mixing. An upstream stb_vorbis
+  CRC global-table race was found and fixed with immutable equivalent data;
+  patch, checksums and licence review are recorded. No TSan suppression.
+- [x] Dedicated CI `audio-tsan` job added; sample demonstrates focus forwarding
+  and jump sounds. Full X11 sanitizer matrices pass with leak detection enabled.
+- [ ] Recorded audible checks on Linux, Windows and macOS; null mixing does not
+  certify physical audio. Checklist: `docs/physics-audio.md`.
+- [ ] Execute hosted audio TSan/OS jobs (B2/Q2), complete review and merge.
+- [ ] Follow up native Wayland libdecor/GTK leak findings retained in evidence;
+  they are outside the changed audio/physics code and are not suppressed.
+
+Evidence and remaining gates: [P10–P11](evidence/p10-p11/README.md).
 
 ### Phase 12 — 2D gameplay framework and UI
 
@@ -1341,8 +1413,8 @@ Every phase (or approved sub-phase) is developed on its own branch, published to
 | P07 | `feat/production-readiness-p07-assets` |
 | P08 | `feat/production-readiness-p08-render2d` |
 | P09 | `feat/production-readiness-p09-scene` |
-| P10 | `feat/production-readiness-p10-physics2d` |
-| P11 | `feat/production-readiness-p11-audio` |
+| P10 | `feat/production-readiness-p10-p11-physics-audio` (owner combined-branch override) |
+| P11 | `feat/production-readiness-p10-p11-physics-audio` (owner combined-branch override) |
 | P12 | `feat/production-readiness-p12-gameplay2d` |
 | P13 | `feat/production-readiness-p13-slice2d-gate-a` |
 | P14 | `feat/production-readiness-p14-render3d` |
@@ -1640,7 +1712,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10 (2D collision and character controller) is next; hosted CI and Windows/macOS execution remain external blockers.
+**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12 gameplay/UI is the next implementation phase; do not treat the outstanding P10–P11 gates as passed.
 
 ### Rationale for the sequence
 
