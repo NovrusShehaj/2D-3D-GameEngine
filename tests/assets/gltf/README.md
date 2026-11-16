@@ -2,7 +2,7 @@
 
 Khronos upstream: https://github.com/KhronosGroup/glTF-Sample-Assets
 Pin: `f0920f5b32d172a30efe3f9257e965918831e6ea`.
-Upstream model/buffer/image bytes are unchanged; SHA-256 values in `SHA256SUMS`.
+Upstream model/buffer/image bytes are unchanged; licence text whitespace is normalized; SHA-256 values in `SHA256SUMS`.
 
 - **BoxVertexColors**: Marco Hutter (2023), CC0-1.0. The GLB is from
   `Models/BoxVertexColors/glTF-Binary/BoxVertexColors.glb`.

@@ -160,5 +160,6 @@ Usage/limits: [3D rendering](render3d.md), [ADR 0004](adr/0004-render3d.md).
 Local GCC/Clang, sanitizer, import/image and resource checks do not pass Gate A
 or certify Windows/macOS/hosted drivers. P12–P13 remains in progress; P14–P15
 was implemented at the owner's explicit request on top of that snapshot.
-A combined stacked PR preserves that dependency. Review/merge and supported-OS
+The main-based draft PR identifies its unmerged ancestry and provides a scoped
+comparison; retarget/rebase after the prerequisites are resolved. Review/merge and supported-OS
 hosted execution remain release gates. No release tag/version is published.

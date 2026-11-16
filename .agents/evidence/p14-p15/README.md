@@ -91,7 +91,8 @@ observations under concurrent build load, not performance budgets.
 ## Remaining gates and design limits
 
 - Gate A/P13 is explicitly not passed. Earlier local work is preserved, not
-  marked complete by this task. The 3D PR is stacked on that existing snapshot.
+  marked complete by this task. The branch is based on that snapshot. Draft PR #12 targets main and identifies
+  the earlier unmerged ancestry; its scoped comparison starts at c85deba.
 - Hosted CI/compiler/OS jobs and Windows/macOS drivers remain unverified until
   actual jobs execute. Historical billing/runner blocker B2/Q2 is not repaired.
 - Review/self-review cooling period and merge remain open. No merge or tag.
@@ -101,3 +102,19 @@ observations under concurrent build load, not performance budgets.
   are documented API limits, not hidden partial fallbacks.
 - Shadow bias bounds apply to the reference settings/scenes. No claim of zero
   artifacts at every scale, caster distance or driver; no GI/SSR/occlusion work.
+
+## Publication and hosted audit
+
+The requested branch is published and [draft PR #12](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12)
+is open against main. Review the [P14–P15-only comparison](https://github.com/NovrusShehaj/2D-3D-GameEngine/compare/c85deba...feat/production-readiness-p14-p15-render3d-lighting)
+until prerequisites are separately completed. Automatic approval review rejected
+publishing the separate P12–P13 base branch because it was unrequested; that
+branch was left local. Only the authorized P14–P15 branch was published.
+
+Hosted [run 72](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43956483716)
+reports all eleven jobs failed with no returned steps/logs, including the new
+3D sanitizer job. The connector does not expose the diagnostic reason; historical
+billing/runner issue B2/Q2 is not resolved here. No hosted pass is claimed.
+See `ci-status.log`. Follow-up notice/documentation commits do not change tested
+runtime code. Licence whitespace was normalized for the diff gate and fixture
+checksums updated; model/buffer/image bytes remain the pinned upstream originals.
