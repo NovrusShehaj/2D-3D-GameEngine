@@ -1,0 +1,16 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/release
+    Start  1: engine-tests
+1/3 Test  #1: engine-tests .....................   Passed    0.01 sec
+    Start 10: render3d-import
+2/3 Test #10: render3d-import ..................   Passed    0.04 sec
+    Start 11: render3d-images
+3/3 Test #11: render3d-images ..................   Passed    0.35 sec
+
+100% tests passed out of 3
+
+Label Time Summary:
+graphics    =   0.35 sec*proc (1 test)
+render3d    =   0.39 sec*proc (2 tests)
+unit        =   0.04 sec*proc (2 tests)
+
+Total Test time (real) =   0.40 sec

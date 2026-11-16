@@ -1,7 +1,8 @@
 // SceneSerializer.hpp
 //
-// P09: versioned, deterministic JSON scene format. Version 1 is the current
-// format; newer versions fail clearly and are never silently downgraded.
+// P09: versioned, deterministic JSON scene format. Version 1 remains the 2D
+// format; version 2 adds 3D transforms/parent links. Both are readable; newer versions fail clearly
+// and are never silently downgraded.
 #pragma once
 
 #include "Engine/Scene/Scene.hpp"

@@ -14,6 +14,7 @@ enum class ResourceKind : std::uint32_t {
     Framebuffer,
     Renderbuffer,
     VertexArray,
+    Query,
     Count
 };
 

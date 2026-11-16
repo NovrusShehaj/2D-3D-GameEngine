@@ -1,10 +1,10 @@
 # GameEngine
 
-A C++17 **experimental engine foundation**: one platform window behind an engine-owned abstraction, an OpenGL 3.3 render device, a 2D sprite/tile/text/debug renderer, a reference-counted asset system with typed handles, an in-house entity/component scene with versioned JSON serialization, keyboard/mouse/gamepad input with engine enums, and linear/pool allocators. Sandbox draws a textured quad. **3D meshes, physics, audio, scripting, and an editor are absent.** The public API contains no platform or graphics headers.
+A C++17 **experimental engine foundation** with an engine-owned window/input layer, OpenGL 3.3 rendering, 2D sprites/tilemaps/text, kinematic 2D collision, miniaudio playback, typed assets, scene serialization and gameplay systems. The 3D path adds static glTF models, metallic-roughness PBR, HDR tone mapping, directional/spot shadows, image-based lighting, post processing, culling and instancing. `Scene3D` demonstrates the new renderer; the existing 2D samples remain available. The public API contains no platform or graphics headers. **Release Gates A and B have not passed.**
 
 ## Status and dependencies
 
-This is not a production release. Linux code-level, asset-fuzz, scene round-trip, and software-rendered 2D image tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). The public API no longer exposes platform or graphics headers, and Windows/macOS CI jobs exist, but those jobs and the per-OS manual checklist have not executed. Physical window/GPU/controller behavior beyond the textured-quad smoke and 2D image tests, other operating systems, and remote CI execution remain unverified where listed there.
+This is not a production release. Linux code-level, asset-fuzz, scene round-trip, and software-rendered 2D/3D image tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). The public API no longer exposes platform or graphics headers, and Windows/macOS CI jobs exist, but those jobs and the per-OS manual checklist have not executed. Physical window/GPU/controller behavior beyond the textured-quad smoke and 2D image tests, other operating systems, and remote CI execution remain unverified where listed there.
 
 Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default; glad is vendored for function loading. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`. Future non-system dependencies follow [THIRD_PARTY.md](THIRD_PARTY.md): small libraries are vendored with their licences, larger ones use `FetchContent` pinned to a full commit hash, and floating versions are not accepted. Distribution is static only.
 
@@ -58,11 +58,11 @@ One Application may be alive at a time. All engine/platform operations belong to
 
 ## Repository
 
-- `include/Engine`, `src/Engine`: application, platform, render device, 2D sprite/tile/text/debug renderer, asset cache/loaders, scene/entity/serialization, input, memory, diagnostics, and separate test runner.
+- `include/Engine`, `src/Engine`: application, platform, 2D/3D renderers, asset cache/loaders, scene/entity/serialization, input, memory, diagnostics, and separate test runner.
 - `docs/adr`: architecture decisions; see the P09 entity-model ADR.
-- `samples/Sandbox`: textured-quad sample; `benchmarks`: CPU measurement harness.
+- `samples/Sandbox`: textured-quad sample; `samples/Scene3D`: imported models, lighting, shadows and post; `benchmarks`: CPU measurement harness.
 - `tests/assets`: Tiled sample map, tileset, reference image, and versioned scene fixture.
-- `tests/render`, `tests/render2d`, `tests/graphics`, `tests/consumer`, `cmake`: software-rendered image tests, real-context lifecycle, consumer validation, and install/export configuration.
+- `tests/render`, `tests/render2d`, `tests/render3d`, `tests/graphics`, `tests/consumer`, `cmake`: software-rendered image tests, real-context lifecycle, consumer validation, and install/export configuration.
 - `docs`, `.github/workflows`: development, performance, release, and CI guidance.
 - [`.agents/production-readiness-master-roadmap.md`](.agents/production-readiness-master-roadmap.md): current production-readiness roadmap and phase evidence; [`.cursor`](.cursor): preserved audit, progress, and completion evidence.
 - [LICENSE](LICENSE), [THIRD_PARTY.md](THIRD_PARTY.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md): licensing, dependency attribution, change history, and contribution rules.
@@ -79,3 +79,5 @@ copied upstream notices. The secret-content scan result is recorded in
 [`docs/security-scan.md`](docs/security-scan.md).
 
 Physics and audio usage, sample, limits and validation: [Physics2D and audio](docs/physics-audio.md).
+
+3D import, PBR, shadows, post processing and sample: [3D rendering](docs/render3d.md).

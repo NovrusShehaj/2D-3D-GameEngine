@@ -56,6 +56,9 @@ target_include_directories(stb_image PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Engine/Assets)
 
+add_library(cgltf OBJECT src/Engine/Render3D/CgltfImpl.c)
+target_include_directories(cgltf PRIVATE third_party/cgltf)
+
 add_library(json_parser OBJECT src/Engine/Assets/PicoJsonImpl.cpp)
 target_include_directories(json_parser PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/picojson
@@ -66,6 +69,7 @@ target_include_directories(json_parser PRIVATE
 if(ENGINE_ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(stb_image PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
     target_compile_options(json_parser PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_compile_options(cgltf PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 elseif(ENGINE_ENABLE_SANITIZERS)
     message(FATAL_ERROR "ENGINE_ENABLE_SANITIZERS requires GCC or Clang")
 endif()
@@ -121,6 +125,8 @@ endfunction()
 # Engine library (static)
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
+    src/Engine/Render3D/GltfLoader.cpp
+    src/Engine/Render3D/Renderer3D.cpp
     src/Engine/Physics2D/World.cpp
     src/Engine/Gameplay/CharacterController.cpp
     src/Engine/Gameplay/CameraFollow.cpp
@@ -166,13 +172,14 @@ set(ENGINE_SOURCES
     src/Engine/Memory/Memory.cpp
 )
 
-add_library(Engine STATIC ${ENGINE_SOURCES} $<TARGET_OBJECTS:glad> $<TARGET_OBJECTS:stb_image> $<TARGET_OBJECTS:json_parser> $<TARGET_OBJECTS:miniaudio>)
+add_library(Engine STATIC ${ENGINE_SOURCES} $<TARGET_OBJECTS:glad> $<TARGET_OBJECTS:stb_image> $<TARGET_OBJECTS:json_parser> $<TARGET_OBJECTS:miniaudio> $<TARGET_OBJECTS:cgltf>)
 add_library(GameEngine::Engine ALIAS Engine)
 target_compile_features(Engine PUBLIC cxx_std_17)
 target_include_directories(Engine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/font8x8
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniaudio)
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniaudio
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/cgltf)
 
 target_include_directories(Engine
     PUBLIC
@@ -342,6 +349,22 @@ if(ENGINE_BUILD_TESTS)
             LABELS "graphics;platformer" TIMEOUT 600 SKIP_RETURN_CODE 77)
     endif()
 
+    add_executable(Render3DImportTests tests/render3d/ImportTests.cpp)
+    target_link_libraries(Render3DImportTests PRIVATE Engine)
+    engine_apply_warnings(Render3DImportTests)
+    engine_apply_sanitizers(Render3DImportTests)
+    add_test(NAME render3d-import COMMAND Render3DImportTests)
+    set_tests_properties(render3d-import PROPERTIES LABELS "unit;render3d" TIMEOUT 120
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    add_executable(Render3DTests tests/render3d/Render3DTests.cpp)
+    target_link_libraries(Render3DTests PRIVATE Engine)
+    target_include_directories(Render3DTests PRIVATE third_party/glad/include)
+    engine_apply_warnings(Render3DTests)
+    engine_apply_sanitizers(Render3DTests)
+    add_test(NAME render3d-images COMMAND Render3DTests)
+    set_tests_properties(render3d-images PROPERTIES LABELS "graphics;render3d" TIMEOUT 180 SKIP_RETURN_CODE 77
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)
         file(RELATIVE_PATH relative "${CMAKE_CURRENT_SOURCE_DIR}/include" "${header}")
@@ -359,6 +382,11 @@ endif()
 # Sandbox sample
 # ---------------------------------------------------------------------------
 if(ENGINE_BUILD_SANDBOX)
+    add_executable(Scene3D samples/Scene3D/main.cpp)
+    target_link_libraries(Scene3D PRIVATE Engine)
+    target_compile_definitions(Scene3D PRIVATE SCENE3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets/gltf")
+    engine_apply_warnings(Scene3D)
+    engine_apply_sanitizers(Scene3D)
     # P13: Lumen Leap, the Gate A 2D vertical slice. The game core is a library
     # so the fake-platform playthrough test runs exactly the shipped code.
     add_library(PlatformerCore STATIC samples/Platformer2D/PlatformerGame.cpp)
@@ -488,4 +516,9 @@ if(ENGINE_ENABLE_INSTALL)
     install(FILES third_party/miniaudio/LICENSE third_party/miniaudio/README.md
         third_party/miniaudio/stb_vorbis.c
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/miniaudio)
+endif()
+
+if(ENGINE_ENABLE_INSTALL)
+    install(FILES third_party/cgltf/LICENSE third_party/cgltf/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/cgltf)
 endif()

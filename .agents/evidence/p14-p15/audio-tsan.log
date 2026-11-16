@@ -1,0 +1,11 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/tsan
+    Start 7: audio
+1/1 Test #7: audio ............................   Passed    2.15 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+audio    =   2.15 sec*proc (1 test)
+unit     =   2.15 sec*proc (1 test)
+
+Total Test time (real) =   2.16 sec

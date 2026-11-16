@@ -1,0 +1,37 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/clang-debug
+      Start  1: engine-tests
+ 1/11 Test  #1: engine-tests .....................   Passed    0.02 sec
+      Start  2: graphics-window-lifecycle
+ 2/11 Test  #2: graphics-window-lifecycle ........   Passed    5.39 sec
+      Start  3: engine-assertion-failure
+ 3/11 Test  #3: engine-assertion-failure .........   Passed    0.10 sec
+      Start  4: render-core
+ 4/11 Test  #4: render-core ......................   Passed    0.11 sec
+      Start  5: render2d-core
+ 5/11 Test  #5: render2d-core ....................   Passed    0.12 sec
+      Start  6: physics2d
+ 6/11 Test  #6: physics2d ........................   Passed    4.31 sec
+      Start  7: audio
+ 7/11 Test  #7: audio ............................   Passed    0.21 sec
+      Start  8: platformer-playthrough
+ 8/11 Test  #8: platformer-playthrough ...........   Passed   26.67 sec
+      Start  9: platformer-replay-graphics
+ 9/11 Test  #9: platformer-replay-graphics .......   Passed   52.32 sec
+      Start 10: render3d-import
+10/11 Test #10: render3d-import ..................   Passed    0.98 sec
+      Start 11: render3d-images
+11/11 Test #11: render3d-images ..................   Passed    3.47 sec
+
+100% tests passed out of 11
+
+Label Time Summary:
+audio         =   0.21 sec*proc (1 test)
+graphics      =  61.40 sec*proc (5 tests)
+physics2d     =   4.31 sec*proc (1 test)
+platformer    =  78.98 sec*proc (2 tests)
+render        =   0.11 sec*proc (1 test)
+render2d      =   0.12 sec*proc (1 test)
+render3d      =   4.44 sec*proc (2 tests)
+unit          =  32.29 sec*proc (6 tests)
+
+Total Test time (real) =  93.70 sec

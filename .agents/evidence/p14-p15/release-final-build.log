@@ -1,0 +1,28 @@
+[  0%] Built target glad
+[  3%] Built target miniaudio
+[  6%] Built target stb_image
+[  9%] Built target cgltf
+[  9%] Built target json_parser
+[  9%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render3D/GltfLoader.cpp.o
+[ 12%] Linking CXX static library libEngine.a
+[ 96%] Built target Engine
+[ 96%] Building CXX object CMakeFiles/Render3DImportTests.dir/tests/render3d/ImportTests.cpp.o
+[100%] Linking CXX executable Render3DImportTests
+[100%] Built target Render3DImportTests
+[  0%] Built target glad
+[  3%] Built target miniaudio
+[  6%] Built target stb_image
+[  9%] Built target cgltf
+[  9%] Built target json_parser
+[ 96%] Built target Engine
+[100%] Building CXX object CMakeFiles/Render3DTests.dir/tests/render3d/Render3DTests.cpp.o
+[100%] Linking CXX executable Render3DTests
+[100%] Built target Render3DTests
+[  0%] Built target glad
+[  2%] Built target miniaudio
+[  7%] Built target cgltf
+[  7%] Built target stb_image
+[  7%] Built target json_parser
+[ 75%] Built target Engine
+[ 78%] Linking CXX executable EngineTests
+[100%] Built target EngineTests

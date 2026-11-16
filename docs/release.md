@@ -146,3 +146,19 @@ are bundled in the candidate source archive.
 8. Confirm required CI checks are green on the release commit.
 9. Add the changelog entry, create the annotated tag from `main`, and publish
    the release notes. Do not tag while any gate above is unresolved.
+
+## P14–P15 compatibility and outstanding gates
+
+The combined 3D branch adds a GL 3.3 forward rendering path and keeps existing
+2D data/APIs supported. Scene serialization writes v2 only for 3D/hierarchy
+components; v1 2D content/output remains supported. Readers that support only
+v1 must reject v2 rather than discard its 3D data. cgltf is statically included
+in Engine; consumers have no additional package dependency or public decoder
+header. Runtime GPU objects require the owning context/thread through teardown.
+
+Usage/limits: [3D rendering](render3d.md), [ADR 0004](adr/0004-render3d.md).
+Local GCC/Clang, sanitizer, import/image and resource checks do not pass Gate A
+or certify Windows/macOS/hosted drivers. P12–P13 remains in progress; P14–P15
+was implemented at the owner's explicit request on top of that snapshot.
+A combined stacked PR preserves that dependency. Review/merge and supported-OS
+hosted execution remain release gates. No release tag/version is published.

@@ -13,6 +13,20 @@ in this file claims that a release has been published.
 
 ### Added
 
+- P14: private pinned cgltf importer with bounded root-relative reads; static
+  glTF/GLB meshes, textures/materials, sparse accessors and node hierarchy.
+- 3D math, perspective camera, GPU Mesh/Model, glTF metallic/roughness forward
+  PBR, sRGB colour textures, mipmaps/anisotropy and HDR tone-mapped targets.
+- Scene Transform3D/Hierarchy, cycle-safe parenting/world transforms and v2
+  serialization; v1 2D fixtures/output remain supported.
+- P15: three directional shadow cascades and four shadowable spots, receiver-plane
+  PCF bias, skybox/diffuse/specular IBL, bloom, FXAA and colour grading.
+- Frustum culling, static instancing, asynchronous GPU timestamp queries and
+  frame statistics; all GL objects are included in live-resource counters.
+- Scene3D sample, independent CPU PBR references, standard Khronos models,
+  malformed-import corpus, GL state/visibility/alpha/shadow/post regressions,
+  sanitizer CI coverage, ADR 0004 and docs/render3d.md.
+
 - Application leaves viewport setup to the renderer, preserving letterboxing
   across frames instead of bypassing the RenderDevice cache.
 - P10 swept AABB/tile collision world, spatial hash, filters, trigger events,

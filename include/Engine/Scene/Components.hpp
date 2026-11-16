@@ -8,9 +8,21 @@
 #include "Engine/Math/Vec2.hpp"
 #include "Engine/Render/RenderTypes.hpp"
 
+#include "Engine/Math/Math3D.hpp"
+#include "Entity.hpp"
 #include <string>
 
 namespace Engine::Scene {
+
+struct Transform3D {
+    Vec3 position;
+    Quaternion rotation;
+    Vec3 scale{1, 1, 1};
+    Mat4 LocalMatrix() const { return TRS(position, rotation, scale); }
+};
+struct Hierarchy {
+    Entity parent;
+};
 
 struct Transform2D {
     Vec2 position;

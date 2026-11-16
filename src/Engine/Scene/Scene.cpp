@@ -24,6 +24,13 @@ bool Scene::DestroyEntity(Entity entity) noexcept {
         return false;
     }
     const std::uint32_t index = entity.index - 1u;
+    for (auto child : m_Hierarchies.Entities()) {
+        auto *h = Get<Hierarchy>(child);
+        if (h && h->parent == entity)
+            h->parent = {};
+    }
+    m_Hierarchies.Remove(entity);
+    m_Transforms3D.Remove(entity);
     m_Transforms.Remove(entity);
     m_Sprites.Remove(entity);
     m_Tilemaps.Remove(entity);
@@ -61,6 +68,37 @@ std::vector<Entity> Scene::GetEntities() const {
     return entities;
 }
 
+bool Scene::SetParent(Entity child, Entity parent) {
+    if (!IsAlive(child) || (parent.IsValid() && !IsAlive(parent)))
+        return false;
+    std::size_t steps = 0;
+    for (auto p = parent; p.IsValid();) {
+        if (p == child || ++steps > m_AliveCount)
+            return false;
+        auto *h = Get<Hierarchy>(p);
+        p = h ? h->parent : Entity{};
+    }
+    if (auto *h = Get<Hierarchy>(child))
+        h->parent = parent;
+    else
+        Add(child, Hierarchy{parent});
+    return true;
+}
+Mat4 Scene::GetWorldTransform(Entity entity) const {
+    if (!IsAlive(entity))
+        throw std::invalid_argument("stale transform entity");
+    Mat4 world;
+    std::size_t steps = 0;
+    for (auto p = entity; p.IsValid();) {
+        if (!IsAlive(p) || ++steps > m_AliveCount)
+            throw std::logic_error("invalid hierarchy");
+        if (auto *t = Get<Transform3D>(p))
+            world = t->LocalMatrix() * world;
+        auto *h = Get<Hierarchy>(p);
+        p = h ? h->parent : Entity{};
+    }
+    return world;
+}
 void Scene::AddSystem(SystemPhase phase, System system) {
     if (phase == SystemPhase::FixedUpdate) {
         m_FixedSystems.push_back(std::move(system));
@@ -87,6 +125,8 @@ void Scene::Update(float deltaTime) {
 }
 
 void Scene::Clear() noexcept {
+    m_Transforms3D.Clear();
+    m_Hierarchies.Clear();
     m_Transforms.Clear();
     m_Sprites.Clear();
     m_Tilemaps.Clear();

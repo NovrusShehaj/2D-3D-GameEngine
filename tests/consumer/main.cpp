@@ -1,7 +1,9 @@
+#include <Engine/Assets/AssetManager.hpp>
 #include <Engine/Audio/AudioSystem.hpp>
 #include <Engine/Core/Application.hpp>
 #include <Engine/Memory/Memory.hpp>
 #include <Engine/Physics2D/World.hpp>
+#include <Engine/Render3D/Renderer3D.hpp>
 // Forces application symbols and transitive static dependencies to link.
 double ReadClock(const Engine::Application &app) { return app.GetTime(); }
 int main() {
@@ -18,8 +20,17 @@ int main() {
     Engine::Audio::AudioSystem audio(true);
     const auto pcm = audio.Mix(48);
     audio.Shutdown();
-    return ok && world.Get(body)->bounds.x == 1 && pcm.size() == 96 &&
-                   audio.GetLiveVoiceCount() == 0
+    Engine::Render3D::Camera3D camera;
+    const Engine::Frustum frustum(camera.ViewProjection());
+    const auto cascades = Engine::Render3D::BuildCascades(camera, {-1, -2, -1}, 512, .6f);
+    Engine::Assets::AssetManager assets;
+    Engine::Render3D::ModelData model;
+    std::string error;
+    const bool rejected =
+        !Engine::Render3D::GltfLoader::Load(assets, "missing-model.gltf", model, error);
+    return ok && rejected && frustum.IntersectsSphere({}, 1) &&
+                   cascades[2].farDistance > camera.nearPlane && world.Get(body)->bounds.x == 1 &&
+                   pcm.size() == 96 && audio.GetLiveVoiceCount() == 0
                ? 0
                : 1;
 }

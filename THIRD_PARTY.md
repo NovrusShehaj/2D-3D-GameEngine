@@ -121,3 +121,19 @@ Before tagging a release:
 
 This policy is a project decision (Q3), not legal advice. The owner remains
 responsible for the final distribution review.
+
+## P14–P15 model import and reference assets
+
+- cgltf 1.15 header, pinned commit `85cd62382dfea638278962690cf515023f33ed00`,
+  MIT. Unmodified private implementation; source/licence/checksums in
+  `third_party/cgltf/`. Parser, engine adapter and image decoder are instrumented
+  together in ASan/UBSan builds; bounded path/allocation checks precede unpacking.
+- Khronos glTF-Sample-Assets pin `f0920f5b32d172a30efe3f9257e965918831e6ea`:
+  BoxVertexColors by Marco Hutter (2023), CC0-1.0; MetalRoughSpheres by Ed Mackey,
+  copyright 2017 Analytical Graphics, Inc., CC-BY-4.0. Upstream model/buffer/image
+  bytes are unchanged. Metadata/full licence texts/checksums are retained in
+  `tests/assets/gltf/`. The rendered spheres reference is derived with changed
+  engine lighting/environment/tone mapping and retains the same attribution.
+  Cube ray-traced references derive from the CC0 model. Other corpus fixtures
+  and scene geometry are engine-authored. These are test/sample assets; they
+  are not dependencies of the installed engine library.
