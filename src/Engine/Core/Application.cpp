@@ -6,8 +6,6 @@
 
 #include "Engine/Memory/Memory.hpp"
 
-#include <glad/gl.h>
-
 #include <chrono>
 #include <climits>
 #include <cmath>
@@ -192,7 +190,6 @@ void Application::FrameLoop() {
 
         Update(deltaTime);
         if (m_Window.HasOpenGLContext()) {
-            glViewport(0, 0, static_cast<GLsizei>(fbWidth), static_cast<GLsizei>(fbHeight));
             Render();
         }
 

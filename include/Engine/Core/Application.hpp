@@ -82,6 +82,7 @@ class Application {
     virtual void Initialize() {}
     virtual void FixedUpdate(float) {}
     virtual void Update(float) {}
+    // Render hooks own viewport setup through RenderDevice or SpriteBatch.
     virtual void Render() {}
     virtual void Shutdown() {}
 

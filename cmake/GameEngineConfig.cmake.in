@@ -4,6 +4,7 @@ include(CMakeFindDependencyMacro)
 
 # PUBLIC dependencies of the Engine target; consumers must be able to resolve
 # them to use the installed package (REL-001).
+find_dependency(Threads)
 find_dependency(OpenGL)
 find_dependency(glfw3 3.3)
 

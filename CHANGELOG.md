@@ -13,6 +13,17 @@ in this file claims that a release has been published.
 
 ### Added
 
+- Application leaves viewport setup to the renderer, preserving letterboxing
+  across frames instead of bypassing the RenderDevice cache.
+- P10 swept AABB/tile collision world, spatial hash, filters, trigger events,
+  ray/box/overlap queries, collider debug draw, and tuned kinematic controller
+  with grounding, one-way/moving platforms, coyote time and buffered/variable jumps.
+- P11 miniaudio WAV/OGG/MP3 assets, looping/one-shot playback, incremental
+  compressed music, volume buses, focus pause, null mixer and TSan CI job.
+- `PhysicsAudio2D` interactive sample, deterministic physics regressions,
+  1,000-box benchmark, audio decode/mixing/concurrency/malformed-file tests.
+- ADRs 0002/0003 and `docs/physics-audio.md` document contracts and limitations.
+
 - MIT `LICENSE` for the engine, copyright (c) 2026 Novrus Shehaj.
 - `THIRD_PARTY.md` with the hybrid system/vendored/pinned-`FetchContent`
   dependency policy, the current inventory, and release attribution rules.

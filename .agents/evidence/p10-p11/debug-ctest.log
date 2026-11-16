@@ -1,0 +1,27 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/debug
+    Start 1: engine-tests
+1/7 Test #1: engine-tests .....................   Passed    0.01 sec
+    Start 2: graphics-window-lifecycle
+2/7 Test #2: graphics-window-lifecycle ........   Passed    9.49 sec
+    Start 3: engine-assertion-failure
+3/7 Test #3: engine-assertion-failure .........   Passed    0.07 sec
+    Start 4: render-core
+4/7 Test #4: render-core ......................   Passed    0.17 sec
+    Start 5: render2d-core
+5/7 Test #5: render2d-core ....................   Passed    0.18 sec
+    Start 6: physics2d
+6/7 Test #6: physics2d ........................   Passed    3.17 sec
+    Start 7: audio
+7/7 Test #7: audio ............................   Passed    0.11 sec
+
+100% tests passed out of 7
+
+Label Time Summary:
+audio        =   0.11 sec*proc (1 test)
+graphics     =   9.85 sec*proc (3 tests)
+physics2d    =   3.17 sec*proc (1 test)
+render       =   0.17 sec*proc (1 test)
+render2d     =   0.18 sec*proc (1 test)
+unit         =   3.36 sec*proc (4 tests)
+
+Total Test time (real) =  13.21 sec

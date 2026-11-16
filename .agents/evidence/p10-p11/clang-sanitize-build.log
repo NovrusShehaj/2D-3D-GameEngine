@@ -1,0 +1,74 @@
+[  2%] Built target glad
+[  2%] Built target stb_image
+[  3%] Built target json_parser
+[  4%] Built target miniaudio
+[  5%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[  6%] Linking CXX static library libEngine.a
+[ 34%] Built target Engine
+[ 37%] Linking CXX executable EngineAssertionTest
+[ 39%] Built target EngineAssertionTest
+[ 35%] Linking CXX executable RenderTests
+[ 40%] Built target RenderTests
+[ 36%] Building CXX object CMakeFiles/GraphicsLifecycleTest.dir/tests/graphics/WindowLifecycle.cpp.o
+[ 39%] Linking CXX executable Render2DTests
+[ 43%] Built target Render2DTests
+[ 41%] Linking CXX executable Physics2DTests
+[ 45%] Built target Physics2DTests
+[ 45%] Built target header_Engine_Assets_Asset_hpp
+[ 46%] Built target header_Engine_Assets_AssetHandle_hpp
+[ 47%] Built target header_Engine_Assets_AssetManager_hpp
+[ 48%] Built target header_Engine_Assets_AssetTypes_hpp
+[ 49%] Built target header_Engine_Assets_JsonAsset_hpp
+[ 50%] Built target header_Engine_Audio_AudioSystem_hpp
+[ 42%] Linking CXX executable GraphicsLifecycleTest
+[ 51%] Built target GraphicsLifecycleTest
+[ 52%] Built target header_Engine_Core_Log_hpp
+[ 53%] Built target header_Engine_Gameplay_CharacterController_hpp
+[ 54%] Built target header_Engine_Input_Gamepad_hpp
+[ 55%] Built target header_Engine_Input_InputCodes_hpp
+[ 56%] Built target header_Engine_Input_InputSystem_hpp
+[ 56%] Built target header_Engine_Input_Keyboard_hpp
+[ 57%] Built target header_Engine_Input_Mouse_hpp
+[ 58%] Built target header_Engine_Math_Mat4_hpp
+[ 59%] Built target header_Engine_Math_Rect_hpp
+[ 44%] Linking CXX executable AudioTests
+[ 59%] Built target AudioTests
+[ 60%] Built target header_Engine_Math_Vec2_hpp
+[ 61%] Built target header_Engine_Memory_Allocator_hpp
+[ 62%] Built target header_Engine_Memory_LinearAllocator_hpp
+[ 62%] Built target header_Engine_Memory_PoolAllocator_hpp
+[ 63%] Built target header_Engine_Memory_Memory_hpp
+[ 38%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/ApplicationTest.cpp.o
+[ 64%] Built target header_Engine_Physics2D_World_hpp
+[ 65%] Built target header_Engine_Platform_Window_hpp
+[ 66%] Built target header_Engine_Render_Framebuffer_hpp
+[ 68%] Built target header_Engine_Render_IndexBuffer_hpp
+[ 68%] Built target header_Engine_Render_RenderDevice_hpp
+[ 69%] Built target header_Engine_Render_Shader_hpp
+[ 70%] Built target header_Engine_Render_RenderTypes_hpp
+[ 71%] Built target header_Engine_Render_Texture2D_hpp
+[ 72%] Built target header_Engine_Render_VertexBuffer_hpp
+[ 73%] Built target header_Engine_Render2D_Camera2D_hpp
+[ 74%] Built target header_Engine_Render2D_DebugDraw_hpp
+[ 75%] Built target header_Engine_Render2D_SpriteBatch_hpp
+[ 76%] Built target header_Engine_Render2D_TextRenderer_hpp
+[ 77%] Built target header_Engine_Render2D_TextureAtlas_hpp
+[ 78%] Built target header_Engine_Render2D_TiledMap_hpp
+[ 78%] Built target header_Engine_Render2D_Tilemap_hpp
+[ 79%] Built target header_Engine_Scene_ComponentPool_hpp
+[ 79%] Built target header_Engine_Scene_Components_hpp
+[ 80%] Built target header_Engine_Scene_Entity_hpp
+[ 81%] Built target header_Engine_Scene_EventBus_hpp
+[ 82%] Built target header_Engine_Scene_Scene_hpp
+[ 83%] Built target header_Engine_Scene_SceneManager_hpp
+[ 84%] Built target header_Engine_Scene_SceneSerializer_hpp
+[ 51%] Building CXX object CMakeFiles/header_Engine_Core_Application_hpp.dir/Engine_Core_Application_hpp.cpp.o
+[ 86%] Built target header_Engine_Core_Application_hpp
+[ 64%] Linking CXX executable EngineTests
+[ 98%] Built target EngineTests
+[ 86%] Building CXX object CMakeFiles/Sandbox.dir/samples/Sandbox/main.cpp.o
+[ 99%] Linking CXX executable Sandbox
+[ 99%] Built target Sandbox
+[ 85%] Building CXX object CMakeFiles/PhysicsAudio2D.dir/samples/PhysicsAudio2D/main.cpp.o
+[100%] Linking CXX executable PhysicsAudio2D
+[100%] Built target PhysicsAudio2D

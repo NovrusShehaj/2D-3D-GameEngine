@@ -2,6 +2,7 @@
 // P07: root/path resolution, cache, loaders, placeholders, and lifetime.
 #include "Engine/Assets/AssetManager.hpp"
 
+#include "../Audio/Miniaudio.hpp"
 #include "Engine/Core/Log.hpp"
 #include "Engine/Render/RenderDevice.hpp"
 #include "JsonParser.hpp"
@@ -367,6 +368,37 @@ void AssetManager::Shutdown() noexcept {
     }
     m_Impl->slots.clear();
     m_Impl->byKey.clear();
+}
+
+AssetManager::RawHandle AssetManager::LoadAudio(std::string_view relativePath) {
+    std::filesystem::path resolved;
+    std::string error, encoded;
+    auto asset = std::make_shared<AudioAsset>();
+    if (!ResolvePath(relativePath, resolved))
+        error = "path rejected";
+    else if (ReadFile(resolved, encoded, error)) {
+        ma_decoder decoder;
+        auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
+        if (ma_decoder_init_memory(encoded.data(), encoded.size(), &config, &decoder) ==
+            MA_SUCCESS) {
+            float frame[2]{};
+            ma_uint64 read = 0;
+            const auto result = ma_decoder_read_pcm_frames(&decoder, frame, 1, &read);
+            ma_decoder_uninit(&decoder);
+            if (result == MA_SUCCESS && read == 1) {
+                asset->m_Data = std::make_shared<const std::vector<unsigned char>>(encoded.begin(),
+                                                                                   encoded.end());
+                asset->m_Channels = 2;
+                asset->m_SampleRate = 48000;
+                asset->MarkLoaded(std::string(relativePath));
+                return InsertAsset(relativePath, std::type_index(typeid(AudioAsset)), asset);
+            }
+        }
+        error = "invalid or empty audio (WAV/OGG/MP3 expected)";
+    }
+    asset->MarkPlaceholder(std::string(relativePath), error);
+    Log::Warning("[audio] ", relativePath, ": ", error);
+    return InsertAsset(relativePath, std::type_index(typeid(AudioAsset)), asset);
 }
 
 AssetManager::RawHandle AssetManager::LoadText(std::string_view relativePath) {

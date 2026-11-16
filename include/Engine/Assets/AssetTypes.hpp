@@ -8,7 +8,10 @@
 #include "Engine/Render/Texture2D.hpp"
 
 #include <cstddef>
+#include <cstdint>
+#include <memory>
 #include <string>
+#include <vector>
 
 namespace Engine::Assets {
 
@@ -31,6 +34,19 @@ class TextureAsset final : public Asset {
     int m_Width = 0;
     int m_Height = 0;
     int m_Channels = 0;
+};
+
+// Compressed source retained independently by active voices; no audio device required.
+class AudioAsset final : public Asset {
+  public:
+    std::shared_ptr<const std::vector<unsigned char>> GetEncodedData() const { return m_Data; }
+    std::uint32_t GetChannels() const noexcept { return m_Channels; }
+    std::uint32_t GetSampleRate() const noexcept { return m_SampleRate; }
+
+  private:
+    friend class AssetManager;
+    std::shared_ptr<const std::vector<unsigned char>> m_Data;
+    std::uint32_t m_Channels = 0, m_SampleRate = 0;
 };
 
 class TextAsset final : public Asset {
