@@ -1,0 +1,21 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/clang-debug
+    Start 1: engine-tests
+1/5 Test #1: engine-tests .....................   Passed    0.01 sec
+    Start 2: graphics-window-lifecycle
+2/5 Test #2: graphics-window-lifecycle ........   Passed    3.16 sec
+    Start 3: engine-assertion-failure
+3/5 Test #3: engine-assertion-failure .........   Passed    0.07 sec
+    Start 4: render-core
+4/5 Test #4: render-core ......................   Passed    0.06 sec
+    Start 5: render2d-core
+5/5 Test #5: render2d-core ....................   Passed    0.07 sec
+
+100% tests passed out of 5
+
+Label Time Summary:
+graphics    =   3.30 sec*proc (3 tests)
+render      =   0.06 sec*proc (1 test)
+render2d    =   0.07 sec*proc (1 test)
+unit        =   0.08 sec*proc (2 tests)
+
+Total Test time (real) =   3.38 sec

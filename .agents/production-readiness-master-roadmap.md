@@ -95,9 +95,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 >
 > **Phase 09 status (2026-11-16):** the in-house sparse-set scene, generational
 > entities, core components, ordered systems, event bus, scene manager, and
-> versioned JSON serialization are implemented and Linux-verified through
-> [PR #10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10); hosted CI
-> and Windows/macOS execution remain blocked by billing (B2).
+> versioned JSON serialization are implemented and Linux-verified, and merged
+> through [PR #10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10)
+> (merge commit `451aa73`); hosted CI and Windows/macOS execution remain
+> blocked by billing (B2).
 
 ### Phase tracking
 
@@ -112,10 +113,11 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — local verification complete; CI image acceptance open; **PARTIALLY COMPLETE** | `9b5715d` | 2026-11-16 |
 | P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Merged — local verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `a96c1f6` | 2026-11-16 |
 | P08 | `feat/production-readiness-p08-render2d` | [#9](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/9) | Merged — local 2D verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `70ab912` | 2026-11-16 |
-| P09 | `feat/production-readiness-p09-scene` | [#10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10) | Implementation/Linux verification complete; hosted CI/Windows/macOS pending | — | 2026-11-16 |
+| P09 | `feat/production-readiness-p09-scene` | [#10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10) | Merged — local scene verification complete; **COMPLETE (local)**; hosted CI/Windows/macOS unexecuted | `451aa73` | 2026-11-16 |
 
-**Completion audit (2026-11-16):** P00–P08 are merged into `main`; P09 is
-implemented and Linux-verified through PR #10. P08 is
+**Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
+merged through PR #10 as `451aa73` and is complete for its local acceptance
+criteria. P08 is
 merged through PR #9 as `70ab912` and is complete for its local acceptance
 criteria. P07 is
 merged through PR #8 as `a96c1f6` and is complete for its local acceptance
@@ -1094,7 +1096,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** round-trip and version tests pass; scene transition leaks nothing (asset and entity counters return to baseline).
 - **Delivery:** branch `feat/production-readiness-p09-scene`, published, one PR including the ADR.
 - **Risk/effort:** Medium–Large. Risk: over-engineering the entity model — the ADR must cite Gate A needs, not Gate C.
-- **Status (2026-11-16):** **COMPLETE (local implementation)** — implemented and Linux-verified on `feat/production-readiness-p09-scene` through [PR #10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10). Hosted CI and Windows/macOS execution remain blocked by billing (B2).
+- **Status (2026-11-16):** **COMPLETE (local implementation)** — merged through [PR #10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10) as `451aa73`; local scene tests pass. Hosted CI and Windows/macOS execution remain blocked by billing (B2).
 
 #### P09 execution record
 
@@ -1505,10 +1507,10 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 ### 13.2 Immediate next actions
 
 1. ~~Owner: authorise installing CMake, GLFW, and clang-format 18.~~ **Done in P00** (user-level installs; GLM was removed in P05). See `.agents/evidence/p00/environment.log`.
-2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P07 are merged; P06/P07 are Linux/llvmpipe-verified through PR #7/#8.
-3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05/P06/P07.
+2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P09 are merged; P06/P07/P08/P09 are Linux/llvmpipe-verified through PR #7/#8/#9/#10.
+3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05/P06/P07/P08/P09.
 4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
-5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete. P06/P07 proceed under explicit owner direction; the cross-platform verification remains deferred.
+5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete. P06–P09 proceed under explicit owner direction; the cross-platform verification remains deferred.
 
 ### 13.3 Parallelizable and blocked work
 
@@ -1638,7 +1640,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 07 — Asset system foundation**, on `feat/production-readiness-p07-assets` — **merged through PR #8 as `a96c1f6` and Linux/llvmpipe-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p07/`. P00–P07 are merged. Asset root/cache/handles, PNG/JPEG/text/JSON loaders, placeholders, and malformed-input tests are in place. P08 (2D rendering) is next; hosted CI and Windows/macOS execution remain external blockers.
+**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10 (2D collision and character controller) is next; hosted CI and Windows/macOS execution remain external blockers.
 
 ### Rationale for the sequence
 

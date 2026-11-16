@@ -2,7 +2,8 @@
 
 Date: 2026-11-16 (UTC). Branch:
 `feat/production-readiness-p09-scene`. PR:
-[NovrusShehaj/2D-3D-GameEngine#10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10).
+[NovrusShehaj/2D-3D-GameEngine#10](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/10),
+merged as `451aa73`.
 
 ## Status
 
@@ -36,6 +37,7 @@ Actions billing issue (B2).
 | --- | --- | --- |
 | GCC Debug/Release/Sanitize full CTest | pass; 5/5 registrations, 85 engine cases | `debug-ctest.log`, `release-ctest.log`, `sanitize-ctest.log` |
 | Clang Debug/Sanitize full CTest | pass; 85 cases, zero warnings | `clang-*-ctest.log` |
+| Post-merge `main` re-run, all five presets | pass; 5/5 registrations and 85 cases each | `main-*-ctest.log`, `main-*-test-cases.log` |
 | Entity create/destroy/handle reuse/staleness | pass | `*-test-cases.log` |
 | Iteration during destruction | pass; copied handle list survives all destroys | `*-test-cases.log` |
 | Component add/get/remove and stale-add rejection | pass | `*-test-cases.log` |
