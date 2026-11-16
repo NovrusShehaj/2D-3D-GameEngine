@@ -69,6 +69,21 @@ bool IndexBuffer::Create(const std::uint32_t *indices, std::uint32_t count, Buff
     return true;
 }
 
+bool IndexBuffer::Update(const std::uint32_t *indices, std::uint32_t count, std::uint32_t offset) {
+    if (m_Handle == 0 || indices == nullptr || count == 0 || offset > m_Count ||
+        count > m_Count - offset) {
+        Log::Error("[render] index buffer update rejected (invalid range)");
+        return false;
+    }
+    Detail::ClearGlErrors();
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_Handle);
+    const std::size_t byteOffset = static_cast<std::size_t>(offset) * sizeof(std::uint32_t);
+    const std::size_t byteSize = static_cast<std::size_t>(count) * sizeof(std::uint32_t);
+    glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLintptr>(byteOffset),
+                    static_cast<GLsizeiptr>(byteSize), indices);
+    return !Detail::CheckGlError("index buffer update");
+}
+
 void IndexBuffer::Destroy() noexcept {
     if (m_Handle != 0) {
         GLuint handle = m_Handle;

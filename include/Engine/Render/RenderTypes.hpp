@@ -26,6 +26,7 @@ enum class BufferUsage : std::uint32_t { Static, Dynamic };
 enum class TextureFormat : std::uint32_t { RGBA8, RGB8, R8 };
 enum class TextureFilter : std::uint32_t { Nearest, Linear };
 enum class TextureWrap : std::uint32_t { Repeat, ClampToEdge };
+enum class BlendMode : std::uint32_t { None, Alpha, Additive };
 
 // Float vertex attribute. Components is 1-4; offset and stride are bytes.
 struct VertexAttribute {

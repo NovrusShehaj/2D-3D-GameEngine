@@ -103,6 +103,12 @@ set(ENGINE_SOURCES
     src/Engine/Core/Application.cpp
     src/Engine/Core/Log.cpp
     src/Engine/Platform/Window.cpp
+    src/Engine/Render2D/Camera2D.cpp
+    src/Engine/Render2D/DebugDraw.cpp
+    src/Engine/Render2D/SpriteBatch.cpp
+    src/Engine/Render2D/TextRenderer.cpp
+    src/Engine/Render2D/TiledLoader.cpp
+    src/Engine/Render2D/Tilemap.cpp
     src/Engine/Render/Framebuffer.cpp
     src/Engine/Render/GlUtil.cpp
     src/Engine/Render/IndexBuffer.cpp
@@ -124,7 +130,9 @@ set(ENGINE_SOURCES
 add_library(Engine STATIC ${ENGINE_SOURCES} $<TARGET_OBJECTS:glad> $<TARGET_OBJECTS:stb_image> $<TARGET_OBJECTS:json_parser>)
 add_library(GameEngine::Engine ALIAS Engine)
 target_compile_features(Engine PUBLIC cxx_std_17)
-target_include_directories(Engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
+target_include_directories(Engine PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/font8x8)
 
 target_include_directories(Engine
     PUBLIC
@@ -226,6 +234,20 @@ if(ENGINE_BUILD_TESTS)
         LABELS "graphics;render"
         SKIP_RETURN_CODE 77)
 
+    # P08: sprite/camera/text/debug/tilemap/Tiled-image tests and stress scene.
+    add_executable(Render2DTests tests/render2d/Render2DTests.cpp)
+    target_link_libraries(Render2DTests PRIVATE Engine)
+    engine_apply_warnings(Render2DTests)
+    engine_apply_sanitizers(Render2DTests)
+
+    add_test(NAME render2d-core
+        COMMAND Render2DTests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(render2d-core PROPERTIES
+        TIMEOUT 120
+        LABELS "graphics;render2d"
+        SKIP_RETURN_CODE 77)
+
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)
         file(RELATIVE_PATH relative "${CMAKE_CURRENT_SOURCE_DIR}/include" "${header}")
@@ -316,4 +338,8 @@ if(ENGINE_ENABLE_INSTALL)
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/picojson/LICENSE
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/picojson/README.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/picojson)
+    install(FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/font8x8/LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/font8x8/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/font8x8)
 endif()
