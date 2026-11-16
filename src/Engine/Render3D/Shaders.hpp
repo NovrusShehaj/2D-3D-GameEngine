@@ -1,5 +1,10 @@
 #pragma once
 namespace Engine::Render3D::Shaders {
+inline constexpr const char *DebugVertex = R"GLSL(#version 330 core
+layout(location=0)in vec3 position;layout(location=1)in vec3 color;uniform mat4 vp;out vec3 Color;void main(){Color=color;gl_Position=vp*vec4(position,1);})GLSL";
+inline constexpr const char *DebugFragment = R"GLSL(#version 330 core
+in vec3 Color;out vec4 FragColor;void main(){FragColor=vec4(Color,1);})GLSL";
+
 inline constexpr const char *Mesh = R"GLSL(#version 330 core
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
@@ -7,15 +12,27 @@ layout(location = 2) in vec2 uv0;
 layout(location = 3) in vec2 uv1;
 layout(location = 4) in vec4 color;
 layout(location = 5) in mat4 model;
+layout(location=9)in uvec4 joints;layout(location=10)in vec4 weights;layout(location=11)in int skinOffset;
+uniform samplerBuffer jointPalette;
+mat4 joint(uint j){int offset=(skinOffset+int(j))*4;return mat4(texelFetch(jointPalette,offset),texelFetch(jointPalette,offset+1),texelFetch(jointPalette,offset+2),texelFetch(jointPalette,offset+3));}
 uniform mat4 vp, view;
 out vec3 worldPos, N;
 out vec2 UV0, UV1;
 out vec4 Color;
 out float viewDepth;
 void main() {
-    vec4 p = model * vec4(position, 1);
+    mat4 skin = mat4(1);
+    if (skinOffset >= 0 && dot(weights, vec4(1)) > 0) {
+        skin = mat4(0);
+        if (weights.x > 0) skin += weights.x * joint(joints.x);
+        if (weights.y > 0) skin += weights.y * joint(joints.y);
+        if (weights.z > 0) skin += weights.z * joint(joints.z);
+        if (weights.w > 0) skin += weights.w * joint(joints.w);
+    }
+    mat4 transform=model*skin;
+    vec4 p = transform * vec4(position, 1);
     worldPos = p.xyz;
-    N = transpose(inverse(mat3(model))) * normal;
+    N = transpose(inverse(mat3(transform))) * normal;
     UV0 = uv0;
     UV1 = uv1;
     Color = color;

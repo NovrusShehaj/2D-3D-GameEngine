@@ -1,5 +1,6 @@
 #include "Engine/Assets/AssetManager.hpp"
 #include "Engine/Audio/AudioSystem.hpp"
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <filesystem>
@@ -22,8 +23,44 @@ float Energy(const std::vector<float> &pcm) {
     }
     return sum;
 }
+void SpatialTests() {
+    using namespace Engine;
+    Assets::AssetManager assets(nullptr, "tests/assets/audio");
+    const auto handle = assets.Load<Assets::AudioAsset>("tone.wav");
+    const auto *asset = assets.Get(handle);
+    auto mix = [&](Vec3 source) {
+        Audio::AudioSystem audio(true);
+        audio.SetListener({});
+        const auto id = audio.PlaySpatial(*asset, {source, 1, 100, 1}, Audio::Bus::SFX, true);
+        CHECK(id);
+        auto samples = audio.Mix(4800);
+        Audio::SpatialSettings settings;
+        CHECK(audio.GetSpatial(id, settings));
+        CHECK(settings.position.x == source.x);
+        audio.Shutdown();
+        CHECK(audio.GetLiveVoiceCount() == 0);
+        return samples;
+    };
+    const auto near = mix({0, 0, -1}), far = mix({0, 0, -20});
+    CHECK(Energy(far) < Energy(near) * .1f);
+    const auto left = mix({-3, 0, -1}), right = mix({3, 0, -1});
+    auto channels = [](const std::vector<float> &pcm) {
+        std::array<float, 2> sum{};
+        for (std::size_t i = 0; i < pcm.size(); i += 2) {
+            sum[0] += std::abs(pcm[i]);
+            sum[1] += std::abs(pcm[i + 1]);
+        }
+        return sum;
+    };
+    const auto l = channels(left), r = channels(right);
+    std::cout << "spatial left=" << l[0] << "," << l[1] << " right=" << r[0] << "," << r[1]
+              << " attenuation=" << Energy(far) / Energy(near) << '\n';
+    CHECK(l[0] > l[1]);
+    CHECK(r[1] > r[0]);
+}
 int main() {
     try {
+        SpatialTests();
         Engine::Assets::AssetManager assets(nullptr, "tests/assets/audio");
         using Engine::Assets::AudioAsset;
         using Engine::Audio::Bus;
@@ -75,8 +112,10 @@ int main() {
                 audio.SetVolume(Bus::SFX, i % 2 ? 0.25f : 1.0f);
                 audio.SetFocused(i % 2 == 0);
                 if (i % 10 == 0) {
-                    auto transient = audio.Play(*asset);
+                    auto transient = audio.PlaySpatial(*asset, {{1, 0, -2}, 1, 50, 1});
                     CHECK(transient);
+                    CHECK(audio.SetSpatial(transient, {{-1, 0, -2}, 1, 50, 1}));
+                    audio.SetListener({.1f, 0, 0});
                     CHECK(audio.Pause(transient, true));
                     CHECK(audio.Pause(transient, false));
                     CHECK(audio.Stop(transient));

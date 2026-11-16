@@ -1,0 +1,25 @@
+Test project /tmp/p16-source-check/build
+    Start  7: audio
+1/6 Test  #7: audio ............................   Passed    0.07 sec
+    Start 10: animation3d-images
+2/6 Test #10: animation3d-images ...............   Passed    0.23 sec
+    Start 11: animation3d
+3/6 Test #11: animation3d ......................   Passed    0.00 sec
+    Start 12: physics3d
+4/6 Test #12: physics3d ........................   Passed    0.09 sec
+    Start 13: render3d-import
+5/6 Test #13: render3d-import ..................   Passed    0.05 sec
+    Start 14: render3d-images
+6/6 Test #14: render3d-images ..................   Passed    0.46 sec
+
+100% tests passed out of 6
+
+Label Time Summary:
+animation3d    =   0.23 sec*proc (2 tests)
+audio          =   0.07 sec*proc (1 test)
+graphics       =   0.69 sec*proc (2 tests)
+physics3d      =   0.09 sec*proc (1 test)
+render3d       =   0.51 sec*proc (2 tests)
+unit           =   0.21 sec*proc (4 tests)
+
+Total Test time (real) =   0.90 sec

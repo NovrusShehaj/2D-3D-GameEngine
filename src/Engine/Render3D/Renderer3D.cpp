@@ -98,7 +98,7 @@ struct State {
                                  GL_FRAMEBUFFER_SRGB, GL_POLYGON_OFFSET_FILL,
                                  GL_TEXTURE_CUBE_MAP_SEAMLESS}};
     struct Bindings {
-        GLint two = 0, cube = 0, array = 0, sampler = 0;
+        GLint two = 0, cube = 0, array = 0, sampler = 0, buffer = 0;
     };
     std::array<Bindings, 12> textures;
     State() {
@@ -133,6 +133,7 @@ struct State {
             glGetIntegerv(GL_TEXTURE_BINDING_CUBE_MAP, &t.cube);
             glGetIntegerv(GL_TEXTURE_BINDING_2D_ARRAY, &t.array);
             glGetIntegerv(GL_SAMPLER_BINDING, &t.sampler);
+            glGetIntegerv(GL_TEXTURE_BINDING_BUFFER, &t.buffer);
         }
     }
     ~State() {
@@ -167,6 +168,7 @@ struct State {
             glBindTexture(GL_TEXTURE_CUBE_MAP, static_cast<GLuint>(t.cube));
             glBindTexture(GL_TEXTURE_2D_ARRAY, static_cast<GLuint>(t.array));
             glBindSampler(static_cast<GLuint>(i), static_cast<GLuint>(t.sampler));
+            glBindTexture(GL_TEXTURE_BUFFER, static_cast<GLuint>(t.buffer));
         }
         glActiveTexture(static_cast<GLenum>(active));
     }
@@ -283,6 +285,11 @@ std::string At(const char *name, std::size_t i) {
     return std::string(name) + "[" + std::to_string(i) + "]";
 }
 } // namespace
+struct GPUInstance {
+    Mat4 transform;
+    GLint palette = -1;
+    GLint padding[3]{};
+};
 struct Mesh::Impl {
     Object vao{Kind::VertexArray}, vertices{Kind::Buffer}, indices{Kind::Buffer},
         instances{Kind::Buffer};
@@ -320,11 +327,21 @@ Mesh::Mesh(const MeshData &data) {
         glVertexAttribPointer(i, sizes[i], GL_FLOAT, GL_FALSE, static_cast<GLsizei>(sizeof(Vertex)),
                               reinterpret_cast<const void *>(offsets[i]));
     }
+    glEnableVertexAttribArray(9);
+    glVertexAttribIPointer(9, 4, GL_UNSIGNED_SHORT, static_cast<GLsizei>(sizeof(Vertex)),
+                           reinterpret_cast<const void *>(offsetof(Vertex, joints)));
+    glEnableVertexAttribArray(10);
+    glVertexAttribPointer(10, 4, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(sizeof(Vertex)),
+                          reinterpret_cast<const void *>(offsetof(Vertex, weights)));
     glBindBuffer(GL_ARRAY_BUFFER, p->instances.id);
+    glEnableVertexAttribArray(11);
+    glVertexAttribIPointer(11, 1, GL_INT, static_cast<GLsizei>(sizeof(GPUInstance)),
+                           reinterpret_cast<const void *>(offsetof(GPUInstance, palette)));
+    glVertexAttribDivisor(11, 1);
     for (GLuint i = 0; i < 4; ++i) {
         glEnableVertexAttribArray(5 + i);
         glVertexAttribPointer(
-            5 + i, 4, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(sizeof(Mat4)),
+            5 + i, 4, GL_FLOAT, GL_FALSE, static_cast<GLsizei>(sizeof(GPUInstance)),
             reinterpret_cast<const void *>(static_cast<std::uintptr_t>(i * 4 * sizeof(float))));
         glVertexAttribDivisor(5 + i, 1);
     }
@@ -340,6 +357,9 @@ struct Model::Impl {
     std::vector<Mesh> meshes;
     std::vector<Material> materials;
     std::vector<std::size_t> materialIndices;
+    Animation::Rig rig;
+    std::vector<std::vector<Bounds3D>> jointBounds;
+    std::vector<std::size_t> jointCounts;
     std::vector<ModelNode> nodes;
     std::vector<std::size_t> roots;
     std::vector<std::unique_ptr<Object>> textures;
@@ -351,11 +371,26 @@ Model::Model(const ModelData &data, float anisotropy) {
         throw std::invalid_argument("invalid anisotropy");
     auto p = std::make_unique<Impl>();
     p->materials = data.materials;
+    p->rig = data.rig;
     p->nodes = data.nodes;
     p->roots = data.roots;
     for (auto &mesh : data.meshes) {
         if (mesh.material >= p->materials.size())
             throw std::invalid_argument("invalid mesh material");
+        std::vector<Bounds3D> jointBounds(128);
+        for (const auto &v : mesh.vertices)
+            for (std::size_t j = 0; j < 4; ++j) {
+                if (!std::isfinite(v.weights[j]) || v.weights[j] < 0 || v.joints[j] >= 128)
+                    throw std::invalid_argument("invalid GPU skin weight/joint");
+                if (v.weights[j] > 0)
+                    jointBounds[v.joints[j]].Include(v.position);
+            }
+        std::size_t jointCount = 0;
+        for (std::size_t j = 0; j < jointBounds.size(); ++j)
+            if (jointBounds[j].IsValid())
+                jointCount = j + 1;
+        p->jointCounts.push_back(jointCount);
+        p->jointBounds.push_back(std::move(jointBounds));
         p->meshes.emplace_back(mesh);
         p->materialIndices.push_back(mesh.material);
     }
@@ -427,7 +462,7 @@ Model::~Model() = default;
 Model::Model(Model &&) noexcept = default;
 Model &Model::operator=(Model &&) noexcept = default;
 std::size_t Model::GetMeshCount() const { return m_Impl ? m_Impl->meshes.size() : 0; }
-std::vector<Instance> Model::Instances(Mat4 root) const {
+std::vector<Instance> Model::Instances(Mat4 root, const Animation::Pose *pose) const {
     Affine(root);
     std::vector<Instance> out;
     if (!m_Impl)
@@ -440,6 +475,14 @@ std::vector<Instance> Model::Instances(Mat4 root) const {
     }
     ModelData hierarchy;
     hierarchy.nodes = p.nodes;
+    Animation::Pose rest;
+    const Animation::Pose *sample = pose;
+    if (!sample && !p.rig.rest.empty()) {
+        rest = Animation::RestPose(p.rig);
+        sample = &rest;
+    }
+    if (sample && sample->world.size() != p.nodes.size())
+        throw std::invalid_argument("model pose size");
     for (std::size_t i = 0; i < p.nodes.size(); ++i) {
         std::size_t n = i, steps = 0;
         bool active = false;
@@ -459,7 +502,22 @@ std::vector<Instance> Model::Instances(Mat4 root) const {
             for (auto mesh : p.nodes[i].meshes) {
                 if (mesh >= p.meshes.size())
                     throw std::invalid_argument("invalid node mesh");
-                out.push_back({this, mesh, root * hierarchy.WorldTransform(i)});
+                Instance instance{this, mesh,
+                                  root * (sample ? sample->world[i] : hierarchy.WorldTransform(i))};
+                if (p.nodes[i].skin >= 0) {
+                    if (!sample)
+                        throw std::invalid_argument("skin pose missing");
+                    instance.skinMatrices =
+                        std::make_shared<const std::vector<Mat4>>(Animation::SkinMatrices(
+                            p.rig, *sample, static_cast<std::size_t>(p.nodes[i].skin), i));
+                    for (std::size_t j = 0; j < instance.skinMatrices->size(); ++j)
+                        if (p.jointBounds[mesh][j].IsValid())
+                            for (auto corner : p.jointBounds[mesh][j]
+                                                   .Transformed((*instance.skinMatrices)[j])
+                                                   .Corners())
+                                instance.animatedBounds.Include(corner);
+                }
+                out.push_back(std::move(instance));
             }
     }
     return out;
@@ -515,6 +573,9 @@ std::array<Cascade, 3> BuildCascades(const Camera3D &camera, Vec3 lightDirection
     return result;
 }
 struct Renderer3D::Impl {
+    Program debug{Shaders::DebugVertex, Shaders::DebugFragment};
+    Object paletteBuffer{Kind::Buffer}, paletteTexture{Kind::Texture}, debugVAO{Kind::VertexArray},
+        debugBuffer{Kind::Buffer};
     Program pbr{Shaders::Mesh, Shaders::PBR}, shadow{Shaders::Mesh, Shaders::Shadow},
         post{Shaders::Fullscreen, Shaders::Post}, ibl{Shaders::Fullscreen, Shaders::IBL},
         sky{Shaders::Fullscreen, Shaders::Sky};
@@ -664,7 +725,8 @@ void Renderer3D::SetEnvironment(int size, const std::vector<Vec3> &radiance) {
     CheckGL("environment convolution");
 }
 FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Instance> &instances,
-                                   const Lighting &lighting, const RenderSettings &settings) {
+                                   const Lighting &lighting, const RenderSettings &settings,
+                                   const std::vector<DebugLine3D> &debugLines) {
     const auto start = std::chrono::steady_clock::now();
     const auto vp = camera.ViewProjection(), view = camera.View();
     const Frustum frustum(vp);
@@ -707,8 +769,10 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
         const Instance *instance;
         Bounds3D bounds;
         bool reversed = false;
+        GLint palette = -1;
     };
     std::vector<Item> all, visible, blended;
+    std::vector<Mat4> palette;
     FrameStatistics stats;
     stats.submitted = instances.size();
     for (auto &instance : instances) {
@@ -718,8 +782,23 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
         Affine(instance.transform);
         const auto &model = *instance.model->m_Impl;
         Item item{&instance,
-                  model.meshes[instance.mesh].GetBounds().Transformed(instance.transform),
+                  (instance.animatedBounds.IsValid() ? instance.animatedBounds
+                                                     : model.meshes[instance.mesh].GetBounds())
+                      .Transformed(instance.transform),
                   Determinant(instance.transform) < 0};
+        if (instance.skinMatrices) {
+            if (instance.skinMatrices->empty() || instance.skinMatrices->size() > 128 ||
+                instance.skinMatrices->size() < model.jointCounts[instance.mesh] ||
+                instance.skinMatrices->size() > 16384 - palette.size())
+                throw std::invalid_argument("skin palette capacity");
+            item.palette = static_cast<GLint>(palette.size());
+            for (const auto &m : *instance.skinMatrices) {
+                for (float v : m.m)
+                    if (!std::isfinite(v))
+                        throw std::invalid_argument("nonfinite skin matrix");
+                palette.push_back(m);
+            }
+        }
         all.push_back(item);
         if (!settings.culling || frustum.Intersects(item.bounds)) {
             ++stats.visible;
@@ -764,6 +843,17 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
     glClearDepth(1);
     glBlendEquation(GL_FUNC_ADD);
     glCullFace(GL_BACK);
+    if (palette.empty())
+        palette.push_back(Mat4{});
+    glBindBuffer(GL_ARRAY_BUFFER, p.paletteBuffer.id);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(palette.size() * sizeof(Mat4)),
+                 palette.data(), GL_STREAM_DRAW);
+    Bind(10, GL_TEXTURE_BUFFER, p.paletteTexture.id);
+    glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, p.paletteBuffer.id);
+    p.pbr.Use();
+    p.pbr.Set("jointPalette", 10);
+    p.shadow.Use();
+    p.shadow.Set("jointPalette", 10);
     auto material = [&](const Program &program, const Item &item) {
         const auto &model = *item.instance->model->m_Impl;
         const auto index = model.materialIndices[item.instance->mesh];
@@ -805,13 +895,14 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
             const auto &item = *group.front();
             const auto &mesh = *item.instance->model->m_Impl->meshes[item.instance->mesh].m_Impl;
             material(program, item);
-            std::vector<Mat4> matrices;
+            std::vector<GPUInstance> matrices;
             matrices.reserve(group.size());
             for (auto *i : group)
-                matrices.push_back(i->instance->transform);
+                matrices.push_back({i->instance->transform, i->palette, {0, 0, 0}});
             glBindVertexArray(mesh.vao.id);
             glBindBuffer(GL_ARRAY_BUFFER, mesh.instances.id);
-            glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(matrices.size() * sizeof(Mat4)),
+            glBufferData(GL_ARRAY_BUFFER,
+                         static_cast<GLsizeiptr>(matrices.size() * sizeof(GPUInstance)),
                          matrices.data(), GL_STREAM_DRAW);
             glDrawElementsInstanced(GL_TRIANGLES, mesh.count, GL_UNSIGNED_INT, nullptr,
                                     static_cast<GLsizei>(matrices.size()));
@@ -820,6 +911,9 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
             else {
                 ++stats.drawCalls;
                 stats.instances += matrices.size();
+                for (const auto *drawItem : group)
+                    if (drawItem->palette >= 0)
+                        ++stats.skinnedInstances;
                 stats.triangles += static_cast<std::uint64_t>(mesh.count / 3) * matrices.size();
             }
         }
@@ -929,6 +1023,33 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
     glDisable(GL_BLEND);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
+    if (!debugLines.empty()) {
+        if (debugLines.size() > 1000000)
+            throw std::invalid_argument("debug line capacity");
+        std::vector<float> vertices;
+        vertices.reserve(debugLines.size() * 12);
+        for (const auto &l : debugLines) {
+            if (!IsFinite(l.from) || !IsFinite(l.to) || !IsFinite(l.color))
+                throw std::invalid_argument("debug line values");
+            for (auto v : {l.from, l.to}) {
+                vertices.insert(vertices.end(), {v.x, v.y, v.z, l.color.x, l.color.y, l.color.z});
+            }
+        }
+        glEnable(GL_DEPTH_TEST);
+        p.debug.Use();
+        p.debug.Set("vp", vp);
+        glBindVertexArray(p.debugVAO.id);
+        glBindBuffer(GL_ARRAY_BUFFER, p.debugBuffer.id);
+        glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
+                     vertices.data(), GL_STREAM_DRAW);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, nullptr);
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 24, reinterpret_cast<const void *>(12));
+        glDrawArrays(GL_LINES, 0, static_cast<GLsizei>(debugLines.size() * 2));
+        ++stats.debugDrawCalls;
+        glDisable(GL_DEPTH_TEST);
+    }
     p.post.Use();
     p.post.Set("source", 0);
     p.post.Set("bloomTex", 1);

@@ -1,0 +1,4 @@
+frame=60 visible=15 skinned=1 draws=2 CPU_ms=49.5727 GPU_ms=51.6532
+frame=120 visible=15 skinned=1 draws=2 CPU_ms=36.8159 GPU_ms=39.5681
+frame=180 visible=15 skinned=1 draws=2 CPU_ms=46.4595 GPU_ms=45.0443
+shutdown bodies=0 characters=0 constraints=0 voices=0 assets=0 GPU=0

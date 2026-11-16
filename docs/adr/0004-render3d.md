@@ -59,3 +59,7 @@ on one render thread. A state guard restores the GL bindings/enables/viewport
 changed by a 3D pass, preserving the existing renderer's cached state. Readback
 and resize are explicit; timer polling never forces completion. No deferred
 lighting, occlusion, GI, SSR, shadows beyond P15, or skeletal animation is added.
+
+P17 amendment: ADR 0005 supersedes the above skinning/animation exclusions.
+Skin/TRS import and GPU skinning are now supported within its documented bounds;
+morph targets remain rejected. P14–P15 verification remains the historical record.
