@@ -1,0 +1,9 @@
+[fatal] <repo>/src/Engine/Tests/AssertionDeathTest.cpp:8: Assertion failed: false
+[fatal] Stack trace:
+./build/debug/EngineAssertionTest(+0x3878) [0x5641fbb3b878]
+./build/debug/EngineAssertionTest(+0x32f5) [0x5641fbb3b2f5]
+/usr/lib/libc.so.6(+0x27781) [0x7fb2a5a27781]
+/usr/lib/libc.so.6(__libc_start_main+0x89) [0x7fb2a5a278b9]
+./build/debug/EngineAssertionTest(+0x31d5) [0x5641fbb3b1d5]
+/usr/bin/bash: line 1: 212580 Aborted                    (core dumped) ./build/debug/EngineAssertionTest
+exit=134

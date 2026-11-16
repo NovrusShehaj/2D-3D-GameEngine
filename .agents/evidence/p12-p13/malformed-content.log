@@ -1,0 +1,25 @@
+== truncated-level
+[error] [assets] JSON placeholder for platformer/levels/level1.json: JSON: syntax error at line 423 near: 
+Platformer2D: could not load platformer/levels/level1.json: JSON: syntax error at line 423 near: 
+exit=1
+== missing-tileset
+[error] [assets] texture placeholder for platformer/levels/tiles.png: cannot open file
+Platformer2D: missing tileset platformer/levels/tiles.png
+exit=1
+== corrupt-sprites
+[error] [assets] texture placeholder for platformer/sprites.png: image: unknown image type
+Platformer2D: missing sprite sheet platformer/sprites.png
+exit=1
+== corrupt-music
+[warning] [audio] platformer/music.ogg: invalid or empty audio (WAV/OGG/MP3 expected)
+Platformer2D: missing music: platformer/music.ogg
+exit=1
+== corrupt-demo
+Platformer2D: could not load replay /tmp/tmp.Af4QgY2qeC/a/platformer/demo.rec: recording line 146: missing 'end' line (truncated recording)
+exit=1
+== corrupt save + invalid bindings in the save directory
+[warning] [platformer] ignoring /tmp/tmp.03bYycJbBi/bindings.json: action 'jump' binding 0 has an unknown code
+[warning] [platformer] save unavailable: save checksum mismatch (file is truncated or modified)
+frames=79149 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+exit=0

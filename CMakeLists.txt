@@ -335,6 +335,22 @@ if(ENGINE_BUILD_TESTS)
         # Real window, GL context, renderer, and audio mixer replaying the
         # bundled demo to victory; the per-tick hash must match the recording
         # and every GPU/asset/voice/memory counter must return to zero.
+        # The tutorial quotes samples/TutorialPlatformer verbatim; fail on drift.
+        find_package(Python3 COMPONENTS Interpreter QUIET)
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME tutorial-snippets
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_tutorial.py)
+            set_tests_properties(tutorial-snippets PROPERTIES LABELS "unit;docs" TIMEOUT 30)
+        endif()
+        if(UNIX AND NOT APPLE)
+            # Skips (77) like the other graphics tests when no display exists.
+            add_test(NAME tutorial-platformer-smoke
+                COMMAND sh -c "if [ -z \"$DISPLAY$WAYLAND_DISPLAY\" ]; then exit 77; fi; exec \"$0\" --frames 60"
+                        $<TARGET_FILE:TutorialPlatformer>)
+            set_tests_properties(tutorial-platformer-smoke PROPERTIES
+                LABELS "graphics;platformer" TIMEOUT 60 SKIP_RETURN_CODE 77)
+        endif()
+
         add_test(NAME platformer-replay-graphics
             COMMAND Platformer2D --skip-without-display --demo --exit-on-victory
                     --check-resources --null-audio --uncapped --size 640x360)

@@ -1,3 +1,19 @@
+// CharacterController.hpp
+//
+// P10: kinematic platformer controller over a Physics2D::World body.
+//
+// Contract:
+//  * Main-thread, fixed-step, Y-down. The caller owns the world and the body;
+//    the controller only stores the body id. Step() throws for a stale body,
+//    a non-finite input, or dt outside (0, 0.1].
+//  * Per Step: carried by the supporting platform's displacement, horizontal
+//    velocity = clamp(horizontal, -1, 1) * speed, jumps when pressed (or
+//    buffered for jumpBuffer seconds) while grounded or within coyoteTime of
+//    leaving the ground, gravity capped at maxFallSpeed, and releasing jump
+//    while rising multiplies the upward speed by jumpReleaseFactor.
+//  * dropThrough ignores one-way platforms for 0.2 s.
+//  * Tuning values must be finite and >= 0 (jumpReleaseFactor <= 1); the
+//    constructor throws std::invalid_argument otherwise.
 #pragma once
 #include "Engine/Physics2D/World.hpp"
 namespace Engine::Gameplay {

@@ -1,0 +1,98 @@
+[  1%] Built target miniaudio
+[  1%] Built target glad
+[  2%] Built target stb_image
+[  4%] Built target json_parser
+[  3%] Syncing Platformer2D content
+[  4%] Built target PlatformerContent
+[  5%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CharacterController.cpp.o
+[  5%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Physics2D/World.cpp.o
+[  5%] Linking CXX static library libEngine.a
+[ 34%] Built target Engine
+[ 36%] Linking CXX executable EngineAssertionTest
+[ 40%] Built target EngineAssertionTest
+[ 35%] Linking CXX executable GraphicsLifecycleTest
+[ 41%] Built target GraphicsLifecycleTest
+[ 37%] Linking CXX executable RenderTests
+[ 43%] Built target RenderTests
+[ 44%] Built target header_Engine_Animation_SpriteAnimation_hpp
+[ 45%] Built target header_Engine_Assets_Asset_hpp
+[ 46%] Built target header_Engine_Assets_AssetHandle_hpp
+[ 46%] Built target header_Engine_Assets_AssetManager_hpp
+[ 38%] Linking CXX executable Render2DTests
+[ 47%] Built target Render2DTests
+[ 48%] Built target header_Engine_Assets_AssetTypes_hpp
+[ 48%] Built target header_Engine_Assets_JsonAsset_hpp
+[ 49%] Built target header_Engine_Audio_AudioSystem_hpp
+[ 41%] Linking CXX executable AudioTests
+[ 49%] Built target AudioTests
+[ 50%] Built target header_Engine_Core_Application_hpp
+[ 50%] Built target header_Engine_Core_Log_hpp
+[ 51%] Built target header_Engine_Gameplay_CameraFollow_hpp
+[ 52%] Built target header_Engine_Gameplay_GameStateStack_hpp
+[ 53%] Built target header_Engine_Gameplay_SaveGame_hpp
+[ 54%] Built target header_Engine_Input_ActionMap_hpp
+[ 55%] Built target header_Engine_Input_ActionRecording_hpp
+[ 55%] Built target header_Engine_Input_Gamepad_hpp
+[ 56%] Built target header_Engine_Input_InputCodes_hpp
+[ 57%] Built target header_Engine_Input_InputNames_hpp
+[ 57%] Built target header_Engine_Input_InputSystem_hpp
+[ 58%] Built target header_Engine_Input_Keyboard_hpp
+[ 39%] Linking CXX executable EngineTests
+[ 59%] Built target header_Engine_Input_Mouse_hpp
+[ 69%] Built target EngineTests
+[ 69%] Built target header_Engine_Math_Mat4_hpp
+[ 70%] Built target header_Engine_Math_Rect_hpp
+[ 71%] Built target header_Engine_Math_Vec2_hpp
+[ 71%] Built target header_Engine_Memory_Allocator_hpp
+[ 72%] Built target header_Engine_Memory_LinearAllocator_hpp
+[ 73%] Built target header_Engine_Memory_Memory_hpp
+[ 74%] Built target header_Engine_Memory_PoolAllocator_hpp
+[ 75%] Built target header_Engine_Platform_Window_hpp
+[ 76%] Built target header_Engine_Render_Framebuffer_hpp
+[ 77%] Built target header_Engine_Render_IndexBuffer_hpp
+[ 77%] Built target header_Engine_Render_RenderDevice_hpp
+[ 78%] Built target header_Engine_Render_RenderTypes_hpp
+[ 79%] Built target header_Engine_Render_Shader_hpp
+[ 80%] Built target header_Engine_Render_Texture2D_hpp
+[ 81%] Built target header_Engine_Render2D_Camera2D_hpp
+[ 81%] Built target header_Engine_Render_VertexBuffer_hpp
+[ 81%] Built target header_Engine_Render2D_DebugDraw_hpp
+[ 82%] Built target header_Engine_Render2D_ParticleEmitter_hpp
+[ 83%] Built target header_Engine_Render2D_SpriteBatch_hpp
+[ 83%] Built target header_Engine_Render2D_TextRenderer_hpp
+[ 84%] Built target header_Engine_Render2D_TextureAtlas_hpp
+[ 85%] Built target header_Engine_Render2D_TiledMap_hpp
+[ 85%] Built target header_Engine_Render2D_Tilemap_hpp
+[ 86%] Built target header_Engine_Scene_ComponentPool_hpp
+[ 87%] Built target header_Engine_Scene_Components_hpp
+[ 87%] Built target header_Engine_Scene_Entity_hpp
+[ 88%] Built target header_Engine_Scene_EventBus_hpp
+[ 89%] Built target header_Engine_Scene_Scene_hpp
+[ 90%] Built target header_Engine_Scene_SceneManager_hpp
+[ 90%] Built target header_Engine_Scene_SceneSerializer_hpp
+[ 91%] Built target header_Engine_UI_Canvas_hpp
+[ 91%] Built target header_Engine_UI_UIRenderer_hpp
+[ 52%] Building CXX object CMakeFiles/header_Engine_Gameplay_CharacterController_hpp.dir/Engine_Gameplay_CharacterController_hpp.cpp.o
+[ 74%] Building CXX object CMakeFiles/header_Engine_Physics2D_World_hpp.dir/Engine_Physics2D_World_hpp.cpp.o
+[ 93%] Built target header_Engine_Gameplay_CharacterController_hpp
+[ 93%] Built target header_Engine_Physics2D_World_hpp
+[ 94%] Linking CXX executable Sandbox
+[ 94%] Built target Sandbox
+[ 38%] Building CXX object CMakeFiles/Physics2DTests.dir/tests/physics2d/Physics2DTests.cpp.o
+[ 94%] Linking CXX executable Physics2DTests
+[ 94%] Built target Physics2DTests
+[ 92%] Building CXX object CMakeFiles/TutorialPlatformer.dir/samples/TutorialPlatformer/main.cpp.o
+[ 95%] Linking CXX executable TutorialPlatformer
+[ 95%] Built target TutorialPlatformer
+[ 93%] Building CXX object CMakeFiles/PhysicsAudio2D.dir/samples/PhysicsAudio2D/main.cpp.o
+[ 96%] Linking CXX executable PhysicsAudio2D
+[ 96%] Built target PhysicsAudio2D
+[ 42%] Building CXX object CMakeFiles/PlatformerCore.dir/samples/Platformer2D/PlatformerGame.cpp.o
+[ 96%] Linking CXX static library libPlatformerCore.a
+[ 96%] Built target PlatformerCore
+[ 97%] Linking CXX executable Platformer2D
+[ 98%] Built target Platformer2D
+[ 98%] Building CXX object CMakeFiles/PlatformerPlaythrough.dir/tests/platformer/PlaythroughTest.cpp.o
+[ 99%] Linking CXX executable PlatformerPlaythrough
+[100%] Built target PlatformerPlaythrough
+exit=0
