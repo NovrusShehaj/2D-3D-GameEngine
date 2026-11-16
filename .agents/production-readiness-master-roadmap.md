@@ -79,9 +79,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > **Phase 07 status (2026-11-16):** asset-root resolution, typed generational
 > handles, reference-counted cache/unload, PNG/JPEG (stb_image), text/shader
 > source, and JSON (picojson) loaders, placeholders, and path sanitisation are
-> implemented and Linux/llvmpipe-verified through
-> [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8); hosted CI
-> and Windows/macOS execution remain blocked by billing (B2).
+> implemented and Linux/llvmpipe-verified and merged through
+> [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) (merge
+> commit `a96c1f6`); hosted CI and Windows/macOS execution remain blocked by
+> billing (B2).
 
 ### Phase tracking
 
@@ -94,10 +95,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
 | P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Merged — implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | `234fcb3` | 2026-11-15 |
 | P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — implementation/Linux+llvmpipe verification complete; hosted CI and Windows/macOS pending | `9b5715d` | 2026-11-16 |
-| P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Implementation/Linux+llvmpipe verification complete; hosted CI and Windows/macOS pending | — | 2026-11-16 |
+| P07 | `feat/production-readiness-p07-assets` | [#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) | Merged — implementation/Linux+llvmpipe verification complete; hosted CI and Windows/macOS pending | `a96c1f6` | 2026-11-16 |
 
-**Completion audit (2026-11-16):** P00–P06 are merged into `main`; P07 is
-implemented and Linux/llvmpipe-verified through PR #8. P06 is
+**Completion audit (2026-11-16):** P00–P07 are merged into `main`; P07 is
+merged through PR #8 as `a96c1f6` and Linux/llvmpipe-verified. P06 is
 merged through PR #7 as `9b5715d` and Linux/llvmpipe-verified. P05 is
 merged through PR #6 as `234fcb3` and is Linux-verified. The integrated tree
 passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and
@@ -161,7 +162,7 @@ The repository is a **C++17 application / platform / render / input / memory fou
 | B2 | CI has never run | `gh run list`: every run, including P01–P03, fails before any step with the billing annotation | P01 — **workflow merged; hosted activation and protection deferred by owner (Q2)** |
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
 | B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer merged:** shaders, buffers, textures, framebuffers, draw/state; sprites/scenes remain P08/P14 |
-| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07 — **asset foundation in PR #8:** root/cache/handles and PNG/JPEG/text/JSON loaders; scene/physics/audio/UI remain P08–P12 |
+| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07 — **asset foundation merged:** root/cache/handles and PNG/JPEG/text/JSON loaders; scene/physics/audio/UI remain P08–P12 |
 | B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
 
 ---
@@ -1001,7 +1002,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** no crash or sanitizer finding on any malformed input in the test corpus; cache reports zero live assets at shutdown.
 - **Delivery:** branch `feat/production-readiness-p07-assets`, published, one PR.
 - **Risk/effort:** Medium. Risk: file parsing is the engine's first untrusted-input surface — fuzz corpus is mandatory, not optional.
-- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED** on `feat/production-readiness-p07-assets` through [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8). Hosted CI remains blocked by billing (B2), so hosted fuzz/image execution and Windows/macOS verification are pending.
+- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED**, merged through [PR #8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8) as `a96c1f6`. Hosted CI remains blocked by billing (B2), so hosted fuzz/image execution and Windows/macOS verification are pending.
 
 #### P07 execution record
 
@@ -1438,8 +1439,8 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 ### 13.2 Immediate next actions
 
 1. ~~Owner: authorise installing CMake, GLFW, and clang-format 18.~~ **Done in P00** (user-level installs; GLM was removed in P05). See `.agents/evidence/p00/environment.log`.
-2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P06 are merged; P06 is Linux/llvmpipe-verified through PR #7.
-3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05/P06.
+2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P07 are merged; P06/P07 are Linux/llvmpipe-verified through PR #7/#8.
+3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05/P06/P07.
 4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
 5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete. P06/P07 proceed under explicit owner direction; the cross-platform verification remains deferred.
 
@@ -1472,7 +1473,7 @@ P13 then polishes rather than integrates. Apply the same approach to 3D from P14
 | --- | --- | --- |
 | M0 | P00–P02 merged: committed, licensed foundation (P02); CI protection still pending P01/Q2 | 0.1.0 (first tag) |
 | M1 | P03–P05: portable foundation (T0); P05 cross-platform verification pending | 0.2.0 |
-| M2 | P06–P08: 2D rendering preview | 0.3.0 |
+| M2 | P06–P08: 2D rendering preview; P06/P07 merged, P08 pending | 0.3.0 |
 | M3 | Gate A | 0.5.0 or 1.0.0 (owner decision) |
 | M4 | Gate B | next major/minor |
 | M5 | Gate C | later major |
@@ -1571,7 +1572,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 05 — Platform abstraction and portability**, on `feat/production-readiness-p05-platform` — **merged through PR #6 as `234fcb3` and Linux-verified on 2026-11-15; PARTIALLY COMPLETE**; see §10.3's execution record and `.agents/evidence/p05/`. Phases 00–04 are merged. The public header/loader/event/preset changes are in place, but Windows/macOS CI and the per-OS manual checklist have not executed. P06 must wait for P05 verification or an explicit owner waiver.
+**Phase 07 — Asset system foundation**, on `feat/production-readiness-p07-assets` — **merged through PR #8 as `a96c1f6` and Linux/llvmpipe-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p07/`. P00–P07 are merged. Asset root/cache/handles, PNG/JPEG/text/JSON loaders, placeholders, and malformed-input tests are in place. P08 (2D rendering) is next; hosted CI and Windows/macOS execution remain external blockers.
 
 ### Rationale for the sequence
 

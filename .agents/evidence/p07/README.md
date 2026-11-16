@@ -2,7 +2,8 @@
 
 Date: 2026-11-16 (UTC). Branch:
 `feat/production-readiness-p07-assets`. PR:
-[NovrusShehaj/2D-3D-GameEngine#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8).
+[NovrusShehaj/2D-3D-GameEngine#8](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/8),
+merged as `a96c1f6`.
 
 ## Status
 
@@ -37,6 +38,7 @@ billing issue (B2).
 | --- | --- | --- |
 | GCC Debug/Release/Sanitize full CTest | pass; 4/4 registrations, 80 engine cases | `debug-ctest.log`, `release-ctest.log`, `sanitize-ctest.log` |
 | Clang Debug/Sanitize full CTest | pass; 80 cases, zero warnings | `clang-*-ctest.log`, `clang-*-test-cases.log` |
+| Post-merge `main` re-run, all five presets | pass; 4/4 registrations and 80 cases each | `main-*-ctest.log`, `main-*-test-cases.log`, `main-*-render-tests.log` |
 | Handle reuse/staleness, double release, unload | pass | `*-test-cases.log` |
 | Missing file / path traversal / symlink escape | pass; placeholders with causes | `*-test-cases.log` |
 | JSON valid/corrupt | pass; nested/array queries and placeholder | `*-test-cases.log` |
