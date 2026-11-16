@@ -120,6 +120,31 @@ Code that owns a `Window` directly may call `TakeEvents()` itself. Linux is
 verified locally; Windows and macOS CI jobs and the per-OS manual checklist are
 pending.
 
+## Render device
+
+`Engine::Render::RenderDevice` owns the GL 3.3 draw state for one `Window`.
+`Shader`, `VertexBuffer`, `IndexBuffer`, `Texture2D`, and `Framebuffer` are
+move-only RAII objects; construct and destroy them on the main thread while the
+window's context is current, and destroy them before the device or window.
+`RenderDevice` also owns a dynamic vertex array, applies vertex layouts, and
+submits `Draw` calls. Shader compile/link failures return an invalid object,
+keep the compiler/linker message in `Shader::GetError()`, and log the failing
+GLSL lines with source-line context. Resource creation and draw calls check
+`glGetError` and log failures.
+
+`RenderDevice` exposes draw-call, state-change, and error counters. The static
+`GetLiveResourceCount()` covers programs, buffers, textures, framebuffers,
+renderbuffers, and vertex arrays; it must be zero after teardown. `Framebuffer`
+provides an RGBA8 colour attachment and a depth renderbuffer with readback for
+image tests.
+
+`RenderTests` renders a coloured triangle and a textured quad into an offscreen
+framebuffer, compares pixels with tolerance, checks shader-error diagnostics,
+and verifies the zero-live-resource condition. It is labelled `graphics` (and
+`render`) and exits 77 without a display. CI sets `LIBGL_ALWAYS_SOFTWARE=1` so
+the image path runs on Mesa llvmpipe under Xvfb; the local evidence also
+exercises llvmpipe on a real display. Never compare exact pixel values.
+
 ## Diagnostics, assertions, and test seams
 
 `Engine::Core/Log` provides `Trace`, `Debug`, `Info`, `Warning`, `Error`, and `Fatal` levels with a process-global sink. The default sink writes to stderr; `Log::SetSink` replaces it and `Log::ResetSink` restores the default. Level filtering is inclusive and defaults to `Info`. Logging never throws: formatting, allocation, and sink failures are contained, including inside GLFW C callbacks. The sink is not synchronized; the engine remains main-thread only.
@@ -132,9 +157,9 @@ Test-only state lives behind `src/Engine/Testing/TestSeams.hpp` and is compiled 
 
 EngineTests links a deterministic fake GLFW/viewport implementation only into the test executable. It does not certify a native driver. Tests cover failure injection through actual allocation sites, platform acquisition errors, hooks, clock/poll ordering, input boundaries, memory lifecycle, logging/sink filtering, and the frame arena. Test-only seams live in `src/Engine/Testing/TestSeams.hpp` and are compiled only into EngineTests with `ENGINE_TESTING`; they are not installed. AllocationProbe replaces new/delete only in EngineTests. Real Sandbox and FoundationBench link the real GLFW library.
 
-`engine-tests` runs 74 cases; `engine-assertion-failure` is a separate CTest wrapper that verifies the fatal assertion/verification path emits its message and aborts. `GraphicsLifecycleTest` is the real-platform counterpart: it constructs and destroys a real Application (window, OpenGL context, input, and Memory service) 100 times. It is labelled `graphics`, and exits 77 when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set so a headless `ctest` records a skip. CI runs it under Xvfb.
+`engine-tests` runs 74 cases; `engine-assertion-failure` is a separate CTest wrapper that verifies the fatal assertion/verification path emits its message and aborts. `GraphicsLifecycleTest` is the real-platform counterpart: it constructs and destroys a real Application (window, OpenGL context, input, and Memory service) 100 times. `RenderTests` adds the offscreen triangle, textured-quad, shader-error, and resource-counter image tests. Both graphics executables exit 77 when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set so a headless `ctest` records a skip; CI runs them under Xvfb on Mesa llvmpipe.
 
-Run `EngineTests --list` for cases; `--suite=log`, `--suite=memory`, `--suite=input`, and `--suite=application` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds for `engine-tests` and `graphics-window-lifecycle`. Every public header is compiled as the first include in an independent target with propagated dependencies.
+Run `EngineTests --list` for cases; `--suite=log`, `--suite=memory`, `--suite=input`, and `--suite=application` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds for `engine-tests` and `engine-assertion-failure`, 60 seconds for `render-core`, and 120 seconds for `graphics-window-lifecycle`. Every public header is compiled as the first include in an independent target with propagated dependencies.
 
 After installing to a stage, verify the installed-header seam policy:
 
@@ -162,7 +187,7 @@ CI defines six job families:
 - `windows (MSVC Debug)`: vcpkg GLFW, CMake/Visual Studio Debug, and the unit label.
 - `macos (AppleClang Debug)`: Homebrew GLFW, CMake Debug, and the unit label.
 - `format`: one dedicated clang-format 18 gate.
-- `graphics`: the real-platform lifecycle test and the 120-frame Sandbox smoke under Xvfb.
+- `graphics`: the real-platform lifecycle test, the software-rendered triangle/textured-quad image tests, and the 120-frame Sandbox smoke plus screenshot under Xvfb. `LIBGL_ALWAYS_SOFTWARE=1` selects Mesa llvmpipe.
 
 CI runs on every pull request and on pushes to `main`. Activation requires a working Actions billing/plan for this private repository (Q2); the workflow itself does not weaken any P00 check. Local evidence is retained under `.agents/evidence/`. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
 

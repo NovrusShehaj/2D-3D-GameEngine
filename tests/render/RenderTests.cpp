@@ -1,0 +1,313 @@
+// RenderTests.cpp
+//
+// P06 real-context image tests. Run with LIBGL_ALWAYS_SOFTWARE=1 under Xvfb in
+// CI; the local evidence also runs llvmpipe on a real display. Exit 77 when no
+// display is available so a headless CTest records a skip.
+#include "Engine/Core/Log.hpp"
+#include "Engine/Platform/Window.hpp"
+#include "Engine/Render/Framebuffer.hpp"
+#include "Engine/Render/IndexBuffer.hpp"
+#include "Engine/Render/RenderDevice.hpp"
+#include "Engine/Render/Shader.hpp"
+#include "Engine/Render/Texture2D.hpp"
+#include "Engine/Render/VertexBuffer.hpp"
+
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+int g_failures = 0;
+
+bool HasDisplay() {
+    const char *display = std::getenv("DISPLAY");
+    const char *wayland = std::getenv("WAYLAND_DISPLAY");
+    return (display != nullptr && display[0] != '\0') || (wayland != nullptr && wayland[0] != '\0');
+}
+
+void Check(bool condition, const char *expression, int line) {
+    if (!condition) {
+        ++g_failures;
+        std::cerr << "  FAIL " << __FILE__ << ':' << line << ": " << expression << '\n';
+    }
+}
+
+#define CHECK_RENDER(condition) Check((condition), #condition, __LINE__)
+
+struct Pixel {
+    float r = 0.0f;
+    float g = 0.0f;
+    float b = 0.0f;
+    float a = 0.0f;
+};
+
+Pixel PixelAt(const std::vector<unsigned char> &pixels, int width, int x, int y) {
+    const std::size_t index = (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
+                               static_cast<std::size_t>(x)) *
+                              4u;
+    return {static_cast<float>(pixels[index]) / 255.0f,
+            static_cast<float>(pixels[index + 1]) / 255.0f,
+            static_cast<float>(pixels[index + 2]) / 255.0f,
+            static_cast<float>(pixels[index + 3]) / 255.0f};
+}
+
+bool Near(float actual, float expected, float tolerance = 0.04f) {
+    return std::fabs(actual - expected) <= tolerance;
+}
+
+void CheckPixel(const std::vector<unsigned char> &pixels, int width, int x, int y, Pixel expected,
+                const char *label) {
+    const Pixel actual = PixelAt(pixels, width, x, y);
+    const bool ok = Near(actual.r, expected.r) && Near(actual.g, expected.g) &&
+                    Near(actual.b, expected.b) && Near(actual.a, expected.a);
+    if (!ok) {
+        ++g_failures;
+        std::cerr << "  FAIL pixel " << label << " (" << x << ',' << y << ") expected "
+                  << expected.r << ',' << expected.g << ',' << expected.b << ',' << expected.a
+                  << " got " << actual.r << ',' << actual.g << ',' << actual.b << ',' << actual.a
+                  << '\n';
+    }
+}
+
+void TestShaderFailure() {
+    std::vector<std::string> logs;
+    Engine::Log::SetSink([&logs](Engine::Log::Level level, std::string_view message) {
+        if (level >= Engine::Log::Level::Error) {
+            logs.emplace_back(message);
+        }
+    });
+
+    const char *fragment = "#version 330 core\n"
+                           "out vec4 FragColor;\n"
+                           "void main() { FragColor = vec4(1.0); }\n";
+    Engine::Render::Shader shader;
+    const bool created =
+        shader.Create("#version 330 core\nvoid main() { not_valid_glsl; }\n", fragment);
+    CHECK_RENDER(!created);
+    CHECK_RENDER(!shader.IsValid());
+    CHECK_RENDER(!shader.GetError().empty());
+
+    bool hasCompileLog = false;
+    bool hasLineContext = false;
+    for (const std::string &message : logs) {
+        if (message.find("shader compile failed") != std::string::npos) {
+            hasCompileLog = true;
+        }
+        if (message.find("vertex:2:") != std::string::npos) {
+            hasLineContext = true;
+        }
+    }
+    CHECK_RENDER(hasCompileLog);
+    CHECK_RENDER(hasLineContext);
+    if (!logs.empty()) {
+        std::cout << "shader_error_sample=" << logs.front() << '\n';
+    }
+    Engine::Log::ResetSink();
+}
+
+void TestColouredTriangle(Engine::Render::RenderDevice &device) {
+    Engine::Render::Framebuffer framebuffer;
+    if (!framebuffer.Create(64, 64)) {
+        ++g_failures;
+        std::cerr << "  FAIL triangle framebuffer creation\n";
+        return;
+    }
+
+    const char *vertex =
+        "#version 330 core\n"
+        "layout(location = 0) in vec2 aPosition;\n"
+        "layout(location = 1) in vec3 aColor;\n"
+        "out vec3 vColor;\n"
+        "void main() { vColor = aColor; gl_Position = vec4(aPosition, 0.0, 1.0); }\n";
+    const char *fragment = "#version 330 core\n"
+                           "in vec3 vColor;\n"
+                           "out vec4 FragColor;\n"
+                           "void main() { FragColor = vec4(vColor, 1.0); }\n";
+
+    const float vertices[] = {
+        -0.8f, -0.8f, 1.0f, 0.0f, 0.0f, // bottom-left, red
+        0.8f,  -0.8f, 0.0f, 1.0f, 0.0f, // bottom-right, green
+        0.0f,  0.8f,  0.0f, 0.0f, 1.0f  // top-centre, blue
+    };
+
+    Engine::Render::Shader shader;
+    if (!shader.Create(vertex, fragment)) {
+        ++g_failures;
+        std::cerr << "  FAIL triangle shader: " << shader.GetError() << '\n';
+        return;
+    }
+    Engine::Render::VertexBuffer buffer;
+    if (!buffer.Create(vertices, sizeof(vertices))) {
+        ++g_failures;
+        std::cerr << "  FAIL triangle vertex buffer\n";
+        return;
+    }
+    const Engine::Render::VertexLayout layout({{0, 2, 0}, {1, 3, 8}}, 20);
+    CHECK_RENDER(layout.IsValid());
+
+    framebuffer.Bind();
+    device.SetViewport(0, 0, 64, 64);
+    device.Clear(Engine::Render::Color(0.0f, 0.0f, 0.0f, 1.0f));
+    device.Draw(buffer, layout, shader, Engine::Render::PrimitiveType::Triangles, 3);
+    framebuffer.Unbind();
+
+    std::vector<unsigned char> pixels;
+    CHECK_RENDER(framebuffer.ReadPixels(pixels));
+    if (pixels.size() == 64u * 64u * 4u) {
+        // Screen centre has barycentric weights (0.25, 0.25, 0.5).
+        CheckPixel(pixels, 64, 32, 32, {0.25f, 0.25f, 0.5f, 1.0f}, "triangle centre");
+        CheckPixel(pixels, 64, 2, 2, {0.0f, 0.0f, 0.0f, 1.0f}, "triangle corner");
+        CheckPixel(pixels, 64, 62, 62, {0.0f, 0.0f, 0.0f, 1.0f}, "triangle corner");
+    }
+}
+
+void TestTexturedQuad(Engine::Render::RenderDevice &device) {
+    Engine::Render::Framebuffer framebuffer;
+    if (!framebuffer.Create(64, 64)) {
+        ++g_failures;
+        std::cerr << "  FAIL quad framebuffer creation\n";
+        return;
+    }
+
+    const unsigned char texels[] = {
+        255, 0,   0,   255, // bottom-left, red
+        0,   255, 0,   255, // bottom-right, green
+        0,   0,   255, 255, // top-left, blue
+        255, 255, 255, 255  // top-right, white
+    };
+
+    const char *vertex = "#version 330 core\n"
+                         "layout(location = 0) in vec2 aPosition;\n"
+                         "layout(location = 1) in vec2 aUV;\n"
+                         "out vec2 vUV;\n"
+                         "void main() { vUV = aUV; gl_Position = vec4(aPosition, 0.0, 1.0); }\n";
+    const char *fragment = "#version 330 core\n"
+                           "in vec2 vUV;\n"
+                           "uniform sampler2D uTexture;\n"
+                           "out vec4 FragColor;\n"
+                           "void main() { FragColor = texture(uTexture, vUV); }\n";
+
+    const float vertices[] = {
+        -1.0f, -1.0f, 0.0f, 0.0f, // bottom-left
+        1.0f,  -1.0f, 1.0f, 0.0f, // bottom-right
+        1.0f,  1.0f,  1.0f, 1.0f, // top-right
+        -1.0f, 1.0f,  0.0f, 1.0f  // top-left
+    };
+    const std::uint32_t indices[] = {0, 1, 2, 0, 2, 3};
+
+    Engine::Render::Shader shader;
+    if (!shader.Create(vertex, fragment)) {
+        ++g_failures;
+        std::cerr << "  FAIL quad shader: " << shader.GetError() << '\n';
+        return;
+    }
+    Engine::Render::VertexBuffer vertexBuffer;
+    Engine::Render::IndexBuffer indexBuffer;
+    Engine::Render::Texture2D texture;
+    Engine::Render::TextureDesc textureDesc;
+    textureDesc.width = 2;
+    textureDesc.height = 2;
+    textureDesc.pixels = texels;
+    textureDesc.filter = Engine::Render::TextureFilter::Nearest;
+    textureDesc.wrap = Engine::Render::TextureWrap::ClampToEdge;
+    CHECK_RENDER(vertexBuffer.Create(vertices, sizeof(vertices)));
+    CHECK_RENDER(indexBuffer.Create(indices, 6));
+    CHECK_RENDER(texture.Create(textureDesc));
+
+    const Engine::Render::VertexLayout layout({{0, 2, 0}, {1, 2, 8}}, 16);
+    CHECK_RENDER(layout.IsValid());
+
+    framebuffer.Bind();
+    device.SetViewport(0, 0, 64, 64);
+    device.Clear(Engine::Render::Color(0.0f, 0.0f, 0.0f, 1.0f));
+    device.BindTexture(texture, 0);
+    device.SetUniformInt(shader, "uTexture", 0);
+    device.Draw(vertexBuffer, layout, shader, Engine::Render::PrimitiveType::Triangles, 6,
+                &indexBuffer);
+    framebuffer.Unbind();
+
+    std::vector<unsigned char> pixels;
+    CHECK_RENDER(framebuffer.ReadPixels(pixels));
+    if (pixels.size() == 64u * 64u * 4u) {
+        CheckPixel(pixels, 64, 16, 16, {1.0f, 0.0f, 0.0f, 1.0f}, "quad bottom-left");
+        CheckPixel(pixels, 64, 48, 16, {0.0f, 1.0f, 0.0f, 1.0f}, "quad bottom-right");
+        CheckPixel(pixels, 64, 16, 48, {0.0f, 0.0f, 1.0f, 1.0f}, "quad top-left");
+        CheckPixel(pixels, 64, 48, 48, {1.0f, 1.0f, 1.0f, 1.0f}, "quad top-right");
+    }
+}
+
+void TestStateAndCounters(Engine::Render::RenderDevice &device) {
+    device.ResetCounters();
+    CHECK_RENDER(device.GetStateChangeCount() == 0);
+    device.SetDepthTest(true);
+    CHECK_RENDER(device.GetStateChangeCount() == 1);
+    device.SetDepthTest(true);
+    CHECK_RENDER(device.GetStateChangeCount() == 1);
+    device.SetDepthTest(false);
+    CHECK_RENDER(device.GetStateChangeCount() == 2);
+    device.SetBlend(true);
+    device.SetBlend(false);
+    CHECK_RENDER(device.GetStateChangeCount() == 4);
+    device.SetScissor(true, 0, 0, 32, 32);
+    device.SetScissor(true, 0, 0, 32, 32);
+    device.SetScissor(false, 0, 0, 32, 32);
+    CHECK_RENDER(device.GetStateChangeCount() == 6);
+    CHECK_RENDER(device.GetDrawCallCount() == 0);
+}
+
+} // namespace
+
+int main() {
+    if (!HasDisplay()) {
+        std::cerr << "SKIP: no DISPLAY or WAYLAND_DISPLAY; run under Xvfb in CI\n";
+        return 77;
+    }
+
+    Engine::Window window;
+    Engine::WindowConfig config;
+    config.title = "Engine render tests";
+    config.width = 64;
+    config.height = 64;
+    config.vsync = false;
+    if (!window.Create(config)) {
+        std::cerr << "FAIL: could not create the render-test window\n";
+        return 1;
+    }
+
+    {
+        Engine::Render::RenderDevice device(window);
+        if (!device.IsValid()) {
+            std::cerr << "FAIL: RenderDevice is invalid\n";
+            window.Destroy();
+            return 1;
+        }
+        std::cout << "renderer=" << device.GetRendererInfo() << '\n';
+
+        TestShaderFailure();
+        TestColouredTriangle(device);
+        TestTexturedQuad(device);
+        TestStateAndCounters(device);
+    }
+
+    if (Engine::Render::RenderDevice::GetLiveResourceCount() != 0) {
+        ++g_failures;
+        std::cerr << "FAIL: live GL resources after device teardown: "
+                  << Engine::Render::RenderDevice::GetLiveResourceCount() << '\n';
+    }
+
+    window.Destroy();
+    if (Engine::Render::RenderDevice::GetLiveResourceCount() != 0) {
+        ++g_failures;
+        std::cerr << "FAIL: live GL resources after window teardown: "
+                  << Engine::Render::RenderDevice::GetLiveResourceCount() << '\n';
+    }
+
+    if (g_failures == 0) {
+        std::cout << "render_tests=pass\n";
+    }
+    return g_failures == 0 ? 0 : 1;
+}

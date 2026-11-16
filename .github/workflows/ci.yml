@@ -197,6 +197,8 @@ jobs:
     name: graphics
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Dependencies
@@ -210,12 +212,17 @@ jobs:
       - name: Real-GLFW lifecycle test under Xvfb
         run: xvfb-run -a ctest --preset ci-graphics --no-tests=error
       - name: Virtual display smoke (does not certify physical hardware)
-        run: timeout 30s xvfb-run -a build/debug/Sandbox --frames 120 --metrics
+        run: |
+          mkdir -p build/evidence
+          timeout 30s xvfb-run -a build/debug/Sandbox --frames 120 --metrics
+          xvfb-run -a build/debug/Sandbox --frames 2 --metrics --screenshot build/evidence/p06-sandbox.ppm
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: evidence-graphics
-          path: build/debug/Testing/Temporary/*
+          path: |
+            build/debug/Testing/Temporary/*
+            build/evidence/*
           if-no-files-found: ignore
           retention-days: 14

@@ -1,10 +1,10 @@
 # GameEngine
 
-A C++17 **experimental engine foundation**: one platform window behind an engine-owned abstraction, keyboard/mouse/gamepad input with engine enums, and linear/pool allocators. Sandbox clears an OpenGL framebuffer. **2D/3D drawing, ECS, assets, physics, audio, scripting, and an editor are absent.** The public API contains no platform or graphics headers.
+A C++17 **experimental engine foundation**: one platform window behind an engine-owned abstraction, an OpenGL 3.3 render device, keyboard/mouse/gamepad input with engine enums, and linear/pool allocators. Sandbox draws a textured quad. **Sprites, meshes, ECS, assets, physics, audio, scripting, and an editor are absent.** The public API contains no platform or graphics headers.
 
 ## Status and dependencies
 
-This is not a production release. Linux code-level tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). The public API no longer exposes platform or graphics headers, and Windows/macOS CI jobs exist, but those jobs and the per-OS manual checklist have not executed. Physical window/GPU/controller behavior beyond a clear-color smoke, other operating systems, and remote CI execution remain unverified where listed there.
+This is not a production release. Linux code-level and software-rendered image tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). The public API no longer exposes platform or graphics headers, and Windows/macOS CI jobs exist, but those jobs and the per-OS manual checklist have not executed. Physical window/GPU/controller behavior beyond the textured-quad smoke, other operating systems, and remote CI execution remain unverified where listed there.
 
 Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default; glad is vendored for function loading. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`. Future non-system dependencies follow [THIRD_PARTY.md](THIRD_PARTY.md): small libraries are vendored with their licences, larger ones use `FetchContent` pinned to a full commit hash, and floating versions are not accepted. Distribution is static only.
 
@@ -19,7 +19,7 @@ ctest --test-dir build/debug --output-on-failure --no-tests=error
 ./build/debug/Sandbox --frames 120 --metrics
 ```
 
-The last command needs a working graphics platform; exit 1 is a failure, not a headless pass. Omit `--frames` for an interactive window; Escape closes it. `--metrics` prints frames divided by wall-clock seconds once at shutdown. Idle output is otherwise silent.
+The graphics tests and Sandbox need a working display and OpenGL driver. Use `LIBGL_ALWAYS_SOFTWARE=1` to exercise Mesa llvmpipe; without a display, the real-context tests exit 77 and CTest records a skip. Exit 1 from Sandbox is a failure, not a headless pass. Omit `--frames` for an interactive window; Escape closes it. `--metrics` prints frames divided by wall-clock seconds once at shutdown. `--screenshot PATH` writes the first rendered frame as a binary PPM. Idle output is otherwise silent.
 
 Release and sanitizer configurations:
 
@@ -58,9 +58,9 @@ One Application may be alive at a time. All engine/platform operations belong to
 
 ## Repository
 
-- `include/Engine`, `src/Engine`: application, input, memory, diagnostics, and separate test runner.
-- `samples/Sandbox`: clear-color sample; `benchmarks`: CPU measurement harness.
-- `tests/consumer`, `cmake`: consumer validation and install/export configuration.
+- `include/Engine`, `src/Engine`: application, platform, render device, input, memory, diagnostics, and separate test runner.
+- `samples/Sandbox`: textured-quad sample; `benchmarks`: CPU measurement harness.
+- `tests/render`, `tests/graphics`, `tests/consumer`, `cmake`: software-rendered image tests, real-context lifecycle, consumer validation, and install/export configuration.
 - `docs`, `.github/workflows`: development, performance, release, and CI guidance.
 - [`.agents/production-readiness-master-roadmap.md`](.agents/production-readiness-master-roadmap.md): current production-readiness roadmap and phase evidence; [`.cursor`](.cursor): preserved audit, progress, and completion evidence.
 - [LICENSE](LICENSE), [THIRD_PARTY.md](THIRD_PARTY.md), [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md): licensing, dependency attribution, change history, and contribution rules.

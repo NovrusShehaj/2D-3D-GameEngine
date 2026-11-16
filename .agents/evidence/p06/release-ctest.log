@@ -1,0 +1,18 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/release
+    Start 1: engine-tests
+1/4 Test #1: engine-tests .....................   Passed    0.01 sec
+    Start 2: graphics-window-lifecycle
+2/4 Test #2: graphics-window-lifecycle ........   Passed    3.14 sec
+    Start 3: engine-assertion-failure
+3/4 Test #3: engine-assertion-failure .........   Passed    0.06 sec
+    Start 4: render-core
+4/4 Test #4: render-core ......................   Passed    0.06 sec
+
+100% tests passed out of 4
+
+Label Time Summary:
+graphics    =   3.20 sec*proc (2 tests)
+render      =   0.06 sec*proc (1 test)
+unit        =   0.07 sec*proc (2 tests)
+
+Total Test time (real) =   3.28 sec

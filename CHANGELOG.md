@@ -51,6 +51,17 @@ in this file claims that a release has been published.
   public headers.
 - Windows (MSVC) and macOS (AppleClang) CI jobs running the unit label;
   generator-neutral base presets.
+- `Engine::Render::RenderDevice` with move-only RAII `Shader`, `VertexBuffer`,
+  `IndexBuffer`, `Texture2D`, and `Framebuffer` objects; vertex layouts, draw
+  submission, blend/depth/scissor state, and draw/state/error/resource
+  counters.
+- GLSL compile/link diagnostics with source-line context and contained GL error
+  reporting.
+- `RenderTests`: llvmpipe-compatible offscreen triangle and textured-quad image
+  tests with tolerance comparison, shader-error checks, and zero-live-resource
+  verification.
+- Sandbox now draws a textured quad and can write a PPM screenshot.
+
 
 ### Changed
 

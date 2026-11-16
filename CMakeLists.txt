@@ -80,6 +80,15 @@ set(ENGINE_SOURCES
     src/Engine/Core/Application.cpp
     src/Engine/Core/Log.cpp
     src/Engine/Platform/Window.cpp
+    src/Engine/Render/Framebuffer.cpp
+    src/Engine/Render/GlUtil.cpp
+    src/Engine/Render/IndexBuffer.cpp
+    src/Engine/Render/RenderCounters.cpp
+    src/Engine/Render/RenderDevice.cpp
+    src/Engine/Render/RenderTypes.cpp
+    src/Engine/Render/Shader.cpp
+    src/Engine/Render/Texture2D.cpp
+    src/Engine/Render/VertexBuffer.cpp
     src/Engine/Input/InputSystem.cpp
     src/Engine/Input/Keyboard.cpp
     src/Engine/Input/Mouse.cpp
@@ -178,6 +187,21 @@ if(ENGINE_BUILD_TESTS)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectAssertionFailure.cmake)
     set_tests_properties(engine-assertion-failure PROPERTIES TIMEOUT 30 LABELS unit)
 
+    # P06: real-context image tests. CI runs this on Mesa llvmpipe under Xvfb
+    # with LIBGL_ALWAYS_SOFTWARE=1; a machine without a display skips (77).
+    add_executable(RenderTests tests/render/RenderTests.cpp)
+    target_link_libraries(RenderTests PRIVATE Engine)
+    engine_apply_warnings(RenderTests)
+    engine_apply_sanitizers(RenderTests)
+
+    add_test(NAME render-core
+        COMMAND RenderTests
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    set_tests_properties(render-core PROPERTIES
+        TIMEOUT 60
+        LABELS "graphics;render"
+        SKIP_RETURN_CODE 77)
+
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)
         file(RELATIVE_PATH relative "${CMAKE_CURRENT_SOURCE_DIR}/include" "${header}")
@@ -197,7 +221,6 @@ endif()
 if(ENGINE_BUILD_SANDBOX)
     add_executable(Sandbox samples/Sandbox/main.cpp)
     target_link_libraries(Sandbox PRIVATE Engine)
-    target_include_directories(Sandbox PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
     engine_apply_warnings(Sandbox)
     engine_apply_sanitizers(Sandbox)
 endif()
