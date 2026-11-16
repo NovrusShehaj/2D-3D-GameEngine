@@ -63,8 +63,8 @@ const char *TypeName(SaveData::Type type) noexcept {
 }
 
 bool ParseType(std::string_view name, SaveData::Type &out) noexcept {
-    for (SaveData::Type type : {SaveData::Type::Int, SaveData::Type::Number,
-                                SaveData::Type::Bool, SaveData::Type::String}) {
+    for (SaveData::Type type : {SaveData::Type::Int, SaveData::Type::Number, SaveData::Type::Bool,
+                                SaveData::Type::String}) {
         if (name == TypeName(type)) {
             out = type;
             return true;
@@ -227,7 +227,9 @@ bool SaveData::Remove(std::string_view key) {
     return true;
 }
 
-bool SaveData::Has(std::string_view key) const noexcept { return m_Fields.find(key) != m_Fields.end(); }
+bool SaveData::Has(std::string_view key) const noexcept {
+    return m_Fields.find(key) != m_Fields.end();
+}
 
 bool SaveData::Has(std::string_view key, Type type) const noexcept {
     const auto found = m_Fields.find(key);

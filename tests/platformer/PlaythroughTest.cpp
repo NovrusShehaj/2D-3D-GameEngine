@@ -255,14 +255,14 @@ class Autopilot {
             const float ahead = enemy.bounds.x - box.Right();
             if (enemy.alive && ahead >= -2.0f && ahead <= 40.0f &&
                 std::fabs(enemy.bounds.Bottom() - box.Bottom()) < 12.0f) {
-                    return true;
+                return true;
             }
         }
         for (const Engine::Rect &hazard : m_App.game.GetHazards()) {
             const float ahead = hazard.x - box.Right();
             if (ahead >= -4.0f && ahead <= 30.0f && hazard.y < box.Bottom() + 4.0f &&
                 hazard.Bottom() > box.y) {
-                    return true;
+                return true;
             }
         }
         return false;
@@ -469,7 +469,8 @@ void CheckKeyScriptPlaythrough(const Fixture &fixture) {
                 }
             }
             states.insert(harness.game.GetStateName());
-            peakEntities = std::max<std::size_t>(peakEntities, harness.game.GetResources().liveEntities);
+            peakEntities =
+                std::max<std::size_t>(peakEntities, harness.game.GetResources().liveEntities);
         };
         app.Run();
         Fake::Reset();
@@ -615,7 +616,7 @@ void CheckRebindingThroughMenus() {
             {20, {{GLFW_KEY_K, GLFW_PRESS}}},                                     // capture K
             {22, {{GLFW_KEY_K, GLFW_RELEASE}}},
             {26, {{GLFW_KEY_ESCAPE, GLFW_PRESS}, {GLFW_KEY_ESCAPE, GLFW_RELEASE}}}, // back
-            {32, {{GLFW_KEY_ENTER, GLFW_PRESS}, {GLFW_KEY_ENTER, GLFW_RELEASE}}}, // NEW GAME
+            {32, {{GLFW_KEY_ENTER, GLFW_PRESS}, {GLFW_KEY_ENTER, GLFW_RELEASE}}},   // NEW GAME
             {60, {{GLFW_KEY_SPACE, GLFW_PRESS}}}, // old key: no longer jumps
             {64, {{GLFW_KEY_SPACE, GLFW_RELEASE}}},
             {80, {{GLFW_KEY_K, GLFW_PRESS}}}, // new key jumps
@@ -646,8 +647,7 @@ void CheckRebindingThroughMenus() {
         EXPECT(!spaceJumped);
         EXPECT(jumped);
         const auto &bindings = app.game.GetActions().GetBindings(Platformer::Jump);
-        EXPECT(!bindings.empty() &&
-               bindings[0] == Engine::InputBinding::FromKey(Engine::Key::K));
+        EXPECT(!bindings.empty() && bindings[0] == Engine::InputBinding::FromKey(Engine::Key::K));
         ExpectNoResources(app);
     }
     std::string text;
@@ -661,8 +661,7 @@ void CheckRebindingThroughMenus() {
         reloaded.Run();
         Fake::Reset();
         const auto &bindings = reloaded.game.GetActions().GetBindings(Platformer::Jump);
-        EXPECT(!bindings.empty() &&
-               bindings[0] == Engine::InputBinding::FromKey(Engine::Key::K));
+        EXPECT(!bindings.empty() && bindings[0] == Engine::InputBinding::FromKey(Engine::Key::K));
     }
     std::filesystem::remove_all(saves);
 }

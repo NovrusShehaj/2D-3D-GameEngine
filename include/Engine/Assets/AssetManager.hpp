@@ -6,8 +6,8 @@
 
 #include "AssetHandle.hpp"
 #include "AssetTypes.hpp"
-#include "JsonAsset.hpp"
 #include "Engine/Render/RenderTypes.hpp"
+#include "JsonAsset.hpp"
 
 #include <cstddef>
 #include <cstdint>

@@ -153,7 +153,8 @@ Engine::Config MakeConfig(const Options &options) {
 class PlatformerApp final : public Engine::Application {
   public:
     PlatformerApp(const Options &options, const Engine::ActionRecording *replay)
-        : Application(MakeConfig(options)), m_Options(options), m_Game(MakeGameOptions(options, replay)) {}
+        : Application(MakeConfig(options)), m_Options(options),
+          m_Game(MakeGameOptions(options, replay)) {}
 
     void Initialize() override {
         m_Game.Initialize(GetWindow());
@@ -184,7 +185,8 @@ class PlatformerApp final : public Engine::Application {
         const auto end = Clock::now();
         ++m_Frames;
         if (!m_Options.perfCsv.empty()) {
-            m_CpuMs.push_back(std::chrono::duration<double, std::milli>(end - m_FrameStart).count());
+            m_CpuMs.push_back(
+                std::chrono::duration<double, std::milli>(end - m_FrameStart).count());
             m_IntervalMs.push_back(
                 std::chrono::duration<double, std::milli>(m_FrameStart - m_LastFrame).count());
         }
@@ -209,7 +211,8 @@ class PlatformerApp final : public Engine::Application {
             recording.SetMetadata("hash", Platformer::HashToHex(m_Game.GetHash()));
             recording.SetMetadata("ticks", std::to_string(m_Game.GetTick()));
             std::string error;
-            if (!Engine::Gameplay::WriteFileAtomic(m_Options.record, recording.Serialize(), error)) {
+            if (!Engine::Gameplay::WriteFileAtomic(m_Options.record, recording.Serialize(),
+                                                   error)) {
                 Engine::Log::Error("[platformer] could not write recording: ", error);
             }
         }
@@ -289,7 +292,8 @@ class PlatformerApp final : public Engine::Application {
             for (int x = 0; x < width; ++x) {
                 const std::size_t index =
                     (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) +
-                     static_cast<std::size_t>(x)) * 4u;
+                     static_cast<std::size_t>(x)) *
+                    4u;
                 out.write(reinterpret_cast<const char *>(m_Pixels.data() + index), 3);
             }
         }
@@ -307,7 +311,8 @@ class PlatformerApp final : public Engine::Application {
         const auto percentile = [](std::vector<double> values, double p) {
             std::sort(values.begin(), values.end());
             const std::size_t index =
-                std::min(values.size() - 1, static_cast<std::size_t>(p * static_cast<double>(values.size())));
+                std::min(values.size() - 1,
+                         static_cast<std::size_t>(p * static_cast<double>(values.size())));
             return values[index];
         };
         // Skip the first frame's interval (it spans initialization).
@@ -357,8 +362,9 @@ int main(int argc, char **argv) {
         const Engine::ActionRecording *replayPointer = nullptr;
         std::string replayPath = options.replay;
         if (options.demo) {
-            const auto root = options.assetRoot.empty() ? Engine::Assets::AssetManager::ResolveRoot()
-                                                        : std::filesystem::path(options.assetRoot);
+            const auto root = options.assetRoot.empty()
+                                  ? Engine::Assets::AssetManager::ResolveRoot()
+                                  : std::filesystem::path(options.assetRoot);
             replayPath = (root / "platformer" / "demo.rec").string();
         }
         if (!replayPath.empty()) {
@@ -376,8 +382,7 @@ int main(int argc, char **argv) {
             // Replays start from a fresh save so the title menu matches the recording.
             const auto directory =
                 std::filesystem::temp_directory_path() /
-                ("lumen-leap-replay-" +
-                 std::to_string(Clock::now().time_since_epoch().count()));
+                ("lumen-leap-replay-" + std::to_string(Clock::now().time_since_epoch().count()));
             effective.saveDirectory = directory.string();
         }
 
@@ -412,9 +417,10 @@ int main(int argc, char **argv) {
             if (!victory) {
                 std::cerr << "FAIL: replay ended without victory\n";
                 status = 1;
-            } else if (!options.loop && !expected.empty() && expected != Platformer::HashToHex(hash)) {
-                std::cerr << "FAIL: replay hash " << Platformer::HashToHex(hash)
-                          << " != recorded " << expected << '\n';
+            } else if (!options.loop && !expected.empty() &&
+                       expected != Platformer::HashToHex(hash)) {
+                std::cerr << "FAIL: replay hash " << Platformer::HashToHex(hash) << " != recorded "
+                          << expected << '\n';
                 status = 1;
             }
         }

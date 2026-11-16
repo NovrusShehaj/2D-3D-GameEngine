@@ -471,12 +471,13 @@ const ActionFrame &ActionMap::Update(const Keyboard *keyboard, const Mouse *mous
                 const DeviceSample sample =
                     Sample(binding, action.deadZone, keyboard, mouse, gamepad);
                 anyJustPressed = anyJustPressed || sample.justPressed;
-                anyRepressed = anyRepressed ||
-                               (sample.down && sample.justPressed && sample.justReleased);
+                anyRepressed =
+                    anyRepressed || (sample.down && sample.justPressed && sample.justReleased);
                 if (action.type == ActionType::Button) {
                     float contribution = sample.value;
                     if (binding.device == BindingDevice::GamepadAxis) {
-                        contribution = std::max(0.0f, sample.value * (binding.scale < 0.0f ? -1.0f : 1.0f));
+                        contribution =
+                            std::max(0.0f, sample.value * (binding.scale < 0.0f ? -1.0f : 1.0f));
                     }
                     value = std::max(value, contribution);
                     held = held || sample.down || contribution >= kPressThreshold;
@@ -635,8 +636,7 @@ std::string ActionMap::SaveBindings() const {
     for (std::size_t i = 0; i < m_Actions.size(); ++i) {
         const Action &action = m_Actions[i];
         out << (i == 0 ? "\n" : ",\n") << "    {\n      \"name\": \"" << action.name
-            << "\",\n      \"deadZone\": " << Number(action.deadZone)
-            << ",\n      \"bindings\": [";
+            << "\",\n      \"deadZone\": " << Number(action.deadZone) << ",\n      \"bindings\": [";
         for (std::size_t b = 0; b < action.bindings.size(); ++b) {
             const InputBinding &binding = action.bindings[b];
             out << (b == 0 ? "\n" : ",\n") << "        { \"device\": \""
@@ -710,14 +710,14 @@ bool ActionMap::LoadBindings(std::string_view json, std::string &error) {
             const std::string bindingBase = base + ".bindings." + std::to_string(b);
             InputBinding binding;
             if (!ParseDevice(document.GetString(bindingBase + ".device"), binding.device)) {
-                error = "action '" + name + "' binding " + std::to_string(b) +
-                        " has an unknown device";
+                error =
+                    "action '" + name + "' binding " + std::to_string(b) + " has an unknown device";
                 return false;
             }
             if (!ParseCode(binding.device, document.GetString(bindingBase + ".code"),
                            binding.code)) {
-                error = "action '" + name + "' binding " + std::to_string(b) +
-                        " has an unknown code";
+                error =
+                    "action '" + name + "' binding " + std::to_string(b) + " has an unknown code";
                 return false;
             }
             binding.scale = static_cast<float>(document.GetNumber(bindingBase + ".scale", 1.0));

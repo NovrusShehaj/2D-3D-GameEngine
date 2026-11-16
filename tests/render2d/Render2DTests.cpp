@@ -386,7 +386,6 @@ void TestStress10000(Engine::Render::RenderDevice &device) {
 }
 } // namespace
 
-
 // P12: retained UI widgets and particles drawn through the sprite batch.
 void TestUiAndParticles(Engine::Render::RenderDevice &device) {
     Engine::Render::Framebuffer framebuffer;
