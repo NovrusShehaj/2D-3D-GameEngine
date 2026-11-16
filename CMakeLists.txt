@@ -44,6 +44,27 @@ find_package(glfw3 3.3 REQUIRED)
 add_library(glad OBJECT third_party/glad/src/gl.c)
 target_include_directories(glad PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
 
+# P07: vendored image/JSON decoders are private object libraries so their
+# third-party headers do not inherit the engine's warning policy.
+add_library(stb_image OBJECT src/Engine/Assets/StbImageImpl.cpp)
+target_include_directories(stb_image PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Engine/Assets)
+
+add_library(json_parser OBJECT src/Engine/Assets/PicoJsonImpl.cpp)
+target_include_directories(json_parser PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/picojson
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Engine/Assets)
+
+# The parser objects are deliberately outside the warning policy, but they must
+# be instrumented when ASan/UBSan is enabled: malformed assets exercise them.
+if(ENGINE_ENABLE_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(stb_image PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_compile_options(json_parser PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+elseif(ENGINE_ENABLE_SANITIZERS)
+    message(FATAL_ERROR "ENGINE_ENABLE_SANITIZERS requires GCC or Clang")
+endif()
+
 # ---------------------------------------------------------------------------
 # Helpers: warnings and sanitizers are opt-in and target-scoped (BUILD-001)
 # ---------------------------------------------------------------------------
@@ -77,6 +98,8 @@ endfunction()
 # Engine library (static)
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
+    src/Engine/Assets/AssetManager.cpp
+    src/Engine/Assets/JsonAsset.cpp
     src/Engine/Core/Application.cpp
     src/Engine/Core/Log.cpp
     src/Engine/Platform/Window.cpp
@@ -98,7 +121,7 @@ set(ENGINE_SOURCES
     src/Engine/Memory/Memory.cpp
 )
 
-add_library(Engine STATIC ${ENGINE_SOURCES} $<TARGET_OBJECTS:glad>)
+add_library(Engine STATIC ${ENGINE_SOURCES} $<TARGET_OBJECTS:glad> $<TARGET_OBJECTS:stb_image> $<TARGET_OBJECTS:json_parser>)
 add_library(GameEngine::Engine ALIAS Engine)
 target_compile_features(Engine PUBLIC cxx_std_17)
 target_include_directories(Engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
@@ -128,6 +151,7 @@ if(ENGINE_BUILD_TESTS)
 
     add_executable(EngineTests
         src/Engine/Tests/TestMain.cpp
+        src/Engine/Tests/AssetTest.cpp
         src/Engine/Tests/IntegrationTest.cpp
         src/Engine/Tests/LinearAllocatorTest.cpp
         src/Engine/Tests/PoolAllocatorTest.cpp
@@ -273,10 +297,23 @@ if(ENGINE_ENABLE_INSTALL)
         ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
 
-    # P02: keep the licence and attribution with the installed package.
+    # P02/P07: keep the licence and attribution with the installed package.
     install(FILES
         ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
         ${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY.md
         ${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine)
+
+    install(FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/glad)
+    install(FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb/LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/stb/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/stb)
+    install(FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/picojson/LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/picojson/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/picojson)
 endif()

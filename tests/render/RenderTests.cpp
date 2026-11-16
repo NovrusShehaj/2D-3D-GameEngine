@@ -3,6 +3,7 @@
 // P06 real-context image tests. Run with LIBGL_ALWAYS_SOFTWARE=1 under Xvfb in
 // CI; the local evidence also runs llvmpipe on a real display. Exit 77 when no
 // display is available so a headless CTest records a skip.
+#include "Engine/Assets/AssetManager.hpp"
 #include "Engine/Core/Log.hpp"
 #include "Engine/Platform/Window.hpp"
 #include "Engine/Render/Framebuffer.hpp"
@@ -12,12 +13,16 @@
 #include "Engine/Render/Texture2D.hpp"
 #include "Engine/Render/VertexBuffer.hpp"
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 namespace {
@@ -240,6 +245,181 @@ void TestTexturedQuad(Engine::Render::RenderDevice &device) {
     }
 }
 
+const unsigned char kPngBytes[] = {
+    137, 80, 78,  71,  13,  10,  26, 10, 0,   0,  0,   13,  73,  72,  68, 82,  0,  0,  0,
+    2,   0,  0,   0,   2,   8,   6,  0,  0,   0,  114, 182, 13,  36,  0,  0,   0,  19, 73,
+    68,  65, 84,  120, 156, 99,  96, 96, 248, 15, 6,   12,  255, 129, 44, 16,  4,  0,  91,
+    182, 9,  247, 73,  208, 173, 39, 0,  0,   0,  0,   73,  69,  78,  68, 174, 66, 96, 130};
+
+const unsigned char kJpegBytes[] = {
+    255, 216, 255, 224, 0,   16,  74,  70,  73, 70,  0,   1,  1,  0,  0,  1,  0,  1,   0,   0,
+    255, 219, 0,   67,  0,   3,   2,   2,   3,  2,   2,   3,  3,  3,  3,  4,  3,  3,   4,   5,
+    8,   5,   5,   4,   4,   5,   10,  7,   7,  6,   8,   12, 10, 12, 12, 11, 10, 11,  11,  13,
+    14,  18,  16,  13,  14,  17,  14,  11,  11, 16,  22,  16, 17, 19, 20, 21, 21, 21,  12,  15,
+    23,  24,  22,  20,  24,  18,  20,  21,  20, 255, 219, 0,  67, 1,  3,  4,  4,  5,   4,   5,
+    9,   5,   5,   9,   20,  13,  11,  13,  20, 20,  20,  20, 20, 20, 20, 20, 20, 20,  20,  20,
+    20,  20,  20,  20,  20,  20,  20,  20,  20, 20,  20,  20, 20, 20, 20, 20, 20, 20,  20,  20,
+    20,  20,  20,  20,  20,  20,  20,  20,  20, 20,  20,  20, 20, 20, 20, 20, 20, 20,  255, 192,
+    0,   17,  8,   0,   2,   0,   2,   3,   1,  17,  0,   2,  17, 1,  3,  17, 1,  255, 196, 0,
+    20,  0,   1,   0,   0,   0,   0,   0,   0,  0,   0,   0,  0,  0,  0,  0,  0,  0,   8,   255,
+    196, 0,   20,  16,  1,   0,   0,   0,   0,  0,   0,   0,  0,  0,  0,  0,  0,  0,   0,   0,
+    0,   255, 196, 0,   21,  1,   1,   1,   0,  0,   0,   0,  0,  0,  0,  0,  0,  0,   0,   0,
+    0,   0,   7,   8,   255, 196, 0,   20,  17, 1,   0,   0,  0,  0,  0,  0,  0,  0,   0,   0,
+    0,   0,   0,   0,   0,   0,   255, 218, 0,  12,  3,   1,  0,  2,  17, 3,  17, 0,   63,  0,
+    63,  141, 214, 171, 255, 217,
+};
+
+bool WriteBytes(const std::filesystem::path &path, const unsigned char *data, std::size_t size) {
+    std::ofstream output(path, std::ios::binary);
+    if (!output) {
+        return false;
+    }
+    if (size > 0) {
+        output.write(reinterpret_cast<const char *>(data), static_cast<std::streamsize>(size));
+    }
+    return static_cast<bool>(output);
+}
+
+void TestAssetTextureAndRender(Engine::Render::RenderDevice &device) {
+    static std::uint64_t sequence = 0;
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const std::filesystem::path root =
+        std::filesystem::temp_directory_path() /
+        ("gameengine-render-assets-" + std::to_string(stamp) + '-' + std::to_string(sequence++));
+    std::error_code error;
+    std::filesystem::create_directories(root / "textures", error);
+    if (error || !WriteBytes(root / "textures" / "checker.png", kPngBytes, sizeof(kPngBytes))) {
+        ++g_failures;
+        std::cerr << "  FAIL could not create asset test files\n";
+        std::filesystem::remove_all(root, error);
+        return;
+    }
+
+    {
+        Engine::Assets::AssetManager manager(&device, root);
+        auto handle = manager.Load<Engine::Assets::TextureAsset>("textures/checker.png");
+        CHECK_RENDER(handle.IsValid());
+        auto *asset = manager.Get(handle);
+        CHECK_RENDER(asset != nullptr);
+        if (asset == nullptr) {
+            return;
+        }
+        CHECK_RENDER(!asset->IsPlaceholder());
+        CHECK_RENDER(asset->GetWidth() == 2);
+        CHECK_RENDER(asset->GetHeight() == 2);
+        CHECK_RENDER(asset->GetTexture().IsValid());
+
+        Engine::Render::Framebuffer framebuffer;
+        if (!framebuffer.Create(64, 64)) {
+            ++g_failures;
+            std::cerr << "  FAIL asset framebuffer creation\n";
+        } else {
+            const char *vertex =
+                "#version 330 core\n"
+                "layout(location = 0) in vec2 aPosition;\n"
+                "layout(location = 1) in vec2 aUV;\n"
+                "out vec2 vUV;\n"
+                "void main() { vUV = aUV; gl_Position = vec4(aPosition, 0.0, 1.0); }\n";
+            const char *fragment = "#version 330 core\n"
+                                   "in vec2 vUV;\n"
+                                   "uniform sampler2D uTexture;\n"
+                                   "out vec4 FragColor;\n"
+                                   "void main() { FragColor = texture(uTexture, vUV); }\n";
+            const float vertices[] = {-1.0f, -1.0f, 0.0f, 0.0f, 1.0f,  -1.0f, 1.0f, 0.0f,
+                                      1.0f,  1.0f,  1.0f, 1.0f, -1.0f, 1.0f,  0.0f, 1.0f};
+            const std::uint32_t indices[] = {0, 1, 2, 0, 2, 3};
+            Engine::Render::Shader shader;
+            Engine::Render::VertexBuffer vertexBuffer;
+            Engine::Render::IndexBuffer indexBuffer;
+            if (shader.Create(vertex, fragment) &&
+                vertexBuffer.Create(vertices, sizeof(vertices)) && indexBuffer.Create(indices, 6)) {
+                const Engine::Render::VertexLayout layout({{0, 2, 0}, {1, 2, 8}}, 16);
+                framebuffer.Bind();
+                device.SetViewport(0, 0, 64, 64);
+                device.Clear(Engine::Render::Color(0.0f, 0.0f, 0.0f, 1.0f));
+                device.BindTexture(asset->GetTexture(), 0);
+                device.SetUniformInt(shader, "uTexture", 0);
+                device.Draw(vertexBuffer, layout, shader, Engine::Render::PrimitiveType::Triangles,
+                            6, &indexBuffer);
+                framebuffer.Unbind();
+
+                std::vector<unsigned char> pixels;
+                CHECK_RENDER(framebuffer.ReadPixels(pixels));
+                if (pixels.size() == 64u * 64u * 4u) {
+                    CheckPixel(pixels, 64, 16, 16, {1.0f, 0.0f, 0.0f, 1.0f}, "asset quad red");
+                    CheckPixel(pixels, 64, 48, 16, {0.0f, 1.0f, 0.0f, 1.0f}, "asset quad green");
+                    CheckPixel(pixels, 64, 16, 48, {0.0f, 0.0f, 1.0f, 1.0f}, "asset quad blue");
+                    CheckPixel(pixels, 64, 48, 48, {1.0f, 1.0f, 1.0f, 1.0f}, "asset quad white");
+                }
+            } else {
+                ++g_failures;
+                std::cerr << "  FAIL asset render resources\n";
+            }
+        }
+        CHECK_RENDER(manager.Release(handle));
+        CHECK_RENDER(manager.GetLiveAssetCount() == 0);
+
+        if (WriteBytes(root / "textures" / "solid.jpg", kJpegBytes, sizeof(kJpegBytes))) {
+            auto jpeg = manager.Load<Engine::Assets::TextureAsset>("textures/solid.jpg");
+            auto *jpegAsset = manager.Get(jpeg);
+            CHECK_RENDER(jpegAsset != nullptr);
+            if (jpegAsset != nullptr) {
+                CHECK_RENDER(!jpegAsset->IsPlaceholder());
+                CHECK_RENDER(jpegAsset->GetWidth() == 2);
+                CHECK_RENDER(jpegAsset->GetHeight() == 2);
+                CHECK_RENDER(jpegAsset->GetTexture().IsValid());
+            }
+            CHECK_RENDER(manager.Release(jpeg));
+        }
+
+        // Fuzz-style truncated/random image corpus: every failure becomes a
+        // placeholder and no decoder error escapes under ASan/UBSan.
+        for (std::size_t cut :
+             {std::size_t{0}, std::size_t{1}, std::size_t{2}, std::size_t{4}, std::size_t{8},
+              std::size_t{16}, std::size_t{32}, std::size_t{64}, sizeof(kPngBytes) - 1}) {
+            const std::string name = "textures/truncated-" + std::to_string(cut) + ".png";
+            if (!WriteBytes(root / name, kPngBytes, cut)) {
+                ++g_failures;
+                continue;
+            }
+            auto truncated = manager.Load<Engine::Assets::TextureAsset>(name);
+            auto *bad = manager.Get(truncated);
+            CHECK_RENDER(bad != nullptr);
+            if (bad != nullptr) {
+                if (bad->IsPlaceholder()) {
+                    CHECK_RENDER(!bad->GetError().empty());
+                } else {
+                    // stb_image is permissive about some trailing truncations;
+                    // either outcome is safe as long as the decoded texture is valid.
+                    CHECK_RENDER(bad->GetTexture().IsValid());
+                }
+            }
+            CHECK_RENDER(manager.Release(truncated));
+        }
+
+        unsigned char randomBytes[256];
+        for (std::size_t i = 0; i < sizeof(randomBytes); ++i) {
+            randomBytes[i] = static_cast<unsigned char>((i * 37u + 11u) & 0xffu);
+        }
+        if (WriteBytes(root / "textures" / "random.bin", randomBytes, sizeof(randomBytes))) {
+            auto randomAsset = manager.Load<Engine::Assets::TextureAsset>("textures/random.bin");
+            auto *bad = manager.Get(randomAsset);
+            CHECK_RENDER(bad != nullptr);
+            if (bad != nullptr) {
+                CHECK_RENDER(bad->IsPlaceholder());
+                CHECK_RENDER(!bad->GetError().empty());
+            }
+            CHECK_RENDER(manager.Release(randomAsset));
+        }
+
+        CHECK_RENDER(manager.GetLiveAssetCount() == 0);
+        manager.Shutdown();
+        CHECK_RENDER(manager.GetLiveAssetCount() == 0);
+    }
+
+    std::filesystem::remove_all(root, error);
+}
+
 void TestStateAndCounters(Engine::Render::RenderDevice &device) {
     device.ResetCounters();
     CHECK_RENDER(device.GetStateChangeCount() == 0);
@@ -290,6 +470,7 @@ int main() {
         TestShaderFailure();
         TestColouredTriangle(device);
         TestTexturedQuad(device);
+        TestAssetTextureAndRender(device);
         TestStateAndCounters(device);
     }
 

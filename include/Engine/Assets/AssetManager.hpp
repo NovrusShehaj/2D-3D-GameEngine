@@ -1,0 +1,120 @@
+// AssetManager.hpp
+//
+// P07: root/path resolution, typed generational handles, a reference-counted
+// cache, text/image/JSON loaders, and placeholders on failure. Main-thread only.
+#pragma once
+
+#include "AssetHandle.hpp"
+#include "AssetTypes.hpp"
+#include "JsonAsset.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <typeindex>
+#include <typeinfo>
+
+namespace Engine::Render {
+class RenderDevice;
+}
+
+namespace Engine::Assets {
+
+class AssetManager {
+  public:
+    // A null renderer is allowed for text/JSON-only use; texture loads then
+    // produce a placeholder with a logged cause.
+    explicit AssetManager(Render::RenderDevice *renderer = nullptr,
+                          std::filesystem::path root = {});
+    ~AssetManager();
+
+    AssetManager(const AssetManager &) = delete;
+    AssetManager &operator=(const AssetManager &) = delete;
+
+    const std::filesystem::path &GetRoot() const noexcept;
+
+    // Rejects empty/absolute/parent-escaping paths and paths whose canonical
+    // target leaves the asset root.
+    bool ResolvePath(std::string_view relativePath, std::filesystem::path &resolved) const;
+
+    template <typename T> AssetHandle<T> Load(std::string_view relativePath) {
+        static_assert(std::is_same_v<T, TextureAsset> || std::is_same_v<T, TextAsset> ||
+                          std::is_same_v<T, JsonAsset>,
+                      "unsupported asset type");
+        RawHandle raw;
+        if constexpr (std::is_same_v<T, TextureAsset>) {
+            raw = LoadTexture(relativePath);
+        } else if constexpr (std::is_same_v<T, TextAsset>) {
+            raw = LoadText(relativePath);
+        } else {
+            raw = LoadJson(relativePath);
+        }
+        return AssetHandle<T>(raw.index, raw.generation);
+    }
+
+    template <typename T> T *Get(AssetHandle<T> handle) noexcept {
+        return static_cast<T *>(
+            GetRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T))));
+    }
+
+    template <typename T> const T *Get(AssetHandle<T> handle) const noexcept {
+        return static_cast<const T *>(
+            GetRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T))));
+    }
+
+    // Drops one reference; the asset is destroyed when the count reaches zero.
+    template <typename T> bool Release(AssetHandle<T> handle) {
+        return ReleaseRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
+    }
+
+    // Destroys the asset immediately and invalidates every handle to it.
+    template <typename T> bool Unload(AssetHandle<T> handle) {
+        return UnloadRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
+    }
+
+    template <typename T> std::uint32_t GetReferenceCount(AssetHandle<T> handle) const {
+        return GetReferenceCountRaw(handle.GetIndex(), handle.GetGeneration(),
+                                    std::type_index(typeid(T)));
+    }
+
+    std::uint64_t GetLiveAssetCount() const noexcept;
+
+    // Releases every cached asset. Handles become stale; count becomes zero.
+    void Shutdown() noexcept;
+
+    // Environment override, working-directory assets/, executable assets/, and
+    // the packaged share/GameEngine/assets location, in that order.
+    static std::filesystem::path ResolveRoot();
+
+  private:
+    struct Impl;
+    struct RawHandle {
+        std::uint32_t index = 0;
+        std::uint32_t generation = 0;
+    };
+
+    RawHandle LoadTexture(std::string_view relativePath);
+    RawHandle LoadText(std::string_view relativePath);
+    RawHandle LoadJson(std::string_view relativePath);
+
+    std::string CacheKey(std::string_view relativePath) const;
+    RawHandle InsertAsset(std::string_view relativePath, std::type_index type,
+                          std::shared_ptr<void> asset);
+    void DestroySlot(std::size_t index) noexcept;
+
+    void *GetRaw(std::uint32_t index, std::uint32_t generation, std::type_index type) noexcept;
+    const void *GetRaw(std::uint32_t index, std::uint32_t generation,
+                       std::type_index type) const noexcept;
+    bool ReleaseRaw(std::uint32_t index, std::uint32_t generation, std::type_index type);
+    bool UnloadRaw(std::uint32_t index, std::uint32_t generation, std::type_index type);
+    std::uint32_t GetReferenceCountRaw(std::uint32_t index, std::uint32_t generation,
+                                       std::type_index type) const;
+
+    std::unique_ptr<Impl> m_Impl;
+};
+
+} // namespace Engine::Assets

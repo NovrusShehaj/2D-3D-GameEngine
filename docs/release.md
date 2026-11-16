@@ -7,25 +7,27 @@ and release-hygiene documents; Phase 03 added logging, assertions, configurable
 memory, and the frame arena; Phase 04 added the fixed-timestep loop; Phase 05
 added the engine-owned platform window, input enums, event queue, and vendored
 GL loader; Phase 06 added the OpenGL 3.3 render device and software-rendered
-image tests. See `.agents/evidence/p00/`, `.agents/evidence/p02/`,
-`.agents/evidence/p03/`, `.agents/evidence/p04/`, `.agents/evidence/p05/`, and
-`.agents/evidence/p06/`.
+image tests; Phase 07 added the asset root, typed handle/cache system, and
+PNG/JPEG/text/JSON loaders. See `.agents/evidence/p00/`, `.agents/evidence/p02/`,
+`.agents/evidence/p03/`, `.agents/evidence/p04/`, `.agents/evidence/p05/`,
+`.agents/evidence/p06/`, and `.agents/evidence/p07/`.
 
 Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
-configurations (74 cases plus the assertion-death and real-GLFW lifecycle
+configurations (80 cases plus the assertion-death and real-GLFW lifecycle
 tests, four CTest registrations, zero sanitizer findings), target-based builds,
-all 20 public headers compiling standalone with no platform/graphics include
+all 25 public headers compiling standalone with no platform/graphics include
 path, the installed-header seam check, a relocated package consumer, a source
 archive built from a clean tree, the pinned `clang-format` 18 check, and a
 self-terminating 120-frame textured-quad smoke against a real OpenGL context.
-The P06 triangle/quad image tests pass on Mesa llvmpipe with tolerance-based
-comparison. Those results are reproducible with the commands in
-[development](development.md); raw logs are in the phase evidence directories.
+The P06 triangle/quad image tests and P07 asset-loaded render/fuzz path pass on
+Mesa llvmpipe with tolerance-based comparison. Those results are reproducible
+with the commands in [development](development.md); raw logs are in the phase
+evidence directories.
 
 Not verified: any operating system other than Linux, the added Windows/macOS CI
 jobs, the per-OS manual resize/DPI/minimize/fullscreen/focus/controller
-checklist, physical GPU/vsync pacing, image tests on hosted CI, IME text input,
-remote CI execution, and the final binary-distribution review. Licensing and the history secret scan are
+checklist, physical GPU/vsync pacing, image/asset tests on hosted CI, IME text
+input, remote CI execution, and the final binary-distribution review. Licensing and the history secret scan are
 resolved for the source candidate.
 
 ## Unresolved release gates
@@ -103,8 +105,9 @@ and dependency notices before publishing.
 ## Dependency attribution inventory
 
 GLFW uses a zlib/libpng-style licence; the vendored glad loader carries its
-generated-code terms and Khronos notices; the Khronos OpenGL headers use MIT.
-OpenGL is supplied by the system driver. GLM was removed as a build dependency
+generated-code terms and Khronos notices; stb_image is public domain or MIT;
+picojson is BSD-2-Clause; the Khronos OpenGL headers use MIT. OpenGL is supplied
+by the system driver. GLM was removed as a build dependency
 in P05 when the mouse API moved to engine-owned `Vec2`; its historical notice
 remains under `docs/dependency-notices/`. The exact upstream notices are copied
 into [`docs/dependency-notices/`](dependency-notices/) and

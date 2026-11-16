@@ -1,0 +1,58 @@
+Captured: Mon Nov 16 08:51:06 AM UTC 2026
+
+completed	failure	P07: asset system foundation (llvmpipe-verified)	Foundation validation	feat/production-readiness-p07-assets	pull_request	43834579869	5s	2026-11-16T08:50:55Z
+completed	failure	P07: asset system foundation (llvmpipe-verified)	Foundation validation	feat/production-readiness-p07-assets	pull_request	43834518615	5s	2026-11-16T08:50:29Z
+
+--- latest PR run ---
+
+X feat/production-readiness-p07-assets Foundation validation NovrusShehaj/2D-3D-GameEngine#8 · 43834518615
+Triggered via pull_request less than a minute ago
+
+JOBS
+X linux (Debug) in 2s (ID 133187712617)
+X clang (Debug) in 2s (ID 133187712805)
+X linux (Release) in 2s (ID 133187712849)
+X macos (AppleClang Debug) in 3s (ID 133187712942)
+X linux (Sanitize) in 2s (ID 133187712966)
+X format in 3s (ID 133187713027)
+X windows (MSVC Debug) in 3s (ID 133187713033)
+X clang (Sanitize) in 3s (ID 133187713035)
+X graphics in 3s (ID 133187713067)
+
+ANNOTATIONS
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+linux (Debug): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+clang (Debug): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+linux (Release): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+macos (AppleClang Debug): .github#1
+
+- Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+macos (AppleClang Debug): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+linux (Sanitize): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+format: .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+windows (MSVC Debug): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+clang (Sanitize): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+graphics: .github#1
+
+
+To see what failed, try: gh run view 43834518615 --log-failed
+View this run on GitHub: https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43834518615
+
+--- note ---
+All jobs still fail before starting: recent account payments failed / spending limit.
