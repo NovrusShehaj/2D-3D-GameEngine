@@ -8,21 +8,24 @@ memory, and the frame arena; Phase 04 added the fixed-timestep loop; Phase 05
 added the engine-owned platform window, input enums, event queue, and vendored
 GL loader; Phase 06 added the OpenGL 3.3 render device and software-rendered
 image tests; Phase 07 added the asset root, typed handle/cache system, and
-PNG/JPEG/text/JSON loaders. See `.agents/evidence/p00/`, `.agents/evidence/p02/`,
-`.agents/evidence/p03/`, `.agents/evidence/p04/`, `.agents/evidence/p05/`,
-`.agents/evidence/p06/`, and `.agents/evidence/p07/`.
+PNG/JPEG/text/JSON loaders; Phase 08 added sprite batching, camera/virtual
+resolution, tilemaps, bitmap text, debug draw, and Tiled JSON import. See
+`.agents/evidence/p00/`, `.agents/evidence/p02/`, `.agents/evidence/p03/`,
+`.agents/evidence/p04/`, `.agents/evidence/p05/`, `.agents/evidence/p06/`,
+`.agents/evidence/p07/`, and `.agents/evidence/p08/`.
 
 Verified on Linux x86_64: CPU correctness in Debug, Release and ASan+UBSan
-configurations (80 cases plus the assertion-death and real-GLFW lifecycle
-tests, four CTest registrations, zero sanitizer findings), target-based builds,
-all 25 public headers compiling standalone with no platform/graphics include
-path, the installed-header seam check, a relocated package consumer, a source
-archive built from a clean tree, the pinned `clang-format` 18 check, and a
-self-terminating 120-frame textured-quad smoke against a real OpenGL context.
-The P06 triangle/quad image tests and P07 asset-loaded render/fuzz path pass on
-Mesa llvmpipe with tolerance-based comparison. Those results are reproducible
-with the commands in [development](development.md); raw logs are in the phase
-evidence directories.
+configurations (80 cases plus the assertion-death, real-GLFW lifecycle, and
+render/render2d image tests, five CTest registrations, zero sanitizer findings),
+target-based builds, all 34 public headers compiling standalone with no
+platform/graphics include path, the installed-header seam check, a relocated
+package consumer, a source archive built from a clean tree, the pinned
+`clang-format` 18 check, and a self-terminating 120-frame textured-quad smoke
+against a real OpenGL context. P06 triangle/quad, P07 asset render/fuzz, and P08
+sprite/camera/text/debug/tilemap/Tiled-reference tests pass on Mesa llvmpipe
+with tolerance-based comparison. Those results are reproducible with the
+commands in [development](development.md); raw logs are in the phase evidence
+directories.
 
 Not verified: any operating system other than Linux, the added Windows/macOS CI
 jobs, the per-OS manual resize/DPI/minimize/fullscreen/focus/controller
@@ -106,8 +109,8 @@ and dependency notices before publishing.
 
 GLFW uses a zlib/libpng-style licence; the vendored glad loader carries its
 generated-code terms and Khronos notices; stb_image is public domain or MIT;
-picojson is BSD-2-Clause; the Khronos OpenGL headers use MIT. OpenGL is supplied
-by the system driver. GLM was removed as a build dependency
+picojson is BSD-2-Clause; font8x8 is public domain; the Khronos OpenGL headers
+use MIT. OpenGL is supplied by the system driver. GLM was removed as a build dependency
 in P05 when the mouse API moved to engine-owned `Vec2`; its historical notice
 remains under `docs/dependency-notices/`. The exact upstream notices are copied
 into [`docs/dependency-notices/`](dependency-notices/) and
@@ -126,8 +129,9 @@ are bundled in the candidate source archive.
 3. Run Debug, Release, and ASan+UBSan with GCC plus Debug and Sanitize with
    Clang; run the `unit` and `graphics` labels under `LIBGL_ALWAYS_SOFTWARE=1`.
    The unit label includes the assertion-death wrapper; the graphics label
-   includes the real-GLFW lifecycle test, the triangle/textured-quad image
-   tests, and the 120-frame Sandbox smoke plus screenshot.
+   includes the real-GLFW lifecycle test, the triangle/textured-quad and 2D
+   sprite/tilemap/text/reference-image tests, and the 120-frame Sandbox smoke
+   plus screenshot.
 4. Run the relocated installed-package consumer, confirm no absolute source
    path is exported, and run
    `cmake -DINSTALL_PREFIX=<stage> -P cmake/CheckInstalledHeaders.cmake`.

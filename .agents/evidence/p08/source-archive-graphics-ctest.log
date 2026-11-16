@@ -1,0 +1,16 @@
+Test project /tmp/opencode/p08-final/source-check/build
+    Start 2: graphics-window-lifecycle
+1/3 Test #2: graphics-window-lifecycle ........   Passed    3.19 sec
+    Start 4: render-core
+2/3 Test #4: render-core ......................   Passed    0.06 sec
+    Start 5: render2d-core
+3/3 Test #5: render2d-core ....................   Passed    0.07 sec
+
+100% tests passed out of 3
+
+Label Time Summary:
+graphics    =   3.32 sec*proc (3 tests)
+render      =   0.06 sec*proc (1 test)
+render2d    =   0.07 sec*proc (1 test)
+
+Total Test time (real) =   3.32 sec

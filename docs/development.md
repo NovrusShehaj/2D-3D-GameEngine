@@ -168,6 +168,34 @@ then feeds truncated/random image inputs through the real decoder under
 ASan/UBSan. `EngineTests` covers path traversal, handles, cache generations,
 double release, missing files, JSON, and shutdown.
 
+## 2D rendering
+
+`Render2D::SpriteBatch` accumulates `SpriteDraw` commands and sorts them by
+sorting layer, blend mode, and texture. It issues one indexed draw per
+contiguous group; `GetLastDrawCallCount()` is the batching regression signal.
+Sprites carry source/destination rectangles, tint, rotation, origin, flips, and
+alpha/additive blend. `TextureAtlas` names source rectangles in a shared
+texture.
+
+`Camera2D` uses a virtual resolution and centres an aspect-preserving viewport.
+With integer scaling enabled, it uses `floor(min(window/virtual))` when that is
+at least 1 and letterboxes the remainder; smaller windows use the largest
+fractional fit. The policy is tested for 1280×720 and 1000×700 around a
+320×180 virtual canvas. `ScreenToWorld`/`WorldToScreen` use the same viewport.
+
+`TilemapRenderer` builds static geometry in 16×16-tile chunks and draws one
+call per non-empty chunk. `TextRenderer` bakes the vendored public-domain
+font8x8 table into a nearest-filtered bitmap atlas. `DebugDraw` supplies lines,
+filled/outlined rectangles, and text through the batch. `TiledLoader` imports
+orthogonal Tiled JSON with embedded tilesets, array tile data, tile layers, and
+object layers; external TSX and compressed data are rejected with an error.
+
+`Render2DTests` covers batching/sorting, tint/flip, camera scaling, bitmap
+text, debug primitives, Tiled import, the committed `sample-map-reference.png`
+comparison, and a 10,000-sprite baseline (printed as `stress_10000_ms`, not a
+performance gate). It is labelled `graphics`/`render2d` and exits 77 without a
+display.
+
 ## Diagnostics, assertions, and test seams
 
 `Engine::Core/Log` provides `Trace`, `Debug`, `Info`, `Warning`, `Error`, and `Fatal` levels with a process-global sink. The default sink writes to stderr; `Log::SetSink` replaces it and `Log::ResetSink` restores the default. Level filtering is inclusive and defaults to `Info`. Logging never throws: formatting, allocation, and sink failures are contained, including inside GLFW C callbacks. The sink is not synchronized; the engine remains main-thread only.
@@ -180,9 +208,9 @@ Test-only state lives behind `src/Engine/Testing/TestSeams.hpp` and is compiled 
 
 EngineTests links a deterministic fake GLFW/viewport implementation only into the test executable. It does not certify a native driver. Tests cover failure injection through actual allocation sites, platform acquisition errors, hooks, clock/poll ordering, input boundaries, memory lifecycle, logging/sink filtering, and the frame arena. Test-only seams live in `src/Engine/Testing/TestSeams.hpp` and are compiled only into EngineTests with `ENGINE_TESTING`; they are not installed. AllocationProbe replaces new/delete only in EngineTests. Real Sandbox and FoundationBench link the real GLFW library.
 
-`engine-tests` runs 80 cases; `engine-assertion-failure` is a separate CTest wrapper that verifies the fatal assertion/verification path emits its message and aborts. `GraphicsLifecycleTest` is the real-platform counterpart: it constructs and destroys a real Application (window, OpenGL context, input, and Memory service) 100 times. `RenderTests` adds the offscreen triangle, textured-quad, shader-error, and resource-counter image tests. Both graphics executables exit 77 when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set so a headless `ctest` records a skip; CI runs them under Xvfb on Mesa llvmpipe.
+`engine-tests` runs 80 cases; `engine-assertion-failure` is a separate CTest wrapper that verifies the fatal assertion/verification path emits its message and aborts. `GraphicsLifecycleTest` is the real-platform counterpart: it constructs and destroys a real Application (window, OpenGL context, input, and Memory service) 100 times. `RenderTests` adds offscreen triangle, textured-quad, shader-error, and resource-counter image tests. `Render2DTests` adds batching, camera, bitmap text, debug draw, Tiled/tilemap reference-image, and 10k-sprite tests. All graphics executables exit 77 when neither `DISPLAY` nor `WAYLAND_DISPLAY` is set so a headless `ctest` records a skip; CI runs them under Xvfb on Mesa llvmpipe.
 
-Run `EngineTests --list` for cases; `--suite=log`, `--suite=memory`, `--suite=input`, `--suite=application`, and `--suite=assets` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds for `engine-tests` and `engine-assertion-failure`, 60 seconds for `render-core`, and 120 seconds for `graphics-window-lifecycle`. Every public header is compiled as the first include in an independent target with propagated dependencies.
+Run `EngineTests --list` for cases; `--suite=log`, `--suite=memory`, `--suite=input`, `--suite=application`, and `--suite=assets` select suites. Unknown/no matching selections fail. `--intentional-failure` must return 1 in Debug and NDEBUG Release. CTest timeouts are 30 seconds for `engine-tests` and `engine-assertion-failure`, 60 seconds for `render-core`, 120 seconds for `render2d-core`, and 120 seconds for `graphics-window-lifecycle`. Every public header is compiled as the first include in an independent target with propagated dependencies.
 
 After installing to a stage, verify the installed-header seam policy:
 
@@ -210,7 +238,7 @@ CI defines six job families:
 - `windows (MSVC Debug)`: vcpkg GLFW, CMake/Visual Studio Debug, and the unit label.
 - `macos (AppleClang Debug)`: Homebrew GLFW, CMake Debug, and the unit label.
 - `format`: one dedicated clang-format 18 gate.
-- `graphics`: the real-platform lifecycle test, the software-rendered triangle/textured-quad image tests, and the 120-frame Sandbox smoke plus screenshot under Xvfb. `LIBGL_ALWAYS_SOFTWARE=1` selects Mesa llvmpipe.
+- `graphics`: the real-platform lifecycle test, the software-rendered triangle/textured-quad image tests, the 2D sprite/tilemap/text/reference-image tests, and the 120-frame Sandbox smoke plus screenshot under Xvfb. `LIBGL_ALWAYS_SOFTWARE=1` selects Mesa llvmpipe.
 
 CI runs on every pull request and on pushes to `main`. Activation requires a working Actions billing/plan for this private repository (Q2); the workflow itself does not weaken any P00 check. Local evidence is retained under `.agents/evidence/`. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
 

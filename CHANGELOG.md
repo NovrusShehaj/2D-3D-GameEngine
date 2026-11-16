@@ -69,6 +69,17 @@ in this file claims that a release has been published.
 - Asset tests for handle reuse/staleness, double release, missing files, path
   traversal/symlink escape, malformed JSON, and a truncated/random image corpus;
   the graphics test loads a PNG/JPEG and renders the texture.
+- `Render2D::SpriteBatch` with layer/texture/blend grouping, tint, flip,
+  rotation, atlas regions, and draw-call counters.
+- `Camera2D` virtual resolution with integer/fractional aspect-fit viewport,
+  `TextureAtlas`, chunked static `TilemapRenderer`, built-in bitmap
+  `TextRenderer`, and `DebugDraw`.
+- Tiled JSON import for orthogonal maps with embedded tilesets, tile layers,
+  object layers, and array tile data; sample map, tileset, and committed
+  reference image under `tests/assets/`.
+- `Render2DTests` covering batching/sorting, transforms, camera scaling, text,
+  debug primitives, Tiled/tilemap reference comparison, and a 10k-sprite
+  baseline.
 
 
 ### Changed
