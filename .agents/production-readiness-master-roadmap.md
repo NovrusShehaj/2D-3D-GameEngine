@@ -30,12 +30,13 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > [`.agents/evidence/p02/`](evidence/p02/README.md).
 >
 > **Phase 03 status (2026-11-15):** core diagnostics, configurable memory, the
-> per-frame scratch arena, and private test seams are implemented and locally
-> verified on `feat/production-readiness-p03-core-diagnostics`.
-> [PR #4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) is a draft,
-> **not merged**: P03 depends on P01, and the hosted sanitizer job is still
-> blocked by the Q2 billing issue. The local ASan+UBSan matrix passes. Local
-> evidence: [`.agents/evidence/p03/`](evidence/p03/README.md).
+> per-frame scratch arena, and private test seams are implemented and verified
+> on `feat/production-readiness-p03-core-diagnostics`.
+> [PR #4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) is merged.
+> **GitHub Actions were deferred for this phase by explicit owner instruction**;
+> the local ASan+UBSan matrix is the accepted evidence under the documented-
+> alternative clause. Hosted CI remains P01 work. Local evidence:
+> [`.agents/evidence/p03/`](evidence/p03/README.md).
 
 ### Phase tracking
 
@@ -43,7 +44,7 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | --- | --- | --- | --- | --- | --- |
 | P00 | `feat/production-readiness-p00-baseline` | [#1](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/1) | Merged — local verification complete; CI jobs never started externally (B2) | `06d110e` | 2026-11-15 |
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
-| P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Draft — implementation/local verification complete; hosted sanitizer blocked on P01/Q2; not merged | — | 2026-11-15 |
+| P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | PR #4 merge | 2026-11-15 |
 
 ---
 
@@ -746,7 +747,7 @@ Each phase specification below lists only what is specific to it. All phases add
 - **Completion:** D6, D7, D10 closed.
 - **Delivery:** branch `feat/production-readiness-p03-core-diagnostics`, published, one PR.
 - **Risk/effort:** Small–Medium. Risk: logging from GLFW callbacks must not throw — keep the existing containment pattern.
-- **Status (2026-11-15):** **COMPLETE locally** on `feat/production-readiness-p03-core-diagnostics`; [PR #4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) is a draft and **not merged**. D6, D7, and D10 are closed. The hosted sanitizer job is still blocked by P01/Q2 billing; the sanitizer configuration passes locally. Local evidence: [`.agents/evidence/p03/`](evidence/p03/README.md). Do not mark ready or merge until the hosted check can run and P01 is resolved.
+- **Status (2026-11-15):** **COMPLETE** on `feat/production-readiness-p03-core-diagnostics`; [PR #4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) is merged. D6, D7, and D10 are closed. GitHub Actions were deferred for this phase by explicit owner instruction; the local ASan+UBSan matrix is the evidence under the documented alternative. P01 remains the CI-activation phase. Local evidence: [`.agents/evidence/p03/`](evidence/p03/README.md).
 
 #### P03 execution record
 
@@ -766,11 +767,11 @@ Each phase specification below lists only what is specific to it. All phases add
 | --- | --- | --- |
 | No direct `std::cerr`/`fprintf` in engine runtime sources outside the default sink | pass (tests excluded) | `.agents/evidence/p03/no-direct-stderr.log` |
 | `ForTesting`/`backingFailureCountdown`/`s_ActiveInputSystem` absent from installed headers | pass | `.agents/evidence/p03/installed-header-check.log` |
-| Sanitizer configuration green | **local pass**; hosted job blocked by P01/Q2 | `.agents/evidence/p03/Sanitize-ctest.log`, `clang-Sanitize-ctest.log` |
+| Sanitizer configuration green | **local pass**; hosted job deferred by owner for this phase (P01) | `.agents/evidence/p03/Sanitize-ctest.log`, `clang-Sanitize-ctest.log` |
 | All existing tests still pass | 68/68 in five configurations | `.agents/evidence/p03/*-test-cases.log` |
 | D6, D7, D10 closed | pass | §3.6 closure and this record |
 
-The hosted sanitizer criterion is not claimed as green: the GitHub Actions jobs never start because of the repository billing blocker (B2). P03's correctness evidence is the local ASan+UBSan matrix; P01 remains the owner of hosted CI activation.
+The hosted sanitizer criterion was **deferred by explicit owner instruction on 2026-11-15**, not passed. Phase 03 is complete under the roadmap's documented-alternative clause: the local ASan+UBSan matrix is the accepted evidence, the GitHub Actions jobs never start because of the repository billing blocker (B2), and P01 remains the owner of hosted CI activation. This waiver does not satisfy release gate §4.5 condition 2; a release still requires a green hosted CI run.
 
 ### Phase 04 — Fixed-timestep loop and frame pacing
 

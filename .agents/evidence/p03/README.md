@@ -2,16 +2,16 @@
 
 Date: 2026-11-15 (UTC). Branch: `feat/production-readiness-p03-core-diagnostics`.
 PR: [NovrusShehaj/2D-3D-GameEngine#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4)
-(draft; not merged).
+(merged).
 
 ## Status
 
 Implementation and local verification are complete. D6, D7, and D10 are
-closed. PR #4 is a draft and **not merged**: the hosted sanitizer job is **not**
-claimed green because GitHub Actions is still blocked by the repository
-billing/spending limit (B2, P01/Q2). The local ASan+UBSan matrix is the
-correctness evidence; P01 remains the owner of hosted CI activation. Do not
-merge until P01 is resolved and the hosted sanitizer check can run.
+closed. PR #4 is merged. **GitHub Actions were deferred for this phase by
+explicit owner instruction**; the local ASan+UBSan matrix is the accepted
+evidence under the roadmap's documented-alternative clause. The hosted
+sanitizer criterion is **not** claimed green; P01 remains the owner of hosted
+CI activation, and a release still requires a green hosted run.
 
 ## Scope delivered
 
@@ -59,7 +59,7 @@ GLFW 3.4.0, GLM 1.0.1, clang-format 18.1.8.
 | No direct `std::cerr`/`fprintf` in engine runtime outside the default sink | pass (tests/testing excluded) |
 | `grep -r "ForTesting\|backingFailureCountdown" <install-prefix>/include` empty | pass |
 | All existing tests still pass | 68/68 in five configurations |
-| Sanitizer job green | **local pass**; hosted job blocked by P01/Q2 billing |
+| Sanitizer job green | **local pass**; hosted job deferred by owner for this phase (P01) |
 | D6, D7, D10 closed | pass; see roadmap §3.6 |
 
 The hosted sanitizer criterion remains explicitly pending. It is not marked as
@@ -68,6 +68,8 @@ a pass because the GitHub Actions jobs never start.
 ## P01 dependency
 
 P03 depends on P01 in the roadmap. P01 is still a draft because the same
-billing blocker prevents any hosted run. P03 was therefore implemented on a
-branch from `main` and verified locally; it should be rebased after P01 merges
-so the CI labels/jobs and this phase's tests share one workflow.
+billing blocker prevents any hosted run. The owner instructed that GitHub
+Actions be skipped for this phase, so P03 was merged on a branch from `main`
+and verified locally. P01 still needs a rebase over P02/P03 and must add the
+hosted CI evidence before any release. This waiver is phase-level only; it is
+not a released green CI result.
