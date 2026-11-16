@@ -5,10 +5,8 @@
         {
             "name": "base",
             "hidden": true,
-            "generator": "Unix Makefiles",
             "binaryDir": "${sourceDir}/build/${presetName}",
             "cacheVariables": {
-                "CMAKE_CXX_COMPILER": "c++",
                 "BUILD_SHARED_LIBS": "OFF",
                 "ENGINE_BUILD_TESTS": "ON",
                 "ENGINE_BUILD_SANDBOX": "ON"
@@ -45,7 +43,10 @@
             "name": "clang-base",
             "hidden": true,
             "inherits": "base",
-            "cacheVariables": { "CMAKE_CXX_COMPILER": "clang++" }
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++"
+            }
         },
         {
             "name": "clang-debug",

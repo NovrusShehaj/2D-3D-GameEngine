@@ -36,7 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Dependencies
-        run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libglm-dev libgl1-mesa-dev
+        run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev
       - name: Configure
         shell: bash
         run: |
@@ -115,7 +115,7 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang libglfw3-dev libglm-dev libgl1-mesa-dev
+          sudo apt-get install -y clang libglfw3-dev libgl1-mesa-dev
       - name: Configure
         run: cmake --preset "${{ matrix.preset }}" -DENGINE_WARNINGS_AS_ERRORS=ON
       - name: Build
@@ -132,6 +132,46 @@ jobs:
             build/${{ matrix.preset }}/CMakeFiles/CMakeConfigureLog.yaml
           if-no-files-found: ignore
           retention-days: 14
+
+  windows:
+    name: windows (MSVC Debug)
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Dependencies
+        shell: pwsh
+        run: |
+          vcpkg install glfw3:x64-windows
+      - name: Configure
+        shell: pwsh
+        run: |
+          cmake -S . -B build/windows -A x64 `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DENGINE_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build build/windows --config Debug --parallel 2
+      - name: Unit tests
+        run: ctest --test-dir build/windows -C Debug -L unit --output-on-failure --no-tests=error
+
+  macos:
+    name: macos (AppleClang Debug)
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Dependencies
+        run: brew install glfw
+      - name: Configure
+        run: |
+          cmake -S . -B build/macos \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix)" \
+            -DENGINE_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build build/macos --parallel 2
+      - name: Unit tests
+        run: ctest --test-dir build/macos -L unit --output-on-failure --no-tests=error
 
   format:
     name: format
@@ -162,7 +202,7 @@ jobs:
       - name: Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libglfw3-dev libglm-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xauth
+          sudo apt-get install -y libglfw3-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xauth
       - name: Configure
         run: cmake --preset debug -DENGINE_WARNINGS_AS_ERRORS=ON
       - name: Build
