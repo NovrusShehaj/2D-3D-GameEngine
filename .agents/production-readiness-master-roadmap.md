@@ -59,9 +59,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > **Phase 05 status (2026-11-15):** the platform `Window` abstraction, engine
 > input enums/Vec2, event queue, vendored glad loader, forward-compatible/debug
 > context hints, `GL_KHR_debug` logging, generator-neutral presets, and
-> Windows/macOS CI job definitions are implemented and Linux-verified through
-> [PR #6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6).
-> Three-OS CI and the per-OS manual checklist have not executed, so
+> Windows/macOS CI job definitions are merged through
+> [PR #6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) (merge
+> commit `234fcb3`) and Linux-verified. Three-OS CI and the per-OS manual
+> checklist have not executed, so
 > Phase 05 is **PARTIALLY COMPLETE**. PLAT-001, API-001, and BUILD-001 remain
 > partial; D8/D9 code fixes are in place but their cross-platform verification
 > is deferred. C1 remains unresolved. Local evidence:
@@ -76,14 +77,14 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P02 | `feat/production-readiness-p02-licensing` | [#3](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/3) | Merged — licensing/release hygiene complete; CI never started externally (B2) | `8524825` | 2026-11-15 |
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
-| P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | — | 2026-11-15 |
+| P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Merged — implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | `234fcb3` | 2026-11-15 |
 
-**Completion audit (2026-11-15):** P00–P04 are merged into `main`; P05 is
-implemented and Linux-verified through PR #6. The integrated tree passes
-the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and installed-header
-checks. Phase 00, Phase 02, and Phase 03 are complete. P05 remains partially
-complete until Windows/macOS CI and the per-OS manual checklist run. Phase Phase
-01's workflow/toolchain is complete, but its hosted CI and branch-protection
+**Completion audit (2026-11-15):** P00–P05 are merged into `main`; P05 is
+merged through PR #6 as `234fcb3` and is Linux-verified. The integrated tree
+passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and
+installed-header checks. Phase 00, Phase 02, and Phase 03 are complete. P05
+remains partially complete until Windows/macOS CI and the per-OS manual
+checklist run. Phase 01's workflow/toolchain is complete, but its hosted CI and branch-protection
 acceptance criteria are deferred by explicit owner instruction and remain
 release blockers. P01 was merged after P02/P03 because of that deferral; the
 dependency order was overridden knowingly, not by a failed check being treated
@@ -900,7 +901,7 @@ The hosted CI criterion is not claimed green. The owner's CI deferral applies to
 - **Completion:** PLAT-001, API-001, BUILD-001 complete; D8, D9 closed; contradiction C1 resolved.
 - **Delivery:** branch `feat/production-readiness-p05-platform`, published. If the diff exceeds the §11.6 size guideline, split into `p05a-window`, `p05b-loader`, `p05c-ci-matrix` sub-branches, each with its own PR.
 - **Risk/effort:** Medium–Large. Risks: breaking API change (mitigate with one-version deprecated overloads); MSVC warnings; macOS runner cost.
-- **Status (2026-11-15):** **PARTIALLY COMPLETE** on `feat/production-readiness-p05-platform` through [PR #6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6). The platform API, loader, events, presets, and Windows/macOS job definitions are implemented and Linux-verified. Three-OS CI and the per-OS manual checklist have not executed, so PLAT-001, API-001, BUILD-001, and C1 remain open. D8/D9 code fixes are in place but verification-pending. Local evidence: [`.agents/evidence/p05/`](evidence/p05/README.md).
+- **Status (2026-11-15):** **PARTIALLY COMPLETE**, merged through [PR #6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) as `234fcb3`. The platform API, loader, events, presets, and Windows/macOS job definitions are implemented and Linux-verified. Three-OS CI and the per-OS manual checklist have not executed, so PLAT-001, API-001, BUILD-001, and C1 remain open. D8/D9 code fixes are in place but verification-pending. Local evidence: [`.agents/evidence/p05/`](evidence/p05/README.md).
 
 #### P05 execution record
 
@@ -910,7 +911,7 @@ The hosted CI criterion is not claimed green. The owner's CI deferral applies to
 | Input enums and values | `Key`, `MouseButton`, `GamepadButton`, `GamepadAxis`, `KeyAction`, `CursorMode`; `SetKeyState`/`SetButtonState` and all query methods accept them; `Mouse` returns engine `Vec2`. Integer overloads remain for one `0.x` release. |
 | Events | Resize, framebuffer-resize, focus gained/lost, close requested, and content-scale events are queued by `Window`, drained by `Application`, and delivered through `OnWindowEvent()`; focus loss resets input synchronously. |
 | GL loader | Vendored glad 2.0.8 for GL 3.3 core + `GL_KHR_debug`; loaded after context creation; forward-compatible and diagnostic/debug context hints; debug messages routed to `Core/Log`. |
-| Presets / dependency policy | Base presets are generator/compiler-neutral; Windows and macOS jobs added; GLM removed after `Vec2` migration. glad is vendored under `third_party/glad/` with its notice. |
+| Presets / dependency policy | Base presets are generator/compiler-neutral; Windows and macOS jobs added (macOS uses the supported `macos-15` label); GLM removed after `Vec2` migration. glad is vendored under `third_party/glad/` with its notice. |
 | Headers | 13 public headers compile with only `-Iinclude` (no platform/graphics include path); installed headers contain no platform types. |
 | Linux verification | 74/74 cases in GCC Debug/Release/Sanitize and Clang Debug/Sanitize; graphics lifecycle and real-display smoke pass; consumer/source archive/benchmark/format checks pass. |
 
@@ -1502,7 +1503,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 05 — Platform abstraction and portability**, on `feat/production-readiness-p05-platform` — **implemented and Linux-verified on 2026-11-15; PARTIALLY COMPLETE**; see §10.3's execution record and `.agents/evidence/p05/`. Phases 00–04 are merged. The public header/loader/event/preset changes are in place, but Windows/macOS CI and the per-OS manual checklist have not executed. P06 must wait for P05 verification or an explicit owner waiver.
+**Phase 05 — Platform abstraction and portability**, on `feat/production-readiness-p05-platform` — **merged through PR #6 as `234fcb3` and Linux-verified on 2026-11-15; PARTIALLY COMPLETE**; see §10.3's execution record and `.agents/evidence/p05/`. Phases 00–04 are merged. The public header/loader/event/preset changes are in place, but Windows/macOS CI and the per-OS manual checklist have not executed. P06 must wait for P05 verification or an explicit owner waiver.
 
 ### Rationale for the sequence
 
