@@ -114,8 +114,7 @@ AnimationStateMachine::StateId AnimationStateMachine::AddState(std::string name,
 }
 
 void AnimationStateMachine::AddTransition(StateId from, StateId to,
-                                          std::vector<Condition> conditions,
-                                          bool requireFinished) {
+                                          std::vector<Condition> conditions, bool requireFinished) {
     if ((from != kAnyState && from >= m_States.size()) || to >= m_States.size()) {
         throw std::invalid_argument("animation transition names an unknown state");
     }
@@ -131,7 +130,8 @@ AnimationStateMachine::StateId AnimationStateMachine::Find(std::string_view name
     return kNoState;
 }
 
-AnimationStateMachine::Parameter *AnimationStateMachine::FindParameter(std::string_view name) noexcept {
+AnimationStateMachine::Parameter *
+AnimationStateMachine::FindParameter(std::string_view name) noexcept {
     for (Parameter &parameter : m_Parameters) {
         if (parameter.name == name) {
             return &parameter;

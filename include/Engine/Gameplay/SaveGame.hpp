@@ -73,9 +73,7 @@ class SaveData {
             return a.type == b.type && a.text == b.text;
         }
     };
-    const std::map<std::string, Field, std::less<>> &GetFields() const noexcept {
-        return m_Fields;
-    }
+    const std::map<std::string, Field, std::less<>> &GetFields() const noexcept { return m_Fields; }
 
   private:
     friend class SaveFile;
@@ -111,8 +109,7 @@ class SaveFile {
 
 // Writes bytes through the temp-file/fsync/backup/rename sequence described
 // above. Creates the parent directory when needed.
-bool WriteFileAtomic(const std::filesystem::path &path, std::string_view bytes,
-                     std::string &error);
+bool WriteFileAtomic(const std::filesystem::path &path, std::string_view bytes, std::string &error);
 // Reads a whole file; false with an error message when it cannot be read.
 bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &error);
 

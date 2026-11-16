@@ -114,8 +114,8 @@ class ActionFrame {
     std::uint32_t GetReleasedBits() const noexcept { return m_Released; }
 
     friend bool operator==(const ActionFrame &a, const ActionFrame &b) noexcept {
-        return a.m_Down == b.m_Down && a.m_Pressed == b.m_Pressed &&
-               a.m_Released == b.m_Released && a.m_Values == b.m_Values;
+        return a.m_Down == b.m_Down && a.m_Pressed == b.m_Pressed && a.m_Released == b.m_Released &&
+               a.m_Values == b.m_Values;
     }
     friend bool operator!=(const ActionFrame &a, const ActionFrame &b) noexcept {
         return !(a == b);
@@ -182,8 +182,7 @@ class ActionMap {
     int GetGamepad() const noexcept { return m_GamepadId; }
 
     // Evaluates every action. Null devices read as released.
-    const ActionFrame &Update(const Keyboard *keyboard, const Mouse *mouse,
-                              const Gamepad *gamepad);
+    const ActionFrame &Update(const Keyboard *keyboard, const Mouse *mouse, const Gamepad *gamepad);
     const ActionFrame &Update(InputSystem &input);
     const ActionFrame &GetFrame() const noexcept { return m_Frame; }
     // Forgets previous state (no edges are produced for inputs already held).

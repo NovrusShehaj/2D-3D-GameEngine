@@ -55,11 +55,11 @@ enum Action : Engine::ActionId {
 };
 
 struct GameOptions {
-    std::filesystem::path assetRoot;     // empty: AssetManager::ResolveRoot()
-    std::filesystem::path saveDirectory; // empty: DefaultSaveDirectory("LumenLeap")
-    bool render = true;                  // false: no GPU resources (headless tests)
-    bool nullAudio = false;              // null mixer (deterministic, no device)
-    bool pauseOnFocusLoss = true;        // live mode only; never during replays
+    std::filesystem::path assetRoot;                 // empty: AssetManager::ResolveRoot()
+    std::filesystem::path saveDirectory;             // empty: DefaultSaveDirectory("LumenLeap")
+    bool render = true;                              // false: no GPU resources (headless tests)
+    bool nullAudio = false;                          // null mixer (deterministic, no device)
+    bool pauseOnFocusLoss = true;                    // live mode only; never during replays
     const Engine::ActionRecording *replay = nullptr; // per-tick input when set
     bool record = false;                             // keep every consumed frame
     int exitAfterVictoryTicks = -1; // >= 0: WantsQuit() this many ticks after victory
@@ -71,10 +71,10 @@ struct GameStats {
     int coinsAvailable = 0; // in levels entered so far
     int deaths = 0;
     int stomps = 0;
-    int checkpoints = 0;    // activations
+    int checkpoints = 0; // activations
     int levelsCompleted = 0;
-    int saves = 0;          // successful save-file writes
-    int restarts = 0;       // loopReplay restarts
+    int saves = 0;    // successful save-file writes
+    int restarts = 0; // loopReplay restarts
     bool victory = false;
 };
 

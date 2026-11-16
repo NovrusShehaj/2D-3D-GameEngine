@@ -261,7 +261,8 @@ void SpriteBatch::Flush(const std::vector<const SpriteDraw *> &group) {
         // magnification. Linear-filtered textures are not inset (a 1:1 blit
         // stays exact).
         const bool inset = texture.GetFilter() == Render::TextureFilter::Nearest;
-        const float insetU = inset && sprite->source.width > 0.0f ? kTexelInset / textureWidth : 0.0f;
+        const float insetU =
+            inset && sprite->source.width > 0.0f ? kTexelInset / textureWidth : 0.0f;
         const float insetV =
             inset && sprite->source.height > 0.0f ? kTexelInset / textureHeight : 0.0f;
         float u0 = sprite->source.x / textureWidth + insetU;

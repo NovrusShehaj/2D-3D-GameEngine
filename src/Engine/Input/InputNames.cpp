@@ -135,14 +135,10 @@ constexpr NameEntry<Key> kKeyNames[] = {
 };
 
 constexpr NameEntry<MouseButton> kMouseButtonNames[] = {
-    {MouseButton::Left, "Left"},
-    {MouseButton::Right, "Right"},
-    {MouseButton::Middle, "Middle"},
-    {MouseButton::Button4, "Button4"},
-    {MouseButton::Button5, "Button5"},
-    {MouseButton::Button6, "Button6"},
-    {MouseButton::Button7, "Button7"},
-    {MouseButton::Button8, "Button8"},
+    {MouseButton::Left, "Left"},       {MouseButton::Right, "Right"},
+    {MouseButton::Middle, "Middle"},   {MouseButton::Button4, "Button4"},
+    {MouseButton::Button5, "Button5"}, {MouseButton::Button6, "Button6"},
+    {MouseButton::Button7, "Button7"}, {MouseButton::Button8, "Button8"},
 };
 
 constexpr NameEntry<GamepadButton> kGamepadButtonNames[] = {

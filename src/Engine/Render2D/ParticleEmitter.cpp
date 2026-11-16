@@ -28,9 +28,9 @@ ParticleEmitter::ParticleEmitter(ParticleSettings settings, std::uint32_t seed)
         !Finite(settings.lifetimeMin) || !Finite(settings.lifetimeMax) ||
         settings.lifetimeMin <= 0.0f || settings.lifetimeMax < settings.lifetimeMin ||
         !Finite(settings.velocityMin) || !Finite(settings.velocityMax) ||
-        !Finite(settings.gravity) || !Finite(settings.spawnRadius) ||
-        settings.spawnRadius < 0.0f || !Finite(settings.sizeStart) || !Finite(settings.sizeEnd) ||
-        settings.sizeStart < 0.0f || settings.sizeEnd < 0.0f) {
+        !Finite(settings.gravity) || !Finite(settings.spawnRadius) || settings.spawnRadius < 0.0f ||
+        !Finite(settings.sizeStart) || !Finite(settings.sizeEnd) || settings.sizeStart < 0.0f ||
+        settings.sizeEnd < 0.0f) {
         throw std::invalid_argument("invalid particle settings");
     }
     m_Particles.reserve(settings.capacity);

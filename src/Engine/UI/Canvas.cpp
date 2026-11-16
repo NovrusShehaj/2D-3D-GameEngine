@@ -133,8 +133,7 @@ bool Canvas::SetValue(WidgetId id, float value) {
     return true;
 }
 
-bool Canvas::SetNeighbors(WidgetId id, WidgetId up, WidgetId down, WidgetId left,
-                          WidgetId right) {
+bool Canvas::SetNeighbors(WidgetId id, WidgetId up, WidgetId down, WidgetId left, WidgetId right) {
     Widget *widget = Get(id);
     if (widget == nullptr) {
         return false;

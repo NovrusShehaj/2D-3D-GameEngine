@@ -348,9 +348,9 @@ void Game::Impl::ApplyDefaultBindings() {
     actions.SetBindings(UiDown, {B::FromKey(Key::Down), B::FromKey(Key::S),
                                  B::FromGamepadButton(GamepadButton::DpadDown),
                                  B::FromGamepadAxis(GamepadAxis::LeftY, 1.0f)});
-    actions.SetBindings(UiConfirm, {B::FromKey(Key::Enter), B::FromKey(Key::Space),
-                                    B::FromKey(Key::KpEnter),
-                                    B::FromGamepadButton(GamepadButton::A)});
+    actions.SetBindings(UiConfirm,
+                        {B::FromKey(Key::Enter), B::FromKey(Key::Space), B::FromKey(Key::KpEnter),
+                         B::FromGamepadButton(GamepadButton::A)});
     actions.SetBindings(UiBack, {B::FromKey(Key::Escape), B::FromKey(Key::Backspace),
                                  B::FromGamepadButton(GamepadButton::B)});
 }
@@ -384,8 +384,8 @@ bool Game::Impl::SaveBindings() {
 
 void Game::Impl::LoadSounds() {
     for (const char *name : {"jump", "coin", "stomp", "hurt", "checkpoint", "goal", "menu"}) {
-        sounds[name] = assets->Load<Assets::AudioAsset>(std::string("platformer/sfx/") + name +
-                                                        ".wav");
+        sounds[name] =
+            assets->Load<Assets::AudioAsset>(std::string("platformer/sfx/") + name + ".wav");
         const Assets::AudioAsset *asset = assets->Get(sounds[name]);
         if (asset == nullptr || asset->IsPlaceholder()) {
             throw std::runtime_error(std::string("missing sound effect: ") + name);
@@ -441,7 +441,8 @@ void Game::Impl::SaveProgress(int levelIndex, bool keepCheckpoint) {
     Engine::Gameplay::SaveData data;
     data.SetInt("schema", kSaveSchema);
     data.SetInt("level", levelIndex);
-    data.SetInt("coins.banked", stats.coins - (keepCheckpoint && level ? level->coinsCollected : 0));
+    data.SetInt("coins.banked",
+                stats.coins - (keepCheckpoint && level ? level->coinsCollected : 0));
     data.SetInt("deaths", stats.deaths);
     data.SetInt("stomps", stats.stomps);
     data.SetInt("ticks", static_cast<std::int64_t>(tick));
@@ -542,7 +543,8 @@ void Game::Impl::LoadLevel(int index, const Engine::Gameplay::SaveData *resume) 
                 enemy.controller =
                     std::make_unique<Engine::Gameplay::CharacterController>(enemy.body, tuning);
                 enemy.entity = lv.scene.CreateEntity();
-                lv.scene.Add(enemy.entity, Scene::Transform2D{{rect.x - 1.0f, rect.Bottom() - 16.0f}});
+                lv.scene.Add(enemy.entity,
+                             Scene::Transform2D{{rect.x - 1.0f, rect.Bottom() - 16.0f}});
                 lv.scene.Add(enemy.entity, Scene::Sprite{kSpriteSheet, Cell(2, 1), kWhite, 30});
                 lv.scene.Add(enemy.entity, Scene::Tag{object.name});
                 enemy.previous = {rect.x, rect.y};
@@ -588,10 +590,12 @@ void Game::Impl::LoadLevel(int index, const Engine::Gameplay::SaveData *resume) 
     anim.AddTransition(Machine::kAnyState, hurt, {{"hurt", Machine::Compare::Triggered, 0}});
     anim.AddTransition(hurt, idle, {{"respawn", Machine::Compare::Triggered, 0}});
     for (const auto grounded : {idle, run}) {
-        anim.AddTransition(grounded, jump, {{"grounded", Machine::Compare::Equal, 0},
-                                            {"vy", Machine::Compare::Less, 0}});
-        anim.AddTransition(grounded, fall, {{"grounded", Machine::Compare::Equal, 0},
-                                            {"vy", Machine::Compare::GreaterEqual, 0}});
+        anim.AddTransition(
+            grounded, jump,
+            {{"grounded", Machine::Compare::Equal, 0}, {"vy", Machine::Compare::Less, 0}});
+        anim.AddTransition(
+            grounded, fall,
+            {{"grounded", Machine::Compare::Equal, 0}, {"vy", Machine::Compare::GreaterEqual, 0}});
     }
     anim.AddTransition(idle, run, {{"speed", Machine::Compare::Greater, 10}});
     anim.AddTransition(run, idle, {{"speed", Machine::Compare::LessEqual, 10}});
@@ -736,9 +740,8 @@ void Game::Impl::CollectCoin(std::size_t index) {
     }
     coin.collected = true;
     const Physics2D::Collider *collider = lv.world.Get(coin.body);
-    const Vec2 centre = collider != nullptr
-                            ? Vec2{collider->bounds.x + 4.0f, collider->bounds.y + 4.0f}
-                            : Vec2{};
+    const Vec2 centre =
+        collider != nullptr ? Vec2{collider->bounds.x + 4.0f, collider->bounds.y + 4.0f} : Vec2{};
     lv.world.Remove(coin.body);
     lv.scene.DestroyEntity(coin.entity);
     ++lv.coinsCollected;
@@ -825,7 +828,8 @@ void Game::Impl::StepLevel(float dt) {
     // Enemies: walk, turn at walls and ledges.
     for (Enemy &enemy : lv.enemies) {
         if (!enemy.alive) {
-            if (enemy.squashTicks > 0 && --enemy.squashTicks == 0 && lv.scene.IsAlive(enemy.entity)) {
+            if (enemy.squashTicks > 0 && --enemy.squashTicks == 0 &&
+                lv.scene.IsAlive(enemy.entity)) {
                 lv.scene.DestroyEntity(enemy.entity);
             }
             continue;
@@ -836,8 +840,8 @@ void Game::Impl::StepLevel(float dt) {
         }
         const Rect box = collider->bounds;
         const float front = enemy.direction < 0.0f ? box.x - 2.0f : box.Right() + 2.0f;
-        const Physics2D::Hit ground =
-            lv.world.RayCast({front, box.Bottom() - 1.0f}, {0.0f, 10.0f}, {kLayerEnemy, kLayerWorld});
+        const Physics2D::Hit ground = lv.world.RayCast({front, box.Bottom() - 1.0f}, {0.0f, 10.0f},
+                                                       {kLayerEnemy, kLayerWorld});
         bool hazardAhead = false;
         for (const Marker &marker : lv.markers) {
             if (marker.kind == Marker::Kind::Hazard &&
@@ -922,7 +926,8 @@ void Game::Impl::StepLevel(float dt) {
                 const Rect squashed = collider->bounds;
                 lv.world.Remove(enemy.body);
                 enemy.body = 0;
-                if (Scene::Transform2D *transform = lv.scene.Get<Scene::Transform2D>(enemy.entity)) {
+                if (Scene::Transform2D *transform =
+                        lv.scene.Get<Scene::Transform2D>(enemy.entity)) {
                     transform->position = {squashed.x - 1.0f, squashed.Bottom() - 16.0f};
                 }
                 lv.controller->Launch(kStompBounce);
@@ -985,7 +990,8 @@ void Game::Impl::UpdateEntityVisuals() {
         }
         if (const Physics2D::Collider *collider = lv.world.Get(enemy.body)) {
             if (Scene::Transform2D *transform = lv.scene.Get<Scene::Transform2D>(enemy.entity)) {
-                transform->position = {collider->bounds.x - 1.0f, collider->bounds.Bottom() - 16.0f};
+                transform->position = {collider->bounds.x - 1.0f,
+                                       collider->bounds.Bottom() - 16.0f};
             }
         }
         sprite->source = Cell(2 + static_cast<int>((tick / 15u) % 2u), 1);
@@ -1097,11 +1103,13 @@ void Game::Impl::DrawBackdrop(Vec2 centre) {
         const float first = std::floor(offset / column);
         for (int i = -1; i <= static_cast<int>(kViewWidth / column) + 1; ++i) {
             const float worldColumn = first + static_cast<float>(i);
-            const float height = layer.base + layer.amplitude * (std::sin(worldColumn * 0.21f) +
-                                                                 0.5f * std::sin(worldColumn * 0.53f));
+            const float height =
+                layer.base + layer.amplitude * (std::sin(worldColumn * 0.21f) +
+                                                0.5f * std::sin(worldColumn * 0.53f));
             const float x = worldColumn * column - offset;
-            DrawTexture(kParticleTexel, {std::round(x), std::round(kViewHeight - height), column, height},
-                        false, -80 + layerIndex, layer.color);
+            DrawTexture(kParticleTexel,
+                        {std::round(x), std::round(kViewHeight - height), column, height}, false,
+                        -80 + layerIndex, layer.color);
         }
         ++layerIndex;
     }
@@ -1132,7 +1140,8 @@ void Game::Impl::DrawLevel(float alpha) {
             if (lv.deathTicks > 0 && (lv.deathTicks / 4) % 2 == 0) {
                 continue; // blink while dying
             }
-            position = Lerp(lv.playerPrevious, playerNow, alpha) + Vec2{-3.0f, kPlayerSize.y - 16.0f};
+            position =
+                Lerp(lv.playerPrevious, playerNow, alpha) + Vec2{-3.0f, kPlayerSize.y - 16.0f};
         }
         DrawTexture(sprite->source,
                     {std::round(position.x), std::round(position.y), sprite->source.width,
@@ -1176,7 +1185,8 @@ class ControlsState final : public MenuState {
   public:
     explicit ControlsState(Game::Impl &game) : MenuState(game) {
         m_Canvas.AddPanel({60.0f, 24.0f, 200.0f, 148.0f});
-        m_Status = m_Canvas.AddLabel({60.0f, 30.0f, 200.0f, 12.0f}, "CONTROLS", UI::TextAlign::Center);
+        m_Status =
+            m_Canvas.AddLabel({60.0f, 30.0f, 200.0f, 12.0f}, "CONTROLS", UI::TextAlign::Center);
         float y = 46.0f;
         for (Row &row : m_Rows) {
             row.button = AddButton(y, "");
@@ -1392,7 +1402,8 @@ class LevelClearState final : public MenuState {
                           "EMBERS " + std::to_string(lv.coinsCollected) + "/" +
                               std::to_string(lv.coins.size()),
                           UI::TextAlign::Center);
-        m_Canvas.AddLabel({80.0f, 100.0f, 160.0f, 12.0f}, "TIME " + TimeText(static_cast<std::uint64_t>(lv.levelTicks)),
+        m_Canvas.AddLabel({80.0f, 100.0f, 160.0f, 12.0f},
+                          "TIME " + TimeText(static_cast<std::uint64_t>(lv.levelTicks)),
                           UI::TextAlign::Center);
     }
     const char *GetName() const noexcept override { return "level-clear"; }
@@ -1442,8 +1453,8 @@ class PlayState final : public GameState {
             Engine::Gameplay::SaveData data;
             const auto result = Engine::Gameplay::SaveFile::Read(m_Game.SavePath(), data);
             if (result.Ok()) {
-                m_Level = static_cast<int>(std::clamp<std::int64_t>(data.GetInt("level"), 0,
-                                                                    Game::kLevelCount - 1));
+                m_Level = static_cast<int>(
+                    std::clamp<std::int64_t>(data.GetInt("level"), 0, Game::kLevelCount - 1));
                 m_Game.stats = GameStats{};
                 m_Game.stats.coins = static_cast<int>(data.GetInt("coins.banked"));
                 m_Game.stats.deaths = static_cast<int>(data.GetInt("deaths"));
@@ -1485,7 +1496,8 @@ class PlayState final : public GameState {
         const Level &lv = *m_Game.level;
         if (lv.levelTicks < 150) {
             // Level banner fades out over its last 50 ticks.
-            const float fade = std::clamp(static_cast<float>(150 - lv.levelTicks) / 50.0f, 0.0f, 1.0f);
+            const float fade =
+                std::clamp(static_cast<float>(150 - lv.levelTicks) / 50.0f, 0.0f, 1.0f);
             m_Game.DrawCentredText("LEVEL " + std::to_string(lv.index + 1), 52.0f, 2.0f,
                                    {kGold.r, kGold.g, kGold.b, fade});
             m_Game.DrawCentredText(kLevelTitles[lv.index], 74.0f, 1.0f, {1.0f, 1.0f, 1.0f, fade});
@@ -1516,7 +1528,8 @@ class VictoryState final : public MenuState {
     explicit VictoryState(Game::Impl &game) : MenuState(game) {
         const GameStats &stats = game.stats;
         m_Canvas.AddPanel({60.0f, 40.0f, 200.0f, 110.0f});
-        m_Canvas.AddLabel({60.0f, 48.0f, 200.0f, 12.0f}, "THE LANTERN IS LIT", UI::TextAlign::Center);
+        m_Canvas.AddLabel({60.0f, 48.0f, 200.0f, 12.0f}, "THE LANTERN IS LIT",
+                          UI::TextAlign::Center);
         m_Canvas.AddLabel({60.0f, 70.0f, 200.0f, 12.0f},
                           "EMBERS " + std::to_string(stats.coins) + "/" +
                               std::to_string(stats.coinsAvailable),
@@ -1553,7 +1566,9 @@ class VictoryState final : public MenuState {
     UI::WidgetId m_Title = 0;
 };
 
-std::unique_ptr<GameState> MakeTitle(Game::Impl &game) { return std::make_unique<TitleState>(game); }
+std::unique_ptr<GameState> MakeTitle(Game::Impl &game) {
+    return std::make_unique<TitleState>(game);
+}
 std::unique_ptr<GameState> MakePlay(Game::Impl &game, int level, bool resume) {
     return std::make_unique<PlayState>(game, level, resume);
 }
@@ -1664,9 +1679,10 @@ void Game::FixedUpdate(float deltaTime) {
     for (auto &emitter : game.particles) {
         emitter->Update(deltaTime);
     }
-    game.particles.erase(std::remove_if(game.particles.begin(), game.particles.end(),
-                                        [](const auto &emitter) { return emitter->GetLiveCount() == 0; }),
-                         game.particles.end());
+    game.particles.erase(
+        std::remove_if(game.particles.begin(), game.particles.end(),
+                       [](const auto &emitter) { return emitter->GetLiveCount() == 0; }),
+        game.particles.end());
     if (game.audioIsNull) {
         game.audio->Mix(800); // 1/60 s at 48 kHz keeps null-mixer voices finishing
     }
@@ -1741,7 +1757,8 @@ void Game::OnWindowEvent(const WindowEvent &event) {
     }
     // Pausing on focus loss changes the simulation, so replays never do it.
     if (!focused && game.options.pauseOnFocusLoss && game.options.replay == nullptr && game.level &&
-        game.stack.GetTop() != nullptr && std::strcmp(game.stack.GetTop()->GetName(), "play") == 0) {
+        game.stack.GetTop() != nullptr &&
+        std::strcmp(game.stack.GetTop()->GetName(), "play") == 0) {
         game.stack.Push(std::make_unique<PauseState>(game));
         game.stack.ApplyPending();
     }

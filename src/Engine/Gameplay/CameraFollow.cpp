@@ -51,8 +51,10 @@ CameraFollow::CameraFollow(CameraFollowSettings settings) noexcept { SetSettings
 
 void CameraFollow::SetSettings(const CameraFollowSettings &settings) noexcept {
     m_Settings = settings;
-    m_Settings.deadZone.x = std::isfinite(settings.deadZone.x) ? std::max(0.0f, settings.deadZone.x) : 0.0f;
-    m_Settings.deadZone.y = std::isfinite(settings.deadZone.y) ? std::max(0.0f, settings.deadZone.y) : 0.0f;
+    m_Settings.deadZone.x =
+        std::isfinite(settings.deadZone.x) ? std::max(0.0f, settings.deadZone.x) : 0.0f;
+    m_Settings.deadZone.y =
+        std::isfinite(settings.deadZone.y) ? std::max(0.0f, settings.deadZone.y) : 0.0f;
     m_Settings.smoothing =
         std::isfinite(settings.smoothing) ? std::max(0.0f, settings.smoothing) : 0.0f;
     if (!Finite(settings.offset)) {
@@ -130,6 +132,8 @@ void CameraFollow::Update(Vec2 target, Vec2 viewSize, float deltaTime) noexcept 
     m_Centre = Clamp(m_Centre, viewSize);
 }
 
-void CameraFollow::Apply(Render2D::Camera2D &camera) const noexcept { camera.SetPosition(m_Centre); }
+void CameraFollow::Apply(Render2D::Camera2D &camera) const noexcept {
+    camera.SetPosition(m_Centre);
+}
 
 } // namespace Engine::Gameplay

@@ -67,7 +67,6 @@ void FailNextAtomicWrite(int stage, bool crash) noexcept {
 
 void ResetAtomicWriteFailure() noexcept { FailNextAtomicWrite(-1, false); }
 
-
 bool InitMemoryForTesting(LinearAllocator *linear, PoolAllocator *pool) {
     return MemoryTestAccess::InitForTesting(linear, pool);
 }

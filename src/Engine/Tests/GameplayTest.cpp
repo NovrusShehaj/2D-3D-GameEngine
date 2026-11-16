@@ -41,9 +41,9 @@ bool Near(float a, float b, float tolerance = 0.001f) { return std::fabs(a - b) 
 
 std::filesystem::path TempDirectory(const char *name) {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const std::filesystem::path path = std::filesystem::temp_directory_path() /
-                                       ("engine-p12-" + std::string(name) + "-" +
-                                        std::to_string(static_cast<long long>(stamp)));
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() /
+        ("engine-p12-" + std::string(name) + "-" + std::to_string(static_cast<long long>(stamp)));
     std::filesystem::remove_all(path);
     std::filesystem::create_directories(path);
     return path;
@@ -304,11 +304,11 @@ ENGINE_TEST(gameplay, action_bindings_round_trip_and_reject_invalid) {
     ActionMap original;
     const ActionId jump = original.AddAction("jump", ActionType::Button);
     const ActionId move = original.AddAction("move", ActionType::Axis, 0.3f);
-    original.SetBindings(jump, {InputBinding::FromKey(Key::K),
-                                InputBinding::FromGamepadButton(GamepadButton::A)});
-    original.SetBindings(move, {InputBinding::FromKey(Key::A, -1.0f),
-                                InputBinding::FromKey(Key::D, 1.0f),
-                                InputBinding::FromGamepadAxis(GamepadAxis::LeftX, 1.0f)});
+    original.SetBindings(
+        jump, {InputBinding::FromKey(Key::K), InputBinding::FromGamepadButton(GamepadButton::A)});
+    original.SetBindings(move,
+                         {InputBinding::FromKey(Key::A, -1.0f), InputBinding::FromKey(Key::D, 1.0f),
+                          InputBinding::FromGamepadAxis(GamepadAxis::LeftX, 1.0f)});
     original.SetDeadZone(move, 0.25f);
     const std::string saved = original.SaveBindings();
 
@@ -343,9 +343,11 @@ ENGINE_TEST(gameplay, action_bindings_round_trip_and_reject_invalid) {
         {"name":"jump","bindings":[{"device":"Key","code":"NoSuchKey","scale":1}]}]})",
             "unknown code");
     rejects(R"({"format":"GameEngine.InputBindings","version":1,"actions":[
-        {"name":"jump","bindings":[{"device":"Key","code":"Space","scale":0}]}]})", "invalid");
+        {"name":"jump","bindings":[{"device":"Key","code":"Space","scale":0}]}]})",
+            "invalid");
     rejects(R"({"format":"GameEngine.InputBindings","version":1,"actions":[
-        {"name":"jump","deadZone":2,"bindings":[]}]})", "dead zone");
+        {"name":"jump","deadZone":2,"bindings":[]}]})",
+            "dead zone");
 
     // Unknown actions are skipped so older/newer action sets still load.
     CHECK(loaded.LoadBindings(R"({"format":"GameEngine.InputBindings","version":1,"actions":[
@@ -588,8 +590,8 @@ ENGINE_TEST(gameplay, state_stack_deferred_hooks_and_layering) {
     log.clear();
     stack.Push(std::make_unique<LoggingState>("hud", log, true, false));
     stack.Update(0.016f); // non-blocking state lets the one below update too
-    CHECK((log == std::vector<std::string>{"play.pause", "hud.enter", "hud.update",
-                                           "play.update"}));
+    CHECK(
+        (log == std::vector<std::string>{"play.pause", "hud.enter", "hud.update", "play.update"}));
 
     log.clear();
     stack.Replace(std::make_unique<LoggingState>("menu", log));
@@ -637,7 +639,7 @@ ENGINE_TEST(gameplay, save_round_trip_all_types) {
     CHECK(parsed.GetNumber("time") == 12.345678901234567);
     CHECK(parsed.GetString("name") == data.GetString("name"));
     CHECK(!parsed.GetBool("music", true));
-    CHECK(parsed.GetInt("name", -7) == -7); // type mismatch falls back
+    CHECK(parsed.GetInt("name", -7) == -7);               // type mismatch falls back
     CHECK(Gameplay::SaveFile::Serialize(parsed) == text); // canonical
 }
 
@@ -794,7 +796,7 @@ ENGINE_TEST(gameplay, camera_follow_dead_zone_bounds_and_transition) {
     camera.Update({10, 90}, view, 0.016f);
     CHECK(Near(camera.GetCentre().x, 160.0f)); // left edge clamp
     CHECK(Near(camera.GetCentre().y, 90.0f));  // bounds height == view height
-    camera.SetBounds({0, 0, 200, 100});         // smaller than the view on both axes
+    camera.SetBounds({0, 0, 200, 100});        // smaller than the view on both axes
     camera.Update({500, 500}, view, 0.016f);
     CHECK(Near(camera.GetCentre().x, 100.0f) && Near(camera.GetCentre().y, 50.0f));
 
@@ -1026,11 +1028,11 @@ ENGINE_TEST(gameplay, ui_navigation_through_fake_platform) {
 
     REQUIRE(app.focusTrace.size() >= 13);
     CHECK(app.focusTrace[0] == app.play);
-    CHECK(app.focusTrace[1] == app.options);  // frame 2 key press
-    CHECK(app.focusTrace[4] == app.options);  // frame 5 dead-zone stick
-    CHECK(app.focusTrace[5] == app.quit);     // frame 6 stick
-    CHECK(app.focusTrace[7] == app.options);  // frame 8 d-pad
-    CHECK(app.focusTrace[11] == app.quit);    // frame 12
+    CHECK(app.focusTrace[1] == app.options); // frame 2 key press
+    CHECK(app.focusTrace[4] == app.options); // frame 5 dead-zone stick
+    CHECK(app.focusTrace[5] == app.quit);    // frame 6 stick
+    CHECK(app.focusTrace[7] == app.options); // frame 8 d-pad
+    CHECK(app.focusTrace[11] == app.quit);   // frame 12
     CHECK((app.activated == std::vector<UI::WidgetId>{app.options, app.quit}));
     CHECK(app.frames == 12); // closed during frame 13's tick, before Update
     // ProcessInput precedes the frame's fixed tick, which precedes Update.
