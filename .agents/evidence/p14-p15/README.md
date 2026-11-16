@@ -48,7 +48,7 @@ import, scene hierarchy, directional/point/spot lights, shadows, post and stats.
 | Relocated package consumer | links/executes camera/frustum/cascades/glTF, audio and physics | `consumer-*.log` |
 | Extracted source distribution | importer + real-context images, 2/2 | `source-ctest.log`, `source-build.log` |
 | Warnings as errors | all five builds and final rechecks clean | `*-build.log` |
-| Pinned format 18.1.8 / actionlint / diff / checksums | pass | `format-check.log`, `actionlint.log`, `diff-check.log`, source SHA256SUMS |
+| Pinned format 18.1.8 / actionlint / authored diff / checksums | pass | `format-check.log`, `actionlint.log`, `diff-check.log`, source SHA256SUMS |
 | Integrated samples | scripted 180-frame scene + textured spheres | `sample.log`, `spheres-sample.log`, `scene3d.mp4`, PNG previews |
 
 Full suites ran after implementation; final focused rechecks include the last
@@ -118,3 +118,6 @@ billing/runner issue B2/Q2 is not resolved here. No hosted pass is claimed.
 See `ci-status.log`. Follow-up notice/documentation commits do not change tested
 runtime code. Licence whitespace was normalized for the diff gate and fixture
 checksums updated; model/buffer/image bytes remain the pinned upstream originals.
+
+The authored diff gate excludes unmodified third_party sources. cgltf retains
+one upstream whitespace-only line; its pinned bytes/checksum are unchanged.
