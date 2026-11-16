@@ -61,6 +61,14 @@ in this file claims that a release has been published.
   tests with tolerance comparison, shader-error checks, and zero-live-resource
   verification.
 - Sandbox now draws a textured quad and can write a PPM screenshot.
+- `Engine::Assets::AssetManager` with development/packaged asset-root
+  resolution, path sanitisation, typed generational handles, reference-counted
+  caching, explicit unload/shutdown, and placeholder assets on failure.
+- PNG/JPEG loading through vendored stb_image, text/shader-source loading, and
+  JSON loading through vendored picojson with dotted scalar paths.
+- Asset tests for handle reuse/staleness, double release, missing files, path
+  traversal/symlink escape, malformed JSON, and a truncated/random image corpus;
+  the graphics test loads a PNG/JPEG and renders the texture.
 
 
 ### Changed
@@ -80,7 +88,7 @@ in this file claims that a release has been published.
   it an explicit frame scratch arena.
 - `FoundationBench` uses the public live-backing count instead of a private
   source-relative include.
-- The deterministic suite grows to 74 cases; the assertion death path is a
+- The deterministic suite grows to 80 cases; the assertion death path is a
   separate CTest registration.
 - GLM was removed as a build dependency when `Mouse` moved to `Engine::Vec2`.
   The public API no longer includes GLFW, OpenGL, or GLM headers.
