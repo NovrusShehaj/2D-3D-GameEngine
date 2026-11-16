@@ -3,16 +3,17 @@
 #include <cstdlib>
 #include <new>
 namespace Engine::MemoryDetail {
-// Internal deterministic allocation seam; main-thread only, disabled by default.
-inline int backingFailureCountdown = -1;
+// Internal allocation seam; main-thread only. The failure hook is installed
+// only by the test seam (src/Engine/Testing/TestSeams.cpp), so the shipping
+// library carries no failure-countdown variable or public test API.
+using FailureHook = bool (*)() noexcept;
+inline FailureHook backingFailureHook = nullptr;
 inline std::size_t liveBackings = 0;
+
 inline void *AllocateBacking(std::size_t size) {
-    if (backingFailureCountdown == 0) {
-        backingFailureCountdown = -1;
+    if (backingFailureHook != nullptr && backingFailureHook()) {
         throw std::bad_alloc();
     }
-    if (backingFailureCountdown > 0)
-        --backingFailureCountdown;
     void *result = std::malloc(size);
     if (!result)
         throw std::bad_alloc();

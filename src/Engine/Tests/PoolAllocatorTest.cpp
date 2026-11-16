@@ -4,8 +4,8 @@
 // underflowed on size < stride, wrote misaligned free-list pointers, ignored
 // alignment, and dereferenced arbitrary pointers in Deallocate.
 #include "Engine/Memory/PoolAllocator.hpp"
+#include "Engine/Testing/TestSeams.hpp"
 
-#include "../Memory/Backing.hpp"
 #include "TestFramework.hpp"
 
 #include <cstdint>
@@ -145,13 +145,14 @@ ENGINE_TEST(memory, pool_noncopyable) {
 ENGINE_TEST(memory, pool_bad_alloc_on_backing_failure) {
     bool thrown = false;
     try {
-        Engine::MemoryDetail::backingFailureCountdown = 0;
+        Engine::Testing::SetBackingFailureCountdown(0);
         Engine::PoolAllocator pool(64, 16, 1024);
         (void)pool;
     } catch (const std::bad_alloc &) {
         thrown = true;
     } catch (...) {
     }
+    Engine::Testing::ResetBackingFailureCountdown();
     CHECK(thrown);
 }
 

@@ -5,15 +5,14 @@
 // PLAT-001: documented context baseline, framebuffer/viewport handling.
 #include "Engine/Core/Application.hpp"
 
+#include "Engine/Core/Log.hpp"
 #include "Engine/Memory/Memory.hpp"
 
 #include <GLFW/glfw3.h>
 
 #include <climits>
 #include <cmath>
-#include <cstdio>
 #include <exception>
-#include <iostream>
 #include <stdexcept>
 
 namespace Engine {
@@ -23,7 +22,7 @@ namespace {
 Application *s_ActiveApplication = nullptr;
 
 void ErrorCallback(int error, const char *description) noexcept {
-    std::fprintf(stderr, "[glfw] error %d: %s\n", error, description ? description : "unknown");
+    Log::Error("[glfw] error ", error, ": ", description != nullptr ? description : "unknown");
 }
 
 Application *AppFromWindow(GLFWwindow *window) noexcept {
@@ -74,8 +73,8 @@ Application::Application(const Config &config)
     }
 
     try {
-        // MEM-003: Init is transactional; failure aborts construction.
-        if (!Memory::Init()) {
+        // MEM-003/P03: Init is transactional; failure aborts construction.
+        if (!Memory::Init(m_Config.memory)) {
             throw std::runtime_error("Memory::Init failed or already initialized");
         }
         m_MemoryInitialized = true;
@@ -115,7 +114,7 @@ bool Application::InitializeWindow() {
 
     glfwSetErrorCallback(ErrorCallback);
     if (glfwInit() != GLFW_TRUE) {
-        std::cerr << "Failed to initialize GLFW\n";
+        Log::Error("Failed to initialize GLFW");
         return false;
     }
     m_GlfwInitialized = true; // LIFE-001: exactly one matching glfwTerminate.
@@ -139,8 +138,8 @@ bool Application::InitializeWindow() {
         // PLAT-001: the GLFW error callback names the reason (unsupported
         // context, missing platform, invalid monitor, ...). glfwTerminate
         // is NOT called here; the constructor rollback terminates once.
-        std::cerr << "Failed to create GLFW window (requested GL " << m_Config.contextMajor << "."
-                  << m_Config.contextMinor << " core)\n";
+        Log::Error("Failed to create GLFW window (requested GL ", m_Config.contextMajor, ".",
+                   m_Config.contextMinor, " core)");
         return false;
     }
 
@@ -151,10 +150,11 @@ bool Application::InitializeWindow() {
     }
 
     if (m_Config.diagnostics) {
-        std::fprintf(stderr, "GLFW %s; context %d.%d; vsync %s\n", glfwGetVersionString(),
-                     m_HasGLContext ? glfwGetWindowAttrib(m_Window, GLFW_CONTEXT_VERSION_MAJOR) : 0,
-                     m_HasGLContext ? glfwGetWindowAttrib(m_Window, GLFW_CONTEXT_VERSION_MINOR) : 0,
-                     m_Config.vsync ? "on" : "off");
+        Log::Info("GLFW ", glfwGetVersionString(), "; context ",
+                  m_HasGLContext ? glfwGetWindowAttrib(m_Window, GLFW_CONTEXT_VERSION_MAJOR) : 0,
+                  '.',
+                  m_HasGLContext ? glfwGetWindowAttrib(m_Window, GLFW_CONTEXT_VERSION_MINOR) : 0,
+                  "; vsync ", m_Config.vsync ? "on" : "off");
     }
     // PLAT-001: record both logical and framebuffer sizes.
     int fbWidth = 0;
@@ -209,6 +209,11 @@ void Application::FrameLoop() {
     m_LastFrameTime = glfwGetTime();
 
     while (!m_ShouldStop && glfwWindowShouldClose(m_Window) == 0) {
+        // P03: the linear allocator is a frame scratch arena. Clear it at the
+        // start of every frame so Initialize and previous-frame allocations
+        // cannot leak into user Update/Render code.
+        Memory::ResetFrameArena();
+
         // TIME-001: double-precision timing, finite nonnegative capped delta.
         double now = glfwGetTime();
         double rawDelta = now - m_LastFrameTime;

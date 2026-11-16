@@ -37,6 +37,7 @@ jobs:
           for i in 1 2 3 4 5; do build/ci/FoundationBench > "build/evidence/benchmark-$i.csv"; done
           cmake --install build/ci --prefix "$PWD/build/stage"
           mv build/stage build/relocated
+          cmake -DINSTALL_PREFIX="$PWD/build/relocated" -P cmake/CheckInstalledHeaders.cmake
           cmake -S tests/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$PWD/build/relocated"
           cmake --build build/consumer --parallel 2
           build/consumer/consumer

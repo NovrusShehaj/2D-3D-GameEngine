@@ -4,6 +4,7 @@
 // Failing-before history: repeated Init leaked the service, Shutdown left
 // dangling published pointers, and repeated Shutdown double-deleted.
 #include "Engine/Memory/Memory.hpp"
+#include "Engine/Testing/TestSeams.hpp"
 
 #include "TestFramework.hpp"
 
@@ -65,7 +66,7 @@ ENGINE_TEST(memory, service_shutdown_idempotent) {
 ENGINE_TEST(memory, service_rollback_on_partial_failure) {
     // MEM-003: second-resource failure injection must leave no partial state.
     Engine::CountingLinearForTest::s_Alive = 0;
-    CHECK(!Engine::Memory::InitForTesting(new Engine::CountingLinearForTest(1024), nullptr));
+    CHECK(!Engine::Testing::InitMemoryForTesting(new Engine::CountingLinearForTest(1024), nullptr));
     CHECK(!Engine::Memory::IsInitialized());
     CHECK(Engine::Memory::GetLinearAllocator() == nullptr);
     CHECK(Engine::Memory::GetPoolAllocator() == nullptr);
@@ -86,7 +87,7 @@ ENGINE_TEST(memory, service_pool_backing_failure_rolls_back) {
     }
     CHECK(threw);
     // Service-level rollback with a null pool resource:
-    CHECK(!Engine::Memory::InitForTesting(new Engine::CountingLinearForTest(1024), nullptr));
+    CHECK(!Engine::Testing::InitMemoryForTesting(new Engine::CountingLinearForTest(1024), nullptr));
     CHECK(Engine::CountingLinearForTest::s_Alive == 0);
     CHECK(!Engine::Memory::IsInitialized());
 }
@@ -95,22 +96,22 @@ ENGINE_TEST(memory, service_destruction_counts_exact) {
     // 100 full lifecycle cycles: resources created == destroyed (MEM-003).
     Engine::CountingLinearForTest::s_Alive = 0;
     for (int i = 0; i < 100; ++i) {
-        CHECK(Engine::Memory::InitForTesting(new Engine::CountingLinearForTest(4096),
-                                             new Engine::PoolAllocator(64, 16, 4096)));
+        CHECK(Engine::Testing::InitMemoryForTesting(new Engine::CountingLinearForTest(4096),
+                                                    new Engine::PoolAllocator(64, 16, 4096)));
         CHECK(Engine::CountingLinearForTest::s_Alive == 1);
         Engine::Memory::Shutdown();
         CHECK(Engine::CountingLinearForTest::s_Alive == 0);
     }
 }
 
-#include "../Memory/Backing.hpp"
 #include "AllocationProbe.hpp"
 ENGINE_TEST(memory, actual_second_backing_failure_is_transactional) {
-    const auto before = Engine::MemoryDetail::liveBackings;
-    Engine::MemoryDetail::backingFailureCountdown = 1;
+    const auto before = Engine::Memory::GetLiveBackingCount();
+    Engine::Testing::SetBackingFailureCountdown(1);
     REQUIRE_THROWS_AS(Engine::Memory::Init(), std::bad_alloc);
+    Engine::Testing::ResetBackingFailureCountdown();
     CHECK(!Engine::Memory::IsInitialized());
-    CHECK(Engine::MemoryDetail::liveBackings == before);
+    CHECK(Engine::Memory::GetLiveBackingCount() == before);
     CHECK(Engine::Memory::GetLinearAllocator() == nullptr);
 }
 ENGINE_TEST(memory, steady_state_allocators_do_not_allocate_metadata) {
@@ -124,4 +125,46 @@ ENGINE_TEST(memory, steady_state_allocators_do_not_allocate_metadata) {
         linear.Clear();
     }
     CHECK(Probe::allocations == before);
+}
+
+ENGINE_TEST(memory, config_sizes_and_frame_arena) {
+    Engine::MemoryConfig config;
+    config.linearSize = 4096;
+    config.poolSlotSize = 32;
+    config.poolSize = 1024;
+
+    const auto backingsBefore = Engine::Memory::GetLiveBackingCount();
+    REQUIRE(Engine::Memory::Init(config));
+    CHECK(Engine::Memory::GetLinearAllocator() != nullptr);
+    CHECK(Engine::Memory::GetPoolAllocator() != nullptr);
+    CHECK(Engine::Memory::GetLinearAllocator()->GetSize() == 4096);
+    CHECK(Engine::Memory::GetPoolAllocator()->GetSize() == 1024);
+    CHECK(Engine::Memory::GetPoolAllocator()->GetSlotCount() >= 1);
+    CHECK(Engine::Memory::GetLiveBackingCount() == backingsBefore + 2);
+
+    auto *arena = Engine::Memory::GetLinearAllocator();
+    CHECK(arena->Allocate(64) != nullptr);
+    CHECK(arena->GetUsed() == 64);
+    Engine::Memory::ResetFrameArena();
+    CHECK(arena->GetUsed() == 0);
+    CHECK(arena->Allocate(64) != nullptr);
+
+    // Exhaustion is deterministic and leaves the arena usable after reset.
+    while (arena->Allocate(64) != nullptr) {
+    }
+    CHECK(arena->Allocate(1) == nullptr);
+    Engine::Memory::ResetFrameArena();
+    CHECK(arena->Allocate(64) != nullptr);
+
+    Engine::Memory::Shutdown();
+    CHECK(Engine::Memory::GetLiveBackingCount() == backingsBefore);
+}
+
+ENGINE_TEST(memory, invalid_config_is_transactional) {
+    Engine::MemoryConfig config;
+    config.poolSize = 1; // Cannot hold one slot; PoolAllocator must reject it.
+    REQUIRE_THROWS_AS(Engine::Memory::Init(config), std::invalid_argument);
+    CHECK(!Engine::Memory::IsInitialized());
+    CHECK(Engine::Memory::GetLinearAllocator() == nullptr);
+    CHECK(Engine::Memory::GetPoolAllocator() == nullptr);
 }

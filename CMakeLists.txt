@@ -74,6 +74,7 @@ endfunction()
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
     src/Engine/Core/Application.cpp
+    src/Engine/Core/Log.cpp
     src/Engine/Input/InputSystem.cpp
     src/Engine/Input/Keyboard.cpp
     src/Engine/Input/Mouse.cpp
@@ -118,12 +119,23 @@ if(ENGINE_BUILD_TESTS)
         src/Engine/Tests/StressTest.cpp
         src/Engine/Tests/InputTest.cpp
         src/Engine/Tests/ApplicationTest.cpp
+        src/Engine/Tests/LogTest.cpp
         src/Engine/Tests/FakePlatform.cpp
         src/Engine/Tests/AllocationProbe.cpp
+        src/Engine/Testing/TestSeams.cpp
     )
     target_link_libraries(EngineTests PRIVATE Engine)
+    target_include_directories(EngineTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_compile_definitions(EngineTests PRIVATE ENGINE_TESTING=1)
     engine_apply_warnings(EngineTests)
     engine_apply_sanitizers(EngineTests)
+
+    # P03: the death test must abort after emitting the fatal message. CTest
+    # inverts the exit code with WILL_FAIL and checks the captured output.
+    add_executable(EngineAssertionTest src/Engine/Tests/AssertionDeathTest.cpp)
+    target_link_libraries(EngineAssertionTest PRIVATE Engine)
+    engine_apply_warnings(EngineAssertionTest)
+    engine_apply_sanitizers(EngineAssertionTest)
 
     # The runner is deterministic and headless: EngineTests links the fake
     # platform, so one CTest registration covers memory, input, and
@@ -132,6 +144,12 @@ if(ENGINE_BUILD_TESTS)
         COMMAND EngineTests
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     set_tests_properties(engine-tests PROPERTIES TIMEOUT 30)
+
+    add_test(NAME engine-assertion-failure
+        COMMAND ${CMAKE_COMMAND}
+            -DTEST_EXECUTABLE=$<TARGET_FILE:EngineAssertionTest>
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ExpectAssertionFailure.cmake)
+    set_tests_properties(engine-assertion-failure PROPERTIES TIMEOUT 30)
 
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)

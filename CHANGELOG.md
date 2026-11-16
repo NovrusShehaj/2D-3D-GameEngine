@@ -23,6 +23,14 @@ in this file claims that a release has been published.
   `.agents/evidence/p02/`.
 - `CHANGELOG.md` and a `docs/release.md` versioning/tagging scheme.
 - CMake install rules for `LICENSE`, `THIRD_PARTY.md`, and `CHANGELOG.md`.
+- `Engine::Core/Log`: level filtering, a pluggable sink, a default stderr sink,
+  and a fatal path with a stack trace where supported.
+- `ENGINE_ASSERT` (debug-only, not evaluated under `NDEBUG`) and
+  `ENGINE_VERIFY` (always evaluated), both routed through the fatal handler.
+- `MemoryConfig` sizes in `Application::Config::memory`, the per-frame linear
+  scratch arena reset by the run loop, and `Memory::GetLiveBackingCount()`.
+- Private test seams under `src/Engine/Testing/`, the assertion death test, and
+  `cmake/CheckInstalledHeaders.cmake`.
 
 ### Changed
 
@@ -35,12 +43,23 @@ in this file claims that a release has been published.
   silently paired with a future `0.2` package.
 - `scripts/source_archive.py` includes `LICENSE`, `CHANGELOG.md`,
   `CONTRIBUTING.md`, and `THIRD_PARTY.md`.
+- Application, GLFW callback, and Memory diagnostics now route through
+  `Core/Log`; the default sink is the only direct stderr writer in the engine.
+- The run loop clears the linear allocator at the start of every frame, making
+  it an explicit frame scratch arena.
+- `FoundationBench` uses the public live-backing count instead of a private
+  source-relative include.
+- The deterministic suite grows to 68 cases; the assertion death path is a
+  separate CTest registration.
 
 ### Fixed
 
 - Phase 00 baseline: allocation probe new/delete family matching, clean-tree
   source-archive creation, unused `kTiny`, stale formatter/CI/sanitizer text,
   and the pre-P00 release-note commit statement.
+- Phase 03 closed D6 (test seams removed from public headers), D7 (configurable
+  memory and a real frame-arena consumer), and D10 (logging, assertions, and
+  fatal diagnostics).
 
 ### Removed
 
