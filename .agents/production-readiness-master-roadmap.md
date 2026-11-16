@@ -72,7 +72,7 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > buffer/texture/framebuffer objects, blend/depth/scissor state, draw/state/
 > resource counters, shader source-line diagnostics, offscreen image tests, and
 > the textured-quad Sandbox are implemented and Linux-verified on Mesa
-> llvmpipe; PR pending. Hosted CI remains blocked by billing (B2), so the
+> llvmpipe through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7); hosted CI remains blocked by billing (B2), so the
 > image-test CI path and Windows/macOS execution are not claimed.
 
 ### Phase tracking
@@ -85,10 +85,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
 | P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Merged — implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | `234fcb3` | 2026-11-15 |
-| P06 | `feat/production-readiness-p06-render-core` | pending | Implementation/Linux+llvmpipe verification complete; PR pending | — | 2026-11-16 |
+| P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Implementation/Linux+llvmpipe verification complete; CI/Windows/macOS pending | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P05 are merged into `main`; P06 is
-implemented and Linux/llvmpipe-verified with its PR pending. P05 is
+implemented and Linux/llvmpipe-verified through PR #7. P05 is
 merged through PR #6 as `234fcb3` and is Linux-verified. The integrated tree
 passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and
 installed-header checks. Phase 00, Phase 02, and Phase 03 are complete. P05
@@ -149,7 +149,7 @@ The repository is a **C++17 application / platform / render / input / memory fou
 | B1 | Verified work exists only as uncommitted changes | `git status` (40 modified files) | P00 — **closed** (committed on the P00 branch; clean tree verified) |
 | B2 | CI has never run | `gh run list`: every run, including P01–P03, fails before any step with the billing annotation | P01 — **workflow merged; hosted activation and protection deferred by owner (Q2)** |
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
-| B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer merged:** shaders, buffers, textures, framebuffers, draw/state; sprites/scenes remain P08/P14 |
+| B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer in PR #7:** shaders, buffers, textures, framebuffers, draw/state; sprites/scenes remain P08/P14 |
 | B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07–P12 |
 | B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
 
@@ -953,7 +953,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** all image tests within tolerance on the CI software renderer; resource counters zero at exit; Sandbox draws a textured quad.
 - **Delivery:** branch `feat/production-readiness-p06-render-core`, published, one PR with a screenshot.
 - **Risk/effort:** Medium. Risk: software-renderer pixel differences — tolerance thresholds, never exact equality.
-- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED** on `feat/production-readiness-p06-render-core`; PR pending. Hosted CI remains blocked by billing (B2), so the CI image path and Windows/macOS execution are pending.
+- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED** on `feat/production-readiness-p06-render-core` through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7). Hosted CI remains blocked by billing (B2), so the CI image path and Windows/macOS execution are pending.
 
 #### P06 execution record
 

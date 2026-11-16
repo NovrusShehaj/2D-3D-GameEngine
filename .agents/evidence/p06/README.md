@@ -1,7 +1,8 @@
 # Phase 06 evidence — render core (OpenGL 3.3 device layer)
 
 Date: 2026-11-16 (UTC). Branch:
-`feat/production-readiness-p06-render-core`. PR: pending at capture time.
+`feat/production-readiness-p06-render-core`. PR:
+[NovrusShehaj/2D-3D-GameEngine#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7).
 
 ## Status
 
