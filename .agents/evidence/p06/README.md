@@ -2,7 +2,8 @@
 
 Date: 2026-11-16 (UTC). Branch:
 `feat/production-readiness-p06-render-core`. PR:
-[NovrusShehaj/2D-3D-GameEngine#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7).
+[NovrusShehaj/2D-3D-GameEngine#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7),
+merged as `9b5715d`.
 
 ## Status
 

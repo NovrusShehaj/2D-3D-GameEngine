@@ -72,7 +72,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > buffer/texture/framebuffer objects, blend/depth/scissor state, draw/state/
 > resource counters, shader source-line diagnostics, offscreen image tests, and
 > the textured-quad Sandbox are implemented and Linux-verified on Mesa
-> llvmpipe through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7); hosted CI remains blocked by billing (B2), so the
+> llvmpipe and merged through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7)
+> (merge commit `9b5715d`); hosted CI remains blocked by billing (B2), so the
 > image-test CI path and Windows/macOS execution are not claimed.
 
 ### Phase tracking
@@ -85,10 +86,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P03 | `feat/production-readiness-p03-core-diagnostics` | [#4](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/4) | Merged — local verification complete; GitHub Actions deferred by owner for this phase (P01) | `200ba0f` | 2026-11-15 |
 | P04 | `feat/production-readiness-p04-frame-loop` | [#5](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/5) | Merged — local verification complete; GitHub Actions deferred by owner (P01/Q2) | `cdac984` | 2026-11-15 |
 | P05 | `feat/production-readiness-p05-platform` | [#6](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/6) | Merged — implementation/Linux verification complete; three-OS CI and manual checklist pending; **PARTIALLY COMPLETE** | `234fcb3` | 2026-11-15 |
-| P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Implementation/Linux+llvmpipe verification complete; CI/Windows/macOS pending | — | 2026-11-16 |
+| P06 | `feat/production-readiness-p06-render-core` | [#7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) | Merged — implementation/Linux+llvmpipe verification complete; hosted CI and Windows/macOS pending | `9b5715d` | 2026-11-16 |
 
-**Completion audit (2026-11-16):** P00–P05 are merged into `main`; P06 is
-implemented and Linux/llvmpipe-verified through PR #7. P05 is
+**Completion audit (2026-11-16):** P00–P06 are merged into `main`; P06 is
+merged through PR #7 as `9b5715d` and Linux/llvmpipe-verified. P05 is
 merged through PR #6 as `234fcb3` and is Linux-verified. The integrated tree
 passes the local GCC/Clang, ASan+UBSan, lifecycle, packaging, and
 installed-header checks. Phase 00, Phase 02, and Phase 03 are complete. P05
@@ -149,7 +150,7 @@ The repository is a **C++17 application / platform / render / input / memory fou
 | B1 | Verified work exists only as uncommitted changes | `git status` (40 modified files) | P00 — **closed** (committed on the P00 branch; clean tree verified) |
 | B2 | CI has never run | `gh run list`: every run, including P01–P03, fails before any step with the billing annotation | P01 — **workflow merged; hosted activation and protection deferred by owner (Q2)** |
 | B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
-| B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer in PR #7:** shaders, buffers, textures, framebuffers, draw/state; sprites/scenes remain P08/P14 |
+| B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer merged:** shaders, buffers, textures, framebuffers, draw/state; sprites/scenes remain P08/P14 |
 | B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07–P12 |
 | B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
 
@@ -953,7 +954,7 @@ Phase 05 is therefore **not 100% complete**. The implementation is merged only u
 - **Acceptance:** all image tests within tolerance on the CI software renderer; resource counters zero at exit; Sandbox draws a textured quad.
 - **Delivery:** branch `feat/production-readiness-p06-render-core`, published, one PR with a screenshot.
 - **Risk/effort:** Medium. Risk: software-renderer pixel differences — tolerance thresholds, never exact equality.
-- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED** on `feat/production-readiness-p06-render-core` through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7). Hosted CI remains blocked by billing (B2), so the CI image path and Windows/macOS execution are pending.
+- **Status (2026-11-16):** **IMPLEMENTED AND LINUX/LLVMPIPE-VERIFIED**, merged through [PR #7](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/7) as `9b5715d`. Hosted CI remains blocked by billing (B2), so the CI image path and Windows/macOS execution are pending.
 
 #### P06 execution record
 
@@ -1404,7 +1405,7 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 ### 13.2 Immediate next actions
 
 1. ~~Owner: authorise installing CMake, GLFW, and clang-format 18.~~ **Done in P00** (user-level installs; GLM was removed in P05). See `.agents/evidence/p00/environment.log`.
-2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P05 are merged; P06 is implemented and Linux/llvmpipe-verified with its PR pending.
+2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P06 are merged; P06 is Linux/llvmpipe-verified through PR #7.
 3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05/P06.
 4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
 5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete. P06/P07 proceed under explicit owner direction; the cross-platform verification remains deferred.
