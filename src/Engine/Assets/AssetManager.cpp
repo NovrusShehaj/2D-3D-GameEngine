@@ -519,4 +519,113 @@ AssetManager::RawHandle AssetManager::LoadTexture(std::string_view relativePath)
     return InsertAsset(relativePath, std::type_index(typeid(TextureAsset)), asset);
 }
 
+std::filesystem::path AssetManager::SourceFileRaw(std::uint32_t index, std::uint32_t generation,
+                                                  std::type_index type) const {
+    if (GetRaw(index, generation, type) == nullptr) {
+        return {};
+    }
+    std::filesystem::path resolved;
+    if (!ResolvePath(m_Impl->slots[index - 1].relativePath, resolved)) {
+        return {};
+    }
+    return resolved;
+}
+
+bool AssetManager::ReloadRaw(std::uint32_t index, std::uint32_t generation, std::type_index type,
+                             std::string &error) {
+    error.clear();
+    if (GetRaw(index, generation, type) == nullptr) {
+        error = "stale or mismatched asset handle";
+        return false;
+    }
+    Impl::Slot &slot = m_Impl->slots[index - 1];
+    const std::string relative = slot.relativePath;
+    std::filesystem::path resolved;
+    if (!ResolvePath(relative, resolved)) {
+        error = "path rejected";
+        return false;
+    }
+    std::string bytes;
+    if (!ReadFile(resolved, bytes, error)) {
+        return false;
+    }
+
+    if (type == std::type_index(typeid(TextAsset))) {
+        auto &asset = *static_cast<TextAsset *>(slot.asset.get());
+        asset.m_Text = std::move(bytes);
+        asset.MarkLoaded(relative);
+    } else if (type == std::type_index(typeid(JsonAsset))) {
+        JsonAsset parsed;
+        std::string parseError;
+        if (!parsed.Parse(bytes, parseError)) {
+            error = "JSON: " + parseError;
+            return false;
+        }
+        parsed.MarkLoaded(relative);
+        *static_cast<JsonAsset *>(slot.asset.get()) = std::move(parsed);
+    } else if (type == std::type_index(typeid(TextureAsset))) {
+        if (m_Impl->renderer == nullptr) {
+            error = "no render device";
+            return false;
+        }
+        std::vector<unsigned char> rgba;
+        int width = 0;
+        int height = 0;
+        int channels = 0;
+        std::string decodeError;
+        if (!Detail::DecodeImage(reinterpret_cast<const unsigned char *>(bytes.data()),
+                                 bytes.size(), width, height, channels, rgba, decodeError)) {
+            error = "image: " + decodeError;
+            return false;
+        }
+        auto &asset = *static_cast<TextureAsset *>(slot.asset.get());
+        Render::TextureDesc desc;
+        desc.width = width;
+        desc.height = height;
+        desc.format = Render::TextureFormat::RGBA8;
+        desc.filter = asset.IsPlaceholder() || !asset.m_Texture.IsValid()
+                          ? m_Impl->textureFilter
+                          : asset.m_Texture.GetFilter();
+        desc.wrap = Render::TextureWrap::ClampToEdge;
+        desc.pixels = rgba.data();
+        Render::Texture2D texture;
+        if (!texture.Create(desc)) {
+            error = "texture upload failed";
+            return false;
+        }
+        asset.m_Texture = std::move(texture); // releases the previous GL texture
+        asset.m_Width = width;
+        asset.m_Height = height;
+        asset.m_Channels = channels;
+        asset.MarkLoaded(relative);
+    } else if (type == std::type_index(typeid(AudioAsset))) {
+        ma_decoder decoder;
+        auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
+        if (ma_decoder_init_memory(bytes.data(), bytes.size(), &config, &decoder) != MA_SUCCESS) {
+            error = "invalid or empty audio (WAV/OGG/MP3 expected)";
+            return false;
+        }
+        float frame[2]{};
+        ma_uint64 read = 0;
+        const auto result = ma_decoder_read_pcm_frames(&decoder, frame, 1, &read);
+        ma_decoder_uninit(&decoder);
+        if (result != MA_SUCCESS || read != 1) {
+            error = "invalid or empty audio (WAV/OGG/MP3 expected)";
+            return false;
+        }
+        auto &asset = *static_cast<AudioAsset *>(slot.asset.get());
+        // Playing voices keep the previous encoded data alive through their own reference.
+        asset.m_Data =
+            std::make_shared<const std::vector<unsigned char>>(bytes.begin(), bytes.end());
+        asset.m_Channels = 2;
+        asset.m_SampleRate = 48000;
+        asset.MarkLoaded(relative);
+    } else {
+        error = "asset type does not support reload";
+        return false;
+    }
+    Log::Info("[assets] reloaded ", relative);
+    return true;
+}
+
 } // namespace Engine::Assets

@@ -26,5 +26,9 @@ void Character(Engine::Window &, unsigned int);
 void Focus(Engine::Window &, int);
 void Resize(Engine::Window &, int, int, int, int);
 void Close(Engine::Window &);
+// P19: pointer events for DevUI tests.
+void Cursor(Engine::Window &, double x, double y);
+void MouseButton(Engine::Window &, int button, int action);
+void Scroll(Engine::Window &, double x, double y);
 void Hotplug(int, int);
 } // namespace Fake

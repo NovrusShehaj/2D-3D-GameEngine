@@ -119,4 +119,8 @@ void FatalMessage(std::string_view message, const char *file, int line) noexcept
     std::abort();
 }
 
+const char *ToString(Level level) noexcept { return LevelName(level); }
+
+void WriteDefault(Level level, std::string_view message) noexcept { DefaultSink(level, message); }
+
 } // namespace Engine::Log

@@ -86,6 +86,22 @@ class AssetManager {
         return UnloadRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
     }
 
+    // P19: re-reads the asset's source file and replaces its content in place.
+    // Handles and pointers obtained from Get() stay valid and observe the new
+    // content. On failure (stale handle, unreadable or undecodable file) the
+    // asset is left exactly as it was and `error` says why. A placeholder whose
+    // file has since become valid is replaced by the loaded content. Textures
+    // keep their sampling filter.
+    template <typename T> bool Reload(AssetHandle<T> handle, std::string &error) {
+        return ReloadRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)),
+                         error);
+    }
+
+    // The resolved file behind a handle (empty when stale or rejected).
+    template <typename T> std::filesystem::path GetSourceFile(AssetHandle<T> handle) const {
+        return SourceFileRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
+    }
+
     template <typename T> std::uint32_t GetReferenceCount(AssetHandle<T> handle) const {
         return GetReferenceCountRaw(handle.GetIndex(), handle.GetGeneration(),
                                     std::type_index(typeid(T)));
@@ -124,6 +140,10 @@ class AssetManager {
     bool UnloadRaw(std::uint32_t index, std::uint32_t generation, std::type_index type);
     std::uint32_t GetReferenceCountRaw(std::uint32_t index, std::uint32_t generation,
                                        std::type_index type) const;
+    bool ReloadRaw(std::uint32_t index, std::uint32_t generation, std::type_index type,
+                   std::string &error);
+    std::filesystem::path SourceFileRaw(std::uint32_t index, std::uint32_t generation,
+                                        std::type_index type) const;
 
     std::unique_ptr<Impl> m_Impl;
 };

@@ -31,6 +31,14 @@
             }
         },
         {
+            "name": "devui",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "ENGINE_BUILD_DEVUI": "ON"
+            }
+        },
+        {
             "name": "no-tests",
             "inherits": "base",
             "cacheVariables": {
@@ -66,6 +74,7 @@
         { "name": "debug", "configurePreset": "debug" },
         { "name": "release", "configurePreset": "release" },
         { "name": "sanitize", "configurePreset": "sanitize" },
+        { "name": "devui", "configurePreset": "devui" },
         { "name": "no-tests", "configurePreset": "no-tests" },
         { "name": "clang-debug", "configurePreset": "clang-debug" },
         { "name": "clang-sanitize", "configurePreset": "clang-sanitize" }
@@ -84,6 +93,11 @@
         {
             "name": "sanitize",
             "configurePreset": "sanitize",
+            "output": { "outputOnFailure": true }
+        },
+        {
+            "name": "devui",
+            "configurePreset": "devui",
             "output": { "outputOnFailure": true }
         },
         {
@@ -119,6 +133,12 @@
         {
             "name": "ci-clang-sanitize",
             "configurePreset": "clang-sanitize",
+            "output": { "outputOnFailure": true },
+            "filter": { "include": { "label": "unit" } }
+        },
+        {
+            "name": "ci-devui",
+            "configurePreset": "devui",
             "output": { "outputOnFailure": true },
             "filter": { "include": { "label": "unit" } }
         },

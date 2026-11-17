@@ -3,14 +3,19 @@
 // performance-capture, and resource-check modes support Release Gate A.
 #include "PlatformerGame.hpp"
 
+#include "DevToolsHost.hpp"
+
 #include "Engine/Assets/AssetManager.hpp"
 #include "Engine/Core/Application.hpp"
 #include "Engine/Core/Log.hpp"
 #include "Engine/Gameplay/SaveGame.hpp"
 #include "Engine/Memory/Memory.hpp"
+#include "Engine/Render/RenderDevice.hpp"
+#include "Engine/Scene/SceneSerializer.hpp"
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -44,6 +49,7 @@ struct Options {
     std::size_t height = 720;
     bool fullscreen = false;
     bool skipWithoutDisplay = false;
+    bool devui = false;
     std::string screenshotDir;
     long long screenshotEvery = 0;
 };
@@ -65,7 +71,8 @@ const char *const kUsage =
     "  --asset-root DIR        content root (default: ENGINE_ASSET_ROOT, ./assets, exe/assets)\n"
     "  --size WxH, --fullscreen\n"
     "  --skip-without-display  exit 77 (CTest skip) when no display is available\n"
-    "  --screenshots DIR N     write a lossless PPM of every Nth rendered frame\n";
+    "  --screenshots DIR N     write a lossless PPM of every Nth rendered frame\n"
+    "  --devui                 start with the developer tools open (DevUI builds; F1 toggles)\n";
 
 Options Parse(int argc, char **argv) {
     Options options;
@@ -114,6 +121,12 @@ Options Parse(int argc, char **argv) {
             options.skipWithoutDisplay = true;
         } else if (arg == "--fullscreen") {
             options.fullscreen = true;
+        } else if (arg == "--devui") {
+            if (!Samples::DevToolsHost::kAvailable) {
+                Engine::Log::Warning(
+                    "[platformer] --devui ignored: built without ENGINE_BUILD_DEVUI");
+            }
+            options.devui = true;
         } else if (arg == "--size") {
             const std::string size = value(i, "--size");
             const auto x = size.find('x');
@@ -157,18 +170,32 @@ class PlatformerApp final : public Engine::Application {
           m_Game(MakeGameOptions(options, replay)) {}
 
     void Initialize() override {
+        if (!m_Options.demo && m_Options.replay.empty()) {
+            m_Dev.CaptureLog(); // keep startup messages for the DevUI console
+        }
         m_Game.Initialize(GetWindow());
+        // P19: developer tools exist only in ENGINE_BUILD_DEVUI builds and
+        // never during replays, so recorded runs stay byte-identical.
+        if (!m_Options.demo && m_Options.replay.empty()) {
+            m_Dev.Initialize(GetWindow(), m_Game.GetDevice(), m_Game.GetAssets(), m_Options.devui);
+        }
         m_Start = Clock::now();
         m_LastFrame = m_Start;
     }
 
-    void ProcessInput(float) override {
+    void ProcessInput(float dt) override {
         m_FrameStart = Clock::now();
+        m_Dev.BeginFrame(GetInputSystem(), dt);
         m_Game.ProcessInput(GetInputSystem());
     }
-    void FixedUpdate(float dt) override { m_Game.FixedUpdate(dt); }
+    void FixedUpdate(float dt) override {
+        if (m_Dev.AllowTick()) {
+            m_Game.FixedUpdate(dt);
+        }
+    }
     void Update(float dt) override {
         m_Game.Update(dt);
+        UpdateDevTools();
         if (m_Game.WantsQuit()) {
             Close();
         }
@@ -191,6 +218,8 @@ class PlatformerApp final : public Engine::Application {
                 std::chrono::duration<double, std::milli>(m_FrameStart - m_LastFrame).count());
         }
         m_LastFrame = m_FrameStart;
+        m_Dev.EndFrame(static_cast<int>(GetFramebufferWidth()),
+                       static_cast<int>(GetFramebufferHeight()));
         CaptureFrame();
         CaptureScreenshot();
     }
@@ -205,6 +234,7 @@ class PlatformerApp final : public Engine::Application {
                       << " skipped_frames=" << m_VideoSkipped << '\n';
         }
 #endif
+        m_Dev.Shutdown();
         m_Final = m_Game.Shutdown();
         if (!m_Options.record.empty()) {
             Engine::ActionRecording recording = m_Game.GetRecording();
@@ -224,6 +254,38 @@ class PlatformerApp final : public Engine::Application {
     long long GetFrames() const { return m_Frames; }
 
   private:
+    void UpdateDevTools() {
+        if (!m_Dev.IsActive()) {
+            return;
+        }
+        for (const auto &texture : m_Game.GetTextures()) {
+            m_Dev.Watch(texture); // sprite sheet and current tileset
+        }
+        m_Dev.Poll();
+        m_Game.SetShowColliders(m_Dev.GetToggles().colliders2D);
+        Engine::Render::RenderDevice *device = m_Game.GetDevice();
+        Samples::FrameReport report;
+        const std::uint64_t drawCalls = device != nullptr ? device->GetDrawCallCount() : 0;
+        report.drawCalls2D = drawCalls - m_LastDrawCalls;
+        m_LastDrawCalls = drawCalls;
+        const Platformer::ResourceReport resources = m_Game.GetResources();
+        report.liveAssets = resources.liveAssets;
+        report.liveVoices = resources.liveVoices;
+        report.entities = resources.liveEntities;
+        report.bodies2D = resources.liveBodies;
+        Engine::Scene::Scene *scene = m_Game.GetScene();
+        const auto save = [this, scene](std::string &error) {
+            std::string json;
+            if (scene == nullptr || !Engine::Scene::SceneSerializer::Save(*scene, json, error)) {
+                return false;
+            }
+            // Levels are authored in Tiled; the inspector saves a snapshot.
+            const auto path = m_Game.GetSavePath().parent_path() / "devui-scene.json";
+            return Engine::Gameplay::WriteFileAtomic(path, json, error);
+        };
+        m_Dev.Show(report, scene, save);
+    }
+
     static Platformer::GameOptions MakeGameOptions(const Options &options,
                                                    const Engine::ActionRecording *replay) {
         Platformer::GameOptions game;
@@ -329,6 +391,8 @@ class PlatformerApp final : public Engine::Application {
 
     Options m_Options;
     Platformer::Game m_Game;
+    Samples::DevToolsHost m_Dev; // after m_Game: destroyed first (uses its device)
+    std::uint64_t m_LastDrawCalls = 0;
     Platformer::ResourceReport m_Final;
     Clock::time_point m_Start, m_LastFrame, m_FrameStart;
     long long m_Frames = 0;

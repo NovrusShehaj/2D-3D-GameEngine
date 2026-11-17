@@ -38,6 +38,11 @@ bool ShouldLog(Level level) noexcept;
 void SetSink(Sink sink) noexcept;
 void ResetSink() noexcept;
 
+// P19: lower-case level name ("info", "warning", ...) and direct access to the
+// default stderr sink, for sinks that add a destination without replacing it.
+const char *ToString(Level level) noexcept;
+void WriteDefault(Level level, std::string_view message) noexcept;
+
 void Write(Level level, std::string_view message) noexcept;
 
 namespace Detail {

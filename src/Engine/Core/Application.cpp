@@ -4,6 +4,8 @@
 // PLAT-001/P05: platform window/event abstraction and GL function table.
 #include "Engine/Core/Application.hpp"
 
+#include "Engine/Core/Profiler.hpp"
+
 #include "Engine/Memory/Memory.hpp"
 
 #include <chrono>
@@ -118,6 +120,7 @@ void Application::FrameLoop() {
         // start of every frame so Initialize and previous-frame allocations
         // cannot leak into user Update/Render code.
         Memory::ResetFrameArena();
+        Profiler::BeginFrame(); // P19: publish last frame's CPU scopes
 
         // TIME-001: double-precision timing, finite nonnegative capped delta.
         double now = m_Window.GetTime();
@@ -133,9 +136,12 @@ void Application::FrameLoop() {
         m_LastDeltaTime = deltaTime;
 
         // INPUT-001 frame contract: BeginFrame -> PollEvents -> Update.
-        m_InputSystem->BeginFrame();
-        m_Window.PollEvents();
-        m_InputSystem->Update();
+        {
+            ENGINE_PROFILE_SCOPE("Poll input");
+            m_InputSystem->BeginFrame();
+            m_Window.PollEvents();
+            m_InputSystem->Update();
+        }
 
         // P05: deliver queued window events to the application hook. Focus loss
         // is handled synchronously by InputSystem's Window handler, so the
@@ -166,7 +172,10 @@ void Application::FrameLoop() {
         }
 
         // P12: per-frame input processing before this frame's fixed ticks.
-        ProcessInput(deltaTime);
+        {
+            ENGINE_PROFILE_SCOPE("ProcessInput");
+            ProcessInput(deltaTime);
+        }
         if (m_ShouldStop) {
             break;
         }
@@ -179,7 +188,10 @@ void Application::FrameLoop() {
             accumulator = maxAccumulated;
         }
         while (accumulator >= fixedDelta) {
-            FixedUpdate(static_cast<float>(fixedDelta));
+            {
+                ENGINE_PROFILE_SCOPE("FixedUpdate");
+                FixedUpdate(static_cast<float>(fixedDelta));
+            }
             accumulator -= fixedDelta;
             if (m_ShouldStop) {
                 break;
@@ -194,12 +206,17 @@ void Application::FrameLoop() {
             m_InterpolationAlpha = 0.0f;
         }
 
-        Update(deltaTime);
+        {
+            ENGINE_PROFILE_SCOPE("Update");
+            Update(deltaTime);
+        }
         if (m_Window.HasOpenGLContext()) {
+            ENGINE_PROFILE_SCOPE("Render");
             Render();
         }
 
         if (m_Window.HasOpenGLContext()) {
+            ENGINE_PROFILE_SCOPE("Present");
             m_Window.SwapBuffers();
         }
 
