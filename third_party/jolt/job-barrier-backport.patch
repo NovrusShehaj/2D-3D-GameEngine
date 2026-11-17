@@ -1,0 +1,51 @@
+--- Jolt-5.6.0/Jolt/Core/JobSystem.h
++++ compat/Jolt/Core/JobSystem.h
+@@ -225,7 +225,7 @@
+ 		inline bool			SetBarrier(Barrier *inBarrier)
+ 		{
+ 			intptr_t barrier = 0;
+-			if (mBarrier.compare_exchange_strong(barrier, reinterpret_cast<intptr_t>(inBarrier), memory_order_relaxed))
++			if (mBarrier.compare_exchange_strong(barrier, reinterpret_cast<intptr_t>(inBarrier), memory_order_release, memory_order_acquire))
+ 				return true;
+ 			JPH_ASSERT(barrier == cBarrierDoneState, "A job can only belong to 1 barrier");
+ 			return false;
+@@ -245,18 +245,22 @@
+ 				mJobFunction();
+ 			}
+ 
++			// Backport from upstream v5.7.0: release captured state before notifying
++			// waiters, and publish/acquire completion even for late barrier registration.
++			mJobFunction = {};
++
+ 			// Fetch the barrier pointer and exchange it for the done state, so we're sure that no barrier gets set after we want to call the callback
+ 			intptr_t barrier = mBarrier.load(memory_order_relaxed);
+ 			for (;;)
+ 			{
+-				if (mBarrier.compare_exchange_weak(barrier, cBarrierDoneState, memory_order_relaxed))
++				if (mBarrier.compare_exchange_weak(barrier, cBarrierDoneState, memory_order_acq_rel, memory_order_relaxed))
+ 					break;
+ 			}
+ 			JPH_ASSERT(barrier != cBarrierDoneState);
+ 
+ 			// Mark job as done
+ 			state = cExecutingState;
+-			mNumDependencies.compare_exchange_strong(state, cDoneState, memory_order_relaxed);
++			mNumDependencies.compare_exchange_strong(state, cDoneState, memory_order_release);
+ 			JPH_ASSERT(state == cExecutingState);
+ 
+ 			// Notify the barrier after we've changed the job to the done state so that any thread reading the state after receiving the callback will see that the job has finished
+@@ -270,7 +274,7 @@
+ 		inline bool			CanBeExecuted() const						{ return mNumDependencies.load(memory_order_relaxed) == 0; }
+ 
+ 		/// Test if the job finished executing
+-		inline bool			IsDone() const								{ return mNumDependencies.load(memory_order_relaxed) == cDoneState; }
++		inline bool			IsDone() const								{ return mNumDependencies.load(memory_order_acquire) == cDoneState; }
+ 
+ 	#if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
+ 		/// Get the name of the job
+@@ -308,4 +312,4 @@
+ 
+ JPH_NAMESPACE_END
+ 
+-#include "JobSystem.inl"
++#include <Jolt/Core/JobSystem.inl>

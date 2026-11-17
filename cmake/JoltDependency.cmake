@@ -32,3 +32,13 @@ if(ENGINE_ENABLE_TSAN)
     target_compile_options(Jolt PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
     target_link_options(Jolt PUBLIC -fsanitize=thread)
 endif()
+
+# P20: verified backport of upstream 5.7 job-completion synchronization, without
+# changing the 5.6 solver or the user's FetchContent source tree.
+file(SHA256 "${jolt_SOURCE_DIR}/Jolt/Core/JobSystem.h" jolt_original_job_hash)
+if(NOT jolt_original_job_hash STREQUAL "d884df960c24ec0fff2f531c7b15883d9535f91189697c3165fdf71c912dc57a")
+    message(FATAL_ERROR "Jolt JobSystem.h differs from the reviewed 5.6 source pin")
+endif()
+set(ENGINE_JOLT_COMPAT_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/jolt/compat")
+target_include_directories(Jolt BEFORE PUBLIC
+    $<BUILD_INTERFACE:${ENGINE_JOLT_COMPAT_INCLUDE}>)
