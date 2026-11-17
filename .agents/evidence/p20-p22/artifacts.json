@@ -1,0 +1,23 @@
+{
+  "source_candidate": {
+    "bytes": 7274729,
+    "sha256": "9eeed1eea1fb2846015789a45eeafba6dddf2c0ea27a09036db66af1fdf6cbcb"
+  },
+  "reference_openworld": {
+    "bytes": 49861240,
+    "sha256": "d7aedc853df09f2159f8d933200e96e542cde6dc6758b0c5d88c5d8f1c19bb2b"
+  },
+  "reference_async_images": {
+    "bytes": 2508144,
+    "sha256": "03b90d86b650f7b38ab170d86215acacec30d3a9c8efc04f27dfada7229d2cec"
+  },
+  "immutable_release_soak": {
+    "bytes": 49308704,
+    "sha256": "f421f98d74a2736fa8f721a6b6f4f9d468d633b00a04887e3c72ba064ac4c7b0"
+  },
+  "immutable_asan_soak": {
+    "bytes": 147749792,
+    "sha256": "cd3b0b526048e2dc94b60ba51d298752a381bee47fb0a03edbd6483de2da5a2b"
+  },
+  "notes": "Reference rendering/async captures use implementation 4ed8d67; cached-audio follow-up 6db77ee changes only Lua adapter/tests. Soak critical source/binary provenance is in soak-source-fingerprint.json; final source candidate adds documentation metadata to validated code."
+}

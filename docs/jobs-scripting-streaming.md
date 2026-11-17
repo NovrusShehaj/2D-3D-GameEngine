@@ -127,7 +127,7 @@ build/release/OpenWorld --archive build/world.pack
 
 The reference cook writes 262,144 distinct cells, 17x17 height samples spaced two
 metres apart, plus static house placements. Cells are 32 metres wide. The packed
-file is about 317 MiB; it is not loaded in full. Each validated cell is decoded
+file is about 316.4 MiB; it is not loaded in full. Each validated cell is decoded
 into terrain LODs and a static prop proxy on workers. The own-authored reference
 world is procedural content, not external model/terrain data.
 
@@ -212,3 +212,8 @@ and supported-OS acceptance remain separately tracked in the roadmap.
 (texture/model/audio plus duplicate concurrent image requests) and asserts the
 same 2 ms reference budget. Its ordinary CTest invocation reports timings without
 applying a different machine's performance threshold.
+
+Lua audio limits check both the current source file and the actual cached
+encoded payload. Host-side file replacement therefore cannot make an older,
+larger cached asset bypass the script cap; rejection releases the temporary
+cache reference and starts no voice.

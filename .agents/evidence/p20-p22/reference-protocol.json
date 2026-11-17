@@ -1,0 +1,30 @@
+{
+  "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+  "configuration": "GCC Release",
+  "renderer": "renderer=Mesa Intel(R) UHD Graphics 620 (WHL GT2) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)",
+  "environment_overrides": {
+    "XDG_SESSION_TYPE": "x11",
+    "LIBGL_ALWAYS_SOFTWARE": "unset",
+    "LP_NUM_THREADS": "unset"
+  },
+  "reference_cpu": "Intel Core i7-8665U",
+  "reference_gpu": "Intel UHD Graphics 620",
+  "render_target": [
+    640,
+    360
+  ],
+  "archive": {
+    "bytes": 331761688,
+    "sha256": "fcc936c436d01cd8f81ada0332a44a22e9abb74b660acc9a6dccea51994a2f9d",
+    "cells": 262144,
+    "generator": "AssetCooker --terrain-grid PACK 512 512",
+    "height_samples": 17,
+    "spacing_metres": 2
+  },
+  "commands": [
+    "StreamingImages --verify-budgets",
+    "OpenWorld --archive PACK --frames 1200 --verify-budgets --capture DIR",
+    "ScriptingTests"
+  ],
+  "notes": "Final compiler/test matrix finished; two low-rate streaming soaks continue in the background. No clock/frequency/CPU-affinity changes. Timing covers measured main-thread publication/update work; GL calls are not preemptible. Capture is each sixth rendered frame, encoded at 20 fps."
+}

@@ -59,3 +59,39 @@ The null lifecycle case performs 111 real GLFW null-window construction/destruct
 The runner was not isolated or frequency-pinned. Earlier retained runs showed lifecycle medians of 2283–3873 ns; this variation prevents attributing differences to code. Investigate >10% median or >20% p95 regression only on a controlled same-host baseline. No universal FPS promise is supported.
 
 Reproduce after a Release configure: enable `-DENGINE_BUILD_BENCHMARKS=ON`, build, then run `FoundationBench --null-lifecycle` five times with GLFW 3.4+ null-platform support. On ordinary GLFW CI use FoundationBench without that flag for CPU cases. Raw CI artifacts are configured but remote upload/execution is unverified. Sanitized benchmark configurations are rejected.
+
+## P20–P22 streaming and iteration reference (2026-11-17)
+
+The owner approved this Intel i7-8665U / UHD 620 Linux workstation, 128 MiB of
+nominal streamed CPU/GPU asset payloads plus reservations, and 2 ms/frame of
+main-thread streaming work. These limits apply to the reference workload;
+they do not pass Gate A/B or promise a total frame time, total process RSS or
+hard real-time scheduling. Source and raw results are in
+[the phase evidence](../.agents/evidence/p20-p22/README.md).
+
+GCC Release, normal Intel hardware driver (Mesa 26.2.5), 640x360 internal render
+target, no CPU-frequency/affinity tuning. The compiler/test matrix had finished;
+two low-rate streaming soaks continued in the background.
+
+| Workload | Result |
+| --- | --- |
+| Async texture/model/audio publication, concurrent image duplicates | 11 pumps; peak 1.05574 ms; no extra GPU bytes for cached duplicates; zero GPU resources after cleanup |
+| OpenWorld strict-budget fly-through | 1,201 frames; 390 loads, two rebases, all three LODs plus near/HLOD; peak 0.928506 ms, 10,363,896 nominal bytes; zero bodies/GPU resources after shutdown |
+| Actual LanternGame.cpp source-only compile (three runs) | 4.376–4.623 s, median 4.473 s; excludes link/restart/edit time |
+| Small Lua module in-host reload | 0.045205 ms in the recorded baseline; different module workload, not a general language speedup claim |
+| Real Release cell load/unload/rebase soak | 7,200.02 s, 355,366 updates, 54,142 loads; zero final resident/pending cells, reservations and bodies |
+| Additional ASan+UBSan cell soak | 3,600.02 s, 174,184 updates, 27,072 loads; clean exit and native leak checking |
+
+The archive is 331,761,688 bytes / 262,144 cells; it is read in bounded ranges.
+Payload ceilings exclude catalog/STL/driver/OS overhead and unrelated game state.
+The long CPU/Jolt soaks started during concurrent compiler/sanitizer activity:
+they report 25.2871 ms (Release) / 11.4044 ms (ASan) maximum streaming update time,
+with overruns retained in the logs. Those are diagnostic stress observations;
+the separate strict reference fly-through asserts the agreed 2 ms budget on
+every update. Admission cannot preempt a driver call or OS scheduling delay.
+
+Release RSS monitoring began about 19 minutes into the soak: 41,590,784 bytes,
+then a plateau at 42,147,840 bytes (last 60 samples identical). Allocator/page
+warmup is distinct from a leak; final ownership assertions and the instrumented
+hour check native cleanup. These CPU/Jolt soaks are separate from the real-GPU
+fly-through; no two-hour GPU-render soak is claimed.

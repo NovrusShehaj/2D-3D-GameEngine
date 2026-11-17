@@ -1,0 +1,13 @@
+archive_bytes=331761688 memory_ceiling=134217728 streaming_budget_ms=2
+frame=0 loaded=0 resident=0 bytes=4194304 stream_ms=0.025526 near=0 hlod=0 draws=0 triangles=0 rebases=0
+frame=120 loaded=50 resident=24 bytes=5695008 stream_ms=0.018812 near=18 hlod=6 draws=15 triangles=1274 rebases=0
+frame=240 loaded=86 resident=22 bytes=5220424 stream_ms=0.018647 near=18 hlod=4 draws=14 triangles=1256 rebases=0
+frame=360 loaded=129 resident=25 bytes=5932300 stream_ms=0.403547 near=21 hlod=4 draws=16 triangles=1576 rebases=0
+frame=480 loaded=162 resident=22 bytes=5220424 stream_ms=0.018443 near=20 hlod=2 draws=12 triangles=1532 rebases=1
+frame=600 loaded=205 resident=25 bytes=8029452 stream_ms=0.49692 near=20 hlod=5 draws=15 triangles=1366 rebases=1
+frame=720 loaded=238 resident=23 bytes=5457716 stream_ms=0.017122 near=19 hlod=4 draws=13 triangles=1028 rebases=1
+frame=840 loaded=279 resident=24 bytes=7792160 stream_ms=0.023497 near=19 hlod=5 draws=16 triangles=1430 rebases=1
+frame=960 loaded=314 resident=22 bytes=5220424 stream_ms=0.465441 near=20 hlod=2 draws=13 triangles=1120 rebases=2
+frame=1080 loaded=354 resident=23 bytes=7554868 stream_ms=0.048238 near=19 hlod=4 draws=14 triangles=1924 rebases=2
+frame=1200 loaded=390 resident=20 bytes=4745840 stream_ms=0.016264 near=18 hlod=2 draws=13 triangles=1156 rebases=2
+flythrough frames=1201 loads=390 rebases=2 peak_bytes=10363896 peak_stream_ms=0.928506 LOD=157,8358,18605 near=1 HLOD=1 bodies=0 GPU=0

@@ -19,6 +19,7 @@ in this file claims that a release has been published.
 - P21 (owner-approved): private Lua 5.5.1 VM, MIT, compiled as C++ for binding
   unwinding; capped text-only scripts, scene/input/audio/physics/read bindings,
   contained errors and staged hot reload. No OS/file-write/package/debug access.
+  Audio caps also validate cached payloads after host-side file replacement.
 - P22: deterministic packed archives and `AssetCooker`, world-cell volumes and
   load/unload hysteresis, bounded decode/publication, terrain error-based LOD,
   static-prop HLOD, full-resolution Jolt heightfield collision, double global

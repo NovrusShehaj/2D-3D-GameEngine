@@ -1,0 +1,29 @@
+{
+  "command": [
+    "/usr/bin/c++",
+    "-I/home/nov/Github/2D-3D-GameEngine/samples/Scene3D",
+    "-I/home/nov/Github/2D-3D-GameEngine/include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=c++17",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wconversion",
+    "-Wsign-conversion",
+    "-Wshadow",
+    "-Werror",
+    "-ffp-contract=off",
+    "-c",
+    "/home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp",
+    "-o",
+    "/tmp/p21-gameplay-iteration.o"
+  ],
+  "compile_ms": [
+    10686.270394005987,
+    8338.30358099658,
+    9893.462179999915
+  ],
+  "median_compile_ms": 9893.462179999915,
+  "conditions": "GCC Release source-only gameplay compile; excludes link, restart, asset loading and edit time. Concurrent final-matrix compilation and streaming soak; same source and warm filesystem; no claim of generic speedup."
+}
