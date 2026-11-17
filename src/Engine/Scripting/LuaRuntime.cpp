@@ -257,8 +257,11 @@ struct LuaRuntime::Impl {
             auto asset = v.runtime.host.assets->Load<Assets::AudioAsset>(path);
             Audio::VoiceId voice = 0;
             try {
-                voice = v.runtime.host.audio->Play(*v.runtime.host.assets->Get(asset),
-                                                   Audio::Bus::SFX, loop);
+                const auto *loaded = v.runtime.host.assets->Get(asset);
+                const auto encoded = loaded ? loaded->GetEncodedData() : nullptr;
+                Need(encoded && encoded->size() <= v.runtime.limits.maxAssetReadBytes,
+                     "audio payload exceeds script limit");
+                voice = v.runtime.host.audio->Play(*loaded, Audio::Bus::SFX, loop);
             } catch (...) {
                 v.runtime.host.assets->Release(asset);
                 throw;

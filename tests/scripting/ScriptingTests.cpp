@@ -100,6 +100,21 @@ int main() {
              error.c_str());
         Need(vm.Update(.1f, error) && scene.GetEntityCount() == 0 && audio.GetLiveVoiceCount() == 0,
              "explicit destroy/stop bindings failed");
+        // Host-side replacement can leave a larger old payload in the cache.
+        std::filesystem::copy_file(root / "tone.wav", root / "cached.wav");
+        std::ofstream(root / "cached.wav", std::ios::binary | std::ios::app)
+            << std::string(65536, '\0');
+        auto oversized = assets.Load<Assets::AudioAsset>("cached.wav");
+        Need(assets.Get(oversized)->GetEncodedData()->size() > 65536,
+             "oversized cached fixture missing");
+        std::filesystem::copy_file(root / "tone.wav", root / "cached.wav",
+                                   std::filesystem::copy_options::overwrite_existing);
+        Need(vm.Load("function update(dt) engine.play('cached.wav',true) end", error),
+             error.c_str());
+        Need(!vm.Update(.1f, error) && error.find("audio payload") != error.npos &&
+                 audio.GetLiveVoiceCount() == 0 && assets.GetReferenceCount(oversized) == 1,
+             "cached audio bypassed script payload cap or leaked a reference");
+        assets.Release(oversized);
         Need(vm.Load("function update(dt) while true do end end", error), error.c_str());
         Need(audio.GetLiveVoiceCount() == 0, "reload leaked voices");
         Need(!vm.Update(.1f, error) && error.find("budget") != error.npos,
