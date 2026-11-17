@@ -1,0 +1,60 @@
+Test project <repo>/build/debug
+      Start 13: platformer-replay-graphics
+      Start 15: scene3d-replay-graphics
+      Start  9: platformer-playthrough
+ 1/20 Test #15: scene3d-replay-graphics ..........   Passed   19.20 sec
+      Start 14: scene3d-playthrough
+ 2/20 Test  #9: platformer-playthrough ...........   Passed   30.34 sec
+      Start  7: physics2d
+ 3/20 Test #14: scene3d-playthrough ..............   Passed   11.90 sec
+      Start 12: tutorial-3d-smoke
+ 4/20 Test #12: tutorial-3d-smoke ................   Passed    0.93 sec
+      Start  2: graphics-window-lifecycle
+ 5/20 Test  #7: physics2d ........................   Passed    6.14 sec
+      Start 18: physics3d
+ 6/20 Test #18: physics3d ........................   Passed    0.85 sec
+      Start 20: render3d-images
+ 7/20 Test #20: render3d-images ..................   Passed    0.74 sec
+      Start 16: animation3d-images
+ 8/20 Test #16: animation3d-images ...............   Passed    0.32 sec
+      Start 11: tutorial-platformer-smoke
+ 9/20 Test #11: tutorial-platformer-smoke ........   Passed    0.19 sec
+      Start  5: hot-reload-graphics
+10/20 Test  #5: hot-reload-graphics ..............   Passed    0.15 sec
+      Start 19: render3d-import
+11/20 Test #19: render3d-import ..................   Passed    0.39 sec
+      Start  8: audio
+12/20 Test  #8: audio ............................   Passed    0.23 sec
+      Start 10: tutorial-snippets
+13/20 Test #10: tutorial-snippets ................   Passed    0.05 sec
+      Start  6: render2d-core
+14/20 Test  #6: render2d-core ....................   Passed    0.16 sec
+      Start  4: render-core
+15/20 Test  #4: render-core ......................   Passed    0.14 sec
+      Start  3: engine-assertion-failure
+16/20 Test  #3: engine-assertion-failure .........   Passed    0.11 sec
+      Start 17: animation3d
+17/20 Test #17: animation3d ......................   Passed    0.01 sec
+      Start  1: engine-tests
+18/20 Test  #1: engine-tests .....................   Passed    0.03 sec
+19/20 Test  #2: graphics-window-lifecycle ........   Passed    9.35 sec
+20/20 Test #13: platformer-replay-graphics .......   Passed   52.20 sec
+
+100% tests passed out of 20
+
+Label Time Summary:
+animation3d    =   0.33 sec*proc (2 tests)
+audio          =   0.23 sec*proc (1 test)
+docs           =   0.05 sec*proc (1 test)
+graphics       =  83.37 sec*proc (10 tests)
+hotreload      =   0.15 sec*proc (1 test)
+physics2d      =   6.14 sec*proc (1 test)
+physics3d      =   0.85 sec*proc (1 test)
+platformer     =  82.72 sec*proc (3 tests)
+render         =   0.14 sec*proc (1 test)
+render2d       =   0.16 sec*proc (1 test)
+render3d       =   1.14 sec*proc (2 tests)
+scene3d        =  32.03 sec*proc (3 tests)
+unit           =  50.05 sec*proc (10 tests)
+
+Total Test time (real) =  52.20 sec

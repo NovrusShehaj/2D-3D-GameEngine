@@ -1,0 +1,67 @@
+Test project <repo>/build/devui-sanitize
+      Start 12: platformer-playthrough
+      Start 17: scene3d-playthrough
+      Start 16: platformer-replay-graphics
+ 1/23 Test #17: scene3d-playthrough ..............   Passed   45.92 sec
+      Start 10: physics2d
+ 2/23 Test #16: platformer-replay-graphics .......   Passed   52.82 sec
+      Start 18: scene3d-replay-graphics
+ 3/23 Test #18: scene3d-replay-graphics ..........   Passed   20.06 sec
+      Start  2: graphics-window-lifecycle
+ 4/23 Test #10: physics2d ........................   Passed   33.58 sec
+      Start 21: physics3d
+ 5/23 Test #21: physics3d ........................   Passed    3.43 sec
+      Start  5: devui-headless
+ 6/23 Test  #2: graphics-window-lifecycle ........   Passed   10.89 sec
+      Start 23: render3d-images
+ 7/23 Test #23: render3d-images ..................   Passed    1.97 sec
+      Start 22: render3d-import
+ 8/23 Test  #5: devui-headless ...................   Passed    2.86 sec
+      Start 15: tutorial-3d-smoke
+ 9/23 Test #15: tutorial-3d-smoke ................   Passed    1.67 sec
+      Start  6: devui-scene3d-inspector
+10/23 Test #22: render3d-import ..................   Passed    1.96 sec
+      Start 19: animation3d-images
+11/23 Test #19: animation3d-images ...............   Passed    0.74 sec
+      Start 11: audio
+12/23 Test  #6: devui-scene3d-inspector ..........   Passed    1.01 sec
+      Start 14: tutorial-platformer-smoke
+13/23 Test #14: tutorial-platformer-smoke ........   Passed    0.46 sec
+      Start  7: devui-render
+14/23 Test #11: audio ............................   Passed    0.77 sec
+      Start  9: render2d-core
+15/23 Test  #7: devui-render .....................   Passed    0.44 sec
+      Start  8: hot-reload-graphics
+16/23 Test  #9: render2d-core ....................   Passed    0.33 sec
+      Start  4: render-core
+17/23 Test  #8: hot-reload-graphics ..............   Passed    0.24 sec
+      Start  1: engine-tests
+18/23 Test  #4: render-core ......................   Passed    0.19 sec
+      Start 20: animation3d
+19/23 Test  #1: engine-tests .....................   Passed    0.14 sec
+      Start 13: tutorial-snippets
+20/23 Test #20: animation3d ......................   Passed    0.06 sec
+      Start  3: engine-assertion-failure
+21/23 Test #13: tutorial-snippets ................   Passed    0.03 sec
+22/23 Test  #3: engine-assertion-failure .........   Passed    0.01 sec
+23/23 Test #12: platformer-playthrough ...........   Passed  107.57 sec
+
+100% tests passed out of 23
+
+Label Time Summary:
+animation3d    =   0.80 sec*proc (2 tests)
+audio          =   0.77 sec*proc (1 test)
+devui          =   4.32 sec*proc (3 tests)
+docs           =   0.03 sec*proc (1 test)
+graphics       =  89.81 sec*proc (11 tests)
+hotreload      =   0.24 sec*proc (1 test)
+physics2d      =  33.58 sec*proc (1 test)
+physics3d      =   3.43 sec*proc (1 test)
+platformer     = 160.84 sec*proc (3 tests)
+render         =   0.19 sec*proc (1 test)
+render2d       =   0.33 sec*proc (1 test)
+render3d       =   3.93 sec*proc (2 tests)
+scene3d        =  68.66 sec*proc (4 tests)
+unit           = 197.34 sec*proc (12 tests)
+
+Total Test time (real) = 107.57 sec

@@ -1,0 +1,22 @@
+[  1%] Built target glad
+[  0%] Built target json_parser
+[  1%] Built target miniaudio
+[  2%] Built target stb_image
+[  2%] Built target cgltf
+[ 66%] Built target Jolt
+[ 91%] Built target Engine
+[ 91%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/AllocationProbe.cpp.o
+[ 94%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/IntegrationTest.cpp.o
+[ 93%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/InputTest.cpp.o
+[ 93%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/ApplicationTest.cpp.o
+[ 93%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/GameplayTest.cpp.o
+[ 95%] Linking CXX executable EngineTests
+[100%] Built target EngineTests
+[  1%] Built target json_parser
+[  1%] Built target glad
+[  1%] Built target cgltf
+[  3%] Built target stb_image
+[  3%] Built target miniaudio
+[ 72%] Built target Jolt
+[100%] Built target Engine
+[100%] Built target AudioTests

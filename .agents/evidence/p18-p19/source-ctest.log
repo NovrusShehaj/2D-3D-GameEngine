@@ -1,0 +1,37 @@
+Test project <scratch>/src-check/GameEngine-0.1.0/build/debug
+      Start  1: engine-tests
+      Start  3: engine-assertion-failure
+      Start  7: physics2d
+ 1/10 Test  #1: engine-tests .....................   Passed    0.02 sec
+      Start  8: audio
+ 2/10 Test  #3: engine-assertion-failure .........   Passed    0.08 sec
+      Start  9: platformer-playthrough
+ 3/10 Test  #8: audio ............................   Passed    0.14 sec
+      Start 10: tutorial-snippets
+ 4/10 Test #10: tutorial-snippets ................   Passed    0.03 sec
+      Start 14: scene3d-playthrough
+ 5/10 Test  #7: physics2d ........................   Passed    4.76 sec
+      Start 17: animation3d
+ 6/10 Test #17: animation3d ......................   Passed    0.01 sec
+      Start 18: physics3d
+ 7/10 Test #18: physics3d ........................   Passed    0.66 sec
+      Start 19: render3d-import
+ 8/10 Test #19: render3d-import ..................   Passed    0.32 sec
+ 9/10 Test #14: scene3d-playthrough ..............   Passed    8.64 sec
+10/10 Test  #9: platformer-playthrough ...........   Passed   18.79 sec
+
+100% tests passed out of 10
+
+Label Time Summary:
+animation3d    =   0.01 sec*proc (1 test)
+audio          =   0.14 sec*proc (1 test)
+docs           =   0.03 sec*proc (1 test)
+physics2d      =   4.76 sec*proc (1 test)
+physics3d      =   0.66 sec*proc (1 test)
+platformer     =  18.79 sec*proc (1 test)
+render3d       =   0.32 sec*proc (1 test)
+scene3d        =   8.64 sec*proc (1 test)
+unit           =  33.44 sec*proc (10 tests)
+
+Total Test time (real) =  18.87 sec
+exit=0

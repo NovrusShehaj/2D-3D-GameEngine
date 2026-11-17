@@ -1,8 +1,6 @@
 # GameEngine
 
-A C++17 **experimental engine foundation** with an engine-owned window/input layer, OpenGL 3.3 rendering, 2D sprites/tilemaps/text, kinematic 2D collision, miniaudio playback, typed assets, scene serialization and gameplay systems. The 3D path adds glTF models, metallic-roughness PBR, HDR tone mapping, directional/spot shadows, image-based lighting, post processing, culling, instancing, Jolt rigid bodies/characters and GPU skeletal animation. `PhysicsAnimation3D` demonstrates physics, animated characters and spatial audio. `Scene3D` demonstrates the new renderer; the existing 2D samples remain available. The public API contains no platform or graphics headers. **Release Gates A and B have not passed.**
-
-A C++17 **experimental engine foundation**: one platform window behind an engine-owned abstraction, an OpenGL 3.3 render device, a 2D sprite/tile/text/debug renderer, a reference-counted asset system with typed handles, an in-house entity/component scene with versioned JSON serialization, keyboard/mouse/gamepad input with engine enums, and linear/pool allocators. Sandbox draws a textured quad. P10–P13 add 2D collision and a platformer controller, audio, a gameplay framework (input actions, animation, state stack, saves, camera follow, UI, particles), and **Lumen Leap**, a two-level 2D vertical slice in `samples/Platformer2D`. **3D, scripting, and an editor are absent from this branch.** The public API contains no platform or graphics headers.
+A C++17 **experimental engine foundation** with an engine-owned window/input layer, OpenGL 3.3 rendering, 2D sprites/tilemaps/text, kinematic 2D collision, miniaudio playback, typed assets, scene serialization and a gameplay framework (input actions with rebinding, animation state machines, state stack, saves, camera follow, UI, particles). `Platformer2D` ("Lumen Leap") is the two-level 2D vertical slice. The 3D path adds glTF models, metallic-roughness PBR, HDR tone mapping, directional/spot shadows, image-based lighting, post processing, culling, instancing, Jolt rigid bodies/characters and GPU skeletal animation. `PhysicsAnimation3D` demonstrates physics, animated characters and spatial audio; `RenderShowcase3D` demonstrates the renderer. `Scene3D` ("Lantern Yard") is the third-person 3D vertical slice: lights and shadows, physics props, an animated character, triggers, spatial audio, menus, a HUD and checkpoint saves. Developer tools: a CPU profiler, GPU timer, log history and asset/shader/scene hot reload in the engine, plus an optional Dear ImGui overlay (`-DENGINE_BUILD_DEVUI=ON`, excluded from shipping builds). The public API contains no platform or graphics headers. **Release Gates A and B have not passed.**
 
 ## Status and dependencies
 
@@ -12,8 +10,10 @@ Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, and Op
 
 ## Start here
 
-- [Getting started](docs/getting-started.md): build, test, play the vertical slice, package it.
-- [Tutorial](docs/tutorial-platformer.md): a minimal platformer in about 150 lines.
+- [Getting started](docs/getting-started.md): build, test, play the 2D and 3D vertical slices, package them.
+- [2D tutorial](docs/tutorial-platformer.md): a minimal platformer in about 150 lines.
+- [3D tutorial](docs/tutorial-3d.md): an animated third-person character, physics and a trigger in about 200 lines.
+- [Developer tools](docs/devtools.md): profiler, hot reload and the optional DevUI overlay.
 - [API overview](docs/api-overview.md): what each public header is for.
 
 ## Build, test, run
@@ -68,7 +68,7 @@ One Application may be alive at a time. All engine/platform operations belong to
 
 - `include/Engine`, `src/Engine`: application, platform, 2D/3D renderers, asset cache/loaders, scene/entity/serialization, input, memory, diagnostics, and separate test runner.
 - `docs/adr`: architecture decisions; see the P09 entity-model ADR.
-- `samples/Sandbox`: textured-quad sample; `samples/Scene3D`: imported models, lighting, shadows and post; `benchmarks`: CPU measurement harness.
+- `samples/Sandbox`: textured-quad sample; `samples/Platformer2D` and `samples/Scene3D`: the 2D and 3D vertical slices; `samples/TutorialPlatformer`, `samples/Tutorial3D`: tutorial programs; `samples/RenderShowcase3D`: imported models, lighting, shadows and post; `samples/common`: optional DevUI wiring; `benchmarks`: CPU measurement harness.
 - `tests/assets`: Tiled sample map, tileset, reference image, and versioned scene fixture.
 - `tests/render`, `tests/render2d`, `tests/render3d`, `tests/graphics`, `tests/consumer`, `cmake`: software-rendered image tests, real-context lifecycle, consumer validation, and install/export configuration.
 - `docs`, `.github/workflows`: development, performance, release, and CI guidance.

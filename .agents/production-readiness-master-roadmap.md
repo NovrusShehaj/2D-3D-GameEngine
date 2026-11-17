@@ -171,6 +171,21 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > reports eleven failed jobs without returned steps/logs; no hosted pass is claimed.
 > No production-ready claim or release tag is made.
 
+> **Phase 18–19 status (2026-11-17): implementation/local verification complete;
+> overall PARTIALLY COMPLETE; Release Gate B NOT PASSED.** Owner-requested
+> combined branch `feat/production-readiness-p18-p19-slice3d-devtools` starts
+> from P16–P17 and merges the final P12–P13 branch, so it contains P10–P17;
+> PR_LINK is stacked on #13. P19 adds the profiler, GPU timer, log history,
+> in-place asset reload and hot reloader to the engine, and the optional Dear
+> ImGui `DevUI` target (off by default, never installed, absent from shipping
+> builds and packages). P18 adds `samples/Scene3D` "Lantern Yard", its
+> playthrough/replay/soak tests, Linux package, 3D tutorial and docs. Eight
+> local configurations pass (20 CTest registrations; 23 with DevUI), with zero
+> sanitizer findings and audio/log TSan clean. Gate B: B2–B6 and B8 met
+> locally; B1, B7 and B9 not met (§12.2 record). Hosted CI, Windows/macOS,
+> a reference machine, independent tutorial execution and review/merge remain
+> open. [Evidence](evidence/p18-p19/README.md). No release tag is made.
+
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
@@ -196,6 +211,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 
 | P16 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — implementation/local acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
 | P17 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — local pose/image/100-character acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
+| P18 | `feat/production-readiness-p18-p19-slice3d-devtools` | PR_TABLE | Published — Lantern Yard slice, playthrough/soak, Linux package, tutorial/docs complete locally; **PARTIALLY COMPLETE**; Gate B **NOT PASSED** (§12.2) | — | 2026-11-17 |
+| P19 | `feat/production-readiness-p18-p19-slice3d-devtools` | PR_TABLE | Published — DevUI, profiler, GPU timer, hot reload complete; both variants green locally; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-17 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance
@@ -438,6 +455,8 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 
 **Updated P16–P17 verdict: experimental 3D foundation implemented and locally verified.** P14–P17 now provide rendering/import/lighting, Jolt physics and characters, skeletal animation and spatial audio. Production readiness remains unproven: Gate A, prerequisite review/merge, supported-OS hosted execution and Gate B are open. The original audit scorecard below remains historical unless explicitly amended. Confidence: High for local evidence; supported platforms unverified.
 
+**Updated P18–P19 verdict (2026-11-17): 3D vertical slice and developer tools implemented and locally verified; Gate B not passed.** Lantern Yard (`samples/Scene3D`) demonstrates the full 3D stack in a playable, packaged game with deterministic replays and 30-minute soaks, and the optional DevUI overlay, profiler, GPU timer and hot reload are in place with shipping builds verified ImGui-free. Gate B remains open on Gate A, a reference machine and its 16.6 ms budget (the local integrated GPU measures ~30 ms p99), Windows/macOS packages, hosted CI and review/merge (§12.2 record). Confidence: High for local evidence; supported platforms and target hardware unverified.
+
 ### 4.4 Dimension-level scorecard
 
 | # | Dimension | Evidence summary | Score | Confidence |
@@ -619,7 +638,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Asset root / path resolution, typed handles, cache, lifetime | Implemented: root resolution, sanitisation, generational handles, refcount/unload, zero-live shutdown (P07) | F | P07 |
 | Image, shader, font, audio, map loaders | PNG/JPEG, text/shader source, JSON, Tiled map, and built-in bitmap font (P08); WAV/OGG/MP3 added by P11 | 2D | P07, P08, P11 |
 | Model/material import | P14 static glTF/GLB meshes/materials/images/hierarchy implemented; subset/limits documented | 3D | P14 |
-| Hot reload | Absent | OPT (high DX value) | P19 |
+| Hot reload | P19: `AssetManager::Reload` in place (text/JSON/texture/audio), polling `HotReloader`, `WatchShader`, `WatchScene`; GL round-trip and leak tests | OPT (high DX value) | P19 |
 | Offline cooking, packed archives | Absent | 3D / release | P13 (basic pack), P22 |
 | Async/background loading, streaming | Absent | ADV | P20, P22 |
 
@@ -642,15 +661,15 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | --- | --- | --- | --- |
 | Sound effects, music streaming, buses, volume | P11 implemented (incremental compressed-memory music); per-OS audible checks open | 2D | P11 |
 | 3D spatial audio, environmental effects | P16 position/panning/inverse attenuation implemented; environmental effects deferred | 3D / ADV | P16 (basic), P24 |
-| In-game UI (HUD, menus, focus navigation) | Absent | 2D | P12 |
-| Developer UI (overlay, inspectors) | Absent | F for productivity | P19 |
+| In-game UI (HUD, menus, focus navigation) | P12 `UI::Canvas`/`UIRenderer` implemented; used by both slices | 2D | P12 |
+| Developer UI (overlay, inspectors) | P19 optional `GameEngine::DevUI` (Dear ImGui v1.91.9b, `ENGINE_BUILD_DEVUI`, default OFF, not installed) | F for productivity | P19 |
 
 ### 6.9 Editor and tools
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Frame/CPU/GPU profiler overlay, log console | Absent | 2D | P19 |
-| Scene inspector, entity editing, save | Absent | 3D | P19 |
+| Frame/CPU/GPU profiler overlay, log console | P19: `Profiler` scopes, `Render::GpuTimer`, `Log::History`; DevUI performance and log panels | 2D | P19 |
+| Scene inspector, entity editing, save | P19 DevUI inspector (built-in components, add/destroy, Save); edits and saves the Lantern Yard level (Gate B8 test) | 3D | P19 |
 | Level editor | Absent; substitute Tiled import | OPT | P19+ |
 
 ### 6.10 Advanced world systems
@@ -1508,8 +1527,23 @@ only and opt-in. Exact verification: [evidence](evidence/p16-p17/README.md).
 - **Scope:** `samples/Scene3D`: third-person character in a small level with physics props, lights and shadows, animated character, triggers, audio, UI, save/load; packaging on three OSes; scripted run; performance capture; documentation and tutorial; release.
 - **Dependencies:** P14–P17, P19.
 - **Verification / acceptance:** Gate B checklist in §12.2.
-- **Delivery:** branch `feat/production-readiness-p18-slice3d-gate-b`, published, one PR with recording and checklist.
+- **Delivery (owner combined-branch override):** published `feat/production-readiness-p18-p19-slice3d-devtools` together with P19, one PR (PR_LINK) with the recording and the §12.2 checklist. The branch starts from P16–P17 (#13) and merges the final P12–P13 branch (#14).
 - **Risk/effort:** Large.
+
+#### P18 execution record (2026-11-17): implementation/local verification COMPLETE; overall PARTIALLY COMPLETE; Gate B NOT PASSED
+
+| Scope item | Result |
+| --- | --- |
+| `samples/Scene3D` | "Lantern Yard": third-person skinned humanoid (idle/walk/run `SkeletalStateMachine`), Jolt `CharacterVirtual` with jump and steps, camera turned by Q/E or the right stick and kept out of walls by `RayCast`; 28 x 28 m walled courtyard with steps and a platform, six dynamic props plus the puzzle crate, barrels, a kinematic gate opened by a pressure-plate `Overlap` trigger, three lantern triggers, an exit trigger; sun with cascaded shadows, point lights for lit lanterns and lamps, spot light over the exit, procedural sky for IBL; spatial hum/chime/gate audio, wind loop, footsteps; title/pause/victory menus and HUD (`UI::Canvas`); checksummed checkpoint saves with CONTINUE and pause-menu SAVE AND QUIT. Game logic is the `Scene3DCore` library shared with the tests. The P15 renderer demo previously named `Scene3D` is now `RenderShowcase3D`. |
+| Content | `samples/Scene3D/tools/generate_assets.py` (deterministic, `--check`): level as scene JSON v2 (`Tag` + `Transform3D`; tag = kind), synthesized audio; the humanoid is the engine-authored P17 fixture. **Disclosure:** the level is authored as code and the demo recording comes from a scripted autopilot, not a human. |
+| Scripted run | `Scene3DPlaythrough`: 92 recorded key events through the fake platform; all 1,136 ticks consume the recorded `ActionFrame`; three lanterns, gate, pause, jump, camera turn, victory; hash `08988ac32c9ef09a`, identical at 30/60/144/1000 FPS, in the real Debug and Release binaries (`scene3d-replay-graphics`) and in the package. Continue-from-save and pause-menu save checks. |
+| Soak | 30 simulated minutes: 95 playthroughs, identical asset/voice/entity/body counts at every loop, recorded hash every loop. 30 wall-clock minutes of the real Release binary (04:39–05:09 UTC): 57,031 frames, 95 playthroughs, exit 0, zero live assets/voices/GPU objects/memory backings. |
+| Performance capture | `--perf-csv` records CPU, interval, GPU, draw calls, triangles per frame; DevUI shows CPU scopes and GPU timers. Local Intel UHD 620 (window sized by the tiling WM): GPU p99 29–30 ms, CPU p99 3.4–4.0 ms, interval p99 29–31 ms. No reference machine (Q9). |
+| Packaging | `scripts/package_sample.py --sample scene3d` (generalized from P13): stripped executable, assets, licences incl. Jolt/cgltf; `--verify` checks no development files, no ImGui code, `ldd`, and plays the demo to victory from a fresh directory. Linux only. |
+| Documentation | [3D tutorial](../docs/tutorial-3d.md) with the compiled `samples/Tutorial3D` (snippet-checked, smoke-tested), getting-started 3D section, API overview 3D/devtools sections, [developer tools](../docs/devtools.md), [ADR 0007](../docs/adr/0007-developer-tools.md), release notes, CHANGELOG, THIRD_PARTY. |
+| Release | Not tagged: Gate B is not passed (§12.2 record) and tags are made only from `main`. |
+
+Evidence: [P18–P19](evidence/p18-p19/README.md).
 
 ### Phase 19 — Developer tools
 
@@ -1519,8 +1553,21 @@ only and opt-in. Exact verification: [evidence](evidence/p16-p17/README.md).
 - **Dependencies:** P08, P09 (inspector), P07 (hot reload).
 - **Verification:** build with and without `DevUI`; shipping build contains no ImGui symbols; hot-reload tests (modify file → handle content changes, no leaks).
 - **Acceptance:** both build variants green in CI; reload round-trip test passes.
-- **Delivery:** branch `feat/production-readiness-p19-devtools`, published; split overlay/inspector/hot-reload if large.
+- **Delivery (owner combined-branch override):** published with P18 on `feat/production-readiness-p18-p19-slice3d-devtools` (PR_LINK); engine pieces, DevUI and sample wiring are separate commits.
 - **Risk/effort:** Medium–Large.
+
+#### P19 execution record (2026-11-17): implementation/local verification COMPLETE; overall PARTIALLY COMPLETE
+
+- [x] Optional `GameEngine::DevUI` (Dear ImGui v1.91.9b pinned by commit + SHA-256, `ENGINE_BUILD_DEVUI` default OFF, `devui` presets, not installed, header has no ImGui types). Input from `InputSystem`, drawing through `RenderDevice`; no `imgui.ini`.
+- [x] Overlay: frame-time graph, CPU scopes (`ENGINE_PROFILE_SCOPE`, Application loop instrumented), GPU timers (`Render::GpuTimer` frame time + Renderer3D passes), 2D/3D draw calls, triangles, culling, frame-arena/pool budgets, live GPU/asset/voice/entity/body counts, log console (`Log::History`) with level/text filters.
+- [x] Scene inspector: entity list, Tag/Transform2D/Transform3D (Euler)/Sprite/Camera/Hierarchy editors, add/destroy, Save callback. In Scene3D it edits the level file; Save refuses unloadable edits.
+- [x] Hot reload: `AssetManager::Reload` in place (handles stay valid; failure keeps old content), polling `HotReloader`, `WatchShader` (previous program kept on compile error), `WatchScene` (validated first); Scene3D rebuilds its level from a saved file keeping progress.
+- [x] Collider/physics debug toggles (2D and 3D collider drawing, pause, single step), F1 toggle, `--devui`; never active during replays.
+- [x] Build with and without DevUI: 8 local configurations (GCC/Clang Debug, Release, ASan+UBSan; DevUI GCC, GCC ASan+UBSan, Clang) green; `check_no_imgui.py` finds no ImGui in `libEngine.a` (either variant), the Release samples or the packages, and finds it in DevUI artefacts (positive control).
+- [x] Reload round trip: unit tests (text/JSON/scene, failure retention, stale handles), `hot-reload-graphics` (texture and shader on a real context, 26 texture reloads and 24 shader recompiles with no GL object growth), `devui-scene3d-inspector` (inspector edit → Save → file → hot reload → running game).
+- [ ] "Both build variants green in CI": the `devui` and `scene3d` jobs are defined but hosted Actions do not start (billing, B2). Review/merge open.
+
+Evidence: [P18–P19](evidence/p18-p19/README.md).
 
 ---
 
@@ -1645,8 +1692,8 @@ Every phase (or approved sub-phase) is developed on its own branch, published to
 | P15 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
 | P16 | `feat/production-readiness-p16-p17-physics-animation` (owner combined-branch override) |
 | P17 | `feat/production-readiness-p16-p17-physics-animation` (owner combined-branch override) |
-| P18 | `feat/production-readiness-p18-slice3d-gate-b` |
-| P19 | `feat/production-readiness-p19-devtools` |
+| P18 | `feat/production-readiness-p18-p19-slice3d-devtools` (owner combined-branch override) |
+| P19 | `feat/production-readiness-p18-p19-slice3d-devtools` (owner combined-branch override) |
 | P20 | `feat/production-readiness-p20-jobs-async` |
 | P21 | `feat/production-readiness-p21-scripting` |
 | P22 | `feat/production-readiness-p22-world-streaming` |
@@ -1776,7 +1823,7 @@ and llvmpipe).
 | A7 | Met locally | Engine malformed corpora (images, JSON, audio, saves, bindings, recordings) pass under ASan/UBSan; the game exits with a logged cause (no crash) on truncated levels, missing/corrupt textures, corrupt music, and truncated demos, and recovers from a corrupt save and invalid bindings. |
 | A8 | Met locally, not on CI | Recorded keyboard input through the fake platform completes both levels deterministically in every local configuration; CI has not executed. |
 | A9 | Met locally | 30 simulated minutes through the fake platform: 34 complete playthroughs, identical live asset/voice/entity/body counts at every loop start, the recorded hash on every loop, zero leaks at exit. Real-time run of the actual binary: 30 minutes wall-clock (23:55–00:25 UTC), real window/GL on Intel Mesa, 60 fps limiter, null audio: 106,294 frames, 34 complete playthroughs looped from the title, no crash, exit 0, and 0 live assets/voices/GPU objects/memory backings at exit (`soak-30min-realtime.log`; the final hash is of the unfinished 35th run). Per-loop counters are sampled only in the simulated soak. |
-| A10 | **Not met** | No owner-named reference machine (Q9). Local baseline only (Intel UHD 620 laptop, window size set by the tiling window manager, not exactly 1920x1080): vsync-off frame-interval p99 4.2 ms over five full playthroughs (max 25.8 ms), measured by the sample's frame-time capture; the engine has no built-in frame-statistics API yet (P19). |
+| A10 | **Not met** | No owner-named reference machine (Q9). Local baseline only (Intel UHD 620 laptop, window size set by the tiling window manager, not exactly 1920x1080): vsync-off frame-interval p99 4.2 ms over five full playthroughs (max 25.8 ms), measured by the sample's frame-time capture. (P19 has since added `Profiler`, `Render::GpuTimer` and the DevUI performance panel.) |
 | A11 | **Partially met** | The Linux package runs from a fresh directory with no development files and reaches victory with zero leaks; Windows/macOS packages not built. |
 | A12 | Met locally | A forced assertion logs file:line and a stack trace, then aborts (`forced-fatal.log`). |
 | A13 | **Not met** | Getting-started guide and tutorial exist; the author ran their commands (using the documented `CMAKE_PREFIX_PATH` variant for this host's GLFW prefix); the tutorial's code is compiled and snippet-checked; public headers carry contract comments. Execution by someone other than the author is outstanding. |
@@ -1798,6 +1845,24 @@ and llvmpipe).
 | B7 | Performance (proposed) | On the named reference machine at 1920×1080: 99th-percentile frame time ≤ 16.6 ms in the sample scene; GPU and CPU frame breakdown recorded |
 | B8 | Tools | Inspector edits and saves the sample scene; shipping build contains no developer-UI symbols |
 | B9 | Packaging, docs, legal, defects | As A11–A15 for 3D content |
+
+### Release Gate B record (P18–P19, 2026-11-17) — **NOT PASSED**
+
+Evidence: [`evidence/p18-p19/`](evidence/p18-p19/README.md). "Local" means Linux
+x86_64 on the audit workstation (GCC 16.2.1, Clang 23.1.3, Mesa on Intel UHD 620
+and llvmpipe).
+
+| # | Status | Result |
+| --- | --- | --- |
+| B1 | **Not met** | Gate A is not passed (A1, A10, A11, A13, A15 open). Every existing A-test passes locally on this tree in all eight configurations, including the platformer playthrough, real-binary replay and package verification. |
+| B2 | Met locally, not on CI | P15 glTF reference and shadow/post image tests pass in all configurations and on llvmpipe. |
+| B3 | Met locally, not on CI | P16 physics regression scenes pass; the slice's recording reproduces one hash at 30/60/144/1000 FPS and in Debug/Release binaries. |
+| B4 | Met locally | P17 pose, blend, state-machine and image tests pass; the slice exercises idle/walk/run transitions. |
+| B5 | Met locally | Malformed glTF corpora (import and animation) pass under GCC and Clang ASan+UBSan with zero findings. |
+| B6 | Met locally, not on CI | Key-script traversal completes (1,136 ticks); 30-minute simulated soak (95 playthroughs, stable counters) and 30-minute real-time soak of the Release binary (57,031 frames, 95 playthroughs, zero leaks). |
+| B7 | **Not met** | No owner-named reference machine (Q9). Local Intel UHD 620 baseline (WM-sized window, not 1920x1080): GPU p99 29–30 ms, CPU p99 3.4–4.0 ms, frame-interval p99 29–31 ms: over the 16.6 ms budget on this integrated GPU. CPU/GPU breakdown recorded (`perf-summary.log`, CSVs, DevUI). |
+| B8 | Met locally, not on CI | `devui-scene3d-inspector`: the inspector edits and saves the Lantern Yard level and hot reload applies it; Release builds and packages contain no ImGui symbols (`check_no_imgui.py`, positive control on DevUI). |
+| B9 | **Partially met** | Linux package verified from a fresh directory; Windows/macOS packages not built; docs and tutorial exist but were not run by someone other than the author; licences/notices ship; hosted CI not run; review/merge open. No known open functional defects in P18–P19 code. |
 
 ### 12.3 Release Gate C — Advanced 3D sandbox capability
 
@@ -1960,9 +2025,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 is now in progress on its existing branch. P14–P15 implementation/local verification is complete at the owner's explicit request in draft PR #12 on the separate combined branch; Gate A, hosted OS checks and predecessor review/merge remain open. Finish P12–P13/Gate A and prerequisite review before merging the 3D work or advancing release claims.
-
-**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 are now implemented and locally verified on `feat/production-readiness-p12-p13-gameplay-slice` (stacked on P10–P11; see the P12/P13 execution records and the §12.1 Gate A record). The next actions are not new features: resolve Q2 so hosted CI runs, merge P10–P11 and then P12–P13 before the P14–P17 branches that were built on P12–P13's work-in-progress commit, build the Windows/macOS packages, name a reference machine (Q9), and have someone other than the author run the tutorial. Do not treat the outstanding P10–P13 gates as passed.
+**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 are now implemented and locally verified on `feat/production-readiness-p12-p13-gameplay-slice` (PR #14, stacked on P10–P11; see the P12/P13 execution records and the §12.1 Gate A record). P14–P17 implementation/local verification is complete in draft PRs #12/#13, and P18–P19 (Lantern Yard 3D slice and developer tools) on `feat/production-readiness-p18-p19-slice3d-devtools` (PR_LINK, stacked on #13; Gate B not passed, see §12.2). The next actions are not new features: resolve Q2 so hosted CI runs, merge P10–P11 and then P12–P13 before the P14–P17 branches that were built on P12–P13's work-in-progress commit, build the Windows/macOS packages, name a reference machine (Q9), and have someone other than the author run the tutorial. Do not treat the outstanding P10–P13 gates as passed.
 
 ### Rationale for the sequence
 

@@ -1,0 +1,6 @@
+start_utc=2026-11-17T04:39:48Z base_commit=950f4bb binary=build/release/Scene3D (GCC Release, DevUI off; P18 sources as committed with this log)
+command: Scene3D --demo --loop --seconds 1800 --fps 60 --null-audio --check-resources --perf-csv soak-perf.csv
+perf frames=57031 cpu_p50_ms=3.28813 cpu_p99_ms=10.9694 interval_p50_ms=30.5618 interval_p99_ms=58.4211 interval_max_ms=114.134 gpu_p50_ms=29.9847 gpu_p99_ms=55.6579 draw_calls_max=61
+frames=57031 ticks=80 lanterns=0 gate=0 jumps=0 respawns=0 restarts=95 victory=1 hash=819790f69a1c5518
+resources assets=0 voices=0 gpu=0 memory_backings=0
+exit=0 end_utc=2026-11-17T05:09:48Z

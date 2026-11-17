@@ -1,0 +1,21 @@
+# shipping artefacts (release preset, ENGINE_BUILD_DEVUI=OFF)
+ok   build/release/libEngine.a: no ImGui symbols
+ok   build/release/Scene3D: no ImGui symbols
+ok   build/release/Platformer2D: no ImGui symbols
+ok   build/release/Tutorial3D: no ImGui symbols
+ok   build/release/RenderShowcase3D: no ImGui symbols
+exit=0
+# engine library in the DevUI build
+ok   build/devui/libEngine.a: no ImGui symbols
+exit=0
+# positive control
+ok   build/devui/libDevUI.a: contains ImGui (control)
+ok   build/devui/Scene3D: contains ImGui (control)
+ok   build/devui/Platformer2D: contains ImGui (control)
+exit=0
+# negative control (must fail)
+FAIL build/devui/Scene3D: ImGui code found in a shipping artefact
+  symbol: 00000000004e59f0 T ImLowerBound(ImGuiStoragePair*, ImGuiStoragePair*, unsigned int)
+  symbol: 00000000005645dd W TableFixFlags(int, ImGuiWindow*)
+  symbol: 000000000054aff2 T ImFontAtlasBuildInit(ImFontAtlas*)
+exit=1
