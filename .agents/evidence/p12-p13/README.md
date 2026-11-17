@@ -59,7 +59,7 @@ reference machine, independent tutorial execution, review and merge).
 | Continue from the level-2 checkpoint save | level, checkpoint, position, coins, falls restored | same |
 | Rebinding through menus + reload | Space no longer jumps, K does; binding file round-trips | same |
 | Real binary replay to victory with `--check-resources` | 0 assets, voices, GPU objects, memory backings | `platformer-replay-graphics` in each CTest log |
-| 30-minute soak | simulated: 34 playthroughs in 30 game-minutes, stable counters, recorded hash each loop, zero leaks; real-time: in progress at this commit (follow-up commit) | `soak-30min-simulated.log`, `soak-30min-realtime.log` |
+| 30-minute soak | simulated: 34 playthroughs in 30 game-minutes, stable counters, recorded hash each loop, zero leaks; real-time (actual binary, 30 wall-clock minutes): 106,294 frames, 34 playthroughs, no crash, zero leaks at exit | `soak-30min-simulated.log`, `soak-30min-realtime.log` |
 | Frame-time baselines (not a reference machine) | Release replay, Intel UHD 620 laptop (Mesa 26.2.5), window sized by the tiling window manager (1920x1080 requested). Vsync off, uncapped, five runs: frame-interval p50 0.44 ms, p99 4.17–4.26 ms, max 12.9–25.8 ms; CPU work p99 0.45–0.54 ms. Vsync on: p50 16.66 ms, p99 17.25 ms, max 18.7 ms. Every run reproduced the recorded hash with zero leaks. Raw CSVs kept for run 1 and the vsync run; all percentiles in `perf-summary.log` | `perf-*.csv`, `perf-summary.log` |
 | Package + fresh-directory verification (Linux) | passed; no bundled libraries needed (static libstdc++/GLFW); hash and zero leaks | `package-verify.log`, `release-ldd.log` |
 | Malformed content and user data | controlled exit with a logged cause; corrupt save/bindings recovered | `malformed-content.log` |
@@ -87,6 +87,15 @@ build/debug/PlatformerPlaythrough --record samples/Platformer2D/assets/platforme
 Sanitizer runs use `ASAN_OPTIONS=detect_leaks=1` and
 `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`; X11 sessions avoid the
 pre-existing native-Wayland libdecor/GTK leak recorded in P10–P11.
+
+## Publication
+
+Branch published (verified with `git ls-remote`) and
+[PR #14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) opened against
+the P10–P11 branch. Hosted run 43983804476: all 11 jobs (including the new
+`platformer` job) were refused within 3–4 s with "The job was not started
+because recent account payments have failed or your spending limit needs to be
+increased" (`ci-status.log`). GitGuardian passed. No hosted pass is claimed.
 
 ## Open items
 

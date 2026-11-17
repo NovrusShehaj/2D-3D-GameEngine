@@ -116,7 +116,7 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > **Phase 12–13 status (2026-11-16):** implementation and local automated
 > verification are complete on the owner-requested combined branch
 > `feat/production-readiness-p12-p13-gameplay-slice`, stacked on the unmerged
-> P10–P11 branch (publication and PR recorded in a follow-up commit). P12 delivers the gameplay framework (input
+> P10–P11 branch (published; [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) targets the P10–P11 branch; hosted run 43983804476: every job refused by Actions billing, B2). P12 delivers the gameplay framework (input
 > actions with rebinding and binding files, action latch/recordings, sprite
 > animation state machine, game-state stack, versioned checksummed saves with
 > atomic writes, checkpoints, camera follow, retained UI with gamepad navigation,
@@ -148,8 +148,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 
 | P10 | `feat/production-readiness-p10-p11-physics-audio` | [#11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11) | Published — implementation/local automated checks complete; **PARTIALLY COMPLETE** pending hosted baseline/OS checks/review/merge | — | 2026-11-16 |
 | P11 | `feat/production-readiness-p10-p11-physics-audio` | [#11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11) | Published — local decode/mixing/ASan/TSan complete; **PARTIALLY COMPLETE** pending per-OS audible/hosted checks/review/merge | — | 2026-11-16 |
-| P12 | `feat/production-readiness-p12-p13-gameplay-slice` | pending | Published — implementation/local matrix complete; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-16 |
-| P13 | `feat/production-readiness-p12-p13-gameplay-slice` | pending | Published — slice, playthrough, Linux package and docs complete locally; **PARTIALLY COMPLETE**; Gate A **NOT PASSED** (§12.1) | — | 2026-11-16 |
+| P12 | `feat/production-readiness-p12-p13-gameplay-slice` | [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) | Published — implementation/local matrix complete; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-16 |
+| P13 | `feat/production-readiness-p12-p13-gameplay-slice` | [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) | Published — slice, playthrough, Linux package and docs complete locally; **PARTIALLY COMPLETE**; Gate A **NOT PASSED** (§12.1) | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance
@@ -1241,7 +1241,7 @@ Evidence and remaining gates: [P10–P11](evidence/p10-p11/README.md).
 - **Acceptance:** all tests green; an interrupted save (simulated failure between write and rename) leaves the previous save intact.
 - **Delivery:** branch `feat/production-readiness-p12-gameplay2d`; expected split into `p12a-input-actions`, `p12b-animation-state`, `p12c-save-ui`, each published with its own PR.
 - **Risk/effort:** Large. Risk: scope creep — every item must be used by the P13 slice or be cut.
-- **Delivery (owner override):** combined branch `feat/production-readiness-p12-p13-gameplay-slice` with P13; the p12a/b/c split is superseded for this execution.
+- **Delivery (owner override):** combined branch `feat/production-readiness-p12-p13-gameplay-slice` with P13, published with [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) (stacked on #11); the p12a/b/c split is superseded for this execution.
 - **Status (2026-11-16):** **PARTIALLY COMPLETE** — every scope item is implemented, used by the P13 slice, and verified locally; hosted CI, review, and merge are open.
 
 #### P12 execution record
@@ -1276,7 +1276,7 @@ Evidence and remaining gates: [P10–P11](evidence/p10-p11/README.md).
 - **Verification / acceptance:** Gate A checklist in §12.1.
 - **Delivery:** branch `feat/production-readiness-p13-slice2d-gate-a`, published, one PR with a gameplay recording and the completed Gate A checklist.
 - **Risk/effort:** Large. Risk: integration reveals design faults late — mitigated by the early-slice rule in §13.4.
-- **Delivery (owner override):** same combined branch as P12.
+- **Delivery (owner override):** same combined branch and [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) as P12; gameplay recording `evidence/p12-p13/lumen-leap-demo.mp4`; Gate A checklist in the PR and §12.1.
 - **Status (2026-11-16):** **PARTIALLY COMPLETE** — the slice, playthrough test, Linux package, documentation, and release notes are done and verified locally; Windows/macOS packages, hosted CI performance capture, the owner's version/tag decision, independent tutorial execution, and review/merge are open. **Release Gate A is NOT PASSED** (§12.1 record).
 
 #### P13 execution record
@@ -1611,11 +1611,11 @@ and llvmpipe).
 | A6 | Met locally | Scene round-trip/version (P09) and save round-trip/version/corruption/interrupted-write tests pass. |
 | A7 | Met locally | Engine malformed corpora (images, JSON, audio, saves, bindings, recordings) pass under ASan/UBSan; the game exits with a logged cause (no crash) on truncated levels, missing/corrupt textures, corrupt music, and truncated demos, and recovers from a corrupt save and invalid bindings. |
 | A8 | Met locally, not on CI | Recorded keyboard input through the fake platform completes both levels deterministically in every local configuration; CI has not executed. |
-| A9 | Met locally | 30 simulated minutes through the fake platform: 34 complete playthroughs, identical live asset/voice/entity/body counts at every loop start, the recorded hash on every loop, zero leaks at exit. Real-time 30-minute run of the actual binary: in progress at this commit; result recorded in a follow-up commit. |
+| A9 | Met locally | 30 simulated minutes through the fake platform: 34 complete playthroughs, identical live asset/voice/entity/body counts at every loop start, the recorded hash on every loop, zero leaks at exit. Real-time run of the actual binary: 30 minutes wall-clock (23:55–00:25 UTC), real window/GL on Intel Mesa, 60 fps limiter, null audio: 106,294 frames, 34 complete playthroughs looped from the title, no crash, exit 0, and 0 live assets/voices/GPU objects/memory backings at exit (`soak-30min-realtime.log`; the final hash is of the unfinished 35th run). Per-loop counters are sampled only in the simulated soak. |
 | A10 | **Not met** | No owner-named reference machine (Q9). Local baseline only (Intel UHD 620 laptop, window size set by the tiling window manager, not exactly 1920x1080): vsync-off frame-interval p99 4.2 ms over five full playthroughs (max 25.8 ms), measured by the sample's frame-time capture; the engine has no built-in frame-statistics API yet (P19). |
 | A11 | **Partially met** | The Linux package runs from a fresh directory with no development files and reaches victory with zero leaks; Windows/macOS packages not built. |
 | A12 | Met locally | A forced assertion logs file:line and a stack trace, then aborts (`forced-fatal.log`). |
-| A13 | **Not met** | Getting-started guide and tutorial exist and were executed by the author; the tutorial's code is compiled and snippet-checked; public headers carry contract comments. Execution by someone other than the author is outstanding. |
+| A13 | **Not met** | Getting-started guide and tutorial exist; the author ran their commands (using the documented `CMAKE_PREFIX_PATH` variant for this host's GLFW prefix); the tutorial's code is compiled and snippet-checked; public headers carry contract comments. Execution by someone other than the author is outstanding. |
 | A14 | Met for the source and Linux package | MIT LICENSE, THIRD_PARTY.md, and notices ship in the package; the history secret scan (P02) must be re-run before any tag. |
 | A15 | **Not met** | P05/P06 cross-platform and hosted criteria remain open; P10–P13 are unmerged. No known open functional defects in P12–P13 code. |
 
