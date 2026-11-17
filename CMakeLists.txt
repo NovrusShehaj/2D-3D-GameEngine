@@ -371,6 +371,22 @@ if(ENGINE_BUILD_TESTS)
         add_test(NAME devui-headless COMMAND DevUITests)
         set_tests_properties(devui-headless PROPERTIES TIMEOUT 120 LABELS "unit;devui")
 
+        # Gate B8: the inspector edits and saves the Lantern Yard level and
+        # hot reload applies it (needs the sample library).
+        if(ENGINE_BUILD_SANDBOX)
+            add_executable(DevUIScene3DTests tests/devui/DevUIScene3DTests.cpp
+                src/Engine/Tests/FakePlatform.cpp)
+            target_link_libraries(DevUIScene3DTests PRIVATE DevUI imgui Scene3DCore glfw)
+            target_include_directories(DevUIScene3DTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+            target_compile_definitions(DevUIScene3DTests PRIVATE ENGINE_TESTING=1
+                SCENE3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/samples/Scene3D/assets")
+            engine_apply_warnings(DevUIScene3DTests)
+            engine_apply_sanitizers(DevUIScene3DTests)
+            add_test(NAME devui-scene3d-inspector COMMAND DevUIScene3DTests)
+            set_tests_properties(devui-scene3d-inspector PROPERTIES
+                TIMEOUT 120 LABELS "unit;devui;scene3d")
+        endif()
+
         add_executable(DevUIRenderTests tests/devui/DevUIRenderTests.cpp)
         target_link_libraries(DevUIRenderTests PRIVATE DevUI)
         engine_apply_warnings(DevUIRenderTests)
@@ -456,6 +472,11 @@ if(ENGINE_BUILD_TESTS)
                         $<TARGET_FILE:TutorialPlatformer>)
             set_tests_properties(tutorial-platformer-smoke PROPERTIES
                 LABELS "graphics;platformer" TIMEOUT 60 SKIP_RETURN_CODE 77)
+            add_test(NAME tutorial-3d-smoke
+                COMMAND sh -c "if [ -z \"$DISPLAY$WAYLAND_DISPLAY\" ]; then exit 77; fi; exec \"$0\" --frames 60"
+                        $<TARGET_FILE:Tutorial3D>)
+            set_tests_properties(tutorial-3d-smoke PROPERTIES
+                LABELS "graphics;scene3d" TIMEOUT 60 SKIP_RETURN_CODE 77)
         endif()
 
         add_test(NAME platformer-replay-graphics
@@ -463,6 +484,32 @@ if(ENGINE_BUILD_TESTS)
                     --check-resources --null-audio --uncapped --size 640x360)
         set_tests_properties(platformer-replay-graphics PROPERTIES
             LABELS "graphics;platformer" TIMEOUT 600 SKIP_RETURN_CODE 77)
+
+        # P18 / Gate B: Lantern Yard playthrough through the fake platform
+        # (real Jolt physics, skeletal animation and gameplay; no GL).
+        add_executable(Scene3DPlaythrough
+            tests/scene3d/PlaythroughTest.cpp
+            src/Engine/Tests/FakePlatform.cpp
+            src/Engine/Testing/TestSeams.cpp)
+        target_link_libraries(Scene3DPlaythrough PRIVATE Scene3DCore glfw)
+        target_include_directories(Scene3DPlaythrough PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        target_compile_definitions(Scene3DPlaythrough PRIVATE ENGINE_TESTING=1
+            SCENE3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/samples/Scene3D/assets"
+            SCENE3D_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/scene3d")
+        engine_apply_warnings(Scene3DPlaythrough)
+        engine_apply_sanitizers(Scene3DPlaythrough)
+        add_test(NAME scene3d-playthrough COMMAND Scene3DPlaythrough)
+        set_tests_properties(scene3d-playthrough PROPERTIES
+            LABELS "unit;scene3d" TIMEOUT 900
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+        # Real window, GL context, Renderer3D and mixer replaying the bundled
+        # demo to victory with hash and resource checks.
+        add_test(NAME scene3d-replay-graphics
+            COMMAND Scene3D --skip-without-display --demo --exit-on-victory
+                    --check-resources --null-audio --uncapped --size 640x360)
+        set_tests_properties(scene3d-replay-graphics PROPERTIES
+            LABELS "graphics;scene3d" TIMEOUT 900 SKIP_RETURN_CODE 77)
     endif()
 
     add_executable(Animation3DImages tests/animation3d/Animation3DImages.cpp)
@@ -522,11 +569,13 @@ if(ENGINE_BUILD_SANDBOX)
     target_compile_definitions(PhysicsAnimation3D PRIVATE SAMPLE_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets")
     engine_apply_warnings(PhysicsAnimation3D)
     engine_apply_sanitizers(PhysicsAnimation3D)
-    add_executable(Scene3D samples/Scene3D/main.cpp)
-    target_link_libraries(Scene3D PRIVATE Engine)
-    target_compile_definitions(Scene3D PRIVATE SCENE3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets/gltf")
-    engine_apply_warnings(Scene3D)
-    engine_apply_sanitizers(Scene3D)
+    # P15 renderer showcase (renamed from Scene3D in P18; Scene3D is now the
+    # 3D vertical slice).
+    add_executable(RenderShowcase3D samples/RenderShowcase3D/main.cpp)
+    target_link_libraries(RenderShowcase3D PRIVATE Engine)
+    target_compile_definitions(RenderShowcase3D PRIVATE SCENE3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets/gltf")
+    engine_apply_warnings(RenderShowcase3D)
+    engine_apply_sanitizers(RenderShowcase3D)
     # P13: Lumen Leap, the Gate A 2D vertical slice. The game core is a library
     # so the fake-platform playthrough test runs exactly the shipped code.
     add_library(PlatformerCore STATIC samples/Platformer2D/PlatformerGame.cpp)
@@ -546,7 +595,7 @@ if(ENGINE_BUILD_SANDBOX)
     engine_apply_sanitizers(Platformer2D)
     # P13 packaging: the game folder must run on other Linux machines, so the
     # C++ runtime is linked statically (not with sanitizers) and non-system
-    # shared libraries are looked up in <exe>/lib (see scripts/package_platformer.py).
+    # shared libraries are looked up in <exe>/lib (see scripts/package_sample.py).
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set_target_properties(Platformer2D PROPERTIES BUILD_RPATH "$ORIGIN/lib")
         if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT ENGINE_ENABLE_SANITIZERS
@@ -563,6 +612,45 @@ if(ENGINE_BUILD_SANDBOX)
             $<TARGET_FILE_DIR:Platformer2D>/assets
         COMMENT "Syncing Platformer2D content")
     add_dependencies(Platformer2D PlatformerContent)
+
+    # P18: Lantern Yard, the 3D vertical slice (Release Gate B). The game is a
+    # library so headless playthrough tests run the same code.
+    add_library(Scene3DCore STATIC samples/Scene3D/LanternGame.cpp)
+    target_include_directories(Scene3DCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/samples/Scene3D)
+    target_link_libraries(Scene3DCore PUBLIC Engine)
+    engine_apply_warnings(Scene3DCore)
+    engine_apply_sanitizers(Scene3DCore)
+    engine_apply_determinism(Scene3DCore)
+
+    add_executable(Scene3D samples/Scene3D/main.cpp)
+    target_link_libraries(Scene3D PRIVATE Scene3DCore)
+    target_include_directories(Scene3D PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/samples/common)
+    if(ENGINE_BUILD_DEVUI)
+        target_link_libraries(Scene3D PRIVATE DevUI) # P19: developer build only
+    endif()
+    engine_apply_warnings(Scene3D)
+    engine_apply_sanitizers(Scene3D)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set_target_properties(Scene3D PROPERTIES BUILD_RPATH "$ORIGIN/lib")
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT ENGINE_ENABLE_SANITIZERS
+           AND NOT ENGINE_ENABLE_TSAN)
+            target_link_options(Scene3D PRIVATE -static-libstdc++ -static-libgcc)
+        endif()
+    endif()
+    add_custom_target(Scene3DContent ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/samples/Scene3D/assets
+            $<TARGET_FILE_DIR:Scene3D>/assets
+        COMMENT "Syncing Scene3D content")
+    add_dependencies(Scene3D Scene3DContent)
+
+    # P18: the finished program from docs/tutorial-3d.md (uses the slice's content).
+    add_executable(Tutorial3D samples/Tutorial3D/main.cpp)
+    target_link_libraries(Tutorial3D PRIVATE Engine)
+    target_compile_definitions(Tutorial3D PRIVATE
+        TUTORIAL3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/samples/Scene3D/assets")
+    engine_apply_warnings(Tutorial3D)
+    engine_apply_sanitizers(Tutorial3D)
 
     # P13: the finished program from docs/tutorial-platformer.md.
     add_executable(TutorialPlatformer samples/TutorialPlatformer/main.cpp)

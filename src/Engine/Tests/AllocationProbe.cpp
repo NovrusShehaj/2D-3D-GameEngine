@@ -7,8 +7,8 @@
 #endif
 
 namespace Probe {
-int failAfter = -1;
-std::size_t allocations = 0;
+std::atomic<int> failAfter{-1};
+std::atomic<std::size_t> allocations{0};
 } // namespace Probe
 
 namespace {

@@ -132,7 +132,7 @@ instantiate entities or discard a scene: the caller chooses ownership/mapping.
 
 ## Sample and verification
 
-Run `build/debug/Scene3D`: arrows orbit, S toggles shadows, B bloom, F FXAA,
+Run `build/debug/RenderShowcase3D` (named `Scene3D` before P18): arrows orbit, S toggles shadows, B bloom, F FXAA,
 Escape exits. `--spheres` loads Khronos' textured metal/roughness grid. Scripted
 capture: `--frames 180 --capture /tmp/scene3d-frames`; the files capture the owned
 640x360 target regardless of window DPI. The sample uses scene hierarchy, model
