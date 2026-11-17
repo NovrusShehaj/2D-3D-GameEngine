@@ -99,6 +99,17 @@ native-Wayland libdecor/GTK leak reports recorded in P10–P11. On this desktop,
 vsync-on runs of a window that is not presented block in swap (also without
 DevUI), so automated runs use `--uncapped` or `--fps`.
 
+## Publication
+
+Branch published (verified with `git ls-remote`, head `70fa7ef` at PR creation)
+and [draft PR #15](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15)
+opened against the P16–P17 branch (#13). Hosted
+[run 44024337691](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/44024337691):
+all 14 jobs (including the new `scene3d` and `devui` jobs) were refused within
+3 s with "The job was not started because recent account payments have failed
+or your spending limit needs to be increased" (`ci-status.log`). No hosted pass
+is claimed.
+
 ## Open items
 
 - Hosted CI (all jobs, including the new `scene3d` and `devui` jobs): blocked by

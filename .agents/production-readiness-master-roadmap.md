@@ -175,7 +175,7 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > overall PARTIALLY COMPLETE; Release Gate B NOT PASSED.** Owner-requested
 > combined branch `feat/production-readiness-p18-p19-slice3d-devtools` starts
 > from P16–P17 and merges the final P12–P13 branch, so it contains P10–P17;
-> PR_LINK is stacked on #13. P19 adds the profiler, GPU timer, log history,
+> [draft PR #15](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15) is stacked on #13. P19 adds the profiler, GPU timer, log history,
 > in-place asset reload and hot reloader to the engine, and the optional Dear
 > ImGui `DevUI` target (off by default, never installed, absent from shipping
 > builds and packages). P18 adds `samples/Scene3D` "Lantern Yard", its
@@ -184,7 +184,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > sanitizer findings and audio/log TSan clean. Gate B: B2–B6 and B8 met
 > locally; B1, B7 and B9 not met (§12.2 record). Hosted CI, Windows/macOS,
 > a reference machine, independent tutorial execution and review/merge remain
-> open. [Evidence](evidence/p18-p19/README.md). No release tag is made.
+> open. [Evidence](evidence/p18-p19/README.md). Hosted
+> [run 44024337691](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/44024337691):
+> all 14 jobs refused by Actions billing before any step ran; no hosted pass is
+> claimed. No release tag is made.
 
 ### Phase tracking
 
@@ -211,8 +214,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 
 | P16 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — implementation/local acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
 | P17 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — local pose/image/100-character acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
-| P18 | `feat/production-readiness-p18-p19-slice3d-devtools` | PR_TABLE | Published — Lantern Yard slice, playthrough/soak, Linux package, tutorial/docs complete locally; **PARTIALLY COMPLETE**; Gate B **NOT PASSED** (§12.2) | — | 2026-11-17 |
-| P19 | `feat/production-readiness-p18-p19-slice3d-devtools` | PR_TABLE | Published — DevUI, profiler, GPU timer, hot reload complete; both variants green locally; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-17 |
+| P18 | `feat/production-readiness-p18-p19-slice3d-devtools` | [#15 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15) | Published — Lantern Yard slice, playthrough/soak, Linux package, tutorial/docs complete locally; **PARTIALLY COMPLETE**; Gate B **NOT PASSED** (§12.2) | — | 2026-11-17 |
+| P19 | `feat/production-readiness-p18-p19-slice3d-devtools` | [#15 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15) | Published — DevUI, profiler, GPU timer, hot reload complete; both variants green locally; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-17 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance
@@ -1527,7 +1530,7 @@ only and opt-in. Exact verification: [evidence](evidence/p16-p17/README.md).
 - **Scope:** `samples/Scene3D`: third-person character in a small level with physics props, lights and shadows, animated character, triggers, audio, UI, save/load; packaging on three OSes; scripted run; performance capture; documentation and tutorial; release.
 - **Dependencies:** P14–P17, P19.
 - **Verification / acceptance:** Gate B checklist in §12.2.
-- **Delivery (owner combined-branch override):** published `feat/production-readiness-p18-p19-slice3d-devtools` together with P19, one PR (PR_LINK) with the recording and the §12.2 checklist. The branch starts from P16–P17 (#13) and merges the final P12–P13 branch (#14).
+- **Delivery (owner combined-branch override):** published `feat/production-readiness-p18-p19-slice3d-devtools` together with P19, one PR ([draft PR #15](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15)) with the recording and the §12.2 checklist. The branch starts from P16–P17 (#13) and merges the final P12–P13 branch (#14).
 - **Risk/effort:** Large.
 
 #### P18 execution record (2026-11-17): implementation/local verification COMPLETE; overall PARTIALLY COMPLETE; Gate B NOT PASSED
@@ -1553,7 +1556,7 @@ Evidence: [P18–P19](evidence/p18-p19/README.md).
 - **Dependencies:** P08, P09 (inspector), P07 (hot reload).
 - **Verification:** build with and without `DevUI`; shipping build contains no ImGui symbols; hot-reload tests (modify file → handle content changes, no leaks).
 - **Acceptance:** both build variants green in CI; reload round-trip test passes.
-- **Delivery (owner combined-branch override):** published with P18 on `feat/production-readiness-p18-p19-slice3d-devtools` (PR_LINK); engine pieces, DevUI and sample wiring are separate commits.
+- **Delivery (owner combined-branch override):** published with P18 on `feat/production-readiness-p18-p19-slice3d-devtools` ([draft PR #15](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15)); engine pieces, DevUI and sample wiring are separate commits.
 - **Risk/effort:** Medium–Large.
 
 #### P19 execution record (2026-11-17): implementation/local verification COMPLETE; overall PARTIALLY COMPLETE
@@ -2025,7 +2028,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 are now implemented and locally verified on `feat/production-readiness-p12-p13-gameplay-slice` (PR #14, stacked on P10–P11; see the P12/P13 execution records and the §12.1 Gate A record). P14–P17 implementation/local verification is complete in draft PRs #12/#13, and P18–P19 (Lantern Yard 3D slice and developer tools) on `feat/production-readiness-p18-p19-slice3d-devtools` (PR_LINK, stacked on #13; Gate B not passed, see §12.2). The next actions are not new features: resolve Q2 so hosted CI runs, merge P10–P11 and then P12–P13 before the P14–P17 branches that were built on P12–P13's work-in-progress commit, build the Windows/macOS packages, name a reference machine (Q9), and have someone other than the author run the tutorial. Do not treat the outstanding P10–P13 gates as passed.
+**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 are now implemented and locally verified on `feat/production-readiness-p12-p13-gameplay-slice` (PR #14, stacked on P10–P11; see the P12/P13 execution records and the §12.1 Gate A record). P14–P17 implementation/local verification is complete in draft PRs #12/#13, and P18–P19 (Lantern Yard 3D slice and developer tools) on `feat/production-readiness-p18-p19-slice3d-devtools` ([draft PR #15](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15), stacked on #13; Gate B not passed, see §12.2). The next actions are not new features: resolve Q2 so hosted CI runs, merge P10–P11 and then P12–P13 before the P14–P17 branches that were built on P12–P13's work-in-progress commit, build the Windows/macOS packages, name a reference machine (Q9), and have someone other than the author run the tutorial. Do not treat the outstanding P10–P13 gates as passed.
 
 ### Rationale for the sequence
 
