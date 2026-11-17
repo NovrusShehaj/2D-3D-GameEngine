@@ -5,13 +5,24 @@
 #include <picojson.h>
 
 #include <cstddef>
+#include <stdexcept>
 #include <string>
 #include <utility>
 
 namespace Engine::Assets::Detail {
 namespace {
 
-void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &values) {
+void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &values,
+             std::size_t &used, std::size_t limit) {
+    if (prefix.size() > 65536)
+        throw std::length_error("JSON path exceeds limit");
+    if (!value.is<picojson::array>() && !value.is<picojson::object>()) {
+        const auto bytes = sizeof(JsonMap::value_type) + 4 * sizeof(void *) + prefix.size() + 1 +
+                           (value.is<std::string>() ? value.get<std::string>().size() + 1 : 0);
+        if (bytes > limit - used)
+            throw std::length_error("JSON decoded budget exceeded");
+        used += bytes;
+    }
     if (value.is<picojson::null>()) {
         JsonScalar scalar;
         scalar.type = JsonScalar::Type::Null;
@@ -43,7 +54,7 @@ void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &v
         const picojson::array &array = value.get<picojson::array>();
         for (std::size_t i = 0; i < array.size(); ++i) {
             const std::string key = std::to_string(i);
-            Flatten(array[i], prefix.empty() ? key : prefix + '.' + key, values);
+            Flatten(array[i], prefix.empty() ? key : prefix + '.' + key, values, used, limit);
         }
         return;
     }
@@ -51,15 +62,46 @@ void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &v
         const picojson::object &object = value.get<picojson::object>();
         for (const auto &member : object) {
             Flatten(member.second, prefix.empty() ? member.first : prefix + '.' + member.first,
-                    values);
+                    values, used, limit);
         }
     }
 }
 
 } // namespace
 
-bool ParseJson(std::string_view text, JsonMap &values, std::string &error) {
+bool ParseJson(std::string_view text, JsonMap &values, std::string &error,
+               std::size_t maxDecodedBytes) {
     try {
+        if (maxDecodedBytes < 128)
+            throw std::length_error("JSON decoded budget too small");
+        std::size_t depth = 0, tokens = 0;
+        bool quoted = false, escaped = false;
+        for (char c : text) {
+            if (quoted) {
+                if (escaped)
+                    escaped = false;
+                else if (c == '\\')
+                    escaped = true;
+                else if (c == '"')
+                    quoted = false;
+                continue;
+            }
+            if (c == '"') {
+                quoted = true;
+                ++tokens;
+            } else if (c == '{' || c == '[') {
+                if (++depth > 128)
+                    throw std::length_error("JSON nesting exceeds limit");
+                ++tokens;
+            } else if (c == '}' || c == ']') {
+                if (depth == 0)
+                    throw std::runtime_error("unbalanced JSON");
+                --depth;
+            } else if (c == ',' || c == ':')
+                ++tokens;
+            if (tokens > maxDecodedBytes / 128)
+                throw std::length_error("JSON node budget exceeded");
+        }
         picojson::value root;
         const std::string input(text);
         const std::string parseError = picojson::parse(root, input);
@@ -74,7 +116,8 @@ bool ParseJson(std::string_view text, JsonMap &values, std::string &error) {
             scalar.type = JsonScalar::Type::Null;
             parsed[""] = std::move(scalar);
         } else {
-            Flatten(root, "", parsed);
+            std::size_t used = 0;
+            Flatten(root, "", parsed, used, maxDecodedBytes);
         }
         values = std::move(parsed);
         return true;

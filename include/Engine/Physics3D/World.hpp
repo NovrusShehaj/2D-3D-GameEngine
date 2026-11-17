@@ -18,10 +18,13 @@ struct Pose {
 };
 enum class Motion { Static, Kinematic, Dynamic };
 struct Shape {
-    enum class Kind { Box, Sphere, Capsule, Cylinder, ConvexHull, TriangleMesh };
+    enum class Kind { Box, Sphere, Capsule, Cylinder, ConvexHull, TriangleMesh, HeightField };
     Kind kind = Kind::Box;
     Vec3 halfExtents{.5f, .5f, .5f};
     float radius = .5f, halfHeight = .5f;
+    std::uint32_t heightSamples = 0;
+    float heightSpacing = 1;
+    std::vector<float> heights;
     std::vector<Vec3> vertices;
     std::vector<std::uint32_t> indices;
 };
@@ -88,6 +91,8 @@ class World {
     Pose GetCharacterPose(CharacterId id, float alpha = 1) const;
     bool IsCharacterGrounded(CharacterId id) const;
     void Step();
+    // Subtracts offset from every pose/contact; velocities and constraints persist.
+    void Rebase(Vec3 offset);
     Hit RayCast(Vec3 origin, Vec3 displacement, std::uint32_t mask = ~0u, BodyId ignore = 0) const;
     Hit ShapeCast(const Shape &shape, Pose start, Vec3 displacement, std::uint32_t mask = ~0u,
                   BodyId ignore = 0) const;

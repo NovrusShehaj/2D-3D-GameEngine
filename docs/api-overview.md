@@ -1,8 +1,7 @@
 # API overview
 
 This page maps the public headers under `include/Engine/` to what they are for
-and the rules they share. Every header starts with a contract comment (ownership,
-threading, error behaviour); read that comment before using a class. For guided
+and the rules they share. Read the contracts (ownership, threading, error behaviour) before using a class. For guided
 introductions see the [2D tutorial](tutorial-platformer.md) and the
 [3D tutorial](tutorial-3d.md); for complete games see `samples/Platformer2D`
 (Lumen Leap) and `samples/Scene3D` (Lantern Yard).
@@ -10,7 +9,7 @@ introductions see the [2D tutorial](tutorial-platformer.md) and the
 ## Shared rules
 
 - **Threading:** everything is main-thread only unless a header says otherwise.
-  Only the audio mixer runs on its own (library-owned) thread.
+  The job pool, CPU asset decoders, Jolt and audio have workers. Logger calls and immutable archive reads are thread-safe; cache, scene, Lua, streaming publication and GPU operations remain owner-thread confined.
 - **Ownership:** classes that own native or GPU resources are non-copyable and
   release them in their destructor or an explicit `Destroy()`/`Shutdown()`.
   GPU objects must be destroyed while the window's GL context exists, which is
@@ -24,8 +23,7 @@ introductions see the [2D tutorial](tutorial-platformer.md) and the
   16-unit tiles). `Rect` is `{x, y, width, height}` with half-open containment.
   3D space is Y-up in metres; `Quaternion` is `{x, y, z, w}`.
 - **Determinism:** fixed-step simulation code is built with
-  `-ffp-contract=off` (GCC/Clang) so recordings replay identically across
-  compilers and targets.
+  `-ffp-contract=off` (GCC/Clang) to support stable simulation. Recorded fixtures are checked across local compilers/render rates; this does not promise bit-identical results on arbitrary platforms.
 - **Versions:** while in `0.x`, breaking changes are listed with migration
   notes in [CHANGELOG](../CHANGELOG.md).
 
@@ -67,7 +65,7 @@ Typical loop: `ProcessInput` → `latch.Push(actions.Update(GetInputSystem()))`;
 | Header | Purpose |
 | --- | --- |
 | `Render3D/Renderer3D.hpp`, `Model.hpp`, `Camera3D.hpp` | PBR forward renderer: cascaded directional and spot shadows, up to 8 point and 4 spot lights, image-based lighting (`SetEnvironment`), bloom, tone mapping, FXAA, frustum culling and instancing, GPU skinning. `Render` returns `FrameStatistics` (draws, triangles, culling, CPU and asynchronous GPU ms); `Present` copies to the window. `GltfLoader` fills CPU `ModelData` (meshes, materials, rig, clips); `Model` uploads it. Details: [3D rendering](render3d.md). |
-| `Physics3D/World.hpp` | Jolt-backed rigid bodies (box, sphere, capsule, cylinder, convex hull, static mesh), static/kinematic/dynamic motion, layers, constraints, `CharacterVirtual` controller (slopes, steps, jump, pushing), ray/shape casts and overlap queries, interpolation and Transform3D sync, debug lines. Details: [3D physics and animation](physics-animation3d.md). |
+| `Physics3D/World.hpp` | Jolt-backed rigid bodies (box, sphere, capsule, cylinder, convex hull, static mesh, heightfield), static/kinematic/dynamic motion, layers, constraints, `CharacterVirtual` controller (slopes, steps, jump, pushing), ray/shape casts and overlap queries, interpolation and Transform3D sync, debug lines. Details: [3D physics and animation](physics-animation3d.md). |
 | `Animation/SkeletalAnimation.hpp` | Rigs, clips, `Animator` (cross-fades, root motion), `SkeletalStateMachine` (parameter-driven transitions), pose blending for interpolation. |
 | `Audio/AudioSystem.hpp` | `PlaySpatial`/`SetSpatial`/`SetListener` for positional voices. |
 | `Scene/Components.hpp` | `Transform3D` and `Hierarchy` with `Scene::GetWorldTransform`; scene JSON v2. |
@@ -87,7 +85,7 @@ Typical loop: `ProcessInput` → `latch.Push(actions.Update(GetInputSystem()))`;
 | Header | Purpose |
 | --- | --- |
 | `Assets/AssetManager.hpp` | Asset root resolution (`ENGINE_ASSET_ROOT`, `./assets`, `<exe>/assets`, installed share dir), path sanitisation, typed generational handles, reference-counted cache, placeholders on failure. `SetTextureFilter(Nearest)` for pixel art. |
-| `Assets/AssetTypes.hpp`, `JsonAsset.hpp` | Texture, audio, text, and JSON payloads. |
+| `Assets/AssetTypes.hpp`, `JsonAsset.hpp` | Texture, model, audio, text, and JSON payloads. |
 | `Audio/AudioSystem.hpp` | miniaudio-backed playback: one-shot/looping voices, streamed music, Master/Music/SFX buses, focus pause, null mixer for tests. |
 
 ## Scene and gameplay
@@ -122,3 +120,19 @@ Design decisions: [ADR 0001 entity model](adr/0001-entity-model.md),
 [ADR 0005 3D physics and animation](adr/0005-physics-animation3d.md),
 [ADR 0006 gameplay framework](adr/0006-gameplay-framework.md),
 [ADR 0007 developer tools and the 3D slice](adr/0007-developer-tools.md).
+
+## Jobs, scripting and large worlds
+
+| Header | Purpose |
+| --- | --- |
+| `Jobs/JobSystem.hpp` | Bounded FIFO CPU pool; thread-safe submit/statistics, future errors, drain/join shutdown. Jobs cannot wait on their own pool. |
+| `Assets/AsyncAssetLoader.hpp` | CPU decoding on workers; owner-thread bounded cache/GPU publication, cancellation, explicit ready-reference transfer. Cached requests are immediately ready. |
+| `Assets/PackedArchive.hpp` | Root-confined offline cooking, deterministic versioned archive, bounded independent reads/checksums. |
+| `Scripting/LuaRuntime.hpp` | Protected, capped Lua gameplay VM with scene/input/audio/physics/root-confined read bindings and staged hot reload. |
+| `World/Terrain.hpp` | Heightfields, render LOD mesh/error construction, screen-error LOD and distance HLOD hysteresis. |
+| `World/WorldStreaming.hpp` | Bounded cell streaming volumes, reservations, owner backend publication, telemetry and double-origin rebasing. |
+
+See [usage and limitations](jobs-scripting-streaming.md),
+[ADR 0008](adr/0008-jobs-and-world-streaming.md) and
+[ADR 0009](adr/0009-lua-gameplay-extension.md). `OpenWorld` is the real-GL
+reference backend; `AssetCooker --terrain-grid` generates its own-authored content.

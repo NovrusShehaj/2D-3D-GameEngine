@@ -21,6 +21,7 @@ struct JsonScalar {
 using JsonMap = std::map<std::string, JsonScalar>;
 
 // Flattens objects and arrays into dotted paths ("a.b", "items.0.name").
-bool ParseJson(std::string_view text, JsonMap &values, std::string &error);
+bool ParseJson(std::string_view text, JsonMap &values, std::string &error,
+               std::size_t maxDecodedBytes = 64u * 1024u * 1024u);
 
 } // namespace Engine::Assets::Detail

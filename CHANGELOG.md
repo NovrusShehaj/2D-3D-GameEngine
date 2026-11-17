@@ -13,6 +13,35 @@ in this file claims that a release has been published.
 
 ### Added
 
+- P20: bounded pooled jobs, future errors and draining shutdown; asynchronous text,
+  JSON, image, audio and glTF/model decode, owner-thread cache/GPU commits,
+  cancellation, count/byte/time admission, memory reservations and telemetry.
+- P21 (owner-approved): private Lua 5.5.1 VM, MIT, compiled as C++ for binding
+  unwinding; capped text-only scripts, scene/input/audio/physics/read bindings,
+  contained errors and staged hot reload. No OS/file-write/package/debug access.
+- P22: deterministic packed archives and `AssetCooker`, world-cell volumes and
+  load/unload hysteresis, bounded decode/publication, terrain error-based LOD,
+  static-prop HLOD, full-resolution Jolt heightfield collision, double global
+  coordinates and rebasing. `OpenWorld` exercises the actual renderer/backend.
+- Jobs/async stress, Lua binding/malicious corpus, archive/cell malformed corpus,
+  streaming lifecycle/policy/image/fly-through tests, real-hour soak CLI and CI
+  dispatch job; whole-suite TSan CI including optional developer tools.
+
+### Changed
+
+- Logger level/sink publication is thread-safe; sink calls serialize and preserve
+  mutable callback state. Global frame memory and cache remain main-thread only;
+  private worker-owned allocators have atomic diagnostic backing counts.
+- Cached loads avoid decoding/uploading twice; cache generations survive shutdown
+  and reuse. JSON rejects excessive depth, nodes and decoded payloads explicitly.
+  Image orientation is thread-local for independent parallel decoders.
+- Jolt 5.6 keeps its solver/pin with the upstream 5.7 job-completion publication
+  fix backported through a hash-checked include overlay. Repeated paused body
+  changes periodically maintain broadphase nodes, preventing long-streaming
+  exhaustion. Both fixes have failing-before/passing-after regressions.
+
+### Added (earlier phases)
+
 - P18: `samples/Scene3D` is now "Lantern Yard", the 3D vertical slice: a
   third-person skinned character (idle/walk/run state machine) in a lit,
   shadowed courtyard with Jolt physics props, a kinematic gate opened by a

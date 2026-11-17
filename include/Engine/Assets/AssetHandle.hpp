@@ -25,6 +25,7 @@ template <typename T> class AssetHandle {
 
   private:
     friend class AssetManager;
+    friend class AsyncAssetLoader;
     constexpr AssetHandle(std::uint32_t index, std::uint32_t generation) noexcept
         : m_Index(index), m_Generation(generation) {}
 

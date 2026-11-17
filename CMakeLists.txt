@@ -61,6 +61,7 @@ if(WIN32)
     endif()
 endif()
 include(JoltDependency)
+include(LuaDependency)
 if(ENGINE_BUILD_DEVUI)
     include(ImGuiDependency)
 endif()
@@ -106,6 +107,9 @@ if(ENGINE_ENABLE_SANITIZERS)
     target_compile_options(miniaudio PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 endif()
 if(ENGINE_ENABLE_TSAN)
+    foreach(parser IN ITEMS stb_image json_parser cgltf)
+        target_compile_options(${parser} PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
+    endforeach()
     target_compile_options(miniaudio PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
 endif()
 
@@ -172,6 +176,14 @@ endfunction()
 # Engine library (static)
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
+    src/Engine/Jobs/JobSystem.cpp
+    src/Engine/Scripting/LuaRuntime.cpp
+    src/Engine/World/Terrain.cpp
+    src/Engine/World/CellCooking.cpp
+    src/Engine/World/WorldStreaming.cpp
+    src/Engine/Assets/DecodedAsset.cpp
+    src/Engine/Assets/PackedArchive.cpp
+    src/Engine/Assets/AsyncAssetLoader.cpp
     src/Engine/Physics3D/World.cpp
     src/Engine/Render3D/GltfLoader.cpp
     src/Engine/Render3D/Renderer3D.cpp
@@ -247,7 +259,8 @@ target_link_libraries(Engine
     PRIVATE Jolt glfw OpenGL::GL Threads::Threads ${CMAKE_DL_LIBS}
 )
 
-target_include_directories(Engine SYSTEM PRIVATE ${jolt_SOURCE_DIR})
+target_sources(Engine PRIVATE $<TARGET_OBJECTS:lua_vm>)
+target_include_directories(Engine SYSTEM BEFORE PRIVATE ${ENGINE_JOLT_COMPAT_INCLUDE} ${jolt_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua/src)
 engine_apply_warnings(Engine)
 engine_apply_sanitizers(Engine)
 
@@ -763,5 +776,88 @@ endif()
 
 if(ENGINE_ENABLE_INSTALL)
     install(FILES third_party/jolt/LICENSE third_party/jolt/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/jolt)
+endif()
+
+add_executable(AssetCooker tools/AssetCooker/main.cpp)
+target_link_libraries(AssetCooker PRIVATE Engine)
+engine_apply_warnings(AssetCooker)
+engine_apply_sanitizers(AssetCooker)
+if(ENGINE_BUILD_TESTS)
+    add_executable(JobTests tests/jobs/JobTests.cpp)
+    target_link_libraries(JobTests PRIVATE Engine)
+    engine_apply_warnings(JobTests)
+    engine_apply_sanitizers(JobTests)
+    add_test(NAME jobs-async COMMAND JobTests)
+    set_tests_properties(jobs-async PROPERTIES LABELS "unit;jobs;streaming" TIMEOUT 120)
+endif()
+
+if(ENGINE_BUILD_TESTS)
+    add_executable(StreamingTests tests/streaming/StreamingTests.cpp)
+    target_link_libraries(StreamingTests PRIVATE Engine)
+    engine_apply_warnings(StreamingTests)
+    engine_apply_sanitizers(StreamingTests)
+    add_test(NAME world-streaming COMMAND StreamingTests)
+    set_tests_properties(world-streaming PROPERTIES LABELS "unit;streaming" TIMEOUT 120)
+    add_executable(StreamingPolicyTests tests/streaming/StreamingPolicyTests.cpp)
+    target_link_libraries(StreamingPolicyTests PRIVATE Engine)
+    engine_apply_warnings(StreamingPolicyTests)
+    engine_apply_sanitizers(StreamingPolicyTests)
+    add_test(NAME streaming-policy COMMAND StreamingPolicyTests)
+    set_tests_properties(streaming-policy PROPERTIES LABELS "unit;streaming" TIMEOUT 120)
+endif()
+
+if(ENGINE_ENABLE_INSTALL)
+    install(FILES third_party/lua/LICENSE third_party/lua/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/lua)
+endif()
+
+if(ENGINE_BUILD_TESTS)
+    add_executable(ScriptingTests tests/scripting/ScriptingTests.cpp)
+    target_link_libraries(ScriptingTests PRIVATE Engine)
+    target_compile_definitions(ScriptingTests PRIVATE SCRIPT_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets")
+    engine_apply_warnings(ScriptingTests)
+    engine_apply_sanitizers(ScriptingTests)
+    add_test(NAME scripting COMMAND ScriptingTests)
+    set_tests_properties(scripting PROPERTIES LABELS "unit;scripting" TIMEOUT 120)
+endif()
+
+if(ENGINE_BUILD_SANDBOX)
+    add_executable(OpenWorld samples/OpenWorld/main.cpp)
+    target_link_libraries(OpenWorld PRIVATE Engine)
+    engine_apply_warnings(OpenWorld)
+    engine_apply_sanitizers(OpenWorld)
+endif()
+
+if(ENGINE_BUILD_TESTS)
+    add_executable(StreamingImages tests/streaming/StreamingImages.cpp)
+    target_link_libraries(StreamingImages PRIVATE Engine)
+    target_compile_definitions(StreamingImages PRIVATE STREAM_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets")
+    engine_apply_warnings(StreamingImages)
+    engine_apply_sanitizers(StreamingImages)
+    add_test(NAME streaming-images COMMAND StreamingImages)
+    set_tests_properties(streaming-images PROPERTIES LABELS "graphics;streaming;jobs" TIMEOUT 180 SKIP_RETURN_CODE 77 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endif()
+
+if(ENGINE_BUILD_TESTS)
+    add_executable(JoltBarrierTests tests/jobs/JoltBarrierTests.cpp)
+    target_link_libraries(JoltBarrierTests PRIVATE Jolt)
+    # Jolt's public headers are external, including the reviewed backport.
+    target_include_directories(JoltBarrierTests SYSTEM PRIVATE ${ENGINE_JOLT_COMPAT_INCLUDE} ${jolt_SOURCE_DIR})
+    engine_apply_warnings(JoltBarrierTests)
+    engine_apply_sanitizers(JoltBarrierTests)
+    add_test(NAME jolt-completion-barrier COMMAND JoltBarrierTests)
+    set_tests_properties(jolt-completion-barrier PROPERTIES LABELS "unit;jobs;physics3d" TIMEOUT 120)
+endif()
+
+if(ENGINE_BUILD_TESTS AND ENGINE_BUILD_SANDBOX AND Python3_Interpreter_FOUND)
+    add_test(NAME streaming-flythrough COMMAND ${Python3_EXECUTABLE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/streaming/FlythroughTest.py
+        $<TARGET_FILE:AssetCooker> $<TARGET_FILE:OpenWorld>)
+    set_tests_properties(streaming-flythrough PROPERTIES LABELS "graphics;streaming" TIMEOUT 300 SKIP_RETURN_CODE 77)
+endif()
+if(ENGINE_ENABLE_INSTALL)
+    install(TARGETS AssetCooker RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(FILES third_party/jolt/job-barrier-backport.patch
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/jolt)
 endif()

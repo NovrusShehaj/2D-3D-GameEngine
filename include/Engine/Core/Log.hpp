@@ -1,6 +1,6 @@
 // Log.hpp
 //
-// Core diagnostics (P03). Main-thread logging with a pluggable sink, level
+// Core diagnostics (P03). Thread-safe logging with a pluggable sink, level
 // filtering, a default stderr sink, and a fatal path that prints a stack trace
 // where the platform provides one.
 //
@@ -10,9 +10,9 @@
 //    a fallback.
 //  * Level filtering is inclusive: a message is emitted when its level is at
 //    least the configured level. The default is Info.
-//  * The sink is process-global and is not synchronized. Logging from more
-//    than one thread requires external synchronization. The engine is
-//    main-thread only today.
+//  * Level access is atomic. Sink replacement and invocation are serialized;
+//    callbacks can log/reconfigure reentrantly, but must not wait on jobs that
+//    may themselves log. ResetSink waits for in-flight callback completion.
 //  * FatalMessage logs and aborts. It is used by ENGINE_ASSERT and
 //    ENGINE_VERIFY; it is not a signal handler and is not async-signal-safe.
 #pragma once

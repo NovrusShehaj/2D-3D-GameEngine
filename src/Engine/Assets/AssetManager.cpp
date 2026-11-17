@@ -1,6 +1,8 @@
 // AssetManager.cpp
 // P07: root/path resolution, cache, loaders, placeholders, and lifetime.
 #include "Engine/Assets/AssetManager.hpp"
+#include "DecodedAsset.hpp"
+#include "Engine/Render3D/Renderer3D.hpp"
 
 #include "../Audio/Miniaudio.hpp"
 #include "Engine/Core/Log.hpp"
@@ -10,6 +12,7 @@
 
 #include <cstdlib>
 #include <fstream>
+#include <limits>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -375,7 +378,7 @@ void AssetManager::Shutdown() noexcept {
     for (std::size_t i = 0; i < m_Impl->slots.size(); ++i) {
         DestroySlot(i);
     }
-    m_Impl->slots.clear();
+    // Keep generations across Shutdown/reuse so old handles cannot alias new assets.
     m_Impl->byKey.clear();
 }
 
@@ -626,6 +629,85 @@ bool AssetManager::ReloadRaw(std::uint32_t index, std::uint32_t generation, std:
     }
     Log::Info("[assets] reloaded ", relative);
     return true;
+}
+
+AssetManager::RawHandle AssetManager::FindCached(std::string_view path, std::type_index type) {
+    const auto key = TypeKey(type) + "|" + CacheKey(path);
+    auto i = m_Impl->byKey.find(key);
+    if (i == m_Impl->byKey.end())
+        return {};
+    auto &slot = m_Impl->slots[i->second];
+    if (slot.references == std::numeric_limits<std::uint32_t>::max())
+        throw std::overflow_error("asset reference limit");
+    ++slot.references;
+    return {static_cast<std::uint32_t>(i->second + 1), slot.generation};
+}
+AssetManager::RawHandle AssetManager::CommitDecoded(std::string_view path, Detail::DecodedAsset d) {
+    if (!d.error.empty())
+        throw std::runtime_error(d.error);
+    using Detail::AssetKind;
+    const auto type = d.kind == AssetKind::Text    ? std::type_index(typeid(TextAsset))
+                      : d.kind == AssetKind::Json  ? std::type_index(typeid(JsonAsset))
+                      : d.kind == AssetKind::Audio ? std::type_index(typeid(AudioAsset))
+                      : d.kind == AssetKind::Model ? std::type_index(typeid(ModelAsset))
+                                                   : std::type_index(typeid(TextureAsset));
+    const auto cached = FindCached(path, type);
+    if (cached.index != 0)
+        return cached;
+    if (d.kind == AssetKind::Text) {
+        auto a = std::make_shared<TextAsset>();
+        a->m_Text = std::move(d.text);
+        a->MarkLoaded(std::string(path));
+        return InsertAsset(path, typeid(TextAsset), a);
+    }
+    if (d.kind == AssetKind::Json) {
+        auto a = std::shared_ptr<JsonAsset>(std::move(d.json));
+        a->MarkLoaded(std::string(path));
+        return InsertAsset(path, typeid(JsonAsset), a);
+    }
+    if (d.kind == AssetKind::Audio) {
+        auto a = std::make_shared<AudioAsset>();
+        a->m_Data = std::make_shared<const std::vector<unsigned char>>(std::move(d.bytes));
+        a->m_Channels = 2;
+        a->m_SampleRate = 48000;
+        a->MarkLoaded(std::string(path));
+        return InsertAsset(path, typeid(AudioAsset), a);
+    }
+    if (!m_Impl->renderer)
+        throw std::logic_error("GPU asset requires render device");
+    if (d.kind == AssetKind::Model) {
+        auto a = std::make_shared<ModelAsset>();
+        a->m_Model = std::make_shared<Render3D::Model>(*d.model);
+        a->m_Data = std::move(d.model);
+        a->MarkLoaded(std::string(path));
+        return InsertAsset(path, typeid(ModelAsset), a);
+    }
+    auto a = std::make_shared<TextureAsset>();
+    Render::TextureDesc desc;
+    desc.width = d.width;
+    desc.height = d.height;
+    desc.pixels = d.bytes.data();
+    desc.format = Render::TextureFormat::RGBA8;
+    desc.filter = m_Impl->textureFilter;
+    desc.wrap = Render::TextureWrap::ClampToEdge;
+    if (!a->m_Texture.Create(desc))
+        throw std::runtime_error("texture upload failed");
+    a->m_Width = d.width;
+    a->m_Height = d.height;
+    a->m_Channels = d.channels;
+    a->MarkLoaded(std::string(path));
+    return InsertAsset(path, typeid(TextureAsset), a);
+}
+AssetManager::RawHandle AssetManager::LoadModel(std::string_view path) {
+    try {
+        return CommitDecoded(path, Detail::DecodeAsset(GetRoot(), Detail::AssetKind::Model,
+                                                       std::string(path), 64u * 1024u * 1024u));
+    } catch (const std::exception &ex) {
+        auto asset = std::make_shared<ModelAsset>();
+        asset->MarkPlaceholder(std::string(path), ex.what());
+        Log::Error("[assets] model: ", path, ": ", ex.what());
+        return InsertAsset(path, typeid(ModelAsset), asset);
+    }
 }
 
 } // namespace Engine::Assets

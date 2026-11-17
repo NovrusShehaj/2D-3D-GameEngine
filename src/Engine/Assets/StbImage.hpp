@@ -9,6 +9,7 @@
 namespace Engine::Assets::Detail {
 
 bool DecodeImage(const unsigned char *data, std::size_t size, int &width, int &height,
-                 int &channels, std::vector<unsigned char> &rgba, std::string &error);
+                 int &channels, std::vector<unsigned char> &rgba, std::string &error,
+                 std::size_t maxBytes = 64u * 1024u * 1024u);
 
 } // namespace Engine::Assets::Detail

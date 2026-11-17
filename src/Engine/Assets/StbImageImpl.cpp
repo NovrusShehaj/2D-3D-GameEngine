@@ -14,6 +14,7 @@
 
 #include "StbImage.hpp"
 
+#include <algorithm>
 #include <climits>
 #include <cstddef>
 #include <exception>
@@ -27,7 +28,8 @@ constexpr int kMaxDimension = 16384;
 } // namespace
 
 bool DecodeImage(const unsigned char *data, std::size_t size, int &width, int &height,
-                 int &channels, std::vector<unsigned char> &rgba, std::string &error) {
+                 int &channels, std::vector<unsigned char> &rgba, std::string &error,
+                 std::size_t maxBytes) {
     width = 0;
     height = 0;
     channels = 0;
@@ -55,12 +57,12 @@ bool DecodeImage(const unsigned char *data, std::size_t size, int &width, int &h
     if (probedWidth <= 0 || probedHeight <= 0 || probedWidth > kMaxDimension ||
         probedHeight > kMaxDimension ||
         static_cast<std::size_t>(probedWidth) * static_cast<std::size_t>(probedHeight) * 4u >
-            kMaxDecodedBytes) {
+            std::min(maxBytes, kMaxDecodedBytes)) {
         error = "image dimensions exceed the decoder limit";
         return false;
     }
 
-    stbi_set_flip_vertically_on_load(1);
+    stbi_set_flip_vertically_on_load_thread(1);
     stbi_uc *pixels =
         stbi_load_from_memory(data, static_cast<int>(size), &width, &height, &sourceChannels, 4);
     if (pixels == nullptr) {

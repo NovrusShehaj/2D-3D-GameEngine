@@ -170,6 +170,9 @@ bool AudioSystem::Pause(VoiceId id, bool paused) {
     v.paused = paused;
     return (paused ? ma_sound_stop(&v.sound) : ma_sound_start(&v.sound)) == MA_SUCCESS;
 }
+bool AudioSystem::HasVoice(VoiceId voice) const noexcept {
+    return m_Impl && m_Impl->voices.count(voice) != 0;
+}
 bool AudioSystem::IsPlaying(VoiceId id) const {
     if (!m_Impl || !m_Impl->focused)
         return false;

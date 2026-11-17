@@ -25,7 +25,9 @@ class JsonAsset final : public Asset {
 
     // Parses one JSON document. Returns false and fills error on malformed
     // input; the object remains invalid.
-    bool Parse(std::string_view text, std::string &error);
+    bool Parse(std::string_view text, std::string &error,
+               std::size_t maxDecodedBytes = 64u * 1024u * 1024u);
+    std::size_t GetMemoryBytes() const noexcept;
 
     bool IsValid() const noexcept;
     bool Has(std::string_view path) const noexcept;
