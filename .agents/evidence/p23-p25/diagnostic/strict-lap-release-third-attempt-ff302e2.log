@@ -1,0 +1,10 @@
+commit=ff302e21b068135a46d2883776c97eea7add513a source_clean=yes
+binary_sha256=a2cfa2bf146fe02a8fe8695d11418876e524445cf354727910e06d9956f420ad
+archive_sha256=0fc903d114c78fccd478b10f8f05307933e7e6635115922505c3555d24db372a
+$ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE build/release/OpenWorld --demo --verify-budgets --check-resources --null-audio --fps 60 --perf-csv strict-lap-perf.csv
+start_utc=2026-11-18T06:07:25Z
+openworld frames=2800 ticks=2829 laps=0 walked=8.0 driven=771.7 loads=331 rebases=4 peak_bytes=36103612 recoveries=0 peak_stream_ms=2.1770 hours=18.29
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+OpenWorld: streaming hitch budget exceeded: 2.17703 ms in one frame (world 2.17599 incl. 0 uploads 0 and rebase 0, navigation 0.001035, tick 2829)
+exit=1
+end_utc=2026-11-18T06:08:13Z

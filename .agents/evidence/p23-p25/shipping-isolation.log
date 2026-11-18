@@ -1,0 +1,10 @@
+$ check_no_imgui.py (shipping binaries) and --expect-present (DevUI positive control)
+ok   build/release/OpenWorld: no ImGui symbols
+ok   build/release/libOpenWorldCore.a: no ImGui symbols
+ok   build/release/Scene3D: no ImGui symbols
+ok   build/release/Platformer2D: no ImGui symbols
+ok   build/release/libEngine.a: no ImGui symbols
+ok   build/devui/libEngine.a: no ImGui symbols
+exit=0
+ok   build/devui/libDevUI.a: contains ImGui (control)
+exit=0

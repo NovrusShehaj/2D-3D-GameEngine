@@ -1,0 +1,104 @@
+Test project <repo>/build/tsan
+      Start 35: openworld-traversal
+      Start 12: platformer-playthrough
+      Start 17: scene3d-playthrough
+ 1/38 Test #17: scene3d-playthrough ..............   Passed  232.13 sec
+      Start 18: scene3d-replay-graphics
+ 2/38 Test #12: platformer-playthrough ...........   Passed  403.56 sec
+      Start 24: ai
+ 3/38 Test #18: scene3d-replay-graphics ..........   Passed  172.69 sec
+      Start 38: streaming-flythrough
+ 4/38 Test #24: ai ...............................   Passed   53.26 sec
+      Start 15: tutorial-3d-smoke
+ 5/38 Test #15: tutorial-3d-smoke ................   Passed   32.12 sec
+      Start 10: physics2d
+ 6/38 Test #38: streaming-flythrough .............   Passed  123.80 sec
+      Start 22: vehicles
+ 7/38 Test #10: physics2d ........................   Passed   45.72 sec
+      Start 16: platformer-replay-graphics
+ 8/38 Test #22: vehicles .........................   Passed   26.42 sec
+      Start 23: navigation
+ 9/38 Test #23: navigation .......................   Passed   26.83 sec
+      Start 25: render3d-advanced-unit
+10/38 Test #16: platformer-replay-graphics .......   Passed   56.48 sec
+      Start  5: devui-headless
+11/38 Test #25: render3d-advanced-unit ...........   Passed    9.80 sec
+      Start  2: graphics-window-lifecycle
+12/38 Test  #5: devui-headless ...................   Passed   10.55 sec
+      Start 32: world-streaming
+13/38 Test #32: world-streaming ..................   Passed   11.35 sec
+      Start 21: physics3d
+14/38 Test  #2: graphics-window-lifecycle ........   Passed   23.06 sec
+      Start 26: audio-environment
+15/38 Test #26: audio-environment ................   Passed    2.37 sec
+      Start 29: render3d-import
+16/38 Test #29: render3d-import ..................   Passed    4.17 sec
+      Start 30: render3d-images
+17/38 Test #21: physics3d ........................   Passed   13.02 sec
+      Start 37: jolt-completion-barrier
+18/38 Test #37: jolt-completion-barrier ..........   Passed    1.23 sec
+      Start  6: devui-scene3d-inspector
+19/38 Test  #6: devui-scene3d-inspector ..........   Passed    1.35 sec
+      Start 11: audio
+20/38 Test #30: render3d-images ..................   Passed    8.96 sec
+      Start 34: scripting
+21/38 Test #34: scripting ........................   Passed    1.26 sec
+      Start 31: jobs-async
+22/38 Test #11: audio ............................   Passed    3.13 sec
+      Start  7: devui-render
+23/38 Test #31: jobs-async .......................   Passed    0.98 sec
+      Start 19: animation3d-images
+24/38 Test  #7: devui-render .....................   Passed    1.37 sec
+      Start 28: animation-ik
+25/38 Test #28: animation-ik .....................   Passed    0.30 sec
+      Start 14: tutorial-platformer-smoke
+26/38 Test #19: animation3d-images ...............   Passed    1.66 sec
+      Start  9: render2d-core
+27/38 Test #14: tutorial-platformer-smoke ........   Passed    0.93 sec
+      Start  1: engine-tests
+28/38 Test  #1: engine-tests .....................   Passed    0.35 sec
+      Start 36: streaming-images
+29/38 Test  #9: render2d-core ....................   Passed    0.67 sec
+      Start  8: hot-reload-graphics
+30/38 Test  #8: hot-reload-graphics ..............   Passed    0.51 sec
+      Start  4: render-core
+31/38 Test #36: streaming-images .................   Passed    0.93 sec
+      Start 33: streaming-policy
+32/38 Test #33: streaming-policy .................   Passed    0.08 sec
+      Start 20: animation3d
+33/38 Test  #4: render-core ......................   Passed    0.44 sec
+      Start 13: tutorial-snippets
+34/38 Test #13: tutorial-snippets ................   Passed    0.06 sec
+      Start  3: engine-assertion-failure
+35/38 Test #20: animation3d ......................   Passed    0.08 sec
+      Start 27: render3d-advanced-images
+36/38 Test  #3: engine-assertion-failure .........   Passed    0.02 sec
+37/38 Test #27: render3d-advanced-images .........   Passed    3.34 sec
+38/38 Test #35: openworld-traversal ..............   Passed  1412.21 sec
+
+100% tests passed out of 38
+
+Label Time Summary:
+ai             = 1492.60 sec*proc (4 tests)
+animation3d    =   2.03 sec*proc (3 tests)
+audio          =   5.50 sec*proc (2 tests)
+devui          =  13.27 sec*proc (3 tests)
+docs           =   0.06 sec*proc (1 test)
+graphics       = 426.98 sec*proc (14 tests)
+hotreload      =   0.51 sec*proc (1 test)
+jobs           =   3.14 sec*proc (3 tests)
+navigation     =  26.83 sec*proc (1 test)
+openworld      = 1412.21 sec*proc (1 test)
+physics2d      =  45.72 sec*proc (1 test)
+physics3d      =  40.67 sec*proc (3 tests)
+platformer     = 460.97 sec*proc (3 tests)
+render         =   0.44 sec*proc (1 test)
+render2d       =   0.67 sec*proc (1 test)
+render3d       =  26.27 sec*proc (4 tests)
+scene3d        = 438.30 sec*proc (4 tests)
+scripting      =   1.26 sec*proc (1 test)
+streaming      = 1549.36 sec*proc (6 tests)
+unit           = 2260.22 sec*proc (24 tests)
+vehicles       =  26.42 sec*proc (1 test)
+
+Total Test time (real) = 1412.22 sec

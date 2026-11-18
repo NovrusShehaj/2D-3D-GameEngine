@@ -1,0 +1,132 @@
+start_utc=2026-11-18T08:23:42Z
+$ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE ./OpenWorld --archive openworld-128.pack --demo --loop --seconds 7200 --fps 60 --null-audio --check-resources --perf-csv soak-perf.csv
+driver mesa_glthread=false
+memory ticks=3600 elapsed_s=60 lap=0 rss_bytes=94924800 peak_rss_bytes=94924800 stream_bytes=24529292 resident_cells=111 bodies=229 nav_tiles=111 gpu_objects=1475 assets=4 voices=7
+memory ticks=7200 elapsed_s=120 lap=0 rss_bytes=95371264 peak_rss_bytes=95371264 stream_bytes=24264164 resident_cells=110 bodies=221 nav_tiles=110 gpu_objects=1463 assets=4 voices=7
+memory ticks=10800 elapsed_s=180 lap=0 rss_bytes=96149504 peak_rss_bytes=96149504 stream_bytes=24381708 resident_cells=110 bodies=234 nav_tiles=110 gpu_objects=1463 assets=4 voices=7
+memory ticks=14400 elapsed_s=240 lap=0 rss_bytes=96432128 peak_rss_bytes=96432128 stream_bytes=24884848 resident_cells=111 bodies=257 nav_tiles=111 gpu_objects=1527 assets=4 voices=7
+memory ticks=18000 elapsed_s=300 lap=0 rss_bytes=96444416 peak_rss_bytes=96444416 stream_bytes=24106296 resident_cells=109 bodies=226 nav_tiles=109 gpu_objects=1451 assets=4 voices=7
+memory ticks=21600 elapsed_s=360 lap=0 rss_bytes=96440320 peak_rss_bytes=96440320 stream_bytes=24096588 resident_cells=109 bodies=225 nav_tiles=109 gpu_objects=1451 assets=4 voices=7
+memory ticks=25200 elapsed_s=420 lap=0 rss_bytes=96444416 peak_rss_bytes=96444416 stream_bytes=24599352 resident_cells=109 bodies=265 nav_tiles=109 gpu_objects=1519 assets=4 voices=7
+memory ticks=28800 elapsed_s=480 lap=0 rss_bytes=98426880 peak_rss_bytes=98426880 stream_bytes=27425836 resident_cells=120 bodies=315 nav_tiles=120 gpu_objects=1711 assets=4 voices=11
+memory ticks=32400 elapsed_s=540 lap=0 rss_bytes=100057088 peak_rss_bytes=100057088 stream_bytes=30671096 resident_cells=137 bodies=311 nav_tiles=137 gpu_objects=1843 assets=4 voices=11
+memory ticks=36000 elapsed_s=600 lap=0 rss_bytes=101744640 peak_rss_bytes=101744640 stream_bytes=30638088 resident_cells=137 bodies=308 nav_tiles=137 gpu_objects=1843 assets=4 voices=11
+memory ticks=39600 elapsed_s=660 lap=0 rss_bytes=101900288 peak_rss_bytes=101900288 stream_bytes=30734628 resident_cells=137 bodies=317 nav_tiles=137 gpu_objects=1843 assets=4 voices=11
+memory ticks=43200 elapsed_s=720 lap=0 rss_bytes=101933056 peak_rss_bytes=101933056 stream_bytes=31244260 resident_cells=140 bodies=308 nav_tiles=140 gpu_objects=1879 assets=4 voices=11
+memory ticks=46800 elapsed_s=780 lap=0 rss_bytes=102621184 peak_rss_bytes=102621184 stream_bytes=30624444 resident_cells=137 bodies=306 nav_tiles=137 gpu_objects=1843 assets=4 voices=11
+memory ticks=50400 elapsed_s=840 lap=0 rss_bytes=102649856 peak_rss_bytes=102649856 stream_bytes=30048404 resident_cells=134 bodies=308 nav_tiles=134 gpu_objects=1807 assets=4 voices=11
+memory ticks=54000 elapsed_s=900 lap=0 rss_bytes=103243776 peak_rss_bytes=103243776 stream_bytes=30783952 resident_cells=138 bodies=303 nav_tiles=138 gpu_objects=1855 assets=4 voices=11
+memory ticks=57600 elapsed_s=960 lap=0 rss_bytes=103243776 peak_rss_bytes=103243776 stream_bytes=30802612 resident_cells=138 bodies=304 nav_tiles=138 gpu_objects=1855 assets=4 voices=11
+memory ticks=61200 elapsed_s=1020 lap=0 rss_bytes=103243776 peak_rss_bytes=103243776 stream_bytes=30513668 resident_cells=136 bodies=316 nav_tiles=136 gpu_objects=1831 assets=4 voices=11
+memory ticks=64800 elapsed_s=1080 lap=0 rss_bytes=103612416 peak_rss_bytes=103612416 stream_bytes=30617884 resident_cells=137 bodies=306 nav_tiles=137 gpu_objects=1843 assets=4 voices=11
+memory ticks=68400 elapsed_s=1140 lap=0 rss_bytes=103616512 peak_rss_bytes=103616512 stream_bytes=30841676 resident_cells=138 bodies=308 nav_tiles=138 gpu_objects=1855 assets=4 voices=11
+memory ticks=72000 elapsed_s=1200 lap=0 rss_bytes=103645184 peak_rss_bytes=103645184 stream_bytes=25251240 resident_cells=110 bodies=297 nav_tiles=110 gpu_objects=1591 assets=4 voices=11
+lap=1 elapsed_s=1203.6 ticks=72216 frames=65148 bodies=296 nav_tiles=112 resident_cells=113 gpu_objects=1627 assets=4 voices=11 loads=3618 unloads=3505 rebases=32 peak_bytes=38945008 peak_stream_ms=32.183 walked=3893 driven=7840 recoveries=0 rss_bytes=103645184 peak_rss_bytes=103645184
+memory ticks=75600 elapsed_s=1260 lap=1 rss_bytes=103645184 peak_rss_bytes=103645184 stream_bytes=24057844 resident_cells=109 bodies=222 nav_tiles=109 gpu_objects=1451 assets=4 voices=11
+memory ticks=79200 elapsed_s=1320 lap=1 rss_bytes=103641088 peak_rss_bytes=103641088 stream_bytes=24021760 resident_cells=109 bodies=217 nav_tiles=109 gpu_objects=1451 assets=4 voices=11
+memory ticks=82800 elapsed_s=1380 lap=1 rss_bytes=103645184 peak_rss_bytes=103645184 stream_bytes=28606796 resident_cells=110 bodies=237 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=86400 elapsed_s=1440 lap=1 rss_bytes=103649280 peak_rss_bytes=103649280 stream_bytes=32387060 resident_cells=107 bodies=240 nav_tiles=106 gpu_objects=1467 assets=4 voices=11
+memory ticks=90000 elapsed_s=1500 lap=1 rss_bytes=103649280 peak_rss_bytes=103649280 stream_bytes=28602400 resident_cells=110 bodies=228 nav_tiles=109 gpu_objects=1463 assets=4 voices=11
+memory ticks=93600 elapsed_s=1560 lap=1 rss_bytes=103653376 peak_rss_bytes=103653376 stream_bytes=24077188 resident_cells=109 bodies=223 nav_tiles=109 gpu_objects=1451 assets=4 voices=11
+memory ticks=97200 elapsed_s=1620 lap=1 rss_bytes=103653376 peak_rss_bytes=103653376 stream_bytes=25116180 resident_cells=111 bodies=275 nav_tiles=111 gpu_objects=1551 assets=4 voices=11
+memory ticks=100800 elapsed_s=1680 lap=1 rss_bytes=103653376 peak_rss_bytes=103653376 stream_bytes=27637632 resident_cells=121 bodies=308 nav_tiles=120 gpu_objects=1715 assets=4 voices=11
+memory ticks=104400 elapsed_s=1740 lap=1 rss_bytes=103661568 peak_rss_bytes=103661568 stream_bytes=31305012 resident_cells=140 bodies=313 nav_tiles=140 gpu_objects=1883 assets=4 voices=11
+memory ticks=108000 elapsed_s=1800 lap=1 rss_bytes=104431616 peak_rss_bytes=104431616 stream_bytes=30821584 resident_cells=138 bodies=305 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=111600 elapsed_s=1860 lap=1 rss_bytes=104984576 peak_rss_bytes=104984576 stream_bytes=31000296 resident_cells=138 bodies=322 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=115200 elapsed_s=1920 lap=1 rss_bytes=104984576 peak_rss_bytes=104984576 stream_bytes=30744572 resident_cells=138 bodies=297 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=118800 elapsed_s=1980 lap=1 rss_bytes=104984576 peak_rss_bytes=104984576 stream_bytes=31561996 resident_cells=141 bodies=319 nav_tiles=141 gpu_objects=1895 assets=4 voices=11
+memory ticks=122400 elapsed_s=2040 lap=1 rss_bytes=104980480 peak_rss_bytes=104980480 stream_bytes=30744656 resident_cells=137 bodies=317 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=126000 elapsed_s=2100 lap=1 rss_bytes=105254912 peak_rss_bytes=105254912 stream_bytes=30837032 resident_cells=138 bodies=306 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=129600 elapsed_s=2160 lap=1 rss_bytes=105377792 peak_rss_bytes=105377792 stream_bytes=30888684 resident_cells=138 bodies=311 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=133200 elapsed_s=2220 lap=1 rss_bytes=105381888 peak_rss_bytes=105381888 stream_bytes=31126032 resident_cells=139 bodies=316 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=136800 elapsed_s=2280 lap=1 rss_bytes=105385984 peak_rss_bytes=105385984 stream_bytes=30682836 resident_cells=137 bodies=311 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=140400 elapsed_s=2340 lap=1 rss_bytes=105390080 peak_rss_bytes=105390080 stream_bytes=31010212 resident_cells=138 bodies=322 nav_tiles=138 gpu_objects=1875 assets=4 voices=11
+lap=2 elapsed_s=2389.7 ticks=143382 frames=132530 bodies=295 nav_tiles=112 resident_cells=113 gpu_objects=1627 assets=4 voices=11 loads=7143 unloads=7030 rebases=63 peak_bytes=39463944 peak_stream_ms=32.183 walked=7790 driven=15672 recoveries=0 rss_bytes=105406464 peak_rss_bytes=105406464
+memory ticks=144000 elapsed_s=2400 lap=2 rss_bytes=105406464 peak_rss_bytes=105406464 stream_bytes=27244524 resident_cells=120 bodies=297 nav_tiles=120 gpu_objects=1707 assets=4 voices=11
+memory ticks=147600 elapsed_s=2460 lap=2 rss_bytes=105410560 peak_rss_bytes=105410560 stream_bytes=28596700 resident_cells=110 bodies=228 nav_tiles=109 gpu_objects=1463 assets=4 voices=11
+memory ticks=151200 elapsed_s=2520 lap=2 rss_bytes=105410560 peak_rss_bytes=105410560 stream_bytes=24534692 resident_cells=111 bodies=221 nav_tiles=110 gpu_objects=1475 assets=4 voices=11
+memory ticks=154800 elapsed_s=2580 lap=2 rss_bytes=105410560 peak_rss_bytes=105410560 stream_bytes=24317264 resident_cells=110 bodies=228 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=158400 elapsed_s=2640 lap=2 rss_bytes=105410560 peak_rss_bytes=105410560 stream_bytes=25520716 resident_cells=111 bodies=308 nav_tiles=111 gpu_objects=1603 assets=4 voices=11
+memory ticks=162000 elapsed_s=2700 lap=2 rss_bytes=105410560 peak_rss_bytes=105410560 stream_bytes=24217600 resident_cells=110 bodies=217 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=165600 elapsed_s=2760 lap=2 rss_bytes=105410560 peak_rss_bytes=105410560 stream_bytes=24353948 resident_cells=110 bodies=231 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=169200 elapsed_s=2820 lap=2 rss_bytes=105410560 peak_rss_bytes=105410560 stream_bytes=23805116 resident_cells=108 bodies=217 nav_tiles=108 gpu_objects=1439 assets=4 voices=11
+memory ticks=172800 elapsed_s=2880 lap=2 rss_bytes=105447424 peak_rss_bytes=105447424 stream_bytes=27745328 resident_cells=122 bodies=305 nav_tiles=122 gpu_objects=1735 assets=4 voices=11
+memory ticks=176400 elapsed_s=2940 lap=2 rss_bytes=105447424 peak_rss_bytes=105447424 stream_bytes=31109100 resident_cells=139 bodies=313 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=180000 elapsed_s=3000 lap=2 rss_bytes=105447424 peak_rss_bytes=105447424 stream_bytes=30703004 resident_cells=137 bodies=313 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=183600 elapsed_s=3060 lap=2 rss_bytes=105447424 peak_rss_bytes=105447424 stream_bytes=30957212 resident_cells=138 bodies=319 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=187200 elapsed_s=3120 lap=2 rss_bytes=105443328 peak_rss_bytes=105443328 stream_bytes=31078712 resident_cells=139 bodies=310 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=190800 elapsed_s=3180 lap=2 rss_bytes=105443328 peak_rss_bytes=105443328 stream_bytes=31057920 resident_cells=139 bodies=308 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=194400 elapsed_s=3240 lap=2 rss_bytes=105443328 peak_rss_bytes=105443328 stream_bytes=30764024 resident_cells=137 bodies=318 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=198000 elapsed_s=3300 lap=2 rss_bytes=105443328 peak_rss_bytes=105443328 stream_bytes=30858912 resident_cells=138 bodies=309 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=201600 elapsed_s=3360 lap=2 rss_bytes=105443328 peak_rss_bytes=105443328 stream_bytes=31416904 resident_cells=141 bodies=304 nav_tiles=141 gpu_objects=1895 assets=4 voices=11
+memory ticks=205200 elapsed_s=3420 lap=2 rss_bytes=105447424 peak_rss_bytes=105447424 stream_bytes=31250844 resident_cells=139 bodies=327 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=208800 elapsed_s=3480 lap=2 rss_bytes=105447424 peak_rss_bytes=105447424 stream_bytes=30821228 resident_cells=138 bodies=306 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=212400 elapsed_s=3540 lap=2 rss_bytes=105447424 peak_rss_bytes=105447424 stream_bytes=30894600 resident_cells=138 bodies=313 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=216000 elapsed_s=3600 lap=2 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=25645788 resident_cells=112 bodies=296 nav_tiles=112 gpu_objects=1611 assets=4 voices=11
+lap=3 elapsed_s=3615.4 ticks=216921 frames=204411 bodies=297 nav_tiles=112 resident_cells=113 gpu_objects=1627 assets=4 voices=11 loads=10668 unloads=10555 rebases=94 peak_bytes=39463944 peak_stream_ms=32.183 walked=11687 driven=23517 recoveries=0 rss_bytes=105451520 peak_rss_bytes=105451520
+memory ticks=219600 elapsed_s=3660 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=24151188 resident_cells=109 bodies=231 nav_tiles=109 gpu_objects=1451 assets=4 voices=11
+memory ticks=223200 elapsed_s=3720 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=21193548 resident_cells=96 bodies=195 nav_tiles=96 gpu_objects=1295 assets=4 voices=11
+memory ticks=226800 elapsed_s=3780 lap=3 rss_bytes=105447424 peak_rss_bytes=105447424 stream_bytes=23428328 resident_cells=106 bodies=219 nav_tiles=106 gpu_objects=1415 assets=4 voices=11
+memory ticks=230400 elapsed_s=3840 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=29254216 resident_cells=109 bodies=300 nav_tiles=109 gpu_objects=1579 assets=4 voices=11
+memory ticks=234000 elapsed_s=3900 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=24217600 resident_cells=110 bodies=217 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=237600 elapsed_s=3960 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=24353948 resident_cells=110 bodies=231 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=241200 elapsed_s=4020 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=24245796 resident_cells=110 bodies=222 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=244800 elapsed_s=4080 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=26974724 resident_cells=118 bodies=310 nav_tiles=118 gpu_objects=1687 assets=4 voices=11
+memory ticks=248400 elapsed_s=4140 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=30915680 resident_cells=138 bodies=314 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=252000 elapsed_s=4200 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=31093132 resident_cells=139 bodies=312 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=255600 elapsed_s=4260 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=31208804 resident_cells=139 bodies=323 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=259200 elapsed_s=4320 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=30846872 resident_cells=138 bodies=307 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=262800 elapsed_s=4380 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=30848384 resident_cells=138 bodies=307 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=266400 elapsed_s=4440 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=30302868 resident_cells=135 bodies=313 nav_tiles=135 gpu_objects=1823 assets=4 voices=11
+memory ticks=270000 elapsed_s=4500 lap=3 rss_bytes=105451520 peak_rss_bytes=105451520 stream_bytes=30638152 resident_cells=137 bodies=306 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=273600 elapsed_s=4560 lap=3 rss_bytes=106606592 peak_rss_bytes=106606592 stream_bytes=30836724 resident_cells=138 bodies=306 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=277200 elapsed_s=4620 lap=3 rss_bytes=106606592 peak_rss_bytes=106606592 stream_bytes=30788560 resident_cells=137 bodies=321 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=280800 elapsed_s=4680 lap=3 rss_bytes=106659840 peak_rss_bytes=106659840 stream_bytes=31333800 resident_cells=140 bodies=316 nav_tiles=140 gpu_objects=1883 assets=4 voices=11
+memory ticks=284400 elapsed_s=4740 lap=3 rss_bytes=106659840 peak_rss_bytes=106659840 stream_bytes=30705200 resident_cells=137 bodies=313 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=288000 elapsed_s=4800 lap=3 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=25019788 resident_cells=109 bodies=298 nav_tiles=109 gpu_objects=1579 assets=4 voices=11
+lap=4 elapsed_s=4806.3 ticks=288379 frames=268688 bodies=300 nav_tiles=112 resident_cells=113 gpu_objects=1627 assets=4 voices=11 loads=14193 unloads=14080 rebases=125 peak_bytes=39463944 peak_stream_ms=32.183 walked=15583 driven=31349 recoveries=0 rss_bytes=106663936 peak_rss_bytes=106663936
+memory ticks=291600 elapsed_s=4860 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=24121100 resident_cells=109 bodies=228 nav_tiles=109 gpu_objects=1451 assets=4 voices=11
+memory ticks=295200 elapsed_s=4920 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=25387852 resident_cells=96 bodies=194 nav_tiles=96 gpu_objects=1295 assets=4 voices=11
+memory ticks=298800 elapsed_s=4980 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=24530848 resident_cells=111 bodies=231 nav_tiles=111 gpu_objects=1475 assets=4 voices=11
+memory ticks=302400 elapsed_s=5040 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=25530508 resident_cells=111 bodies=307 nav_tiles=111 gpu_objects=1603 assets=4 voices=11
+memory ticks=306000 elapsed_s=5100 lap=4 rss_bytes=106659840 peak_rss_bytes=106659840 stream_bytes=24217600 resident_cells=110 bodies=217 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=309600 elapsed_s=5160 lap=4 rss_bytes=106659840 peak_rss_bytes=106659840 stream_bytes=28485136 resident_cells=110 bodies=216 nav_tiles=109 gpu_objects=1463 assets=4 voices=11
+memory ticks=313200 elapsed_s=5220 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=24237588 resident_cells=110 bodies=220 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=316800 elapsed_s=5280 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=27765896 resident_cells=122 bodies=308 nav_tiles=122 gpu_objects=1735 assets=4 voices=11
+memory ticks=320400 elapsed_s=5340 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=31087864 resident_cells=139 bodies=312 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=324000 elapsed_s=5400 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=31133572 resident_cells=139 bodies=318 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=327600 elapsed_s=5460 lap=4 rss_bytes=106663936 peak_rss_bytes=106663936 stream_bytes=31177536 resident_cells=139 bodies=320 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=331200 elapsed_s=5520 lap=4 rss_bytes=107667456 peak_rss_bytes=107667456 stream_bytes=30877928 resident_cells=138 bodies=310 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=334800 elapsed_s=5580 lap=4 rss_bytes=107671552 peak_rss_bytes=107671552 stream_bytes=31268912 resident_cells=140 bodies=309 nav_tiles=140 gpu_objects=1883 assets=4 voices=11
+memory ticks=338400 elapsed_s=5640 lap=4 rss_bytes=107671552 peak_rss_bytes=107671552 stream_bytes=31204904 resident_cells=139 bodies=321 nav_tiles=139 gpu_objects=1871 assets=4 voices=11
+memory ticks=342000 elapsed_s=5700 lap=4 rss_bytes=107671552 peak_rss_bytes=107671552 stream_bytes=30869024 resident_cells=138 bodies=309 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=345600 elapsed_s=5760 lap=4 rss_bytes=107671552 peak_rss_bytes=107671552 stream_bytes=30575492 resident_cells=137 bodies=300 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=349200 elapsed_s=5820 lap=4 rss_bytes=107671552 peak_rss_bytes=107671552 stream_bytes=31671620 resident_cells=141 bodies=329 nav_tiles=141 gpu_objects=1895 assets=4 voices=11
+memory ticks=352800 elapsed_s=5880 lap=4 rss_bytes=107683840 peak_rss_bytes=107683840 stream_bytes=30621292 resident_cells=137 bodies=305 nav_tiles=137 gpu_objects=1847 assets=4 voices=11
+memory ticks=356400 elapsed_s=5940 lap=4 rss_bytes=107687936 peak_rss_bytes=107687936 stream_bytes=30884444 resident_cells=138 bodies=311 nav_tiles=138 gpu_objects=1859 assets=4 voices=11
+memory ticks=360000 elapsed_s=6000 lap=4 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=25182792 resident_cells=110 bodies=294 nav_tiles=110 gpu_objects=1587 assets=4 voices=11
+lap=5 elapsed_s=6017.4 ticks=361045 frames=340522 bodies=296 nav_tiles=112 resident_cells=112 gpu_objects=1615 assets=4 voices=11 loads=17717 unloads=17605 rebases=156 peak_bytes=39463944 peak_stream_ms=32.183 walked=19482 driven=39189 recoveries=0 rss_bytes=107704320 peak_rss_bytes=107704320
+memory ticks=363600 elapsed_s=6060 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=24561348 resident_cells=111 bodies=232 nav_tiles=111 gpu_objects=1475 assets=4 voices=11
+memory ticks=367200 elapsed_s=6120 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=22507088 resident_cells=102 bodies=206 nav_tiles=102 gpu_objects=1367 assets=4 voices=11
+memory ticks=370800 elapsed_s=6180 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=24329760 resident_cells=110 bodies=230 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=374400 elapsed_s=6240 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=25711200 resident_cells=112 bodies=297 nav_tiles=111 gpu_objects=1615 assets=4 voices=11
+memory ticks=378000 elapsed_s=6300 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=24331824 resident_cells=111 bodies=209 nav_tiles=111 gpu_objects=1475 assets=4 voices=11
+memory ticks=381600 elapsed_s=6360 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=28414544 resident_cells=110 bodies=218 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=385200 elapsed_s=6420 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=24237588 resident_cells=110 bodies=220 nav_tiles=110 gpu_objects=1463 assets=4 voices=11
+memory ticks=388800 elapsed_s=6480 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=27765896 resident_cells=122 bodies=311 nav_tiles=122 gpu_objects=1735 assets=4 voices=11
+memory ticks=392400 elapsed_s=6540 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=30833400 resident_cells=138 bodies=307 nav_tiles=138 gpu_objects=1855 assets=4 voices=11
+memory ticks=396000 elapsed_s=6600 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=30879108 resident_cells=138 bodies=314 nav_tiles=138 gpu_objects=1855 assets=4 voices=11
+memory ticks=399600 elapsed_s=6660 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=30923072 resident_cells=138 bodies=316 nav_tiles=138 gpu_objects=1855 assets=4 voices=11
+memory ticks=403200 elapsed_s=6720 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=30623464 resident_cells=137 bodies=307 nav_tiles=137 gpu_objects=1843 assets=4 voices=11
+memory ticks=406800 elapsed_s=6780 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=30793960 resident_cells=138 bodies=305 nav_tiles=138 gpu_objects=1855 assets=4 voices=11
+memory ticks=410400 elapsed_s=6840 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=30950440 resident_cells=138 bodies=318 nav_tiles=138 gpu_objects=1855 assets=4 voices=11
+memory ticks=414000 elapsed_s=6900 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=30614560 resident_cells=137 bodies=305 nav_tiles=137 gpu_objects=1843 assets=4 voices=11
+memory ticks=417600 elapsed_s=6960 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=30321028 resident_cells=136 bodies=296 nav_tiles=136 gpu_objects=1831 assets=4 voices=11
+memory ticks=421200 elapsed_s=7020 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=31196784 resident_cells=139 bodies=323 nav_tiles=139 gpu_objects=1867 assets=4 voices=11
+memory ticks=424800 elapsed_s=7080 lap=5 rss_bytes=107700224 peak_rss_bytes=107700224 stream_bytes=30366828 resident_cells=136 bodies=303 nav_tiles=136 gpu_objects=1831 assets=4 voices=11
+memory ticks=428400 elapsed_s=7140 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=30629980 resident_cells=137 bodies=307 nav_tiles=137 gpu_objects=1843 assets=4 voices=11
+memory ticks=432000 elapsed_s=7200 lap=5 rss_bytes=107704320 peak_rss_bytes=107704320 stream_bytes=24784712 resident_cells=108 bodies=293 nav_tiles=108 gpu_objects=1563 assets=4 voices=11
+openworld frames=410493 ticks=432000 laps=5 walked=23305.7 driven=47020.6 loads=21218 rebases=187 peak_bytes=39463944 recoveries=0 peak_stream_ms=32.1832 peak_stream_cpu_ms=3.6167 peak_stream_wait_ms=30.8172 preempted_overruns=0 hours=17.58
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+exit=0
+end_utc=2026-11-18T10:23:44Z

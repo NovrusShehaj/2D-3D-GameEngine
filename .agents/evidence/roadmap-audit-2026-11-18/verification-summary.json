@@ -1,0 +1,128 @@
+{
+  "scope": "Audit only. Existing configured builds/dependencies. Tests ran on dirty snapshot; final-state records later edits. No source fixes, timeout relaxation, new suppressions, engine worker disablement or skipped registered tests.",
+  "environment": {
+    "XDG_SESSION_TYPE": "x11",
+    "LIBGL_ALWAYS_SOFTWARE": "1",
+    "LP_NUM_THREADS": "0",
+    "TSAN_OPTIONS": "halt_on_error=1",
+    "ASAN_OPTIONS": "detect_leaks=1",
+    "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1",
+    "MAKEFLAGS": "--jobserver-style=pipe"
+  },
+  "release": {
+    "build_exit": 0,
+    "suite_passed": 34,
+    "suite_total": 35,
+    "ctest_exit": 8,
+    "failure": "tutorial-3d-smoke 60.07s timeout",
+    "receipt": "release-commands.json"
+  },
+  "sanitize": {
+    "build_exit": 0,
+    "passed": 8,
+    "total": 8,
+    "ctest_exit": 0,
+    "receipt": "sanitize-commands.json"
+  },
+  "tsan": {
+    "build_exit": 0,
+    "passed": 8,
+    "total": 8,
+    "ctest_exit": 0,
+    "receipt": "tsan-commands.json",
+    "full_38_test_suite_rerun": false
+  },
+  "tutorial_comparisons": [
+    {
+      "command": [
+        "ctest",
+        "--test-dir",
+        "build/release",
+        "-R",
+        "^tutorial-3d-smoke$",
+        "--output-on-failure",
+        "--no-tests=error"
+      ],
+      "environment": "Same audit environment; sanitizer work active",
+      "ctest_exit": 8,
+      "seconds": 60.07,
+      "log": "release-tutorial-isolated.log"
+    },
+    {
+      "command": [
+        "ctest",
+        "--test-dir",
+        "build/release",
+        "-R",
+        "^tutorial-3d-smoke$",
+        "--output-on-failure",
+        "--no-tests=error"
+      ],
+      "environment": "LIBGL_ALWAYS_SOFTWARE and LP_NUM_THREADS unset; Intel driver",
+      "ctest_exit": 0,
+      "seconds": 1.35,
+      "log": "release-tutorial-hardware.log"
+    },
+    {
+      "command": [
+        "ctest",
+        "--test-dir",
+        "build/release",
+        "-R",
+        "^tutorial-3d-smoke$",
+        "--output-on-failure",
+        "--no-tests=error"
+      ],
+      "environment": "Same isolated-software audit environment; heavy sanitizer work completed",
+      "ctest_exit": 0,
+      "seconds": 55.95,
+      "log": "release-tutorial-after-sanitizers.log"
+    },
+    {
+      "command": [
+        "ctest",
+        "--test-dir",
+        "build/release",
+        "-R",
+        "^tutorial-3d-smoke$",
+        "--output-on-failure",
+        "--no-tests=error"
+      ],
+      "environment": "LIBGL_ALWAYS_SOFTWARE=1, LP_NUM_THREADS unset; sanitizer work completed",
+      "ctest_exit": 0,
+      "seconds": 16.97,
+      "log": "release-tutorial-default-mesa.log"
+    }
+  ],
+  "probes": [
+    {
+      "finding": "AUD-01",
+      "exit": 0,
+      "meaning": "Issue reproduced: maxPending=1, accepted/cancelled32, queued32, geometryOwners33, pending0",
+      "log": "navigation-cancellation-probe.log"
+    },
+    {
+      "finding": "AUD-03",
+      "exit": 1,
+      "meaning": "Expected sanitizer rejection of NaN-to-int conversion",
+      "instrumentation": "undefined,float-cast-overflow",
+      "log": "cluster-camera-probe.log"
+    }
+  ],
+  "other_checks": {
+    "authored_format": 0,
+    "actionlint": 0,
+    "generated_openworld": 0,
+    "tutorial_snippets": 0,
+    "manifest_review": "manifest-review.json",
+    "audit_evidence_secret_scan": {
+      "scanner_exit": 1,
+      "raw_findings": 10,
+      "confirmed_credentials": 0,
+      "review": "secrets-review.json"
+    }
+  },
+  "final_source_snapshot": "final-state.json",
+  "updated_roadmap_sha256": "e18468a4cdfd090dad1b3dff0a343ffbe381640705a08734ab6433ab2b0d0e11",
+  "later_external_cmake_change": "RecastDependency.cmake gained third-party-only -Wno-nontrivial-memcall after fresh builds; not validated by this audit."
+}

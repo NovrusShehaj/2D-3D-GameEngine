@@ -1,0 +1,12 @@
+commit=50d29c9feff33758360a040f35998c5c25497c58 source_clean=yes
+binary_sha256=a99c68ac38082acfa87b815fc70f5ecd5fbe3d2b361f4d8e4eef5fee6ff38266
+archive_sha256=0fc903d114c78fccd478b10f8f05307933e7e6635115922505c3555d24db372a
+environment: Intel iris Mesa 26.2.5, X11/XWayland (OpenWorld defaults)
+$  build/release/OpenWorld --demo --verify-budgets --check-resources --null-audio --fps 60 --perf-csv strict-lap-release-perf.csv
+start_utc=2026-11-18T08:01:04Z
+driver mesa_glthread=false
+lap=1 elapsed_s=1203.6 ticks=72215 frames=70416 bodies=299 nav_tiles=112 resident_cells=113 gpu_objects=1627 assets=4 voices=11 loads=3618 unloads=3505 rebases=32 peak_bytes=38945008 peak_stream_ms=1.323 walked=3893 driven=7840 recoveries=0 rss_bytes=107184128 peak_rss_bytes=107184128
+openworld frames=70416 ticks=72215 laps=1 walked=3892.9 driven=7840.5 loads=3618 rebases=32 peak_bytes=38945008 recoveries=0 peak_stream_ms=1.3231 peak_stream_cpu_ms=0.9810 peak_stream_wait_ms=1.0027 preempted_overruns=0 hours=13.57
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+exit=0
+end_utc=2026-11-18T08:21:08Z

@@ -1,0 +1,31 @@
+{
+  "main_remote_sha": "71e9c2fb58b12494740ee29b807bb6be4b7047fa",
+  "p23_p25_branch_remote_exists": false,
+  "verified_merged_prs": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "verified_open_prs": [
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "verified_draft_prs": [
+    12,
+    13,
+    15,
+    16
+  ],
+  "method": "GitHub connector PR searches is:merged/is:open/is:draft; git ls-remote --heads origin main <p23-p25 branch>; read-only audit"
+}

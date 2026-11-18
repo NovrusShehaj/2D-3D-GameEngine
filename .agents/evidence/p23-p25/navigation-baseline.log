@@ -1,0 +1,8 @@
+$ build/release/NavigationTests --baseline
+N-agent baseline (900 updates at 30 Hz, 128x128 m, 16 blocks)
+agents=100 all-near mean_ms=0.285 p99_ms=0.394 | LOD(<=128 near, 40 m) mean_ms=0.154 p99_ms=0.240 near=62 far=38
+agents=250 all-near mean_ms=0.824 p99_ms=1.615 | LOD(<=128 near, 40 m) mean_ms=0.401 p99_ms=0.549 near=128 far=122
+agents=500 all-near mean_ms=1.778 p99_ms=2.053 | LOD(<=128 near, 40 m) mean_ms=0.590 p99_ms=0.710 near=128 far=372
+agents=1000 all-near mean_ms=4.141 p99_ms=4.755 | LOD(<=128 near, 40 m) mean_ms=0.824 p99_ms=1.056 near=128 far=872
+navigation failures=0
+exit=0

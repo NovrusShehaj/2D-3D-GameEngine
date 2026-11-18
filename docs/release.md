@@ -271,3 +271,42 @@ interpret a logical payload ceiling as total process RSS or a universal frame
 latency guarantee. Upstream Lua numeric NaN/negative-zero limitations and the
 Jolt completion backport are recorded in THIRD_PARTY.md. No release tag is made
 until prerequisite gates, hosted CI and review/merge pass.
+
+## Release Gate C candidate (P23–P25) — NOT PASSED
+
+The owner requested P23–P25 on one combined branch
+(`feat/production-readiness-p23-p25-sandbox-gate-c`, stacked on the P20–P22
+branch). It adds vehicles, navigation, behaviour trees, traffic/crowd LOD, foot
+IK, clustered lighting/SSAO/SSR/probes/fog/weather/occlusion culling,
+environmental audio and the `OpenWorld` sandbox ([guide](sandbox.md), ADRs
+[0010](adr/0010-vehicles-navigation-ai.md)/[0011](adr/0011-advanced-rendering-and-audio.md)).
+Status per Gate C item is in the roadmap's Gate C record (§12.3); raw evidence
+is in `.agents/evidence/p23-p25/`. Summary:
+
+- **Met locally (Linux x86_64, this workstation):** vehicle regression scenes
+  (C4); path, crowd and traffic correctness tests (C5, first half); strict
+  real-GL walking-and-driving runs across the 4.1 km world within 128 MiB and
+  2 ms/frame of streaming work (C2, for the agreed P20/P22 limits: one lap at
+  the matrix snapshot, three laps at the final head); whole-suite TSan 38/38
+  (C3); a five-lap two-hour soak with flat resources and heap (C6; RSS grows
+  about 1 MB per lap through allocator retention).
+- **Not met:** Gates A and B (C1); an agreed agent count/target frame time and
+  full-game budgets (C5, C7 — the sandbox is GPU-bound at about 22 ms p99 on
+  the UHD 620); P24 per-feature budgets are proposals (ADR 0011); Windows/macOS,
+  hosted CI (billing) and review/merge.
+- **Version and tag:** none.
+
+### OpenWorld release notes (candidate)
+
+- 4.1 km streamed world of 32 m cells: rolling terrain, a 256 m town with 32
+  buildings, sidewalks, plaza and 138 street lamps, east–west and north–south
+  highways, trees; day/night (24 min/day) and alternating rain.
+- On foot (walk/run/jump, foot IK) or in the car (enter/exit at the driver
+  door); 36 traffic cars and 60 pedestrians with level of detail; engine,
+  ambience, rain and footstep audio with reverb and occlusion.
+- `--demo` autopilot, `--verify-budgets`, `--check-resources`, `--perf-csv`;
+  packaged with `scripts/package_sample.py --sample openworld`.
+- Known limitations: box-built engine-authored content; pedestrians and the
+  player's car do not collide (pedestrians flee); kinematic traffic proxies; no
+  traffic lights; scripted autopilot; on Linux it disables Mesa's threaded GL
+  dispatch by default (`mesa_glthread`); GPU-bound on integrated graphics.

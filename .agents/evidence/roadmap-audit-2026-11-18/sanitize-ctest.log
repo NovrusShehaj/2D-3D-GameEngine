@@ -1,0 +1,33 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/sanitize
+    Start 19: vehicles
+1/8 Test #19: vehicles .........................   Passed   11.84 sec
+    Start 20: navigation
+2/8 Test #20: navigation .......................   Passed    8.72 sec
+    Start 21: ai
+3/8 Test #21: ai ...............................   Passed   37.81 sec
+    Start 22: render3d-advanced-unit
+4/8 Test #22: render3d-advanced-unit ...........   Passed    8.03 sec
+    Start 23: audio-environment
+5/8 Test #23: audio-environment ................   Passed    0.98 sec
+    Start 25: animation-ik
+6/8 Test #25: animation-ik .....................   Passed    0.18 sec
+    Start 30: streaming-policy
+7/8 Test #30: streaming-policy .................   Passed    0.09 sec
+    Start 32: openworld-traversal
+8/8 Test #32: openworld-traversal ..............   Passed  523.29 sec
+
+100% tests passed out of 8
+
+Label Time Summary:
+ai             = 570.00 sec*proc (4 tests)
+animation3d    =   0.18 sec*proc (1 test)
+audio          =   0.98 sec*proc (1 test)
+navigation     =   8.72 sec*proc (1 test)
+openworld      = 523.29 sec*proc (1 test)
+physics3d      =  11.84 sec*proc (1 test)
+render3d       =   8.03 sec*proc (1 test)
+streaming      = 523.38 sec*proc (2 tests)
+unit           = 590.94 sec*proc (8 tests)
+vehicles       =  11.84 sec*proc (1 test)
+
+Total Test time (real) = 590.94 sec

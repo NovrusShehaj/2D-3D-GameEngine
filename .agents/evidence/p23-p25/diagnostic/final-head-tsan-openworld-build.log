@@ -1,0 +1,15 @@
+[  1%] Built target cgltf
+[  3%] Built target glad
+[  3%] Built target stb_image
+[  5%] Built target json_parser
+[  3%] Built target miniaudio
+[ 13%] Built target lua_vm
+[ 13%] Syncing OpenWorld content
+[ 13%] Built target OpenWorldContent
+[ 65%] Built target Jolt
+[ 74%] Built target recast_nav
+[ 98%] Built target Engine
+[100%] Built target OpenWorldCore
+[100%] Building CXX object CMakeFiles/OpenWorld.dir/samples/OpenWorld/main.cpp.o
+[100%] Linking CXX executable OpenWorld
+[100%] Built target OpenWorld

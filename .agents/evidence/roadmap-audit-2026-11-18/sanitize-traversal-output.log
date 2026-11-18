@@ -1,0 +1,19 @@
+Testing: openworld-traversal
+32/35 Test: openworld-traversal
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/OpenWorldSandboxTests"
+Directory: /home/nov/Github/2D-3D-GameEngine/build/sanitize
+"openworld-traversal" start time: Nov 17 23:52 EST
+Output:
+----------------------------------------------------------
+layout 32x32 town level=11.0177 worst highway grade=1.15796%
+props buildings=32 lamps=138 trees=978
+traffic lanes=188 connectors=132
+traversal ticks=17869 laps=1 walked=817.749 m driven=1676.07 m enters=2 exits=1 loads=733 unloads=620 rebases=5 peak_bytes=31465444 peak_stream_ms=19.4497 nav_tiles_added=733 max_bodies=340 junction_entries=316 ped_arrivals=32 recoveries=0 hours=13.3588 wall_s=352.186 clean=1
+determinism hash=63da8ef30404b71b
+async ticks=3600 loads=285 peak_stream_ms=12.5014
+sandbox failures=0
+<end of output>
+Test time = 523.29 sec
+----------------------------------------------------------
+Test Passed.
+"open

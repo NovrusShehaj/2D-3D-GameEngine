@@ -1,0 +1,13 @@
+commit=2214e05a856e2aecbdf703bc0abeaff7bbb084e3 source_clean=yes
+installed files: 113
+installed public headers=82 (tracked include/ headers: 83; excluded by install rules: 1)
+standalone header failures=0
+private seams installed=0
+installed files containing the source path=0
+notice LICENSE present
+notice THIRD_PARTY.md present
+notice recastnavigation present
+[warning] [assets] asset root does not exist: <repo>/assets
+relocated consumer exit=0
+PACKAGE_CHECK fail=0
+exit=0

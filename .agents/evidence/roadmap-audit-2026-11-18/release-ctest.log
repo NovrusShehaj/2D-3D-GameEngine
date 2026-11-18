@@ -1,0 +1,102 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/release
+      Start  1: engine-tests
+ 1/35 Test  #1: engine-tests .....................   Passed    0.02 sec
+      Start  2: graphics-window-lifecycle
+ 2/35 Test  #2: graphics-window-lifecycle ........   Passed    7.17 sec
+      Start  3: engine-assertion-failure
+ 3/35 Test  #3: engine-assertion-failure .........   Passed    0.15 sec
+      Start  4: render-core
+ 4/35 Test  #4: render-core ......................   Passed    0.15 sec
+      Start  5: hot-reload-graphics
+ 5/35 Test  #5: hot-reload-graphics ..............   Passed    0.18 sec
+      Start  6: render2d-core
+ 6/35 Test  #6: render2d-core ....................   Passed    0.18 sec
+      Start  7: physics2d
+ 7/35 Test  #7: physics2d ........................   Passed    0.51 sec
+      Start  8: audio
+ 8/35 Test  #8: audio ............................   Passed    0.17 sec
+      Start  9: platformer-playthrough
+ 9/35 Test  #9: platformer-playthrough ...........   Passed   13.15 sec
+      Start 10: tutorial-snippets
+10/35 Test #10: tutorial-snippets ................   Passed    0.06 sec
+      Start 11: tutorial-platformer-smoke
+11/35 Test #11: tutorial-platformer-smoke ........   Passed    0.50 sec
+      Start 12: tutorial-3d-smoke
+12/35 Test #12: tutorial-3d-smoke ................***Timeout  60.07 sec
+
+      Start 13: platformer-replay-graphics
+13/35 Test #13: platformer-replay-graphics .......   Passed   52.26 sec
+      Start 14: scene3d-playthrough
+14/35 Test #14: scene3d-playthrough ..............   Passed    6.80 sec
+      Start 15: scene3d-replay-graphics
+15/35 Test #15: scene3d-replay-graphics ..........   Passed  198.88 sec
+      Start 16: animation3d-images
+16/35 Test #16: animation3d-images ...............   Passed    1.27 sec
+      Start 17: animation3d
+17/35 Test #17: animation3d ......................   Passed    0.01 sec
+      Start 18: physics3d
+18/35 Test #18: physics3d ........................   Passed    0.13 sec
+      Start 19: vehicles
+19/35 Test #19: vehicles .........................   Passed    0.28 sec
+      Start 20: navigation
+20/35 Test #20: navigation .......................   Passed    0.81 sec
+      Start 21: ai
+21/35 Test #21: ai ...............................   Passed    0.47 sec
+      Start 22: render3d-advanced-unit
+22/35 Test #22: render3d-advanced-unit ...........   Passed    0.12 sec
+      Start 23: audio-environment
+23/35 Test #23: audio-environment ................   Passed    0.10 sec
+      Start 24: render3d-advanced-images
+24/35 Test #24: render3d-advanced-images .........   Passed    0.78 sec
+      Start 25: animation-ik
+25/35 Test #25: animation-ik .....................   Passed    0.01 sec
+      Start 26: render3d-import
+26/35 Test #26: render3d-import ..................   Passed    0.07 sec
+      Start 27: render3d-images
+27/35 Test #27: render3d-images ..................   Passed    3.17 sec
+      Start 28: jobs-async
+28/35 Test #28: jobs-async .......................   Passed    0.06 sec
+      Start 29: world-streaming
+29/35 Test #29: world-streaming ..................   Passed    3.08 sec
+      Start 30: streaming-policy
+30/35 Test #30: streaming-policy .................   Passed    0.01 sec
+      Start 31: scripting
+31/35 Test #31: scripting ........................   Passed    0.06 sec
+      Start 32: openworld-traversal
+32/35 Test #32: openworld-traversal ..............   Passed   20.04 sec
+      Start 33: streaming-images
+33/35 Test #33: streaming-images .................   Passed    0.24 sec
+      Start 34: jolt-completion-barrier
+34/35 Test #34: jolt-completion-barrier ..........   Passed    1.10 sec
+      Start 35: streaming-flythrough
+35/35 Test #35: streaming-flythrough .............   Passed   45.82 sec
+
+97% tests passed, 1 tests failed out of 35
+
+Label Time Summary:
+ai             =  21.33 sec*proc (4 tests)
+animation3d    =   1.29 sec*proc (3 tests)
+audio          =   0.27 sec*proc (2 tests)
+docs           =   0.06 sec*proc (1 test)
+graphics       = 370.66 sec*proc (13 tests)
+hotreload      =   0.18 sec*proc (1 test)
+jobs           =   1.40 sec*proc (3 tests)
+navigation     =   0.81 sec*proc (1 test)
+openworld      =  20.04 sec*proc (1 test)
+physics2d      =   0.51 sec*proc (1 test)
+physics3d      =   1.51 sec*proc (3 tests)
+platformer     =  65.91 sec*proc (3 tests)
+render         =   0.15 sec*proc (1 test)
+render2d       =   0.18 sec*proc (1 test)
+render3d       =   4.13 sec*proc (4 tests)
+scene3d        = 265.75 sec*proc (3 tests)
+scripting      =   0.06 sec*proc (1 test)
+streaming      =  69.25 sec*proc (6 tests)
+unit           =  47.18 sec*proc (22 tests)
+vehicles       =   0.28 sec*proc (1 test)
+
+Total Test time (real) = 417.88 sec
+
+The following tests FAILED:
+	 12 - tutorial-3d-smoke (Timeout)                       graphics scene3d
+Errors while running CTest

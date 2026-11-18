@@ -1,0 +1,27 @@
+[
+  {
+    "file": "cmake/RecastDependency.cmake",
+    "start_sha256": "9a9692555ff9bccc1c8d1e94b5e36012bf2b13e02bf0b93044a95dd41f00f18f",
+    "current_sha256": "f8be96e4d4786f1af9f342104c1eef6698a962b5be1f43c47ef5061d1bd63072"
+  },
+  {
+    "file": "samples/OpenWorld/SandboxGame.cpp",
+    "start_sha256": "96f8f1ecc592c84186a8eb7da9fd77a999f29adde3a836d04357ac6aa3657863",
+    "current_sha256": "fd05c11f4de2c9321de201c59e1e4c97d2011f4fd6617a728e9274fef8d05e2a"
+  },
+  {
+    "file": "samples/OpenWorld/SandboxGame.hpp",
+    "start_sha256": "819190916c8762ccc45fa07e151a07cdf0ac732b4b93767c9296affeb40c392f",
+    "current_sha256": "9da72d4ca439e3533e041fdd85eb07e8803642ac425516266119207a05fd4e0e"
+  },
+  {
+    "file": "samples/OpenWorld/WorldLayout.cpp",
+    "start_sha256": "9ee903bf1a7d7b088ded7778f393c35207781f288b246bf23194587471b0ee07",
+    "current_sha256": "a3b05157d6fc94a46bd377cb4ae1d3c48d7218babe110719255e77a606c4a065"
+  },
+  {
+    "file": "tests/openworld/SandboxTests.cpp",
+    "start_sha256": "befa6c008e58dde6f53cc7ae265e7e0e5f8eaa52bef8edae315a95f1cfe3788c",
+    "current_sha256": "9f0c4d503c5074028520d6f02c22672a80c7f62b28c102029b8d57e0fc604257"
+  }
+]

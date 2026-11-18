@@ -113,6 +113,19 @@ Saves live in `~/.local/share/LanternYard` on Linux.
 The [3D tutorial](tutorial-3d.md) builds a smaller third-person scene step by
 step; its finished program is `./build/debug/Tutorial3D`.
 
+### The OpenWorld sandbox (P25)
+
+```sh
+./build/debug/OpenWorld            # cooks openworld-128.pack next to the binary on first run
+./build/debug/OpenWorld --demo     # autopilot traversal on foot and by car
+```
+
+Walk with WASD (Shift runs), press E near the car's driver door to drive
+(W/S throttle and reverse, A/D steer, Space handbrake), Q/R turn the camera,
+Esc quits. The clock runs a full day in 24 minutes (`--hour H`,
+`--day-minutes M`); weather alternates between clear and rain. See the
+[P23–P25 guide](sandbox.md).
+
 ## 5. Package the games
 
 ```sh
@@ -120,6 +133,7 @@ cmake --preset release
 cmake --build --preset release --parallel
 python3 scripts/package_sample.py --sample platformer --build-dir build/release --verify
 python3 scripts/package_sample.py --sample scene3d --build-dir build/release --verify
+python3 scripts/package_sample.py --sample openworld --build-dir build/release --verify
 ```
 
 This writes `build/package/LumenLeap-<version>-<platform>.tar.gz` and
@@ -130,7 +144,8 @@ executable, its `assets/` content, the licence, and third-party notices; the
 game reads content from the folder next to the executable, so it runs from any
 working directory. `--verify` unpacks the archive into a fresh temporary
 directory and plays the bundled demo to victory from an unrelated working
-directory, failing on leaked resources, missing files, unresolved libraries,
+directory (OpenWorld: 1,800 autopilot frames with the streaming budgets enforced),
+failing on leaked resources, missing files, unresolved libraries,
 development files, or developer-UI (ImGui) code in the package. Package from a
 build without `ENGINE_BUILD_DEVUI` (the `release` preset).
 

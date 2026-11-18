@@ -2,13 +2,81 @@
 
 | | |
 | --- | --- |
-| Audit date | 2026-11-15 |
-| Repository | `NovrusShehaj/2D-3D-GameEngine` (remote `origin`), default branch `main` |
-| Audited commit | `0b77169` (`main` == `origin/main`) **plus 40 uncommitted modified files** in the working tree |
-| Audit type | Read-only audit and planning. Phases 00–03 later implemented their scopes on dedicated branches; see §10. No phase changed engine behaviour except the diagnostics/memory infrastructure explicitly scoped by P03. |
-| Supersedes | Nothing. `.cursor/production-readiness-plan.md` and `.cursor/production-readiness-completion-report.md` are preserved unmodified and remain the historical record. |
+| Original audit | 2026-11-15; `0b77169` plus the original 40 modified files (historical basis) |
+| Latest implementation review | **2026-11-18**; source, tests, evidence and delivery audit |
+| Audited working tree | `8155f1587f823b5e27264ec52e42781e11e3bb3c` on `feat/production-readiness-p23-p25-sandbox-gate-c`, plus existing uncommitted changes; source continued changing during review |
+| Default branch verified remotely | `main` at `71e9c2fb58b12494740ee29b807bb6be4b7047fa`; P00–P09 merged; protection flag **false** |
+| Completion rule | Separate implemented scope, snapshot-specific local acceptance, and full §14 delivery/release acceptance; neither code presence nor a merged PR proves every acceptance item |
+| Latest audit evidence | [Findings, 26-phase ledger, commands, probes and source fingerprints](evidence/roadmap-audit-2026-11-18/README.md) |
+| P23–P25 completion pass | **2026-11-18, after the audit.** AUD-01–03 fixed with regressions. Final-snapshot matrix (327/327), strict-budget real-GL runs, two-hour multi-lap soak, package and source checks. Branch published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17). [Evidence](evidence/p23-p25/README.md). Gate C **NOT PASSED** |
+| Historical records | Original `.cursor/` documents and the dated phase records remain preserved; owner-approved phase-specific exceptions are not revoked or expanded |
 
-Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOMPLETE**, **UNVERIFIED**, **OBSOLETE / SUPERSEDED**. Readiness scale: 0 (missing) to 5 (production-validated).
+Status vocabulary: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOMPLETE**, **UNVERIFIED**, **OBSOLETE / SUPERSEDED**. "Complete locally" identifies a tested scope/snapshot, not automatic CI/OS/review/merge or release acceptance. Readiness scale: 0 (missing) to 5 (production-validated).
+
+## Current implementation audit — 2026-11-18
+
+**The plan is not 100% complete. Gates A, B and C are NOT PASSED.** Accepted historical scope completions are **P00, P02, P03 and P04**, including their documented pre-CI/local-evidence alternatives or owner waivers. This preserves their accepted records; it does not certify every unwaived §14 requirement on the current tree. P07–P09 have complete original local scopes and merged PRs, but hosted/platform acceptance remains open. P10–P22 have substantial historical local acceptance and open/unmerged PRs. P23–P25 now have real code/tests, but confirmed defects, incomplete acceptance and unpublished/unfinished delivery remain.
+
+Fresh audit: Release build succeeds; **34/35** tests pass in the audit's isolated-software environment, with the 60-second Tutorial3D smoke timing out. It also times out in a same-environment retry under sanitizer load, then passes in **55.95 s** after that load finishes; the Intel-driver run passes in **1.35 s**. Software Mesa with its default workers passes in **16.97 s** (the slower comparison used `LP_NUM_THREADS=0`, which normal Release CI does not set). These comparisons use different driver/load conditions, not a proven logic regression or a single clean full-suite run. The eight advanced/streaming cases pass **8/8 ASan+UBSan** and **8/8 TSan** on the built snapshot; this is not a new full 38-test TSan pass. Existing source edits continued during review and are recorded separately. No implementation code was edited by this audit.
+
+Confirmed open findings ([details/reproductions](evidence/roadmap-audit-2026-11-18/README.md)):
+
+- **AUD-01 / P1 / P23–P25:** navigation cancellation removes admission accounting while work continues; a `maxPending=1` probe queues 32 jobs and retains 33 geometry owners while reporting pending=0. The sandbox also ignores rejected navigation submissions.
+- **AUD-02 / P1 / P25:** the streaming budget timer/byte assertion omits navigation publication and payloads; deterministic settling reports its last sub-update rather than total work. A P22-only reference capture is not full sandbox budget acceptance.
+- **AUD-03 / P2 / P24:** infinite camera FOV passes clustered-light validation and reaches NaN-to-int undefined behavior; the independent float-cast sanitizer probe fails as expected.
+- **AUD-04 / P1 acceptance / P25:** the retained two-hour run exits cleanly but has only one lap and almost no further driving/loading; RSS evidence is header-only and its source fingerprint predates later fixes. It does not pass current multi-lap Gate C soak acceptance.
+- **AUD-05–06 / acceptance/delivery:** no stable final-head full matrix/package/soak proof for P23–P25; retained failures and an external Clang warning remain visible. The combined branch is not remote and has no PR. P24 feature budgets and Gate C agent/frame targets are not approved.
+
+### Post-audit P23–P25 completion pass — 2026-11-18
+
+This pass ran after the audit, on `feat/production-readiness-p23-p25-sandbox-gate-c`, and responds to its findings. The audit text above is kept as reviewed. [Evidence](evidence/p23-p25/README.md). Snapshot for the matrix, soak and first strict lap: `50d29c9`. Final code head: `2214e05`. Its only change since `50d29c9` is the OpenWorld executable's CSV and memory-line writer, which no CTest executes. That target was rebuilt with zero warnings in all nine configurations, and the strict loop and packages were rerun on it.
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| AUD-01 | **Fixed** (`c9c4cf9`) | Replaced or removed navigation builds stay counted against `maxPending` until their job finishes. Queued builds are skipped and drop their geometry. `Request` reports capacity, and the sandbox retries rejected tiles. Regression: `CancellationChurn`. The audit probe, relinked against the fix, no longer reproduces (1 job, 1 geometry owner). |
+| AUD-02 | **Fixed** (`c9c4cf9`; attribution and hitch fixes `603579e`–`50d29c9`) | Streaming time per rendered frame covers world updates, uploads, unloads, rebases and navigation publication and retries. Payloads include navigation tiles, retained inputs and in-flight reservations. Strict real-GL lap **PASS** at `50d29c9`: peak 1.32 ms wall / 0.98 ms CPU, 38.9 MB. Final-head strict loop: **PASS**, three laps in 62 min at `2214e05`: peak 1.70 ms CPU and 0 frames over 2 ms of CPU; 7 preempted-only overruns (≤3.90 ms wall, no voluntary blocking; a pure wall-clock reading would fail). |
+| AUD-03 | **Fixed** (`c9c4cf9`) | `ValidateCamera` checks for finite and range-valid values and throws in clustered lighting and the renderer; values are clamped as floats before integer conversion. 13 negative tests; the audit's float-cast UBSan probe passes. |
+| AUD-04 | **Addressed** | New two-hour real-time soak on `50d29c9`, fingerprinted and source-unchanged at both ends: **5 complete laps**, 21,218 loads, 0 recoveries, exit 0, clean shutdown. Per-lap resources and per-minute memory lines are populated, plus an external RSS sampler. Heap in-use bytes stay flat across laps, both in the headless probe and in the final-head real-GL loop. RSS grows about 1 MB per lap in the same steps as allocator-reserved bytes (retention, not live objects); it was flat for the soak's last 24 minutes. A plateau beyond two hours is not shown. |
+| AUD-05 | **Addressed locally** | 327/327 CTest across nine GCC/Clang Debug/Release/ASan+UBSan/TSan/DevUI configurations at `50d29c9`, 0 warnings; the whole-suite TSan run passes 38/38. Install with 82 standalone public headers, a relocated consumer, the OpenWorld sample package and a source candidate (full suite) all pass at the final head. Published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17). The matrix overlapped the soak, which is disclosed in the evidence. |
+| AUD-06 | **Partially addressed** | The Recast warning is suppressed only on the vendored target, behind a compiler check; 0 warnings everywhere. P24 budgets, Gate C agent and frame targets, hosted CI and other OSes remain open. |
+
+### Current phase status ledger
+
+| Phase | Implemented scope | Local proof / remaining acceptance | Delivery | Overall |
+| --- | --- | --- | --- | --- |
+| P00 | Committed baseline, deterministic harness, build/install/source evidence | Accepted historical scope complete | PR #1 merged; pre-CI local alternative | COMPLETE — accepted historical scope |
+| P01 | GCC/Clang/OS workflows, format/graphics jobs and CI definitions | Definitions implemented; hosted acceptance deferred | PR #2 merged; main protection is false | PARTIALLY COMPLETE |
+| P02 | MIT licence, dependency policy/notices, release hygiene and historical secret scan | Accepted historical scope complete | PR #3 merged; future scans/dependency changes remain per-change duties | COMPLETE — accepted historical scope |
+| P03 | Logging/assertions, configurable memory/frame arena and private seams | Accepted historical scope complete under documented CI waiver | PR #4 merged | COMPLETE — accepted historical scope |
+| P04 | Fixed steps/interpolation/catch-up cap, idle waits and frame limiting | Accepted historical scope complete under documented CI waiver | PR #5 merged | COMPLETE — accepted historical scope |
+| P05 | Window/platform boundary, input enums, GL loader/events and OS job definitions | Implemented and Linux-verified; Windows/macOS/manual checks open | PR #6 merged | PARTIALLY COMPLETE |
+| P06 | GL 3.3 resources/state/diagnostics, primitive rendering and image tests | Implemented/local image evidence; explicit CI image acceptance open | PR #7 merged | PARTIALLY COMPLETE |
+| P07 | Asset roots, typed cache/lifetime, image/text/JSON loaders and placeholders | Original local scope complete; full unwaived delivery criteria not established | PR #8 merged; hosted/OS coverage open | PARTIALLY COMPLETE — local scope complete |
+| P08 | Sprite batching, atlases, camera, tiles/text/debug and Tiled import | Original local scope complete; hosted/OS coverage open | PR #9 merged | PARTIALLY COMPLETE — local scope complete |
+| P09 | Sparse-set scenes/entities/components/events/systems and JSON transitions | Original local scope complete; hosted/OS coverage open | PR #10 merged; main at 71e9c2f | PARTIALLY COMPLETE — local scope complete |
+| P10 | Swept 2D collisions/queries/triggers and platformer controller | Historical local acceptance; CI-runner baseline and per-OS checks open | PR #11 open/unmerged | PARTIALLY COMPLETE |
+| P11 | miniaudio WAV/OGG/MP3, voices/music/buses/focus policy and null device | Historical decode/mix/ASan/TSan evidence; physical audible/OS checks open | PR #11 open/unmerged | PARTIALLY COMPLETE |
+| P12 | Actions/rebinding/replay, sprite animation, saves/checkpoints, UI/camera/particles | Implemented and used by the 2D slice; historical local acceptance | PR #14 open/unmerged | PARTIALLY COMPLETE |
+| P13 | Lumen Leap 2D slice, playthrough/replay/soaks, Linux package and tutorial | Slice implemented; Gate A NOT PASSED | PR #14 open/unmerged | PARTIALLY COMPLETE |
+| P14 | Meshes/materials/camera, bounded glTF hierarchy import, PBR/sRGB/HDR | Historical local import/image acceptance; prerequisite/OS/hosted gates open | PR #12 draft/unmerged | PARTIALLY COMPLETE |
+| P15 | Cascaded/spot shadows, IBL/post effects, culling/instancing/GPU statistics | Historical local image/culling/resource acceptance | PR #12 draft/unmerged | PARTIALLY COMPLETE |
+| P16 | Jolt bodies/constraints/CCD/queries/characters/interpolation/debug/spatial audio | Historical deterministic regressions; vehicle extensions now also present | PR #13 draft/unmerged | PARTIALLY COMPLETE |
+| P17 | glTF skeletons/skins, GPU skinning, sampling/blends/state machine/root translation | Historical pose/image/100-character acceptance | PR #13 draft/unmerged | PARTIALLY COMPLETE |
+| P18 | Lantern Yard 3D slice, traversal/replay/soaks, Linux package and tutorial | Slice implemented; Gate B NOT PASSED | PR #15 draft/unmerged | PARTIALLY COMPLETE |
+| P19 | Optional DevUI inspector, profiler/GPU timing/log history and hot reload | Historical local acceptance and shipping isolation evidence | PR #15 draft/unmerged | PARTIALLY COMPLETE |
+| P20 | Bounded jobs, async decode/owner GPU publication, thread-safety audit and TSan job | Historical local acceptance at P20–P22 snapshots; not blanket proof for later edits | PR #16 draft/unmerged; Gate B open | PARTIALLY COMPLETE |
+| P21 | Owner-approved bounded Lua bindings, root reads, contained errors and staged reload | Historical local acceptance including cached-audio cap regression | PR #16 draft/unmerged | PARTIALLY COMPLETE |
+| P22 | Cooking/archives, cell volumes, terrain LOD/HLOD/collision and origin rebasing | Historical strict-budget/reference and 2h + ASan-hour acceptance; later streaming edits need final revalidation | PR #16 draft/unmerged; Gate B open | PARTIALLY COMPLETE |
+| P23 | Wheeled vehicles, Recast/Detour/crowd, behaviour trees/traffic LOD and foot IK | AUD-01 fixed with a churn regression. Vehicle, path, crowd, traffic and IK tests pass in the final 327/327 matrix, including whole-suite TSan. N-agent and N-car baselines recorded; no agreed agent or frame target | [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17) (stacked on #16); hosted CI pending (recorded after the first run); unreviewed | PARTIALLY COMPLETE — local implementation/acceptance complete |
+| P24 | CPU clustered GL 3.3, SSAO/SSR/probes/fog/weather/occlusion and environmental audio | AUD-03 fixed with negative tests. Image and unit tests pass in the final matrix; per-feature GPU/CPU costs measured. ADR 0011 budgets are proposals, not owner-agreed | [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17); hosted CI pending (recorded after the first run); unreviewed | PARTIALLY COMPLETE — local implementation/acceptance complete |
+| P25 | 4 km OpenWorld town, drivable vehicle/on-foot character, traffic/pedestrians/day-night | AUD-02 fixed; strict real-GL runs pass 128 MiB / 2 ms; 2h soak of 5 laps with flat resources; packages and source candidate verified. Gate C NOT PASSED (C1, C5, C7; C6 Met locally (RSS qualification)) | [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17); hosted CI pending (recorded after the first run); unreviewed | PARTIALLY COMPLETE |
+
+### Preserved phase execution history
+
+The following dated records describe their original scopes and snapshots. Current code/delivery classification is the ledger above; subsequent changes do not inherit old acceptance automatically.
+
+<details>
+<summary>Historical phase records and tracking through P22 (2026-11-15–17)</summary>
 
 > **Phase 00 execution status (2026-11-15):** local scope complete on
 > `feat/production-readiness-p00-baseline`. All Phase 00 acceptance checks
@@ -218,10 +286,12 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P17 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — local pose/image/100-character acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
 | P18 | `feat/production-readiness-p18-p19-slice3d-devtools` | [#15 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15) | Published — Lantern Yard slice, playthrough/soak, Linux package, tutorial/docs complete locally; **PARTIALLY COMPLETE**; Gate B **NOT PASSED** (§12.2) | — | 2026-11-17 |
 | P19 | `feat/production-readiness-p18-p19-slice3d-devtools` | [#15 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15) | Published — DevUI, profiler, GPU timer, hot reload complete; both variants green locally; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-17 |
-
 | P20 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` | [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16) | Published — implementation/local acceptance **COMPLETE**; overall **PARTIALLY COMPLETE** pending prerequisite/hosted/review gates | — | 2026-11-17 |
 | P21 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` | [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16) | Published — implementation/local acceptance **COMPLETE**; overall **PARTIALLY COMPLETE** pending prerequisite/hosted/review gates | — | 2026-11-17 |
 | P22 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` | [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16) | Published — implementation/local acceptance **COMPLETE**; overall **PARTIALLY COMPLETE** pending prerequisite/hosted/review gates | — | 2026-11-17 |
+| P23 | `feat/production-readiness-p23-p25-sandbox-gate-c` | [#17 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17) | Published — AUD-01 fixed; local acceptance **COMPLETE**; overall **PARTIALLY COMPLETE** pending prerequisite/hosted/review gates and C5 targets | — | 2026-11-18 |
+| P24 | `feat/production-readiness-p23-p25-sandbox-gate-c` | [#17 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17) | Published — AUD-03 fixed; local acceptance **COMPLETE**; overall **PARTIALLY COMPLETE**; per-feature budgets unapproved | — | 2026-11-18 |
+| P25 | `feat/production-readiness-p23-p25-sandbox-gate-c` | [#17 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17) | Published — AUD-02/04/05 addressed; strict runs, soak, packages pass locally; **PARTIALLY COMPLETE**; Gate C **NOT PASSED** (§12.3) | — | 2026-11-18 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance
@@ -243,64 +313,61 @@ as a pass.
 
 ---
 
+</details>
+
 ## 1. Executive Summary
 
 ### Scope
 
-Reconcile the two existing production-readiness documents with the actual repository, assess 2D and 3D readiness separately, and define a phased, branch-per-phase roadmap from the current state to three release gates: a 2D foundation (Gate A), a 3D foundation (Gate B), and advanced sandbox capability (Gate C).
+Audit implemented code, tests, retained evidence and actual Git delivery across P00–P25; update the roadmap without implementing fixes or overwriting ongoing work. The original `.cursor/` audit remains historical. The [2026-11-18 audit](evidence/roadmap-audit-2026-11-18/README.md) and current ledger above are authoritative for this review.
 
 ### Current verified state
 
-The repository is a **C++17 application / platform / render / input / memory foundation**. It contains:
+The current feature tree is a C++17 **experimental 2D/3D engine with an advanced sandbox prototype**. It contains:
 
-- One engine-owned `Window` with an OpenGL 3.3 core context isolated behind `src/Engine/Platform/Window.cpp`, plus a fixed-step simulation accumulator, a variable-step frame hook, and exception-safe teardown (`src/Engine/Core/Application.cpp`). P05 Linux verification is complete; Windows/macOS verification is pending.
-- A `RenderDevice` and RAII shader/buffer/texture/framebuffer objects with shader diagnostics, draw/state/resource counters, and offscreen image tests (`src/Engine/Render/`).
-- A 2D renderer: sprite batching/atlases, Camera2D virtual resolution, chunked tilemaps, bitmap text, debug draw, and Tiled JSON import (`src/Engine/Render2D/`).
-- An asset root/cache with typed generational handles, reference counting, PNG/JPEG/text/JSON loaders, placeholders, and path sanitisation (`src/Engine/Assets/`).
-- An in-house sparse-set scene with generational entities, core 2D components, ordered systems, a typed event bus, and versioned JSON load/save/transition (`src/Engine/Scene/`).
-- Keyboard, mouse, and gamepad state with engine input enums, per-frame edges, and bounded UTF-8 text (`src/Engine/Input/`).
-- A linear allocator, a pool allocator, and a global memory service (`src/Engine/Memory/`).
-- An 85-case custom test runner, an assertion-death CTest, a real-GLFW lifecycle test, render and render2d software image-test executables, a CPU micro-benchmark, a CMake install/export package, and a CI workflow file.
-- A sample that draws a textured quad (`samples/Sandbox/main.cpp`).
+- Engine-owned platform/input, fixed-step lifecycle/interpolation, diagnostics, configurable memory and typed assets/scenes/events.
+- 2D sprites/tiles/text/particles, swept collision and character control; miniaudio effects/music/buses; actions/rebinding/replay, saves/checkpoints, camera/UI and the Lumen Leap slice.
+- glTF mesh/material/hierarchy/skin import, HDR/PBR/shadows/IBL/post effects, visibility/instancing/timers, Jolt bodies/characters/queries/constraints/CCD, skeletal animation and the Lantern Yard slice.
+- Optional DevUI/profiler/hot reload, pooled CPU jobs, async owner-thread publication, bounded Lua gameplay, packed cooking, streamed terrain/LOD/HLOD/collision and rebasing.
+- P23 vehicles, Recast/Detour navigation/crowds, behaviour trees/traffic LOD and foot IK; P24 clustered forward rendering, SSAO/SSR/probes/fog/weather/occlusion and environmental audio; P25's town/driving/on-foot OpenWorld prototype.
+- 35 default CTest registrations / 38 with DevUI and 82 installable-header candidates. Tools and tests exist; the current review does not imply all final-head, OS, package or release criteria have passed. *Completion pass:* all 82 installed headers compile standalone, and the full suites pass at the P23–P25 snapshot on Linux.
 
-**It contains no 3D scene/mesh pipeline, no physics, no audio, no animation, no UI, no scripting, and no editor.** The asset and scene layers are foundational only: no hot reload, async streaming, cooking, prefab inheritance, or model import. The README states this accurately (`README.md:3`).
+**Default `main` is different:** remote main is still `71e9c2f`, through P09. Later features are in open PRs or the local P23–P25 branch. Existing uncommitted implementation/docs continued changing during this audit; snapshot receipts distinguish tested and later content. *Completion pass:* the P23–P25 work is committed and published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17), stacked on #16.
 
 ### Key findings
 
-1. **The name "2D/3D game engine" describes the ambition, not the code.** Every gameplay-level 2D and 3D capability scores 0; P06 supplies only the primitive render device. Neither a platformer nor a 3D scene can be built today.
-2. **The existing foundation work is good quality for its size.** The memory subsystem was independently re-verified in this audit: 34 of 34 memory tests pass under GCC 16.2.1 (debug, `-O3 -DNDEBUG`, and ASan+UBSan) and Clang 23.1.3 (ASan+UBSan).
-3. **The verified work is not committed.** 40 tracked files are modified in the working tree on `main` (1,664 insertions, 1,076 deletions; 935/347 ignoring whitespace). The 2026-11-02 addendum's sanitizer fix, format pass, and archive-script fix exist only on this disk. `HEAD` is older than what the completion report describes. **Closed by Phase 00:** the work is committed on the P00 branch in coherent commits, with re-verification logs.
-4. **CI has never executed a single job.** Both recorded workflow runs failed in 3–5 seconds with a GitHub billing error (verified with `gh run view 35354202656`). No automated regression protection exists. **P01 update:** the full GCC/Clang/format/graphics workflow is merged, but hosted runs and branch protection were deferred by owner instruction; the local matrices pass.
-5. **There is no LICENSE.** The repository cannot legally be used by anyone outside the owner. **Closed by Phase 02:** the engine is MIT-licensed (copyright (c) 2026 Novrus Shehaj), with dependency attribution in `THIRD_PARTY.md` and a zero-finding history scan.
-6. **Only Linux + GCC is supported in practice.** A Clang `-Werror` build fails on one unused constant; the graphics path relies on system `GL/gl.h` with `GL_GLEXT_PROTOTYPES` and no loader, which does not work on Windows or macOS. **P01 update:** Clang Debug/Sanitize are in the merged workflow and pass locally. **P05 update:** the engine-owned window, vendored glad loader, and Windows/macOS job definitions are merged; cross-platform execution remains pending.
-7. **The completion report overstates three items** (PLAT-001, PERF-001, QUAL-001) relative to their own acceptance criteria; see §3.5.
-8. **27 of 61 tests could not be re-run in this audit** because CMake, GLFW, and GLM are not installed on the audit host. Those results rest on the completion report's addendum, which retained no logs. **Closed by Phase 00:** all 61 cases were re-run in Debug, Release, and ASan+UBSan configurations with GCC, and the suite also passes with Clang; logs are in `.agents/evidence/p00/`.
+1. The old claims that gameplay/3D/audio/UI/scripting are absent are superseded by actual implementations. Presence, local acceptance and full delivery are now classified separately.
+2. P00/P02/P03/P04 retain their accepted historical completion records and specific waivers. P01 activation/protection and P05/06 acceptance remain partial; P07–P09 are locally complete, not unqualified all-platform/CI completion.
+3. P10–P22 have broad retained local evidence, including earlier strict streaming capture/soaks, but PRs #11–#16 remain open and release prerequisites remain unmet.
+4. P23–P25 are implemented substantially, with fresh valid-input ASan/Tsan subset passes; navigation bounds, sandbox budget coverage and invalid camera input have confirmed gaps (AUD-01–03). The older two-hour log does not prove current multi-lap leak-free traversal (AUD-04). *Completion pass:* AUD-01–03 are fixed with regressions. A final-snapshot matrix, strict-budget runs and a five-lap two-hour soak exist ([record](#post-audit-p23p25-completion-pass--2026-11-18)).
+5. Hosted CI still has no passing acceptance evidence; main is unprotected. P24 feature budgets and the full Gate C workload/agent target have not been agreed. Linux proof does not substitute for supported-OS/manual checks or independent tutorial acceptance.
 
 ### Overall production-readiness verdict
 
 | Question | Verdict | Confidence |
 | --- | --- | --- |
-| 2D engine | **NOT READY — does not exist yet** (foundation only) | High |
-| 3D engine | **NOT READY — does not exist yet** (foundation only) | High |
-| Foundation library (window + input + memory + diagnostics) on Linux GCC/Clang | Functional, locally validated (≈ level 3), blocked from release by hosted CI; licensing resolved in P02 | Medium |
-| Small commercial games | Not possible | High |
-| Larger productions | Not possible | High |
-| Use by outside developers | Not possible yet (CI inactive, one platform; MIT licensing resolved in P02) | High |
+| 2D capabilities | Implemented and historically locally tested; **Gate A NOT PASSED** | High for code/evidence; supported OS unverified |
+| 3D capabilities | Implemented and historically locally tested; **Gate B NOT PASSED** | High for code/evidence; production validation open |
+| Advanced sandbox | Working prototype and tests exist; defects/acceptance/delivery incomplete; **Gate C NOT PASSED** | High for partial status |
+| Small games / outside developers | Experimental use is possible; production support and release acceptance are unproven | High |
+| Full roadmap / unqualified §14 completion | **Not established**; accepted historical exceptions remain explicitly qualified | High |
 
-### Critical blockers
+### Current blockers
 
-| # | Blocker | Evidence | Phase |
-| --- | --- | --- | --- |
-| B1 | Verified work exists only as uncommitted changes | `git status` (40 modified files) | P00 — **closed** (committed on the P00 branch; clean tree verified) |
-| B2 | CI has never run | `gh run list`: every run, including P01–P03, fails before any step with the billing annotation | P01 — **workflow merged; hosted activation and protection deferred by owner (Q2)** |
-| B3 | No license | `ls LICENSE*` fails; `README.md:63`; `docs/release.md:11` | P02 — **closed** (MIT `LICENSE`, attribution, install/source inclusion) |
-| B4 | No rendering beyond `glClear` | `samples/Sandbox/main.cpp`; no other GL draw call in the repo | P06 — **primitive renderer merged:** shaders, buffers, textures, framebuffers, draw/state; P08 adds 2D sprites/tiles/text; 3D scenes remain P14 |
-| B5 | No physics, scene, assets, audio, animation, UI | Directory listing of `include/Engine`, `src/Engine` | P07/P09 — **asset and scene foundations in place:** cache/handles, loaders, entities/components, JSON scenes; physics/audio added by P10–P11; UI remains P12 |
-| B6 | Linux/GCC only | `CMakePresets.json:8,11`; `.github/workflows/ci.yml:7`; `Application.cpp:1` | P05 — **code fixed:** generator-neutral presets, platform `Window`, glad loader, Windows/macOS jobs; execution/verification pending |
+| Item | Current disposition |
+| --- | --- |
+| Original uncommitted baseline / licence gaps | Closed by P00/P02; do not confuse them with new unfinished P23–P25 work |
+| Hosted CI / main protection | P01 partial: latest published run 82 failed before steps; main protection=false; owner deferral remains a release blocker |
+| Missing renderer/gameplay/3D capability | Superseded: code exists through P25; quality/acceptance gaps remain |
+| Platform / manual acceptance | Windows/macOS execution, package/audio/controller checks and independent tutorial acceptance remain open |
+| Code and budget findings | AUD-01–03 fixed with regressions (`c9c4cf9`); whole-sandbox strict budget runs pass on Linux. Agent and frame targets and P24 budgets are still unagreed |
+| Final snapshot / soak / delivery | Final-snapshot matrix, packages and five-lap soak complete locally (RSS growth attributed to allocator retention). Published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17); hosted CI, review and merge open |
 
 ---
 
-## 2. Audit Methodology and Evidence
+## 2. Historical Audit Methodology and Evidence (2026-11-15)
+
+This section preserves the original audit method/counts, not current coverage. For the current source/evidence review, refreshed commands, snapshot hashes and probes, see the [2026-11-18 audit](evidence/roadmap-audit-2026-11-18/README.md).
 
 ### Documents reviewed
 
@@ -362,6 +429,8 @@ All run from the repository root on 2026-11-15. Build outputs went to a scratch 
 ---
 
 ## 3. Original Plan vs. Verified Implementation
+
+**Historical baseline:** the original requirement/defect audit and its dated execution amendments below retain their snapshot meaning. Use the current ledger and AUD-01–06 for current-tree status; old line numbers/test counts are not present coverage claims.
 
 ### 3.1 Requirements traceability
 
@@ -451,6 +520,8 @@ LIFE-001, BUILD-001, TEST-001, PLAT-001, PERF-001, DOC-001, API-001, QUAL-001.
 ---
 
 ## 4. Production Readiness Assessment
+
+**2026-11-18 update:** capabilities now extend through a P25 prototype, with acceptance/delivery gaps and confirmed findings recorded above. Original numeric scorecards below are historical, not a current zero-capability rating or a new production validation. No Gate A/B/C pass is established.
 
 ### 4.1 Scoring methodology
 
@@ -606,7 +677,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Text rendering | Built-in bitmap font atlas + TextRenderer (P08) | 2D | P08 |
 | 2D camera, virtual resolution, pixel-perfect scaling | Camera2D virtual resolution with integer/fractional aspect-fit policy (P08) | 2D | P08 |
 | Debug draw (lines, boxes) | DebugDraw lines, rectangles, text through SpriteBatch (P08) | 2D | P08 |
-| Particles / simple effects | Absent | 2D | P12 |
+| Particles / simple effects | P12 fixed-capacity seeded ParticleEmitter; used by Lumen Leap | 2D | P12 |
 
 ### 6.3 3D rendering
 
@@ -617,28 +688,28 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Direct lighting, PBR materials, sRGB/HDR pipeline | P14 GGX forward PBR and linear/HDR pipeline; independent CPU references pass | 3D | P14–P15 |
 | Shadows, skybox/IBL, tone mapping, post-processing | P14–P15 implemented; local bias/image checks pass; hosted OS/driver checks open | 3D | P15 |
 | Frustum culling, draw-call and GPU timing | P15 implemented; culling/draw counts, instancing and asynchronous timing tested | 3D | P15 |
-| Reflections, clustered/deferred lighting, GI approximations | Absent | ADV | P24 |
-| LOD, occlusion, instancing at scale, terrain | P22 generic LOD selection, terrain LOD/heightfields, one-level static HLOD; occlusion deferred to P24 | ADV | P22 |
+| Reflections, clustered/deferred lighting, GI approximations | P24 CPU-clustered forward, SSR/probes and SSAO present; deferred/GI not implemented; AUD-03 fixed in the completion pass; per-feature budgets unapproved | ADV | P24 |
+| LOD, occlusion, instancing at scale, terrain | P22 LOD/heightfields/static HLOD plus P24 conservative CPU occlusion and existing instancing; acceptance remains qualified | ADV | P22 |
 
 ### 6.4 Physics
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Fixed-step integration | Absent | F | P04 |
+| Fixed-step integration | P04 accumulator plus explicit fixed-step Physics2D/Physics3D worlds; same-platform regression/replay evidence | F | P04, P10, P16 |
 | 2D AABB/tile collision, layers, triggers, queries | P10 implemented and locally verified; hosted acceptance open | 2D | P10 |
 | 2D kinematic character controller (grounding, one-way platforms, coyote time, jump buffering) | P10 implemented and locally verified; slopes deferred by ADR 0002 | 2D | P10 |
 | 2D rigid bodies, joints | Deferred by ADR 0002 (Box2D later when required) | OPT for platformers | P10 (decision) |
 | 3D rigid bodies, colliders, constraints, CCD, queries | P16 implemented/locally verified; Jolt 5.6.0 | 3D | P16 |
 | 3D character controller | P16 capsule stairs/slopes/jump/platform carry verified locally | 3D | P16 |
-| Vehicles, suspension | Absent | ADV | P23 |
+| Vehicles, suspension | P23 Jolt wheeled constraints, input/wheels/interpolation/CCD; regression tests present and locally exercised | ADV | P23 |
 
 ### 6.5 Animation
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Sprite-sheet animation, state machine | Absent | 2D | P12 |
+| Sprite-sheet animation, state machine | P12 SpriteAnimator and parameter/trigger state machine; slice integration and tests | 2D | P12 |
 | Skeletal animation, skinning, blending, state machines | P17 implemented/locally verified; 100-character count recorded | 3D | P17 |
-| IK, root motion, animation layers | P17 optional translation root motion implemented; IK/additive layers deferred | ADV | P17 (root), P23–P24 |
+| IK, root motion, animation layers | P17 optional translation root motion and P23 two-bone/foot IK present; additive layers remain unimplemented/future | ADV | P17 (root), P23–P24 |
 
 ### 6.6 Assets
 
@@ -656,20 +727,20 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
 | Entity/component model, scene load/save, transitions | Implemented: sparse-set entities/components, versioned JSON, transactional SceneManager (P09) | 2D | P09 |
-| Input action mapping and rebinding | Absent (raw device state only) | 2D | P12 |
-| Game-state stack (menu, play, pause) | Absent | 2D | P12 |
-| Save/load, checkpoints | Absent | 2D | P12 |
-| Camera follow, bounds, transitions | Absent | 2D | P12 |
+| Input action mapping and rebinding | P12 ActionMap, dead zones, runtime rebinding, binding persistence and ActionLatch/Recording | 2D | P12 |
+| Game-state stack (menu, play, pause) | P12 deferred GameStateStack with overlays/blocking; used in both slices | 2D | P12 |
+| Save/load, checkpoints | P12 versioned checksummed atomic saves, backup/recovery and CheckpointTracker; failure-path tests | 2D | P12 |
+| Camera follow, bounds, transitions | P12 dead-zone follow, smoothing/bounds/transitions; 3D sample cameras also present | 2D | P12 |
 | Event system for gameplay | Typed EventBus with safe dispatch/unsubscribe (P09) | 2D | P09 |
 | Scripting | P21 owner-approved capped Lua with scene/input/audio/physics/read bindings and staged reload | OPT | P21 |
-| AI navigation, behaviours | Absent | ADV | P23 |
+| AI navigation, behaviours | P23 tiled Recast/Detour/crowd, behaviour trees and traffic LOD present; AUD-01 fixed (`c9c4cf9`) | ADV | P23 |
 
 ### 6.8 Audio and UI
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
 | Sound effects, music streaming, buses, volume | P11 implemented (incremental compressed-memory music); per-OS audible checks open | 2D | P11 |
-| 3D spatial audio, environmental effects | P16 position/panning/inverse attenuation implemented; environmental effects deferred | 3D / ADV | P16 (basic), P24 |
+| 3D spatial audio, environmental effects | P16 spatial voices plus P24 atomic reverb-zone/occlusion/filter nodes and physics-ray occlusion; physical OS acceptance open | 3D / ADV | P16 (basic), P24 |
 | In-game UI (HUD, menus, focus navigation) | P12 `UI::Canvas`/`UIRenderer` implemented; used by both slices | 2D | P12 |
 | Developer UI (overlay, inspectors) | P19 optional `GameEngine::DevUI` (Dear ImGui v1.91.9b, `ENGINE_BUILD_DEVUI`, default OFF, not installed) | F for productivity | P19 |
 
@@ -683,20 +754,20 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 
 ### 6.10 Advanced world systems
 
-P20/P22 now implement CPU jobs, async assets, cell partition/streaming, LOD/HLOD, heightfield terrain and rebasing. Advanced entity counts, vehicles, traffic/crowd AI, day/night and weather remain absent (**ADV**, P23–P25). This baseline does not pass Gate C.
+P20/P22 implement jobs, async assets, partition/streaming, LOD/HLOD, terrain and rebasing. P23–P25 now add vehicles, navigation/crowd/traffic LOD, behaviour trees, IK, time of day/weather, advanced lighting/audio and the OpenWorld prototype. These are present in the current feature tree, not merged into main. AUD-01–06, final snapshot validation, performance agreements and Gate C acceptance remain open. *Completion pass:* AUD-01–05 are fixed or addressed locally; performance agreements, hosted/OS validation and Gate C remain open.
 
 ### 6.11 Quality and release infrastructure
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Committed, reviewable baseline | Committed on the P00 branch; PR pending (B1 closed) | F | P00 |
+| Committed, reviewable baseline | P00 baseline merged; main includes P00–P09; later PRs (#11–#16 and the P23–P25 [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17)) are unmerged | F | P00 |
 | CI executing on every PR | Workflow merged (P01); hosted execution deferred by owner (B2) | F | P01 |
 | Multi-compiler / multi-OS matrix | GCC + Clang on Linux verified; Windows/macOS jobs defined but unexecuted (P05) | F | P05 |
 | Licence, notices, changelog, tags | MIT licence, THIRD_PARTY policy/inventory, notices, CHANGELOG, CONTRIBUTING, PR template, and tagging scheme present (P02); first tag deferred to release | F | P02/release |
 | Rendering regression tests (image comparison) | Triangle/textured-quad, 2D sprite/text/debug/tilemap, and Tiled reference tests with tolerance; llvmpipe locally; hosted CI unexecuted (P06/P08) | 2D | P06, P08 |
 | Physics regression tests | P10 deterministic regression suite and local baselines; CI baseline open | 2D | P10 |
-| Game packaging (binary + assets) | Absent (library install only) | 2D | P13 |
-| Performance regression tracking | Micro-bench only, not in CI | 2D | P13 |
+| Game packaging (binary + assets) | Historical Linux Platformer2D/Scene3D package proof; OpenWorld package, install (82 headers) and source candidate verified locally at the P23–P25 final head | 2D / 3D | P13, P18, P25 |
+| Performance regression tracking | CPU/GPU profiler/timers, frame CSVs and several baselines; CI definitions exist but no hosted acceptance; Gate A/B/C budgets still incomplete | 2D / 3D / ADV | P13, P18–P25 |
 
 ---
 
@@ -726,6 +797,21 @@ Severity: Critical / High / Medium / Low.
 Technical debt items are D1–D13 in §3.6. Phase 00 closed R1 and R16; Phase 02 closed R3; Phase 03 closed D6, D7, and D10; Phase 04 closed R9 and D3/D11; Phase 05 removes the public API leakage (R7) but R6 remains until Windows/macOS execution. R5 is reduced: local logs for every phase are retained under `.agents/evidence/`, but CI artifact retention remains P01.
 
 ---
+
+### 7.1 Current audit findings — 2026-11-18
+
+Original D/R records retain their historical closure; new work has new findings. Reproductions and scope are in the [audit report](evidence/roadmap-audit-2026-11-18/README.md).
+
+| ID | Priority / phase | Finding | Closure requirement |
+| --- | --- | --- | --- |
+| AUD-01 | P1 / P23, P25 | Cancelled/replaced nav jobs escape maxPending accounting; rejected requests ignored by sandbox | Retire/count work until complete, bound geometry/reservations, handle rejection, add churn regression |
+| AUD-02 | P1 / P25 | Nav publication time/payloads omitted from streaming budget; settling reports last sub-update | Aggregate complete streaming work/bytes, then strict full sandbox capture |
+| AUD-03 | P2 / P24 | Infinite FOV reaches NaN-to-int UB in public light-cluster API | Finite/range validation and negative-input sanitizer tests |
+| AUD-04 | P1 acceptance / P25 | Older 2h log has one lap, no RSS samples and stale source identity | Stable final binary/source; genuine repeated driving/walking laps with comparable resources and populated telemetry |
+| AUD-05 | Acceptance / P23–P25 | No final-head full matrix, package or current soak proof; tree changing and unpublished | Freeze/test final snapshot; complete docs/package evidence; publish/review when authorized |
+| AUD-06 | Qualification / P23–P25 | External Clang warning, unapproved P24/agent budgets and open hosted/platform gates | Resolve/document warning; agree targets; execute CI/OS/review acceptance |
+
+**Status after the P23–P25 completion pass:** AUD-01–03 fixed; AUD-04 and AUD-05 addressed locally; AUD-06 partially addressed (warning scoped; targets and hosted/OS acceptance open). See [the record](#post-audit-p23p25-completion-pass--2026-11-18).
 
 ## 8. Target Capability Tiers
 
@@ -1649,6 +1735,22 @@ Evidence: [P18–P19](evidence/p18-p19/README.md).
 - **Delivery:** branch family `p23a-vehicles`, `p23b-navigation`, `p23c-ai`, each published with its own PR.
 - **Risk/effort:** Very Large.
 
+#### P23 execution audit (2026-11-18): code PRESENT; PARTIALLY COMPLETE
+
+- [x] Jolt wheeled-vehicle constraints, suspension/wheels, controls/interpolation and CCD; tiled Recast/Detour/crowd; behaviour trees, traffic/crowd LOD and analytic foot IK are implemented with tests.
+- [x] Recast v1.6.0 commit/hash, zlib notice and checked local proximity-hash fix present. ADR 0010 and usage docs exist in the working tree, partly untracked. Fresh valid-input vehicle/nav/AI/IK checks are included in the audit's 8/8 ASan and 8/8 TSan subset; later sandbox edits are separately inventoried.
+- [ ] **AUD-01:** navigation cancellation/admission accounting and rejected-submission handling are incomplete. The probe queues 32 jobs despite maxPending=1 while reporting zero pending.
+- [ ] Review the later scoped Recast warning suppression in `cmake/RecastDependency.cmake` (added externally during the audit, after its builds) and run the final stable-tree full matrix. Retain original diagnostics; no blanket warning-free/full TSan claim from subset passes.
+- [ ] The combined local branch `feat/production-readiness-p23-p25-sandbox-gate-c` is not published and has no PR. Gate B, supported-OS/hosted execution and review/merge remain open. ADR 0010 records the combined-branch decision; this audit does not publish or merge work.
+
+#### P23 completion record (2026-11-18, after the audit): local implementation/acceptance COMPLETE; overall PARTIALLY COMPLETE
+
+- [x] **AUD-01 fixed** (`c9c4cf9`). Cancelled builds are retired and stay counted until their job finishes; geometry is dropped when a queued build is cancelled; the sandbox retries on backpressure. Regression: `CancellationChurn`; the audit probe no longer reproduces.
+- [x] Vehicle regression scenes (speed, braking, steering, jump, 15° slope, wall impact, determinism), path correctness, crowd/traffic LOD and IK tests pass in all nine final-matrix configurations (327/327 at `50d29c9`), including whole-suite TSan 38/38.
+- [x] N-agent baseline: DetourCrowd LOD mean 0.154/0.401/0.590/0.824 ms at 100/250/500/1000 agents; traffic 0.008/0.068/0.220 ms at 100/250/500 cars, min gap 2.46 m. These are measurements, not agreed targets.
+- [x] Recast warning dispositioned (scoped to the vendored target; 0 warnings). ADR 0010 and the sandbox guide are committed.
+- [ ] Gate B prerequisites, an agreed agent count and frame time (C5), hosted CI (pending (recorded after the first run)), other OSes and review/merge of [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17).
+
 ### Phase 24 — Advanced rendering and audio
 
 - **Objective:** visual and audio fidelity for dense scenes. **Priority:** P3. **Class:** advanced.
@@ -1658,6 +1760,21 @@ Evidence: [P18–P19](evidence/p18-p19/README.md).
 - **Delivery:** one published branch and PR per feature group (`p24a-lighting`, `p24b-reflections-ao`, `p24c-atmosphere`, `p24d-audio-env`).
 - **Risk/effort:** Very Large.
 
+#### P24 execution audit (2026-11-18): code PRESENT; PARTIALLY COMPLETE
+
+- [x] CPU-clustered forward GL 3.3, SSR/probes/SSAO, volumetric fog, time/weather, conservative occlusion, per-pass timers and environmental audio are implemented. Unit/image references and tests exist; fresh Release advanced image tests and focused ASan/TSan valid-input checks run in the audit.
+- [x] ADR 0011 re-evaluates the graphics API and keeps GL 3.3 with CPU/binning and fragment-pass substitutions; document is present but uncommitted.
+- [ ] **AUD-03:** invalid positive-infinite FOV reaches NaN-to-int UB; the independent `undefined,float-cast-overflow` probe fails. Add validation/regression rather than infer safety from valid-scene images.
+- [ ] ADR 0011's per-feature GPU/CPU budgets are explicitly proposed after measurement, **not owner-agreed gates**. Gate A/B frame budgets and Gate C agent/frame targets remain separate.
+- [ ] Final current compiler/OS/hosted matrix, published branch/PR, prerequisite acceptance and review/merge remain open; combined local branch recorded in P23.
+
+#### P24 completion record (2026-11-18, after the audit): local implementation/acceptance COMPLETE; overall PARTIALLY COMPLETE
+
+- [x] **AUD-03 fixed** (`c9c4cf9`). `ValidateCamera` checks for finite and range-valid values in `BuildLightClusters`, `ClusterOf` and `Renderer3D::Render`; values are clamped as floats before integer conversion. 13 invalid-camera tests; the audit's `undefined,float-cast-overflow` probe passes.
+- [x] Image and unit references pass in the final matrix. `RenderFeatureBench` at 1280x720: clustered 512+4 lights −3.08 ms vs uniform 8+4; SSAO +4.12, SSR +2.47, probes +1.18, fog +4.49 ms GPU; binning 0.85 ms and occlusion 2.02 ms CPU. These are within ADR 0011's **proposed** budgets after a cool-down; a thermally throttled run exceeds the two CPU proposals, and both logs are kept.
+- [x] Graphics-API re-evaluation recorded (ADR 0011: stay on GL 3.3). Streamed mesh/model construction no longer syncs with the driver.
+- [ ] Owner approval of per-feature budgets (C7), hosted/OS/driver coverage and review/merge of [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17).
+
 ### Phase 25 — Sandbox prototype and Release Gate C
 
 - **Objective:** prove T4. **Priority:** P3. **Class:** advanced.
@@ -1666,6 +1783,25 @@ Evidence: [P18–P19](evidence/p18-p19/README.md).
 - **Verification / acceptance:** Gate C checklist in §12.3.
 - **Delivery:** branch `feat/production-readiness-p25-sandbox-gate-c`, published, one PR.
 - **Risk/effort:** Very Large.
+
+#### P25 execution audit (2026-11-18): prototype PRESENT; PARTIALLY COMPLETE; Gate C NOT PASSED
+
+- [x] OpenWorldCore/real-GL OpenWorld prototype contains streamed terrain/town, a drivable vehicle/on-foot animated character, traffic/pedestrians, day/night/weather, lighting/audio, UI/controls and telemetry. Cook/package tools and CI definitions exist.
+- [x] Fresh Release traversal and the 8-case ASan/TSan subset pass for the built snapshot, including second entry with zero recoveries and async progress. Ongoing parked-car/route/body-accounting edits after that build are not covered by those results.
+- [ ] **AUD-02:** timer/ceiling omit navigation publication and payloads; current assertions cannot prove the complete sandbox meets 2 ms / 128 MiB. Deterministic settle mode deliberately lifts wall-clock admission and is not a hitch-budget pass.
+- [ ] **AUD-04:** retained real 2h run has only one lap, driving/loading nearly stop after that lap, and RSS is header-only. It exits cleanly, but does not prove repeated current multi-hour cross-map traversal or comparable leak-free loops; source identity differs from later fixes.
+- [ ] Repeat stable final-head full compiler/sanitizer/whole-suite TSan checks and strict complete-workload capture; verify current source/install/sample packages and 82 public-header candidates. Earlier 72-header proof is historical.
+- [ ] Publish/review the unfinished combined branch when authorized; meet Gate C C1–C7 (including inherited A/B, agreed agent/frame targets and supported OS). No Gate C, merge, tag or production-ready claim.
+
+#### P25 completion record (2026-11-18, after the audit): local implementation/acceptance complete except Gate C; overall PARTIALLY COMPLETE; Gate C NOT PASSED
+
+- [x] **AUD-02 fixed** (`c9c4cf9`). Whole-sandbox streaming time and payload accounting, including navigation. Hitch causes were found and fixed: driver syncs during streamed uploads (`e4dc841`), Mesa glthread off by default (`13cdea6`), and the budget rule that separates work from OS preemption (`f7ed054`). Job workers use `SCHED_BATCH` (`50d29c9`).
+- [x] Strict real-GL walking-and-driving lap at `50d29c9`: **PASS**, peak 1.32 ms wall / 0.98 ms CPU, 0 preempted overruns, 38.9 MB peak payload. Final-head strict loop: **PASS**, three laps in 62 min at `2214e05`: peak 1.70 ms CPU and 0 frames over 2 ms of CPU; 7 preempted-only overruns (≤3.90 ms wall, no voluntary blocking; a pure wall-clock reading would fail). A comparison lap with `mesa_glthread=true` fails (2.09 ms CPU) and is kept.
+- [x] **AUD-04 addressed:** two-hour real-time soak with 5 complete laps, fingerprinted at both ends, 0 recoveries, clean exit, flat per-lap resources and per-minute memory lines. Heap in-use bytes stay flat across laps, both in the headless probe and in the final-head real-GL loop. RSS grows about 1 MB per lap in the same steps as allocator-reserved bytes (retention, not live objects); it was flat for the soak's last 24 minutes. A plateau beyond two hours is not shown.
+- [x] **AUD-05 addressed locally:** final matrix 327/327 with 0 warnings. At the final head: OpenWorld rebuilt in every configuration, Release suite, OpenWorld sample package, install with 82 standalone headers and a relocated consumer, source candidate (full suite), format, actionlint, generated content, tutorials, shipping ImGui isolation and secret scans.
+- [x] Visual evidence recorded at the final head (demo recording, contact sheets, P24 references). Docs: sandbox guide, performance, release notes, ADRs 0010/0011, CHANGELOG.
+- [x] Published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17) (draft, stacked on #16). Hosted CI is recorded after the PR's first run.
+- [ ] Gate C C1, C5, C7 (and C6 qualification: Met locally (RSS qualification)). Supported OS, review/merge. No tag.
 
 ### 10.4 Effort and risk summary
 
@@ -1737,9 +1873,9 @@ Every phase (or approved sub-phase) is developed on its own branch, published to
 | P20 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` (owner combined-branch override) |
 | P21 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` (owner combined-branch override) |
 | P22 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` (owner combined-branch override) |
-| P23 | `feat/production-readiness-p23-vehicles-ai` |
-| P24 | `feat/production-readiness-p24-advanced-rendering` |
-| P25 | `feat/production-readiness-p25-sandbox-gate-c` |
+| P23 | `feat/production-readiness-p23-p25-sandbox-gate-c` (owner combined-branch override; published, [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17)) |
+| P24 | `feat/production-readiness-p23-p25-sandbox-gate-c` (owner combined-branch override; published, [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17)) |
+| P25 | `feat/production-readiness-p23-p25-sandbox-gate-c` (owner combined-branch override; published, [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17)) |
 
 Sub-phases append a letter and topic: `feat/production-readiness-p08a-sprites`.
 
@@ -1922,6 +2058,32 @@ and llvmpipe).
 
 ---
 
+### Gate C audit record (2026-11-18) — **NOT PASSED**
+
+| Item | Status | Audit result |
+| --- | --- | --- |
+| C1 | Not met | Gates A/B remain not passed; unmerged dependencies and platform/hosted requirements remain |
+| C2 | Not met | P25 total streaming time/payload assertions omit navigation (AUD-02); old P22-only capture is not a sandbox pass |
+| C3 | Unverified on final current tree | Historical P23 full TSan fails; fresh 8/8 subset passes, not 38/38 final-head coverage; no new hosted pass |
+| C4 | Met locally for tested snapshot | Vehicle regression cases are implemented and pass fresh Release/ASan/TSan checks; no supported-OS claim |
+| C5 | Partially met | Path/crowd/traffic tests and baselines present; nav bounds/rejection defect open and agent-count/frame-time target not agreed |
+| C6 | Not met | Earlier 2h clean exit only one lap; no sampled RSS or current source identity/repeated-lap proof (AUD-04) |
+| C7 | Partially met | P20/P22 workstation/128 MiB/2 ms agreement retained; P24 feature budgets and full sandbox/agent targets remain unapproved |
+
+### Gate C record (P23–P25 completion pass, 2026-11-18) — **NOT PASSED**
+
+Evaluated on `feat/production-readiness-p23-p25-sandbox-gate-c`, Linux x86_64 reference workstation only ([evidence](evidence/p23-p25/README.md)). Matrix, soak and first strict lap: `50d29c9`. Final code head: `2214e05`. This record updates C2–C6 of the audit record above, which is kept as reviewed.
+
+| Item | Status | Evidence |
+| --- | --- | --- |
+| C1 | Not met | Gates A and B are not passed; #11–#16 are unmerged; hosted CI pending (recorded after the first run) |
+| C2 | Met locally for the agreed P20/P22 limits | Strict real-GL walking-and-driving lap (3.89 km on foot, 7.84 km driven) at `50d29c9`: peak payload 38.9 MB including navigation, against the 128 MiB limit; peak streaming 1.32 ms wall / 0.98 ms CPU per frame, against 2 ms; 0 preempted overruns. Final-head strict loop: **PASS**, three laps in 62 min at `2214e05`: peak 1.70 ms CPU and 0 frames over 2 ms of CPU; 7 preempted-only overruns (≤3.90 ms wall, no voluntary blocking; a pure wall-clock reading would fail). Linux on the UHD 620 only |
+| C3 | Met locally | Whole-suite TSan 38/38 at `50d29c9`, without suppressions, with engine, Jolt, job, audio and decode workers enabled. Mesa runs as llvmpipe with `LP_NUM_THREADS=0`; Mesa itself is not certified. No hosted run |
+| C4 | Met locally | Vehicle scenes for speed/braking, steering, jumps, a 15° slope, wall collisions and determinism pass in all nine configurations |
+| C5 | Partially met | Path, crowd and traffic correctness tests pass everywhere; the LOD crowd takes 0.82 ms mean at 1000 agents. No agent count or target frame time has been agreed |
+| C6 | Met locally (RSS qualification) | Two-hour real-time soak at `50d29c9`: 5 complete laps, 21,218 loads, exit 0, clean shutdown. Source, binary and archive fingerprints are identical at both ends, and per-lap resource counts match. Heap in-use bytes do not grow: the headless eight-lap probe stays at 65.08–65.18 MB, and the final-head real-GL loop reads 88.81/88.87/88.87 MB at its lap boundaries. RSS grows about 1 MB per lap in steps that match glibc's reserved-heap growth, and was flat for the soak's last 24 minutes. Not shown beyond two hours or on other platforms |
+| C7 | Partially met | The agreed P20/P22 limits are met (C2). P24 per-feature budgets are measured and proposed (ADR 0011) but not approved. No full-game frame budget is agreed; the sandbox is GPU-bound at about 22 ms p99 on the UHD 620 |
+
 ## 13. Recommended Execution Order
 
 ### 13.1 Critical path to the earliest defensible release
@@ -1929,13 +2091,20 @@ and llvmpipe).
 - **Foundation release (T0):** P00 → P01 → P02 → P03 → P04 → P05.
 - **First production-ready engine claim (Gate A):** the above, then P06 → P07 → P08 → P09 → P10 → P11 → P12 → P13.
 
-### 13.2 Immediate next actions
+### 13.2 Immediate next actions (audit order, 2026-11-18)
 
-1. ~~Owner: authorise installing CMake, GLFW, and clang-format 18.~~ **Done in P00** (user-level installs; GLM was removed in P05). See `.agents/evidence/p00/environment.log`.
-2. ~~Start P00: branch, re-verify, commit the working tree.~~ **Done:** P00–P09 are merged; P06/P07/P08/P09 are Linux/llvmpipe-verified through PR #7/#8/#9/#10.
-3. Owner: fix GitHub Actions billing or choose a runner (Q2). The workflow is merged, but hosted execution and branch protection are deferred; this remains a release blocker and the source of missing hosted evidence for P01/P03/P04/P05/P06/P07/P08/P09.
-4. ~~Owner: choose a licence (Q5) and a dependency policy (Q3).~~ **Done in P02:** MIT licence, copyright (c) 2026 Novrus Shehaj; hybrid system/vendored/pinned-`FetchContent` policy.
-5. **P05 partial:** run the Windows/macOS jobs and the per-OS manual checklist, then mark PLAT-001/API-001/BUILD-001 complete. P06–P09 proceed under explicit owner direction; the cross-platform verification remains deferred.
+1. Fix AUD-01 navigation retirement/backpressure and AUD-03 invalid camera conversion with regression coverage.
+2. Finish ongoing P25 car/route/body ownership changes, then fix AUD-02 total streaming timing/residency accounting; do not hide recoveries, overruns or retained jobs.
+3. Identify/freeze a final tree and execute the full Debug/Release/ASan/TSan matrix, software-renderer checks and strict complete-workload capture. Disposition the external compiler warning. Current audit passes are snapshot-specific/subsets, not final all-green certification.
+4. Rerun P25's actual multi-hour repeated-lap driving/walking soak with consistent per-lap counters, populated memory telemetry and matching source/binary fingerprints; verify current 82-header/source/install/sample packages.
+5. Complete/track the existing docs/evidence and publish/review the P23–P25 branch when authorized. This audit only edits the roadmap/audit evidence and preserves existing implementation work.
+6. Resolve Q2 (hosted runner/billing and branch protection), run Windows/macOS/manual/audio/controller/package checks, agree remaining reference/agent targets and have an independent person execute the tutorial.
+7. Review/merge dependencies in order (#11 → #14 → #12 → #13 → #15 → #16, then the P23–P25 delivery) and pass Gates A/B/C before their release/tag claims. Do not substitute more features or older green logs for unfinished acceptance.
+
+**Progress (P23–P25 completion pass, 2026-11-18):**
+- Items 1–4 are done locally: AUD-01/02/03 fixes; car, route and body ownership finished; final-snapshot matrix; strict whole-sandbox runs; a five-lap fingerprinted soak; and 82-header, source, install and sample packages.
+- Item 5 is done: docs and evidence are committed, and the branch is published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17).
+- Items 6 and 7 remain open. They are owner and external actions: hosted CI billing and branch protection, other OSes, agreed targets, independent tutorial execution, review and merge.
 
 ### 13.3 Parallelizable and blocked work
 
@@ -1966,7 +2135,7 @@ P13 then polishes rather than integrates. Apply the same approach to 3D from P14
 | --- | --- | --- |
 | M0 | P00–P02 merged: committed, licensed foundation (P02); CI protection still pending P01/Q2 | 0.1.0 (first tag) |
 | M1 | P03–P05: portable foundation (T0); P05 cross-platform verification pending | 0.2.0 |
-| M2 | P06–P08: 2D rendering preview; P06/P07 merged (P06 CI acceptance open), P08 pending | 0.3.0 |
+| M2 | P06–P08 code merged (including P08); P06 CI acceptance and platform release proof remain open | 0.3.0 |
 | M3 | Gate A | 0.5.0 or 1.0.0 (owner decision) |
 | M4 | Gate B | next major/minor |
 | M5 | Gate C | later major |
@@ -1976,6 +2145,8 @@ P13 then polishes rather than integrates. Apply the same approach to 3D from P14
 ## 14. Definition of Done
 
 ### 14.1 Phase-level
+
+The checklist applies to the relevant final snapshot. A qualified local/historical completion or a specifically recorded owner waiver is not a generic waiver for other phases or release gates. A merged PR alone does not prove every item; code presence, local proof and delivery status are recorded separately in the current ledger.
 
 - [ ] Every scoped task implemented; excluded items untouched.
 - [ ] Tests added for new behaviour and for each failure path.
@@ -2017,8 +2188,8 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 | Q6 | Is a scripting language wanted? | P21 | **Resolved 2026-11-17:** implement Lua and record actual iteration-time evidence (ADR 0009/P21). |
 | Q7 | Team size and weekly capacity? | Scheduling | No calendar estimates |
 | Q8 | Is there a second reviewer for PRs? | P01 | Documented self-review with cooling period |
-| Q9 | Reference machine(s) for performance budgets? | P13/P22 | **P20/P22 resolved 2026-11-17:** this i7-8665U/UHD 620 Linux workstation, 128 MiB streamed payloads and 2 ms main-thread streaming work/frame. Gate A/B frame-time decisions remain open; this does not pass their budgets. |
-| Q10 | Is Gate C a product requirement or an aspiration? | After Gate A | **P22 explicitly approved 2026-11-17.** P23–P25 and overall Gate C remain aspirations, not approved release scope. |
+| Q9 | Reference machine(s) for performance budgets? | P13/P22 | **P20/P22 resolved 2026-11-17:** this i7-8665U/UHD 620 Linux workstation, 128 MiB streamed payloads and 2 ms main-thread streaming work/frame. Gate A/B frame-time decisions remain open; this does not pass their budgets. ADR 0011 proposes P24 feature budgets without owner approval; Gate C agent-count/frame-time targets remain undecided. The P23–P25 completion pass measured against this workstation (see the Gate C record); it did not set new targets. It applies the 2 ms limit as streaming **work** (thread CPU, plus any voluntary blocking). OS-preemption-only wall-clock overruns are reported but pass; the final-head loop had 7, the worst at 3.90 ms. The owner should confirm this reading. |
+| Q10 | Is Gate C a product requirement or an aspiration? | After Gate A | P22 approval is recorded. P23–P25 implementation now exists on the local combined branch; working-tree ADRs 0010/0011 record its combined-branch decision. This is not Gate C product/performance/release acceptance; targets and delivery remain open. Update 2026-11-18: ADRs 0010/0011 are committed, and the branch is published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17). The question itself remains open. |
 | Q11 | Is the engine intended for the owner's own games, for outside developers, or as a learning project? | P02 | Outside-usable open-source engine |
 
 ### 15.2 Missing information and validation needed
@@ -2065,7 +2236,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 
 ### Recommended first implementation phase
 
-**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 are now implemented and locally verified on `feat/production-readiness-p12-p13-gameplay-slice` (PR #14, stacked on P10–P11; see the P12/P13 execution records and the §12.1 Gate A record). P14–P17 implementation/local verification is complete in draft PRs #12/#13, and P18–P19 (Lantern Yard 3D slice and developer tools) on `feat/production-readiness-p18-p19-slice3d-devtools` ([draft PR #15](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15), stacked on #13; Gate B not passed, see §12.2). The next actions are not new features: resolve Q2 so hosted CI runs, merge P10–P11 and then P12–P13 before the P14–P17 branches that were built on P12–P13's work-in-progress commit, build the Windows/macOS packages, name a reference machine (Q9), and have someone other than the author run the tutorial. Do not treat the outstanding P10–P13 gates as passed.
+**Finish validation/hardening of the existing P23–P25 prototype and its open audit findings.** P00–P09 are merged into main; P10–P22 remain in open PRs; P23–P25 is local/unpublished with ongoing edits. The next task is to close AUD-01–06 and the original release gates, not claim that code presence or old snapshot logs establish 100% completion. The current ledger/audit record replaces the old recommendation to begin P09 or describe later capabilities as absent. *Update after the P23–P25 completion pass:* AUD-01–05 are fixed or addressed locally and the branch is published. The next actions are owner and external: hosted CI, agreed Gate C targets, other OSes, review and merge.
 
 ### Rationale for the sequence
 
@@ -2074,3 +2245,7 @@ The roadmap moves from *trust* (committed, tested, licensed) to *spine* (diagnos
 P20–P22 execution update (2026-11-17): implementation is now published in draft PR #16 on the dedicated combined branch. P20–P22 implementation/local acceptance is complete, including the real two-hour and ASan hour soaks, as recorded above. Prerequisite release gates, hosted CI and review are still open. The implementation request does not authorize merging or tagging ahead of those gates.
 
 Hosted P20–P22 [run 81](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/44046869193), implementation commit `4ed8d67`: all fourteen executable workflow jobs refused before starting due to account billing/spending limits; no steps/logs, no hosted engine-test pass. The dispatch-only two-hour job is skipped on PR events. Raw API annotations are retained in P20–P22 evidence.
+
+Implementation audit update (2026-11-18): current capability tables and 26-phase ledger now distinguish historical accepted scope, current code, local evidence, delivery and release acceptance. P23–P25 execution records and Gate C audit are added. Existing implementation files were not changed by this audit; concurrent later changes are inventoried in its evidence.
+
+P23–P25 completion update (2026-11-18, after the audit): the audit's code findings are fixed with regressions. Final-snapshot acceptance evidence exists for the agreed P20/P22 limits on this workstation: matrix, strict budget runs, multi-lap soak and packages. The branch is published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17), stacked on #16. Hosted CI is recorded after the PR's first run. P23–P25 remain **PARTIALLY COMPLETE** overall, and Gate C is **NOT PASSED** (C1, C5, C7). No tag or production-ready claim is made.

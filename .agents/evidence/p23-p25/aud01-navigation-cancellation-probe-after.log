@@ -1,0 +1,3 @@
+$ audit navigation-cancellation-probe.cpp linked against the fixed build/debug/libEngine.a (probe exits 0 only when the defect reproduces)
+configured_max_pending=1 accepted_then_cancelled=1 reported_pending=0 queued_navigation_jobs=1 retained_geometry_owners=1
+exit=1

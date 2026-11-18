@@ -1,0 +1,129 @@
+Test project <repo>/build/sanitize
+      Start 35: streaming-flythrough
+      Start  9: platformer-playthrough
+      Start 15: scene3d-replay-graphics
+ 1/35 Test #15: scene3d-replay-graphics ..........   Passed   19.91 sec
+      Start 14: scene3d-playthrough
+ 2/35 Test #35: streaming-flythrough .............   Passed   29.89 sec
+      Start 12: tutorial-3d-smoke
+ 3/35 Test #12: tutorial-3d-smoke ................   Passed    1.60 sec
+      Start 13: platformer-replay-graphics
+ 4/35 Test #14: scene3d-playthrough ..............   Passed   59.65 sec
+      Start  7: physics2d
+ 5/35 Test #13: platformer-replay-graphics .......   Passed   52.89 sec
+      Start 29: world-streaming
+ 6/35 Test #29: world-streaming ..................   Passed   11.19 sec
+      Start 18: physics3d
+ 7/35 Test #18: physics3d ........................   Passed    8.91 sec
+      Start  2: graphics-window-lifecycle
+ 8/35 Test  #2: graphics-window-lifecycle ........   Passed   10.00 sec
+      Start 27: render3d-images
+ 9/35 Test  #7: physics2d ........................   Passed   36.43 sec
+      Start 34: jolt-completion-barrier
+10/35 Test #27: render3d-images ..................   Passed    1.96 sec
+      Start 33: streaming-images
+11/35 Test #33: streaming-images .................   Passed    0.27 sec
+      Start 28: jobs-async
+12/35 Test #28: jobs-async .......................   Passed    0.38 sec
+      Start 26: render3d-import
+13/35 Test #34: jolt-completion-barrier ..........   Passed    1.13 sec
+      Start 31: scripting
+14/35 Test #31: scripting ........................   Passed    0.56 sec
+      Start 16: animation3d-images
+15/35 Test #16: animation3d-images ...............   Passed    0.67 sec
+      Start 11: tutorial-platformer-smoke
+16/35 Test #26: render3d-import ..................   Passed    1.33 sec
+      Start  8: audio
+17/35 Test #11: tutorial-platformer-smoke ........   Passed    0.33 sec
+      Start 30: streaming-policy
+18/35 Test #30: streaming-policy .................   Passed    0.10 sec
+      Start  5: hot-reload-graphics
+19/35 Test  #5: hot-reload-graphics ..............   Passed    0.31 sec
+      Start  6: render2d-core
+20/35 Test  #8: audio ............................   Passed    0.83 sec
+      Start  4: render-core
+21/35 Test  #6: render2d-core ....................   Passed    0.30 sec
+      Start 17: animation3d
+22/35 Test  #4: render-core ......................   Passed    0.21 sec
+      Start 10: tutorial-snippets
+23/35 Test #17: animation3d ......................   Passed    0.08 sec
+      Start  1: engine-tests
+24/35 Test #10: tutorial-snippets ................   Passed    0.04 sec
+      Start  3: engine-assertion-failure
+25/35 Test  #3: engine-assertion-failure .........   Passed    0.01 sec
+      Start 19: vehicles
+26/35 Test  #1: engine-tests .....................   Passed    0.19 sec
+      Start 20: navigation
+27/35 Test #20: navigation .......................***Failed    7.66 sec
+/tmp/p23-recast/DetourCrowd/Source/DetourProximityGrid.cpp:45:12: runtime error: signed integer overflow: 61 * 73856093 cannot be represented in type 'int'
+    #0 0x55d045b2f51e in hashPos2(int, int, int) /tmp/p23-recast/DetourCrowd/Source/DetourProximityGrid.cpp:45
+    #1 0x55d045b2dea7 in dtProximityGrid::addItem(unsigned short, float, float, float, float) /tmp/p23-recast/DetourCrowd/Source/DetourProximityGrid.cpp:122
+    #2 0x55d045b09b75 in dtCrowd::update(float, dtCrowdAgentDebugInfo*) /tmp/p23-recast/DetourCrowd/Source/DetourCrowd.cpp:1071
+    #3 0x55d0459599e0 in Engine::Navigation::Crowd::Update(float) <repo>/src/Engine/Navigation/Crowd.cpp:290
+    #4 0x55d04589aa01 in RunAgents <repo>/tests/navigation/NavigationTests.cpp:411
+    #5 0x55d04589d466 in AgentBaseline <repo>/tests/navigation/NavigationTests.cpp:445
+    #6 0x55d04589e8b2 in main <repo>/tests/navigation/NavigationTests.cpp:469
+    #7 0x7f0c57027780  (/usr/lib/libc.so.6+0x27780) (BuildId: d320029ad1a23be2f4bce117fd321cbd23a2014b)
+    #8 0x7f0c570278b8 in __libc_start_main (/usr/lib/libc.so.6+0x278b8) (BuildId: d320029ad1a23be2f4bce117fd321cbd23a2014b)
+    #9 0x55d04587a8a4 in _start (<repo>/build/sanitize/NavigationTests+0x4688a4) (BuildId: 75252d8aded4adb0756cb9f662486708b10b13f7)
+
+
+      Start 21: ai
+28/35 Test #19: vehicles .........................   Passed   10.12 sec
+      Start 22: render3d-advanced-unit
+29/35 Test #22: render3d-advanced-unit ...........   Passed    5.22 sec
+      Start 23: audio-environment
+30/35 Test #23: audio-environment ................   Passed    0.75 sec
+      Start 24: render3d-advanced-images
+31/35 Test #24: render3d-advanced-images .........   Passed    0.91 sec
+      Start 25: animation-ik
+32/35 Test #25: animation-ik .....................   Passed    0.16 sec
+      Start 32: openworld-traversal
+33/35 Test #32: openworld-traversal ..............***Failed    4.31 sec
+/tmp/p23-recast/DetourCrowd/Source/DetourProximityGrid.cpp:45:12: runtime error: signed integer overflow: 288 * 73856093 cannot be represented in type 'int'
+    #0 0x558b37d5ce9a in hashPos2(int, int, int) /tmp/p23-recast/DetourCrowd/Source/DetourProximityGrid.cpp:45
+    #1 0x558b37d5b823 in dtProximityGrid::addItem(unsigned short, float, float, float, float) /tmp/p23-recast/DetourCrowd/Source/DetourProximityGrid.cpp:122
+    #2 0x558b37d374f1 in dtCrowd::update(float, dtCrowdAgentDebugInfo*) /tmp/p23-recast/DetourCrowd/Source/DetourCrowd.cpp:1071
+    #3 0x558b373310be in Engine::Navigation::Crowd::Update(float) <repo>/src/Engine/Navigation/Crowd.cpp:290
+    #4 0x558b37251781 in OpenWorld::SandboxGame::Impl::UpdatePedestrians(float) <repo>/samples/OpenWorld/SandboxGame.cpp:369
+    #5 0x558b3720c890 in OpenWorld::SandboxGame::Step(OpenWorld::SandboxInput const&) <repo>/samples/OpenWorld/SandboxGame.cpp:730
+    #6 0x558b3715d6ff in Run <repo>/tests/openworld/SandboxTests.cpp:91
+    #7 0x558b3715fa74 in main <repo>/tests/openworld/SandboxTests.cpp:138
+    #8 0x7f517b627780  (/usr/lib/libc.so.6+0x27780) (BuildId: d320029ad1a23be2f4bce117fd321cbd23a2014b)
+    #9 0x7f517b6278b8 in __libc_start_main (/usr/lib/libc.so.6+0x278b8) (BuildId: d320029ad1a23be2f4bce117fd321cbd23a2014b)
+    #10 0x558b37158404 in _start (<repo>/build/sanitize/OpenWorldSandboxTests+0x2e30404) (BuildId: 418009e1c1be2559a4c6ebbba12f47a558c1acaf)
+
+
+34/35 Test  #9: platformer-playthrough ...........   Passed  141.06 sec
+35/35 Test #21: ai ...............................   Passed   28.53 sec
+
+94% tests passed, 2 tests failed out of 35
+
+Label Time Summary:
+ai             =  40.66 sec*proc (4 tests)
+animation3d    =   0.92 sec*proc (3 tests)
+audio          =   1.59 sec*proc (2 tests)
+docs           =   0.04 sec*proc (1 test)
+graphics       = 119.25 sec*proc (13 tests)
+hotreload      =   0.31 sec*proc (1 test)
+jobs           =   1.79 sec*proc (3 tests)
+navigation     =   7.66 sec*proc (1 test)
+openworld      =   4.31 sec*proc (1 test)
+physics2d      =  36.43 sec*proc (1 test)
+physics3d      =  20.16 sec*proc (3 tests)
+platformer     = 194.28 sec*proc (3 tests)
+render         =   0.21 sec*proc (1 test)
+render2d       =   0.30 sec*proc (1 test)
+render3d       =   9.41 sec*proc (4 tests)
+scene3d        =  81.15 sec*proc (3 tests)
+scripting      =   0.56 sec*proc (1 test)
+streaming      =  46.15 sec*proc (6 tests)
+unit           = 318.65 sec*proc (22 tests)
+vehicles       =  10.12 sec*proc (1 test)
+
+Total Test time (real) = 155.86 sec
+
+The following tests FAILED:
+	 20 - navigation (Failed)                               ai navigation unit
+	 32 - openworld-traversal (Failed)                      ai openworld streaming unit
+Errors while running CTest

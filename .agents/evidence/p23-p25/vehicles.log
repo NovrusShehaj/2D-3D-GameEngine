@@ -1,0 +1,10 @@
+$ build/release/VehicleTests
+settle y=0.773868 contacts=4 speed=0
+speed top=42.1286 m/s lateral=0.180702 minUp=0.999358 gear=3 brake from 42.1286 m/s in 50.7982 m/2.51667 s
+determinism hash=ce6b477216a677e2
+steering heading=(-0.867643,0.497187) x=-12.8055 minUp=0.999982
+jump air=1.11667 s peak=4.12714 minUp=0.94959 landed contacts=4 z=229.166
+slope 15deg hold drift=0.0435838 m climb=152.775 m rise=39.54 minUp(local)=0.999958
+wall impact=15.3666 m/s front max z=59.6324 rest speed=0 up=1 reversed to z=2.46006
+vehicle failures=0
+exit=0

@@ -1,0 +1,16 @@
+commit=2214e05a856e2aecbdf703bc0abeaff7bbb084e3 source_clean=yes
+matrix snapshot=50d29c9; changed since: samples/OpenWorld/main.cpp 
+sanitize OpenWorld build=0 warnings=0
+clang-sanitize OpenWorld build=0 warnings=0
+devui-sanitize OpenWorld build=0 warnings=0
+tsan OpenWorld build=0 warnings=0
+debug OpenWorld build=0 warnings=0
+release OpenWorld build=0 warnings=0
+clang-debug OpenWorld build=0 warnings=0
+devui OpenWorld build=0 warnings=0
+devui-clang OpenWorld build=0 warnings=0
+release full build=0 warnings=0
+vehicles       =   0.30 sec*proc (1 test)
+
+Total Test time (real) =  56.16 sec
+exit=0

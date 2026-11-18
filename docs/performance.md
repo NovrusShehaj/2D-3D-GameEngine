@@ -76,7 +76,7 @@ two low-rate streaming soaks continued in the background.
 | Workload | Result |
 | --- | --- |
 | Async texture/model/audio publication, concurrent image duplicates | 11 pumps; peak 1.05574 ms; no extra GPU bytes for cached duplicates; zero GPU resources after cleanup |
-| OpenWorld strict-budget fly-through | 1,201 frames; 390 loads, two rebases, all three LODs plus near/HLOD; peak 0.928506 ms, 10,363,896 nominal bytes; zero bodies/GPU resources after shutdown |
+| StreamingFlythrough (P22 `OpenWorld`) strict-budget fly-through | 1,201 frames; 390 loads, two rebases, all three LODs plus near/HLOD; peak 0.928506 ms, 10,363,896 nominal bytes; zero bodies/GPU resources after shutdown |
 | Actual LanternGame.cpp source-only compile (three runs) | 4.376–4.623 s, median 4.473 s; excludes link/restart/edit time |
 | Small Lua module in-host reload | 0.045205 ms in the recorded baseline; different module workload, not a general language speedup claim |
 | Real Release cell load/unload/rebase soak | 7,200.02 s, 355,366 updates, 54,142 loads; zero final resident/pending cells, reservations and bodies |
@@ -95,3 +95,31 @@ then a plateau at 42,147,840 bytes (last 60 samples identical). Allocator/page
 warmup is distinct from a leak; final ownership assertions and the instrumented
 hour check native cleanup. These CPU/Jolt soaks are separate from the real-GPU
 fly-through; no two-hour GPU-render soak is claimed.
+
+## P23–P25 sandbox, AI and rendering reference (2026-11-18)
+
+Same workstation (i7-8665U, UHD 620, Mesa 26.2.5 iris, X11/XWayland), GCC
+Release, commit `50d29c9` (final-head loop: `2214e05`, which changes only the
+OpenWorld CSV/memory output), no frequency/affinity tuning. Raw logs and CSVs are in
+[the phase evidence](../.agents/evidence/p23-p25/README.md). The P20/P22
+agreement (128 MiB streamed payloads, 2 ms/frame main-thread streaming work)
+is applied to the whole sandbox; no OpenWorld frame-time, agent-count or
+per-feature budget has been agreed (Gate C C5/C7, roadmap Q9).
+
+| Workload | Result |
+| --- | --- |
+| OpenWorld strict lap (`--demo --verify-budgets --check-resources`, 1280x720) | 72,215 ticks / 70,416 frames; 3.89 km walked, 7.84 km driven, 3,618 loads, 32 rebases; streaming p99 0.49 ms, peak **1.32 ms wall / 0.98 ms CPU**, 0 preempted overruns; peak **38.9 MB** payloads incl. navigation; zero leaked bodies/tiles/GPU objects/assets/voices |
+| Same lap, frame timing | frame interval median 16.86 ms, p95 19.48 ms, p99 21.96 ms (GPU median 13.89 ms, p99 21.50 ms); main-thread frame CPU median 1.15 ms, p99 2.46 ms. GPU-bound: not 60 Hz at p99 |
+| Final-head strict loop (`2214e05`, `--loop`, three laps, 62 min) | 219,871 frames, 11.7 km walked, 25.5 km driven, 11,252 loads; streaming p99 0.50 ms, peak **1.70 ms CPU** (no frame over 2 ms CPU), 7 preempted-only overruns up to 3.90 ms wall; frame interval p50/p95/p99 16.82/17.50/20.91 ms |
+| Two-hour real-time soak (`50d29c9`, no budget enforcement, overlapped the test matrix for 79 min) | 5 complete laps, 21,218 loads, 0 recoveries, flat per-lap resources; heap in-use flat; RSS +~1 MB per lap tracking allocator-reserved bytes, flat for the last 24 min |
+| Comparison lap with `mesa_glthread=true` | fails at tick 7,469: 2.09 ms streaming CPU in a frame with two cell uploads, plus two preempted overruns |
+| Crowd (Recast/DetourCrowd), 30 Hz, LOD ≤128 near | 100/250/500/1000 agents: 0.154/0.401/0.590/0.824 ms mean, p99 1.06 ms at 1000 (all-near 0.285/0.824/1.778/4.141 ms); 0 path failures |
+| Traffic (IDM, 6x6 junctions), 60 Hz | 100/250/500 cars: 0.008/0.068/0.220 ms mean (p99 0.285 ms at 500); minimum bumper gap 2.46 m |
+| RenderFeatureBench 1280x720, 300 frames (GPU deltas) | clustered 512+4 lights −3.08 ms vs uniform 8+4; AO +4.12; SSR +2.47; probes +1.18; fog +4.49; light binning 0.85 ms CPU; occlusion 2.02 ms CPU (saves 0.40 ms GPU here); all ADR 0011 proposed budgets pass |
+
+The render benchmark is thermally sensitive: run straight after 40 minutes of
+strict laps, light binning (1.62 ms) and occlusion (3.12 ms) exceeded their
+proposed CPU budgets; after a two-minute cool-down they measure 0.85/2.02 ms.
+Both logs are kept. Strict laps before the job-worker scheduling fix each had
+one wall-clock overrun caused by a woken worker preempting the main thread;
+they are retained as diagnostics.

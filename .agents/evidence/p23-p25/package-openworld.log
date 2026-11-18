@@ -1,0 +1,11 @@
+commit=2214e05a856e2aecbdf703bc0abeaff7bbb084e3 source_clean=yes
+$ python3 scripts/package_sample.py --sample openworld --build-dir build/release --verify
+driver mesa_glthread=false
+cooked 128x128 cells to <repo>/build/package/OpenWorld-0.1.0-linux-x86_64/openworld-128.pack in 2.615 s
+packaged <repo>/build/package/OpenWorld-0.1.0-linux-x86_64.tar.gz sha256=6ec01463a46e136069684a60f2542c7890ed7fd4d9c2763ce98a79e9522538e0 bundled=none
+ok   /tmp/sample-package-verify-6kbys6n1/OpenWorld-0.1.0-linux-x86_64/OpenWorld: no ImGui symbols
+driver mesa_glthread=false
+openworld frames=1800 ticks=1539 laps=0 walked=8.0 driven=335.2 loads=194 rebases=2 peak_bytes=33138968 recoveries=0 peak_stream_ms=0.8926 peak_stream_cpu_ms=0.8789 peak_stream_wait_ms=0.0370 preempted_overruns=0 hours=17.93
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+package verification passed
+exit=0

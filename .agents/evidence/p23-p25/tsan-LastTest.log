@@ -1,0 +1,1249 @@
+Start testing: Nov 18 04:04 EST
+----------------------------------------------------------
+17/38 Testing: scene3d-playthrough
+17/38 Test: scene3d-playthrough
+Command: "<repo>/build/tsan/Scene3DPlaythrough"
+Directory: <repo>
+"scene3d-playthrough" start time: Nov 18 04:04 EST
+Output:
+----------------------------------------------------------
+[ RUN  ] key-script playthrough through the fake platform
+  ticks=1136 frames=1136 saves=4 hash=08988ac32c9ef09a
+[ RUN  ] direct replay at 30 frames/s
+  frames=568 ticks=1136 hash=08988ac32c9ef09a
+[ RUN  ] direct replay at 60 frames/s
+  frames=1136 ticks=1136 hash=08988ac32c9ef09a
+[ RUN  ] direct replay at 144 frames/s
+  frames=2727 ticks=1136 hash=08988ac32c9ef09a
+[ RUN  ] direct replay at 1000 frames/s
+  frames=18934 ticks=1136 hash=08988ac32c9ef09a
+[ RUN  ] continue from a checkpoint save
+[ RUN  ] pause menu save and quit
+[ RUN  ] soak for 3 simulated minutes
+  simulated_minutes=3 loops=9 frames=10800 wall_seconds=143.924
+scene3d_playthrough=pass
+<end of output>
+Test time = 232.13 sec
+----------------------------------------------------------
+Test Passed.
+"scene3d-playthrough" end time: Nov 18 04:08 EST
+"scene3d-playthrough" time elapsed: 00:03:52
+----------------------------------------------------------
+
+12/38 Testing: platformer-playthrough
+12/38 Test: platformer-playthrough
+Command: "<repo>/build/tsan/PlatformerPlaythrough"
+Directory: <repo>
+"platformer-playthrough" start time: Nov 18 04:04 EST
+Output:
+----------------------------------------------------------
+[ RUN  ] key-script playthrough through the fake platform
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  ticks=3125 frames=3125 coins=30 deaths=1 hash=52398224607917ae
+[ RUN  ] direct replay at 30 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=1563 ticks=3125 hash=52398224607917ae
+[ RUN  ] direct replay at 60 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=3125 ticks=3125 hash=52398224607917ae
+[ RUN  ] direct replay at 144 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=7500 ticks=3125 hash=52398224607917ae
+[ RUN  ] direct replay at 1000 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=52084 ticks=3125 hash=52398224607917ae
+[ RUN  ] continue from the level-2 checkpoint save
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[ RUN  ] rebind jump through the controls menu
+[info] [input] rebound jump to K
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[ RUN  ] soak for 3 simulated minutes
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+  simulated_minutes=3 loops=3 frames=10800 wall_seconds=147.678 live_assets=8 live_voices=1
+platformer_playthrough=pass
+<end of output>
+Test time = 403.56 sec
+----------------------------------------------------------
+Test Passed.
+"platformer-playthrough" end time: Nov 18 04:10 EST
+"platformer-playthrough" time elapsed: 00:06:43
+----------------------------------------------------------
+
+18/38 Testing: scene3d-replay-graphics
+18/38 Test: scene3d-replay-graphics
+Command: "<repo>/build/tsan/Scene3D" "--skip-without-display" "--demo" "--exit-on-victory" "--check-resources" "--null-audio" "--uncapped" "--size" "640x360"
+Directory: <repo>/build/tsan
+"scene3d-replay-graphics" start time: Nov 18 04:08 EST
+Output:
+----------------------------------------------------------
+frames=143 ticks=1136 lanterns=3 gate=1 jumps=1 respawns=0 restarts=0 victory=1 hash=08988ac32c9ef09a
+resources assets=0 voices=0 gpu=0 memory_backings=0
+<end of output>
+Test time = 172.69 sec
+----------------------------------------------------------
+Test Passed.
+"scene3d-replay-graphics" end time: Nov 18 04:10 EST
+"scene3d-replay-graphics" time elapsed: 00:02:52
+----------------------------------------------------------
+
+24/38 Testing: ai
+24/38 Test: ai
+Command: "<repo>/build/tsan/AITests"
+Directory: <repo>/build/tsan
+"ai" start time: Nov 18 04:10 EST
+Output:
+----------------------------------------------------------
+traffic 30 cars 10 min: min gap=2.46168 m mean travel=2294.71 m min travel=1474.4 m junction entries=894
+traffic LOD far: min gap=2.46715 mean travel=2324.3
+traffic obstacle stop distance=34.3376 speed=0
+N-car baseline (6x6 junctions, 80 m blocks, 60 Hz)
+cars=100 mean_ms=1.4681 p99_ms=2.6494 min_gap=2.5780
+AI failures=0
+<end of output>
+Test time =  53.26 sec
+----------------------------------------------------------
+Test Passed.
+"ai" end time: Nov 18 04:11 EST
+"ai" time elapsed: 00:00:53
+----------------------------------------------------------
+
+15/38 Testing: tutorial-3d-smoke
+15/38 Test: tutorial-3d-smoke
+Command: "/usr/bin/sh" "-c" "if [ -z "$DISPLAY$WAYLAND_DISPLAY" ]; then exit 77; fi; exec "$0" --frames 60" "<repo>/build/tsan/Tutorial3D"
+Directory: <repo>/build/tsan
+"tutorial-3d-smoke" start time: Nov 18 04:11 EST
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =  32.12 sec
+----------------------------------------------------------
+Test Passed.
+"tutorial-3d-smoke" end time: Nov 18 04:12 EST
+"tutorial-3d-smoke" time elapsed: 00:00:32
+----------------------------------------------------------
+
+38/38 Testing: streaming-flythrough
+38/38 Test: streaming-flythrough
+Command: "/usr/bin/python3.14" "<repo>/tests/streaming/FlythroughTest.py" "<repo>/build/tsan/AssetCooker" "<repo>/build/tsan/StreamingFlythrough"
+Directory: <repo>/build/tsan
+"streaming-flythrough" start time: Nov 18 04:10 EST
+Output:
+----------------------------------------------------------
+cooked cells=9216 archive_bytes=11647128
+archive_bytes=11647128 memory_ceiling=134217728 streaming_budget_ms=2
+frame=0 loaded=0 resident=0 bytes=4194304 stream_ms=0.788948 near=0 hlod=0 draws=0 triangles=0 rebases=0
+frame=120 loaded=50 resident=24 bytes=5696352 stream_ms=0.773515 near=18 hlod=6 draws=15 triangles=1274 rebases=0
+frame=240 loaded=86 resident=22 bytes=5221656 stream_ms=0.647922 near=18 hlod=4 draws=14 triangles=1256 rebases=0
+frame=360 loaded=129 resident=25 bytes=5933700 stream_ms=5.05126 near=21 hlod=4 draws=16 triangles=1576 rebases=0
+frame=480 loaded=162 resident=22 bytes=5221656 stream_ms=0.672655 near=20 hlod=2 draws=12 triangles=1532 rebases=1
+flythrough frames=481 loads=162 rebases=1 peak_bytes=9890656 peak_stream_ms=9.51219 LOD=43,3252,7392 near=1 HLOD=1 bodies=0 GPU=0
+initialization cleanup GPU=0
+filesystem error: cannot create directories: Not a directory [/tmp/engine-stream-flight-_5chr93i/not-a-directory/child]
+<end of output>
+Test time = 123.80 sec
+----------------------------------------------------------
+Test Passed.
+"streaming-flythrough" end time: Nov 18 04:13 EST
+"streaming-flythrough" time elapsed: 00:02:03
+----------------------------------------------------------
+
+10/38 Testing: physics2d
+10/38 Test: physics2d
+Command: "<repo>/build/tsan/Physics2DTests"
+Directory: <repo>
+"physics2d" start time: Nov 18 04:12 EST
+Output:
+----------------------------------------------------------
+physics failures=0
+<end of output>
+Test time =  45.72 sec
+----------------------------------------------------------
+Test Passed.
+"physics2d" end time: Nov 18 04:13 EST
+"physics2d" time elapsed: 00:00:45
+----------------------------------------------------------
+
+22/38 Testing: vehicles
+22/38 Test: vehicles
+Command: "<repo>/build/tsan/VehicleTests"
+Directory: <repo>/build/tsan
+"vehicles" start time: Nov 18 04:13 EST
+Output:
+----------------------------------------------------------
+settle y=0.773868 contacts=4 speed=0
+speed top=42.1286 m/s lateral=0.180702 minUp=0.999358 gear=3 brake from 42.1286 m/s in 50.7982 m/2.51667 s
+determinism hash=ce6b477216a677e2
+steering heading=(-0.867643,0.497187) x=-12.8055 minUp=0.999982
+jump air=1.11667 s peak=4.12714 minUp=0.94959 landed contacts=4 z=229.166
+slope 15deg hold drift=0.0435838 m climb=152.775 m rise=39.54 minUp(local)=0.999958
+wall impact=15.3666 m/s front max z=59.6324 rest speed=0 up=1 reversed to z=2.46006
+vehicle failures=0
+<end of output>
+Test time =  26.42 sec
+----------------------------------------------------------
+Test Passed.
+"vehicles" end time: Nov 18 04:13 EST
+"vehicles" time elapsed: 00:00:26
+----------------------------------------------------------
+
+23/38 Testing: navigation
+23/38 Test: navigation
+Command: "<repo>/build/tsan/NavigationTests"
+Directory: <repo>/build/tsan
+"navigation" start time: Nov 18 04:13 EST
+Output:
+----------------------------------------------------------
+straight points=2 length=39.598
+detour points=5 length=42.1031 analytic=41.6758
+closed room status=1
+areas direct=28 costly=32.9706 excluded=32.9706
+streamed tiles cut status=1 end x=32
+concurrent 3x3 tiles bytes=11192 polys=61 build ms total=4889.27
+tile streaming added=2 cancelled=1 max build ms=403.816
+cancellation churn accepted=1 queued=1 in_flight=1 retired=1 rejected=31 geometry_owners=1
+crowd 16 crossing: arrived=16 min separation=0.69998 near=16
+crowd LOD walker x=90 near=1 far=1 frozen=1 promotions=33 demotions=17 repaths=19
+N-agent baseline (90 updates at 30 Hz, 128x128 m, 16 blocks)
+agents=100 all-near mean_ms=14.007 p99_ms=37.270 | LOD(<=128 near, 40 m) mean_ms=5.429 p99_ms=12.789 near=36 far=64
+navigation failures=0
+<end of output>
+Test time =  26.83 sec
+----------------------------------------------------------
+Test Passed.
+"navigation" end time: Nov 18 04:13 EST
+"navigation" time elapsed: 00:00:26
+----------------------------------------------------------
+
+16/38 Testing: platformer-replay-graphics
+16/38 Test: platformer-replay-graphics
+Command: "<repo>/build/tsan/Platformer2D" "--skip-without-display" "--demo" "--exit-on-victory" "--check-resources" "--null-audio" "--uncapped" "--size" "640x360"
+Directory: <repo>/build/tsan
+"platformer-replay-graphics" start time: Nov 18 04:13 EST
+Output:
+----------------------------------------------------------
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+frames=500 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+<end of output>
+Test time =  56.48 sec
+----------------------------------------------------------
+Test Passed.
+"platformer-replay-graphics" end time: Nov 18 04:14 EST
+"platformer-replay-graphics" time elapsed: 00:00:56
+----------------------------------------------------------
+
+25/38 Testing: render3d-advanced-unit
+25/38 Test: render3d-advanced-unit
+Command: "<repo>/build/tsan/AdvancedRenderUnitTests"
+Directory: <repo>/build/tsan
+"render3d-advanced-unit" start time: Nov 18 04:13 EST
+Output:
+----------------------------------------------------------
+clusters lights=780 references=42804 (brute force 2695680) max/cluster=89 checked points=29060 missing=0 cpu_ms=123.28
+occlusion property tests=2400 culled=1034 visible-sample violations=0
+sky noon elevation=68.4398 midnight=-21.5602
+sunrise=4.29 h
+advanced render unit failures=0
+<end of output>
+Test time =   9.80 sec
+----------------------------------------------------------
+Test Passed.
+"render3d-advanced-unit" end time: Nov 18 04:14 EST
+"render3d-advanced-unit" time elapsed: 00:00:09
+----------------------------------------------------------
+
+5/38 Testing: devui-headless
+5/38 Test: devui-headless
+Command: "<repo>/build/tsan/DevUITests"
+Directory: <repo>/build/tsan
+"devui-headless" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+[info] devui log line
+[warning] devui warning line
+devui_tests=pass
+<end of output>
+Test time =  10.55 sec
+----------------------------------------------------------
+Test Passed.
+"devui-headless" end time: Nov 18 04:14 EST
+"devui-headless" time elapsed: 00:00:10
+----------------------------------------------------------
+
+32/38 Testing: world-streaming
+32/38 Test: world-streaming
+Command: "<repo>/build/tsan/StreamingTests"
+Directory: <repo>/build/tsan
+"world-streaming" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+decoded cpu_bytes=346932 gpu_bytes=231672
+typed cell bytes=1596 gpu=96720
+paused streaming/rebase churn passed 30000 body loads without simulation steps
+archive mutations=91 rejected=90 truncations=91
+streaming passed frames=1099 loads=135 max_resident=4 max_stream_ms=12.5365 actual_seconds=3.00961
+<end of output>
+Test time =  11.35 sec
+----------------------------------------------------------
+Test Passed.
+"world-streaming" end time: Nov 18 04:14 EST
+"world-streaming" time elapsed: 00:00:11
+----------------------------------------------------------
+
+2/38 Testing: graphics-window-lifecycle
+2/38 Test: graphics-window-lifecycle
+Command: "<repo>/build/tsan/GraphicsLifecycleTest"
+Directory: <repo>
+"graphics-window-lifecycle" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+lifecycle_cycles=100 context=opengl
+<end of output>
+Test time =  23.06 sec
+----------------------------------------------------------
+Test Passed.
+"graphics-window-lifecycle" end time: Nov 18 04:14 EST
+"graphics-window-lifecycle" time elapsed: 00:00:23
+----------------------------------------------------------
+
+26/38 Testing: audio-environment
+26/38 Test: audio-environment
+Command: "<repo>/build/tsan/EnvironmentalAudioTests"
+Directory: <repo>/build/tsan
+"audio-environment" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+reverb tail RMS dry=0 wet=0.0334629
+occlusion RMS ratio 300 Hz=0.365942 6 kHz=0.0473399 restored=1,0.999994
+ray occlusion wall=1 open=0 edge=0.2
+environmental audio failures=0
+<end of output>
+Test time =   2.37 sec
+----------------------------------------------------------
+Test Passed.
+"audio-environment" end time: Nov 18 04:14 EST
+"audio-environment" time elapsed: 00:00:02
+----------------------------------------------------------
+
+29/38 Testing: render3d-import
+29/38 Test: render3d-import
+Command: "<repo>/build/tsan/Render3DImportTests"
+Directory: <repo>
+"render3d-import" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+3D import/math failures=0
+<end of output>
+Test time =   4.17 sec
+----------------------------------------------------------
+Test Passed.
+"render3d-import" end time: Nov 18 04:14 EST
+"render3d-import" time elapsed: 00:00:04
+----------------------------------------------------------
+
+21/38 Testing: physics3d
+21/38 Test: physics3d
+Command: "<repo>/build/tsan/Physics3DTests"
+Directory: <repo>/build/tsan
+"physics3d" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+large-capacity world stepped bodies=65
+resting box y=0.48
+stairs/slope x=9.06852 max_y=3.10017
+platform carry x=1.2
+steep slope rejected x=1.32268
+stairs/slope x=9.06852 max_y=3.10017
+platform carry x=1.2
+steep slope rejected x=1.32268
+stairs/slope x=9.06852 max_y=3.10017
+platform carry x=1.2
+steep slope rejected x=1.32268
+stairs/slope x=9.06852 max_y=3.10017
+platform carry x=1.2
+steep slope rejected x=1.32268
+3D physics failures=0
+<end of output>
+Test time =  13.02 sec
+----------------------------------------------------------
+Test Passed.
+"physics3d" end time: Nov 18 04:14 EST
+"physics3d" time elapsed: 00:00:13
+----------------------------------------------------------
+
+37/38 Testing: jolt-completion-barrier
+37/38 Test: jolt-completion-barrier
+Command: "<repo>/build/tsan/JoltBarrierTests"
+Directory: <repo>/build/tsan
+"jolt-completion-barrier" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+Jolt late-registration/captured-state regression passed 1000 iterations with two workers
+<end of output>
+Test time =   1.23 sec
+----------------------------------------------------------
+Test Passed.
+"jolt-completion-barrier" end time: Nov 18 04:14 EST
+"jolt-completion-barrier" time elapsed: 00:00:01
+----------------------------------------------------------
+
+6/38 Testing: devui-scene3d-inspector
+6/38 Test: devui-scene3d-inspector
+Command: "<repo>/build/tsan/DevUIScene3DTests"
+Directory: <repo>/build/tsan
+"devui-scene3d-inspector" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+[info] [assets] reloaded scene3d/level.scene.json
+[info] [lantern] level reloaded: 35 pieces
+devui_scene3d_tests=pass
+<end of output>
+Test time =   1.35 sec
+----------------------------------------------------------
+Test Passed.
+"devui-scene3d-inspector" end time: Nov 18 04:14 EST
+"devui-scene3d-inspector" time elapsed: 00:00:01
+----------------------------------------------------------
+
+30/38 Testing: render3d-images
+30/38 Test: render3d-images
+Command: "<repo>/build/tsan/Render3DTests"
+Directory: <repo>
+"render3d-images" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+cube-metal mean absolute RGBA error=0.00209045
+cube-dielectric mean absolute RGBA error=0.00140381
+cube-mixed mean absolute RGBA error=0.0027771
+metal-rough-spheres mean absolute RGBA error=0
+culling submitted=3 visible=2 culled=1 draw_calls=1 instances=2
+texture samples 154,154,154
+directional delta=3.64827
+out-of-footprint acne pixels=0
+directional-shadow mean absolute RGBA error=0
+spot delta=0.299927
+spot shadow pixels=58
+spot-shadow mean absolute RGBA error=0
+point delta=18.003
+post-chain mean absolute RGBA error=0
+[error] [gl] id 1 type 33356: GL_INVALID_ENUM in glEnable(0x7fff)
+GPU resources before=0 after=0
+3D image failures=0
+<end of output>
+Test time =   8.96 sec
+----------------------------------------------------------
+Test Passed.
+"render3d-images" end time: Nov 18 04:14 EST
+"render3d-images" time elapsed: 00:00:08
+----------------------------------------------------------
+
+34/38 Testing: scripting
+34/38 Test: scripting
+Command: "<repo>/build/tsan/ScriptingTests"
+Directory: <repo>/build/tsan
+"scripting" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+Lua sandbox passed malicious=20 reload_ms=1.79697 retained_vm_bytes=14546 reloads=209
+<end of output>
+Test time =   1.26 sec
+----------------------------------------------------------
+Test Passed.
+"scripting" end time: Nov 18 04:14 EST
+"scripting" time elapsed: 00:00:01
+----------------------------------------------------------
+
+11/38 Testing: audio
+11/38 Test: audio
+Command: "<repo>/build/tsan/AudioTests"
+Directory: <repo>
+"audio" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+spatial left=83.193,17.0765 right=17.0765,83.193 attenuation=0.0500123
+[warning] [audio] ../escape.wav: path rejected
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+audio failures=0
+<end of output>
+Test time =   3.13 sec
+----------------------------------------------------------
+Test Passed.
+"audio" end time: Nov 18 04:14 EST
+"audio" time elapsed: 00:00:03
+----------------------------------------------------------
+
+31/38 Testing: jobs-async
+31/38 Test: jobs-async
+Command: "<repo>/build/tsan/JobTests"
+Directory: <repo>/build/tsan
+"jobs-async" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+job/async stress passed; completed=5607 transferred=1043
+<end of output>
+Test time =   0.98 sec
+----------------------------------------------------------
+Test Passed.
+"jobs-async" end time: Nov 18 04:14 EST
+"jobs-async" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/38 Testing: devui-render
+7/38 Test: devui-render
+Command: "<repo>/build/tsan/DevUIRenderTests"
+Directory: <repo>/build/tsan
+"devui-render" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+renderer=llvmpipe (LLVM 23.1.3, 256 bits) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+devui_render_tests=pass
+<end of output>
+Test time =   1.37 sec
+----------------------------------------------------------
+Test Passed.
+"devui-render" end time: Nov 18 04:14 EST
+"devui-render" time elapsed: 00:00:01
+----------------------------------------------------------
+
+28/38 Testing: animation-ik
+28/38 Test: animation-ik
+Command: "<repo>/build/tsan/IKTests"
+Directory: <repo>
+"animation-ik" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+walker joints=14 clips=3
+two-bone error=2.15552e-07 knee z=0.346447
+step: pelvis=0 left=0.28 right=0.08 errors=9.42432e-08,0
+slope walk: worst IK error=3.80782e-07 pelvis=-0.105019
+IK failures=0
+<end of output>
+Test time =   0.30 sec
+----------------------------------------------------------
+Test Passed.
+"animation-ik" end time: Nov 18 04:14 EST
+"animation-ik" time elapsed: 00:00:00
+----------------------------------------------------------
+
+19/38 Testing: animation3d-images
+19/38 Test: animation3d-images
+Command: "<repo>/build/tsan/Animation3DImages"
+Directory: <repo>
+"animation3d-images" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+sampled pose t=0 CPU/GPU mean RGBA error=0
+sampled pose t=0.25 CPU/GPU mean RGBA error=0
+sampled pose t=0.5 CPU/GPU mean RGBA error=0
+sampled pose t=0.75 CPU/GPU mean RGBA error=0
+crowd submitted=100 visible=100 skinned=100 draws=1 triangles=7200 render_and_readback_ms=53.2073
+GPU resources after=0
+animation image failures=0
+<end of output>
+Test time =   1.66 sec
+----------------------------------------------------------
+Test Passed.
+"animation3d-images" end time: Nov 18 04:14 EST
+"animation3d-images" time elapsed: 00:00:01
+----------------------------------------------------------
+
+14/38 Testing: tutorial-platformer-smoke
+14/38 Test: tutorial-platformer-smoke
+Command: "/usr/bin/sh" "-c" "if [ -z "$DISPLAY$WAYLAND_DISPLAY" ]; then exit 77; fi; exec "$0" --frames 60" "<repo>/build/tsan/TutorialPlatformer"
+Directory: <repo>/build/tsan
+"tutorial-platformer-smoke" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.93 sec
+----------------------------------------------------------
+Test Passed.
+"tutorial-platformer-smoke" end time: Nov 18 04:14 EST
+"tutorial-platformer-smoke" time elapsed: 00:00:00
+----------------------------------------------------------
+
+1/38 Testing: engine-tests
+1/38 Test: engine-tests
+Command: "<repo>/build/tsan/EngineTests"
+Directory: <repo>
+"engine-tests" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+[ RUN  ] application.destruction_and_100_cycles
+[  OK  ] application.destruction_and_100_cycles
+[ RUN  ] application.frame_arena_resets_each_frame
+[  OK  ] application.frame_arena_resets_each_frame
+[ RUN  ] application.fixed_update_accumulator_and_alpha
+[  OK  ] application.fixed_update_accumulator_and_alpha
+[ RUN  ] application.fixed_update_stall_is_capped
+[  OK  ] application.fixed_update_stall_is_capped
+[ RUN  ] application.pause_waits_and_does_not_spin
+[  OK  ] application.pause_waits_and_does_not_spin
+[ RUN  ] application.minimized_waits_and_does_not_spin
+[  OK  ] application.minimized_waits_and_does_not_spin
+[ RUN  ] application.invalid_timing_config_is_rejected
+[  OK  ] application.invalid_timing_config_is_rejected
+[ RUN  ] application.frame_limiter_runs_without_changing_fixed_steps
+[  OK  ] application.frame_limiter_runs_without_changing_fixed_steps
+[ RUN  ] application.hooks_and_single_owner
+[  OK  ] application.hooks_and_single_owner
+[ RUN  ] application.acquisition_failures
+[error] Failed to initialize GLFW
+[error] Failed to create GLFW window (requested GL 3.3 core)
+[error] Fullscreen requested without a primary monitor
+[error] Memory::Init called while already initialized; ignored
+[  OK  ] application.acquisition_failures
+[ RUN  ] application.clock_bounds_and_baseline
+[  OK  ] application.clock_bounds_and_baseline
+[ RUN  ] application.close_poll_pause_resize_and_input
+[  OK  ] application.close_poll_pause_resize_and_input
+[ RUN  ] application.every_cpp_allocation_failure_rolls_back
+[  OK  ] application.every_cpp_allocation_failure_rolls_back
+[ RUN  ] application.minimize_restore_and_backing_failures
+[  OK  ] application.minimize_restore_and_backing_failures
+[ RUN  ] assets.text_cache_and_generational_handles
+[warning] [assets] release ignored for a stale or mismatched handle
+[warning] [assets] unload ignored for a stale or mismatched handle
+[warning] [assets] release ignored for a stale or mismatched handle
+[  OK  ] assets.text_cache_and_generational_handles
+[ RUN  ] assets.missing_asset_placeholder
+[error] [assets] text placeholder for missing.txt: cannot open file
+[  OK  ] assets.missing_asset_placeholder
+[ RUN  ] assets.path_sanitisation_rejects_escape
+[error] [assets] text placeholder for ../outside.txt: path rejected
+[error] [assets] text placeholder for sub/../../outside.txt: path rejected
+[error] [assets] text placeholder for /etc/passwd: path rejected
+[error] [assets] text placeholder for : path rejected
+[error] [assets] text placeholder for link.txt: path rejected
+[  OK  ] assets.path_sanitisation_rejects_escape
+[ RUN  ] assets.json_loader_and_corrupt_placeholder
+[error] [assets] JSON placeholder for broken.json: JSON: syntax error at line 1 near: this is not json
+[  OK  ] assets.json_loader_and_corrupt_placeholder
+[ RUN  ] assets.texture_placeholder_without_renderer
+[error] [assets] texture placeholder for bad.png: no render device
+[  OK  ] assets.texture_placeholder_without_renderer
+[ RUN  ] assets.shutdown_invalidates_handles
+[warning] [assets] release ignored for a stale or mismatched handle
+[  OK  ] assets.shutdown_invalidates_handles
+[ RUN  ] gameplay.input_names_round_trip
+[  OK  ] gameplay.input_names_round_trip
+[ RUN  ] gameplay.action_button_edges_and_taps
+[  OK  ] gameplay.action_button_edges_and_taps
+[ RUN  ] gameplay.action_axis_dead_zone_and_quantization
+[  OK  ] gameplay.action_axis_dead_zone_and_quantization
+[ RUN  ] gameplay.action_latch_hands_edges_to_one_tick
+[  OK  ] gameplay.action_latch_hands_edges_to_one_tick
+[ RUN  ] gameplay.action_rebind_capture_suppression_and_cancel
+[info] [input] rebound jump to Space
+[info] [input] rebound jump to K
+[info] [input] rebound move to Pad LeftX-
+[  OK  ] gameplay.action_rebind_capture_suppression_and_cancel
+[ RUN  ] gameplay.action_bindings_round_trip_and_reject_invalid
+[warning] [input] binding file names unknown action 'retired'; skipped
+[  OK  ] gameplay.action_bindings_round_trip_and_reject_invalid
+[ RUN  ] gameplay.action_recording_round_trip_and_strict_parse
+[  OK  ] gameplay.action_recording_round_trip_and_strict_parse
+[ RUN  ] gameplay.animator_loops_holds_and_is_rate_independent
+[  OK  ] gameplay.animator_loops_holds_and_is_rate_independent
+[ RUN  ] gameplay.animation_state_machine_conditions_triggers_and_finish
+[  OK  ] gameplay.animation_state_machine_conditions_triggers_and_finish
+[ RUN  ] gameplay.state_stack_deferred_hooks_and_layering
+[  OK  ] gameplay.state_stack_deferred_hooks_and_layering
+[ RUN  ] gameplay.save_round_trip_all_types
+[  OK  ] gameplay.save_round_trip_all_types
+[ RUN  ] gameplay.save_corruption_and_versions_are_detected
+[warning] [save] /tmp/engine-p12-corrupt-139047942727940/slot0.save is corrupt; recovered from backup
+[warning] [save] /tmp/engine-p12-corrupt-139047942727940/slot0.save is not found; recovered from backup
+[  OK  ] gameplay.save_corruption_and_versions_are_detected
+[ RUN  ] gameplay.interrupted_save_preserves_previous_file
+[  OK  ] gameplay.interrupted_save_preserves_previous_file
+[ RUN  ] gameplay.checkpoint_tracker_and_save_directory
+[  OK  ] gameplay.checkpoint_tracker_and_save_directory
+[ RUN  ] gameplay.camera_follow_dead_zone_bounds_and_transition
+[  OK  ] gameplay.camera_follow_dead_zone_bounds_and_transition
+[ RUN  ] gameplay.ui_spatial_navigation_activation_and_pointer
+[  OK  ] gameplay.ui_spatial_navigation_activation_and_pointer
+[ RUN  ] gameplay.ui_navigation_through_fake_platform
+[  OK  ] gameplay.ui_navigation_through_fake_platform
+[ RUN  ] gameplay.particles_deterministic_bounded_and_allocation_free
+[  OK  ] gameplay.particles_deterministic_bounded_and_allocation_free
+[ RUN  ] gameplay.process_input_skipped_on_paused_frames
+[  OK  ] gameplay.process_input_skipped_on_paused_frames
+[ RUN  ] hot_reload.text_and_json_reload_in_place
+[info] [assets] reloaded note.txt
+[info] [assets] reloaded config.json
+[warning] [hot-reload] config.json: JSON: syntax error at line 1 near: 
+[info] [assets] reloaded config.json
+[  OK  ] hot_reload.text_and_json_reload_in_place
+[ RUN  ] hot_reload.placeholder_recovers_and_callbacks_are_isolated
+[error] [assets] text placeholder for later.txt: cannot open file
+[info] [assets] reloaded later.txt
+[warning] [hot-reload] later.txt: reload callback failed: boom
+[error] [assets] texture placeholder for missing.png: no render device
+[error] [assets] text placeholder for ../outside.txt: path rejected
+[  OK  ] hot_reload.placeholder_recovers_and_callbacks_are_isolated
+[ RUN  ] hot_reload.scene_reload_validates_before_replacing
+[info] [assets] reloaded level.scene.json
+[info] [assets] reloaded level.scene.json
+[warning] [hot-reload] level.scene.json: reload callback failed: scene: unsupported newer scene version: 9 (current 2)
+[  OK  ] hot_reload.scene_reload_validates_before_replacing
+[ RUN  ] input.keyboard_press_hold_release_edges
+[  OK  ] input.keyboard_press_hold_release_edges
+[ RUN  ] input.keyboard_same_frame_tap
+[  OK  ] input.keyboard_same_frame_tap
+[ RUN  ] input.keyboard_repeat_does_not_retrigger_edge
+[  OK  ] input.keyboard_repeat_does_not_retrigger_edge
+[ RUN  ] input.keyboard_invalid_indices_rejected
+[  OK  ] input.keyboard_invalid_indices_rejected
+[ RUN  ] input.keyboard_focus_loss_releases_all
+[  OK  ] input.keyboard_focus_loss_releases_all
+[ RUN  ] input.keyboard_text_ascii_and_multibyte_utf8
+[  OK  ] input.keyboard_text_ascii_and_multibyte_utf8
+[ RUN  ] input.keyboard_text_invalid_scalars_recorded
+[  OK  ] input.keyboard_text_invalid_scalars_recorded
+[ RUN  ] input.keyboard_text_overflow_bounded
+[  OK  ] input.keyboard_text_overflow_bounded
+[ RUN  ] input.keyboard_text_disabled_and_clear
+[  OK  ] input.keyboard_text_disabled_and_clear
+[ RUN  ] input.mouse_button_edges
+[  OK  ] input.mouse_button_edges
+[ RUN  ] input.mouse_scroll_accumulates_and_resets_once
+[  OK  ] input.mouse_scroll_accumulates_and_resets_once
+[ RUN  ] input.mouse_position_delta_and_idle_frames
+[  OK  ] input.mouse_position_delta_and_idle_frames
+[ RUN  ] input.mouse_invalid_button_rejected
+[  OK  ] input.mouse_invalid_button_rejected
+[ RUN  ] input.mouse_cursor_mode_targets_owning_window
+[  OK  ] input.mouse_cursor_mode_targets_owning_window
+[ RUN  ] input.gamepad_absent_contract
+[  OK  ] input.gamepad_absent_contract
+[ RUN  ] input.input_system_null_lookups
+[  OK  ] input.input_system_null_lookups
+[ RUN  ] input.input_system_single_owner
+[  OK  ] input.input_system_single_owner
+[ RUN  ] input.text_allocation_failure_is_contained_and_frame_expires
+[  OK  ] input.text_allocation_failure_is_contained_and_frame_expires
+[ RUN  ] input.mouse_tap_focus_and_multiple_motion
+[  OK  ] input.mouse_tap_focus_and_multiple_motion
+[ RUN  ] input.sparse_hotplug_failed_fetch_and_stable_borrow
+[  OK  ] input.sparse_hotplug_failed_fetch_and_stable_borrow
+[ RUN  ] log.levels_and_sink
+[  OK  ] log.levels_and_sink
+[ RUN  ] log.level_filtering
+[  OK  ] log.level_filtering
+[ RUN  ] log.formatting_and_sink_reset_are_contained
+[info] default sink is best effort
+[  OK  ] log.formatting_and_sink_reset_are_contained
+[ RUN  ] log.assert_and_verify_evaluation_rules
+[  OK  ] log.assert_and_verify_evaluation_rules
+[ RUN  ] log_history.bounded_counts_and_sink_restore
+[info] first
+[warning] second 2
+[error] third
+[info] fourth
+[info] after detach
+[  OK  ] log_history.bounded_counts_and_sink_restore
+[ RUN  ] memory.service_init_shutdown_basic
+[  OK  ] memory.service_init_shutdown_basic
+[ RUN  ] memory.service_repeated_init_rejected_without_leak
+[error] Memory::Init called while already initialized; ignored
+[  OK  ] memory.service_repeated_init_rejected_without_leak
+[ RUN  ] memory.service_shutdown_idempotent
+[  OK  ] memory.service_shutdown_idempotent
+[ RUN  ] memory.service_rollback_on_partial_failure
+[  OK  ] memory.service_rollback_on_partial_failure
+[ RUN  ] memory.service_pool_backing_failure_rolls_back
+[  OK  ] memory.service_pool_backing_failure_rolls_back
+[ RUN  ] memory.service_destruction_counts_exact
+[  OK  ] memory.service_destruction_counts_exact
+[ RUN  ] memory.actual_second_backing_failure_is_transactional
+[  OK  ] memory.actual_second_backing_failure_is_transactional
+[ RUN  ] memory.steady_state_allocators_do_not_allocate_metadata
+[  OK  ] memory.steady_state_allocators_do_not_allocate_metadata
+[ RUN  ] memory.config_sizes_and_frame_arena
+[  OK  ] memory.config_sizes_and_frame_arena
+[ RUN  ] memory.invalid_config_is_transactional
+[  OK  ] memory.invalid_config_is_transactional
+[ RUN  ] memory.linear_basic_allocation
+[  OK  ] memory.linear_basic_allocation
+[ RUN  ] memory.linear_exact_fit_and_one_byte_over
+[  OK  ] memory.linear_exact_fit_and_one_byte_over
+[ RUN  ] memory.linear_alignment
+[  OK  ] memory.linear_alignment
+[ RUN  ] memory.linear_invalid_alignment_and_sizes
+[  OK  ] memory.linear_invalid_alignment_and_sizes
+[ RUN  ] memory.linear_zero_capacity
+[  OK  ] memory.linear_zero_capacity
+[ RUN  ] memory.linear_clear_and_peak_semantics
+[  OK  ] memory.linear_clear_and_peak_semantics
+[ RUN  ] memory.linear_deallocate_is_noop
+[  OK  ] memory.linear_deallocate_is_noop
+[ RUN  ] memory.linear_allocate_failure_throws_bad_alloc
+[  OK  ] memory.linear_allocate_failure_throws_bad_alloc
+[ RUN  ] memory.linear_noncopyable
+[  OK  ] memory.linear_noncopyable
+[ RUN  ] memory.pool_constructor_validates_stride_alignment
+[  OK  ] memory.pool_constructor_validates_stride_alignment
+[ RUN  ] memory.pool_constructor_rejects_capacity_below_one_slot
+[  OK  ] memory.pool_constructor_rejects_capacity_below_one_slot
+[ RUN  ] memory.pool_stride_is_aligned_and_covers_size
+[  OK  ] memory.pool_stride_is_aligned_and_covers_size
+[ RUN  ] memory.pool_exhaustion_and_reuse
+[  OK  ] memory.pool_exhaustion_and_reuse
+[ RUN  ] memory.pool_invalid_frees_are_noops
+[  OK  ] memory.pool_invalid_frees_are_noops
+[ RUN  ] memory.pool_clear_rebuilds_and_keeps_peak
+[  OK  ] memory.pool_clear_rebuilds_and_keeps_peak
+[ RUN  ] memory.pool_counters_survive_invalid_requests
+[  OK  ] memory.pool_counters_survive_invalid_requests
+[ RUN  ] memory.pool_noncopyable
+[  OK  ] memory.pool_noncopyable
+[ RUN  ] memory.pool_bad_alloc_on_backing_failure
+[  OK  ] memory.pool_bad_alloc_on_backing_failure
+[ RUN  ] memory.pool_odd_pointer_alignment_and_overflow
+[  OK  ] memory.pool_odd_pointer_alignment_and_overflow
+[ RUN  ] memory.pool_object_lifetime_and_clear_contract
+[  OK  ] memory.pool_object_lifetime_and_clear_contract
+[ RUN  ] memory.pool_clear_invalidates_outstanding_objects
+[  OK  ] memory.pool_clear_invalidates_outstanding_objects
+[ RUN  ] memory.linear_object_lifetime_rejected_by_documented_contract
+[  OK  ] memory.linear_object_lifetime_rejected_by_documented_contract
+[ RUN  ] memory.service_allocators_usable_across_scope
+[  OK  ] memory.service_allocators_usable_across_scope
+[ RUN  ] memory.allocator_base_contract_through_base_pointer
+[  OK  ] memory.allocator_base_contract_through_base_pointer
+[ RUN  ] memory.stress_pool_randomized_reuse_invariants
+[  OK  ] memory.stress_pool_randomized_reuse_invariants
+[ RUN  ] memory.stress_linear_bounded_exhaustion
+[  OK  ] memory.stress_linear_bounded_exhaustion
+[ RUN  ] profiler.nested_scopes_publish_on_next_frame
+[  OK  ] profiler.nested_scopes_publish_on_next_frame
+[ RUN  ] profiler.capacity_drops_and_disable_is_noop
+[  OK  ] profiler.capacity_drops_and_disable_is_noop
+[ RUN  ] scene.entity_lifetime_and_components
+[  OK  ] scene.entity_lifetime_and_components
+[ RUN  ] scene.iteration_systems_and_events
+[  OK  ] scene.iteration_systems_and_events
+[ RUN  ] scene.serializer_round_trip_and_fixture
+[  OK  ] scene.serializer_round_trip_and_fixture
+[ RUN  ] scene.serializer_version_rejection
+[  OK  ] scene.serializer_version_rejection
+[ RUN  ] scene.manager_transition_has_no_leaks
+[  OK  ] scene.manager_transition_has_no_leaks
+==== 110 passed, 0 failed ==== (110 total)
+<end of output>
+Test time =   0.35 sec
+----------------------------------------------------------
+Test Passed.
+"engine-tests" end time: Nov 18 04:14 EST
+"engine-tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/38 Testing: render2d-core
+9/38 Test: render2d-core
+Command: "<repo>/build/tsan/Render2DTests"
+Directory: <repo>
+"render2d-core" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+renderer=llvmpipe (LLVM 23.1.3, 256 bits) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+stress_10000_ms=112.735 draw_calls=1
+render2d_tests=pass
+<end of output>
+Test time =   0.67 sec
+----------------------------------------------------------
+Test Passed.
+"render2d-core" end time: Nov 18 04:14 EST
+"render2d-core" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/38 Testing: hot-reload-graphics
+8/38 Test: hot-reload-graphics
+Command: "<repo>/build/tsan/HotReloadGraphicsTests"
+Directory: <repo>
+"hot-reload-graphics" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+renderer=llvmpipe (LLVM 23.1.3, 256 bits) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+[info] [assets] reloaded swatch.png
+[warning] [hot-reload] swatch.png: image: unknown image type
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[error] [gl] id 1 type 33356: 0:5(45): error: syntax error, unexpected ';'
+[error] [render] fragment shader compile failed: 0:5(45): error: syntax error, unexpected ';'
+
+[error]   fragment:3: uniform sampler2D uTexture;
+[error]   fragment:4: out vec4 FragColor;
+[error]   fragment:5: void main() { FragColor = vec4(0, 1, 0, 1) +; }
+[error]   fragment:6: 
+[warning] [hot-reload] shader compile failed; keeping the previous program: fragment shader compile failed: 0:5(45): error: syntax error, unexpected ';'
+
+[warning] [hot-reload] tint.frag: reload callback failed: fragment shader compile failed: 0:5(45): error: syntax error, unexpected ';'
+
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.vert
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+[info] [assets] reloaded tint.frag
+hot_reload_graphics=pass
+<end of output>
+Test time =   0.51 sec
+----------------------------------------------------------
+Test Passed.
+"hot-reload-graphics" end time: Nov 18 04:14 EST
+"hot-reload-graphics" time elapsed: 00:00:00
+----------------------------------------------------------
+
+36/38 Testing: streaming-images
+36/38 Test: streaming-images
+Command: "<repo>/build/tsan/StreamingImages"
+Directory: <repo>
+"streaming-images" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+renderer=llvmpipe (LLVM 23.1.3, 256 bits) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+async_frame=0 main_thread_ms=1.13364 uploaded_bytes=4096 pending=10
+async_frame=1 main_thread_ms=1.65787 uploaded_bytes=2064 pending=9
+async_frame=2 main_thread_ms=0.979402 uploaded_bytes=0 pending=8
+async_frame=3 main_thread_ms=0.215735 uploaded_bytes=0 pending=7
+async_frame=4 main_thread_ms=0.184922 uploaded_bytes=0 pending=6
+async_frame=5 main_thread_ms=0.19587 uploaded_bytes=0 pending=5
+async_frame=6 main_thread_ms=0.252333 uploaded_bytes=0 pending=4
+async_frame=7 main_thread_ms=0.157539 uploaded_bytes=0 pending=3
+async_frame=8 main_thread_ms=0.150108 uploaded_bytes=0 pending=2
+async_frame=9 main_thread_ms=0.146975 uploaded_bytes=0 pending=1
+async_frame=10 main_thread_ms=0.141224 uploaded_bytes=0 pending=0
+async uploads=11 pump_frames=11 diagnostic_peak_ms=1.65787 planar_lod_error=0.000410156 terrain_triangles=640/64 prop_triangles=36/24
+streaming GPU resources=0
+<end of output>
+Test time =   0.93 sec
+----------------------------------------------------------
+Test Passed.
+"streaming-images" end time: Nov 18 04:14 EST
+"streaming-images" time elapsed: 00:00:00
+----------------------------------------------------------
+
+33/38 Testing: streaming-policy
+33/38 Test: streaming-policy
+Command: "<repo>/build/tsan/StreamingPolicyTests"
+Directory: <repo>/build/tsan
+"streaming-policy" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+exhausted budget loads=4 live=4 overruns=12
+streaming policy passed: small ceiling, hysteresis, owner confinement, cancellation/retry, backend failure, malformed quarantine; live=0
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"streaming-policy" end time: Nov 18 04:14 EST
+"streaming-policy" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/38 Testing: render-core
+4/38 Test: render-core
+Command: "<repo>/build/tsan/RenderTests"
+Directory: <repo>
+"render-core" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+renderer=llvmpipe (LLVM 23.1.3, 256 bits) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+shader_error_sample=[gl] id 1 type 33356: 0:2(15): error: `not_valid_glsl' undeclared
+[error] [assets] texture placeholder for textures/truncated-0.png: image: empty image data
+[error] [assets] texture placeholder for textures/truncated-1.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-2.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-4.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-8.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-16.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-32.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-64.png: image: PNG chunk not known
+[error] [assets] texture placeholder for textures/random.bin: image: unknown image type
+render_tests=pass
+<end of output>
+Test time =   0.44 sec
+----------------------------------------------------------
+Test Passed.
+"render-core" end time: Nov 18 04:14 EST
+"render-core" time elapsed: 00:00:00
+----------------------------------------------------------
+
+13/38 Testing: tutorial-snippets
+13/38 Test: tutorial-snippets
+Command: "/usr/bin/python3.14" "<repo>/scripts/check_tutorial.py"
+Directory: <repo>/build/tsan
+"tutorial-snippets" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+tutorial-platformer.md: tutorial snippets match (8 regions)
+tutorial-3d.md: tutorial snippets match (8 regions)
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"tutorial-snippets" end time: Nov 18 04:14 EST
+"tutorial-snippets" time elapsed: 00:00:00
+----------------------------------------------------------
+
+20/38 Testing: animation3d
+20/38 Test: animation3d
+Command: "<repo>/build/tsan/Animation3DTests"
+Directory: <repo>
+"animation3d" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+animation failures=0
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"animation3d" end time: Nov 18 04:14 EST
+"animation3d" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/38 Testing: engine-assertion-failure
+3/38 Test: engine-assertion-failure
+Command: "<home>/.local/share/mise/installs/cmake/4.5.0/cmake-4.5.0-linux-x86_64/bin/cmake" "-DTEST_EXECUTABLE=<repo>/build/tsan/EngineAssertionTest" "-P" "<repo>/cmake/ExpectAssertionFailure.cmake"
+Directory: <repo>/build/tsan
+"engine-assertion-failure" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+-- Assertion death test passed (nonzero exit and fatal message).
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"engine-assertion-failure" end time: Nov 18 04:14 EST
+"engine-assertion-failure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+27/38 Testing: render3d-advanced-images
+27/38 Test: render3d-advanced-images
+Command: "<repo>/build/tsan/AdvancedRenderImages"
+Directory: <repo>
+"render3d-advanced-images" start time: Nov 18 04:14 EST
+Output:
+----------------------------------------------------------
+clustered vs uniform mean error=0 references=6275
+576 lights: references=2772 max/cluster=20 overflow=0 cpu_ms=10.2996 luma 46.4614 -> 170.58
+many-lights reference mean error=0 bad pixels=0
+ssao luma 142.149 -> 141.262 far floor 137.472 -> 137.472
+ssao strongest darkening=20
+ssao reference mean error=0 bad pixels=0
+ssr floor gain red=44.1482 green=9.2875
+ssr reference mean error=0 bad pixels=0
+probe cube red/blue 0.710786 -> 1.0543 probes=1
+reflection-probe reference mean error=0 bad pixels=0
+fog: horizon pixel distance to fog colour 35 near floor change 8.9318 shadowed vs unshadowed 0.680618
+fog change near=2.16641 far=9.41577
+fog reference mean error=0 bad pixels=0
+wet floor luma 137.472 -> 101.737 rain diff 0.476883
+occlusion culled=30 occluders=1 visible 32 -> 2 image diff=0 cpu_ms=64.6099
+time of day luma noon=214.125 dusk=127.679 night=24.1932 dusk sky r/b=0.898083
+shadows=11.2124ms prepass=2.66875ms ambient-occlusion=2.7843ms opaque=67.6891ms reflections=2.13372ms fog=5.25838ms post=1.59378ms total=93.3405ms
+GPU resources before=0 after=0
+advanced render image failures=0
+<end of output>
+Test time =   3.34 sec
+----------------------------------------------------------
+Test Passed.
+"render3d-advanced-images" end time: Nov 18 04:14 EST
+"render3d-advanced-images" time elapsed: 00:00:03
+----------------------------------------------------------
+
+35/38 Testing: openworld-traversal
+35/38 Test: openworld-traversal
+Command: "<repo>/build/tsan/OpenWorldSandboxTests"
+Directory: <repo>/build/tsan
+"openworld-traversal" start time: Nov 18 04:04 EST
+Output:
+----------------------------------------------------------
+layout 32x32 town level=11.0177 worst highway grade=1.15796%
+props buildings=32 lamps=138 trees=978
+traffic lanes=188 connectors=132
+traversal ticks=18801 laps=1 walked=832.917 m driven=1697.31 m enters=2 exits=1 loads=741 unloads=625 rebases=5 peak_bytes=31505576 peak_stream_ms=54.8676 nav_tile_bytes=188880 nav_rejected=0 nav_tiles_added=741 max_bodies=330 junction_entries=344 ped_arrivals=28 recoveries=0 hours=14.3942 wall_s=970.869 clean=1
+determinism hash=91d6337258f70099
+async ticks=3600 loads=288 peak_stream_ms=18.4317
+sandbox failures=0
+<end of output>
+Test time = 1412.21 sec
+----------------------------------------------------------
+Test Passed.
+"openworld-traversal" end time: Nov 18 04:27 EST
+"openworld-traversal" time elapsed: 00:23:32
+----------------------------------------------------------
+
+End testing: Nov 18 04:27 EST
+
+ai = 1492.60 sec*proc
+
+animation3d =   2.03 sec*proc
+
+audio =   5.50 sec*proc
+
+devui =  13.27 sec*proc
+
+docs =   0.06 sec*proc
+
+graphics = 426.98 sec*proc
+
+hotreload =   0.51 sec*proc
+
+jobs =   3.14 sec*proc
+
+navigation =  26.83 sec*proc
+
+openworld = 1412.21 sec*proc
+
+physics2d =  45.72 sec*proc
+
+physics3d =  40.67 sec*proc
+
+platformer = 460.97 sec*proc
+
+render =   0.44 sec*proc
+
+render2d =   0.67 sec*proc
+
+render3d =  26.27 sec*proc
+
+scene3d = 438.30 sec*proc
+
+scripting =   1.26 sec*proc
+
+streaming = 1549.36 sec*proc
+
+unit = 2260.22 sec*proc
+
+vehicles =  26.42 sec*proc
+

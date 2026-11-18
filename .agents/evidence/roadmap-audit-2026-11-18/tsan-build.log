@@ -1,0 +1,97 @@
+[  8%] Built target lua_vm
+[ 59%] Built target Jolt
+[ 67%] Built target recast_nav
+[ 67%] Built target glad
+[ 69%] Built target stb_image
+[ 71%] Built target cgltf
+[ 72%] Built target json_parser
+[ 72%] Built target miniaudio
+[ 74%] Building CXX object CMakeFiles/Engine.dir/src/Engine/World/CellCooking.cpp.o
+[ 74%] Building CXX object CMakeFiles/Engine.dir/src/Engine/World/WorldStreaming.cpp.o
+[ 74%] Linking CXX static library libEngine.a
+[ 96%] Built target Engine
+[ 98%] Building CXX object CMakeFiles/OpenWorldCore.dir/samples/OpenWorld/WorldLayout.cpp.o
+[ 96%] Building CXX object CMakeFiles/OpenWorldCore.dir/samples/OpenWorld/SandboxGame.cpp.o
+[ 98%] Linking CXX static library libOpenWorldCore.a
+[ 98%] Built target OpenWorldCore
+[ 98%] Building CXX object CMakeFiles/OpenWorldSandboxTests.dir/tests/openworld/SandboxTests.cpp.o
+[100%] Linking CXX executable OpenWorldSandboxTests
+[100%] Built target OpenWorldSandboxTests
+[  8%] Built target lua_vm
+[ 17%] Built target recast_nav
+[ 68%] Built target Jolt
+[ 68%] Built target glad
+[ 70%] Built target cgltf
+[ 72%] Built target stb_image
+[ 74%] Built target json_parser
+[ 74%] Built target miniaudio
+[ 98%] Built target Engine
+[ 98%] Building CXX object CMakeFiles/StreamingPolicyTests.dir/tests/streaming/StreamingPolicyTests.cpp.o
+[100%] Linking CXX executable StreamingPolicyTests
+[100%] Built target StreamingPolicyTests
+[  8%] Built target lua_vm
+[ 17%] Built target recast_nav
+[ 70%] Built target Jolt
+[ 70%] Built target glad
+[ 71%] Built target stb_image
+[ 73%] Built target cgltf
+[ 75%] Built target json_parser
+[ 75%] Built target miniaudio
+[100%] Built target Engine
+[100%] Linking CXX executable VehicleTests
+[100%] Built target VehicleTests
+[  8%] Built target lua_vm
+[ 60%] Built target Jolt
+[ 68%] Built target recast_nav
+[ 68%] Built target glad
+[ 70%] Built target stb_image
+[ 72%] Built target cgltf
+[ 74%] Built target json_parser
+[ 74%] Built target miniaudio
+[ 98%] Built target Engine
+[ 98%] Linking CXX executable NavigationTests
+[100%] Built target NavigationTests
+[  8%] Built target lua_vm
+[ 17%] Built target recast_nav
+[ 70%] Built target Jolt
+[ 70%] Built target glad
+[ 71%] Built target stb_image
+[ 73%] Built target cgltf
+[ 75%] Built target json_parser
+[ 75%] Built target miniaudio
+[100%] Built target Engine
+[100%] Linking CXX executable AITests
+[100%] Built target AITests
+[  8%] Built target lua_vm
+[ 17%] Built target recast_nav
+[ 70%] Built target Jolt
+[ 70%] Built target glad
+[ 71%] Built target stb_image
+[ 73%] Built target cgltf
+[ 75%] Built target json_parser
+[ 75%] Built target miniaudio
+[100%] Built target Engine
+[100%] Linking CXX executable IKTests
+[100%] Built target IKTests
+[  8%] Built target lua_vm
+[ 60%] Built target Jolt
+[ 68%] Built target recast_nav
+[ 70%] Built target stb_image
+[ 70%] Built target glad
+[ 74%] Built target cgltf
+[ 74%] Built target json_parser
+[ 74%] Built target miniaudio
+[ 98%] Built target Engine
+[ 98%] Linking CXX executable EnvironmentalAudioTests
+[100%] Built target EnvironmentalAudioTests
+[  8%] Built target lua_vm
+[ 17%] Built target recast_nav
+[ 68%] Built target Jolt
+[ 68%] Built target glad
+[ 70%] Built target stb_image
+[ 72%] Built target cgltf
+[ 74%] Built target json_parser
+[ 74%] Built target miniaudio
+[ 98%] Built target Engine
+[ 98%] Linking CXX executable AdvancedRenderUnitTests
+[100%] Built target AdvancedRenderUnitTests

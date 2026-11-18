@@ -1,0 +1,10 @@
+commit=50d29c9feff33758360a040f35998c5c25497c58 source_clean=yes start_utc=2026-11-18T08:23:50Z
+sanitize build=0 warnings=0 ctest=0 driver=intel-iris-default 100% tests passed out of 35 seconds=796
+clang-sanitize build=0 warnings=0 ctest=0 driver=intel-iris-default 100% tests passed out of 35 seconds=743
+devui-sanitize build=0 warnings=0 ctest=0 driver=intel-iris-default 100% tests passed out of 38 seconds=804
+tsan build=0 warnings=0 ctest=0 driver=llvmpipe-LP_NUM_THREADS=0 100% tests passed out of 38 seconds=1490
+debug build=0 warnings=0 ctest=0 driver=intel-iris-default 100% tests passed out of 35 seconds=172
+release build=0 warnings=0 ctest=0 driver=intel-iris-default 100% tests passed out of 35 seconds=72
+clang-debug build=0 warnings=0 ctest=0 driver=intel-iris-default 100% tests passed out of 35 seconds=215
+devui build=0 warnings=0 ctest=0 driver=intel-iris-default 100% tests passed out of 38 seconds=226
+devui-clang build=0 warnings=0 ctest=0 driver=intel-iris-default 100% tests passed out of 38 seconds=216

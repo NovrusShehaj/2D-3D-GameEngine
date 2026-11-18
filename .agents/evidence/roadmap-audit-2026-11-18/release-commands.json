@@ -1,0 +1,26 @@
+[
+  {
+    "step": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "build/release",
+      "--parallel",
+      "2"
+    ],
+    "exit_code": 0,
+    "seconds": 26.00496933699469
+  },
+  {
+    "step": "ctest",
+    "command": [
+      "ctest",
+      "--test-dir",
+      "build/release",
+      "--output-on-failure",
+      "--no-tests=error"
+    ],
+    "exit_code": 8,
+    "seconds": 417.8833558329934
+  }
+]

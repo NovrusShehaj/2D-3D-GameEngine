@@ -1,0 +1,37 @@
+[
+  {
+    "step": "build",
+    "command": [
+      "cmake",
+      "--build",
+      "build/sanitize",
+      "--target",
+      "OpenWorldSandboxTests",
+      "StreamingPolicyTests",
+      "VehicleTests",
+      "NavigationTests",
+      "AITests",
+      "IKTests",
+      "EnvironmentalAudioTests",
+      "AdvancedRenderUnitTests",
+      "--parallel",
+      "2"
+    ],
+    "exit_code": 0,
+    "seconds": 51.10951865698735
+  },
+  {
+    "step": "ctest",
+    "command": [
+      "ctest",
+      "--test-dir",
+      "build/sanitize",
+      "--output-on-failure",
+      "--no-tests=error",
+      "-R",
+      "^(vehicles|navigation|ai|animation-ik|audio-environment|render3d-advanced-unit|streaming-policy|openworld-traversal)$"
+    ],
+    "exit_code": 0,
+    "seconds": 590.9468480590003
+  }
+]

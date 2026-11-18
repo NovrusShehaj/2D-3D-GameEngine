@@ -134,5 +134,27 @@ Design decisions: [ADR 0001 entity model](adr/0001-entity-model.md),
 
 See [usage and limitations](jobs-scripting-streaming.md),
 [ADR 0008](adr/0008-jobs-and-world-streaming.md) and
-[ADR 0009](adr/0009-lua-gameplay-extension.md). `OpenWorld` is the real-GL
-reference backend; `AssetCooker --terrain-grid` generates its own-authored content.
+[ADR 0009](adr/0009-lua-gameplay-extension.md). `StreamingFlythrough` is the
+real-GL reference backend; `AssetCooker --terrain-grid` generates its own-authored
+content. Cooked cell format v2 (P25) adds typed props (`World::CellProp`) and
+per-sample surfaces.
+
+## Vehicles, navigation, AI and advanced rendering (P23–P25)
+
+| Header | Purpose |
+| --- | --- |
+| `Physics3D/World.hpp` | `AddVehicle`/`SetVehicleInput`/`GetVehicleState`: Jolt wheeled vehicles (axles, suspension, differentials, anti-roll bars); the ID is the chassis body. |
+| `Navigation/NavMesh.hpp` | Recast tile builds (any thread) and Detour path/nearest/raycast/random-point queries with area costs; tiles align with streaming cells. |
+| `Navigation/TileStreamer.hpp` | Builds tiles on `Jobs` workers, publishes under a budget, cancels/removes with cell residency; cancelled builds count against `maxPending` until they finish, and refused requests are retried by the caller. |
+| `Navigation/Crowd.hpp` | DetourCrowd agents with near/far/frozen level of detail. |
+| `AI/BehaviorTree.hpp` | Shared immutable behaviour trees (reactive/memory composites, parallel, decorators) with per-agent instances and blackboards. |
+| `AI/Traffic.hpp` | Lane-graph traffic: IDM car following, exclusive junction admission, obstacles, rate LOD. |
+| `Animation/IK.hpp` | Two-bone IK and smoothed foot placement. |
+| `Render3D/LightClusters.hpp` | CPU clustered-light binning used by the renderer (testable on its own); rejects invalid cameras (`Camera3D.hpp` `ValidateCamera`, also applied by `Renderer3D::Render`). |
+| `Render3D/OcclusionCulling.hpp` | Conservative CPU occlusion buffer. |
+| `Render3D/Atmosphere.hpp` | Time of day, sky radiance, weather and their mapping onto lights/settings. |
+| `Audio/AcousticOcclusion.hpp` | Physics-ray occlusion for `AudioSystem::SetOcclusion`; reverb zones are on `AudioSystem`. |
+
+See [the P23–P25 guide](sandbox.md), [ADR 0010](adr/0010-vehicles-navigation-ai.md)
+and [ADR 0011](adr/0011-advanced-rendering-and-audio.md). `samples/OpenWorld` is the
+sandbox prototype that uses all of them.
