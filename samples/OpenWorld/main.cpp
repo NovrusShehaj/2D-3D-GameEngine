@@ -196,9 +196,10 @@ class SandboxApp final : public Application {
               24}});
         if (!m_Options.perfCsv.empty()) {
             m_Csv.open(m_Options.perfCsv);
-            m_Csv
-                << "frame,cpu_ms,interval_ms,gpu_ms,step_ms,stream_ms,stream_bytes,draws,triangles,"
-                   "lights,culled,occluded,peds_near,cars_near,mode,speed_mps,hour\n";
+            m_Csv << "frame,cpu_ms,interval_ms,gpu_ms,step_ms,stream_ms,stream_world_ms,stream_nav_"
+                     "ms,"
+                     "stream_bytes,draws,triangles,"
+                     "lights,culled,occluded,peds_near,cars_near,mode,speed_mps,hour\n";
         }
         m_Start = std::chrono::steady_clock::now();
         m_Last = m_Start;
@@ -244,6 +245,9 @@ class SandboxApp final : public Application {
                                          std::to_string(t.streamBytes));
         }
         m_FrameStream += t.streamMilliseconds;
+        m_FrameWorld += t.streamWorldMilliseconds;
+        m_FrameNavigation += t.streamNavigationMilliseconds;
+        m_FrameRebase += t.streamRebaseMilliseconds;
         if (t.mode == OpenWorld::PlayerMode::OnFoot && t.speed > 1.5f &&
             (m_StepTimer += 1.0f / 60) > (t.speed > 4 ? .32f : .5f)) {
             m_StepTimer = 0;
@@ -307,12 +311,17 @@ class SandboxApp final : public Application {
             m_Renderer->Render(frame.camera, frame.instances, frame.lighting, frame.settings);
         // The agreed budget is 2 ms of main-thread streaming work per frame:
         // sum every fixed tick run since the previous frame (catch-up included).
-        const double frameStream = m_FrameStream;
-        m_FrameStream = 0;
+        const double frameStream = m_FrameStream, frameWorld = m_FrameWorld,
+                     frameNavigation = m_FrameNavigation, frameRebase = m_FrameRebase;
+        m_FrameStream = m_FrameWorld = m_FrameNavigation = m_FrameRebase = 0;
         m_PeakStream = std::max(m_PeakStream, frameStream);
-        if (m_Options.verify && t.ticks > 60 && frameStream > 2)
-            throw std::runtime_error("streaming hitch budget exceeded: " +
-                                     std::to_string(frameStream) + " ms in one frame");
+        if (m_Options.verify && t.ticks > 60 && frameStream > 2) {
+            std::ostringstream message;
+            message << "streaming hitch budget exceeded: " << frameStream
+                    << " ms in one frame (world " << frameWorld << " incl. rebase " << frameRebase
+                    << ", navigation " << frameNavigation << ", tick " << t.ticks << ')';
+            throw std::runtime_error(message.str());
+        }
         m_Renderer->Present(fbw, fbh);
         // Audio: listener, engine voice, weather, occlusion of the parked car.
         m_Audio->SetListener(frame.listener, frame.listenerForward);
@@ -433,7 +442,8 @@ class SandboxApp final : public Application {
     OpenWorld::SandboxInput m_Input;
     float m_StepTimer = 0, m_SkyHours = -100, m_SkyCloud = -1;
     int m_OcclusionTicks = 0;
-    double m_PeakStream = 0, m_FrameStream = 0;
+    double m_PeakStream = 0, m_FrameStream = 0, m_FrameWorld = 0, m_FrameNavigation = 0,
+           m_FrameRebase = 0;
     std::uint64_t m_FrameIndex = 0, m_Captured = 0, m_LastLap = 0;
     std::ofstream m_Csv;
     std::chrono::steady_clock::time_point m_Start, m_Last;

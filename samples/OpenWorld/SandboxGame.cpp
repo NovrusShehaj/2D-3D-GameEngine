@@ -251,9 +251,13 @@ struct SandboxGame::Impl {
         return {cell, bytes};
     }
     void Rebase(Vec3 delta) {
+        const auto start = std::chrono::steady_clock::now();
         physics->Rebase(delta);
         for (auto &r : streamer->GetResidentCells())
             static_cast<CellState *>(r.resource->owner.get())->position += -delta;
+        telemetry.streamRebaseMilliseconds +=
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start)
+                .count();
     }
     // The player's volume comes first (it drives rebasing). While on foot, a
     // small second volume keeps the parked car's ground resident so it cannot
@@ -290,20 +294,21 @@ struct SandboxGame::Impl {
     // excluded; everything else is timed (AUD-02).
     void PumpStreaming(bool settle) {
         using Clock = std::chrono::steady_clock;
-        double work = 0;
-        const auto timed = [&work](auto &&f) {
+        double world = 0, navigation = 0;
+        telemetry.streamRebaseMilliseconds = 0;
+        const auto timed = [](double &total, auto &&f) {
             const auto start = Clock::now();
             f();
-            work += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+            total += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
         };
         const auto volumes = Volumes();
         const auto update = [&] {
-            timed([&] { telemetry.streaming = streamer->Update(volumes); });
+            timed(world, [&] { telemetry.streaming = streamer->Update(volumes); });
             if (telemetry.streaming.failures)
                 throw std::runtime_error("streaming failure: " + streamer->GetLastError());
         };
         const auto retry = [&](std::size_t limit) {
-            timed([&] {
+            timed(navigation, [&] {
                 for (auto it = navRetry.begin(); it != navRetry.end() && limit > 0; --limit) {
                     const auto [x, z] = *it;
                     if (navStream->Request({x, z}, std::make_shared<const Navigation::TileGeometry>(
@@ -320,14 +325,14 @@ struct SandboxGame::Impl {
                 jobs->WaitIdle();
                 update();
                 jobs->WaitIdle();
-                timed([&] { navStream->Pump(64); });
+                timed(navigation, [&] { navStream->Pump(64); });
                 retry(64);
                 if (telemetry.streaming.pendingCells == 0 && navRetry.empty() &&
                     navStream->InFlight() == 0)
                     break;
             }
         } else {
-            timed([&] { navStream->Pump(2); });
+            timed(navigation, [&] { navStream->Pump(2); });
             retry(2);
         }
         telemetry.navigation = navStream->GetTelemetry();
@@ -343,9 +348,12 @@ struct SandboxGame::Impl {
                                 telemetry.streaming.reservedBytes + telemetry.navTileBytes +
                                 telemetry.navigation.inputBytes +
                                 navStream->InFlight() * kNavOutputReservation;
-        telemetry.streamMilliseconds = work;
+        telemetry.streamMilliseconds = world + navigation;
+        telemetry.streamWorldMilliseconds = world; // includes uploads and rebase callbacks
+        telemetry.streamNavigationMilliseconds = navigation;
         telemetry.peakBytes = std::max(telemetry.peakBytes, telemetry.streamBytes);
-        telemetry.peakStreamMilliseconds = std::max(telemetry.peakStreamMilliseconds, work);
+        telemetry.peakStreamMilliseconds =
+            std::max(telemetry.peakStreamMilliseconds, telemetry.streamMilliseconds);
     }
     // ---- pedestrians -------------------------------------------------------
     AI::Status Pick(std::size_t i, AI::ActionContext &c) {
