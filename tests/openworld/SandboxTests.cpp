@@ -60,8 +60,10 @@ void LayoutChecks(const Layout &l) {
         connectors += lane.intersection >= 0 ? 1 : 0;
     std::cout << "traffic lanes=" << net.lanes.size() << " connectors=" << connectors << '\n';
     CHECK(connectors > 50 && net.lanes.size() > connectors + 40);
-    for (const auto &w : l.DriveRoute())
-        CHECK(l.SurfaceAt(w.x, w.z) == World::Surface::Road);
+    const auto route = l.DriveRoute();
+    for (std::size_t i = 0; i + 1 < route.size(); ++i) // the last point parks on the kerb
+        CHECK(l.SurfaceAt(route[i].x, route[i].z) == World::Surface::Road);
+    CHECK(l.SurfaceAt(route.back().x, route.back().z) == World::Surface::Sidewalk);
     const auto geometry =
         l.NavigationGeometry(int(l.TownMinX() / 32) + 1, int(l.TownMinZ() / 32) + 1);
     const auto tile = Navigation::BuildTile(
@@ -76,7 +78,7 @@ struct RunResult {
     std::size_t maxBodies = 0;
 };
 RunResult Run(const std::filesystem::path &archive, int size, bool deterministic, int maxTicks,
-              int laps, int pedestrians, int cars) {
+              int laps, int pedestrians, int cars, int enters = 0) {
     SandboxOptions o;
     o.archive = archive;
     o.widthCells = o.depthCells = size;
@@ -87,7 +89,11 @@ RunResult Run(const std::filesystem::path &archive, int size, bool deterministic
     SandboxGame game(o);
     game.SetAutopilot(true);
     RunResult r;
-    for (int t = 0; t < maxTicks && game.GetTelemetry().laps < std::uint64_t(laps); ++t) {
+    // After a lap the autopilot walks back to the parked car: requiring a second
+    // entry proves the car stayed on resident ground while the player was away.
+    for (int t = 0; t < maxTicks && (game.GetTelemetry().laps < std::uint64_t(laps) ||
+                                     game.GetTelemetry().enters < std::uint64_t(enters));
+         ++t) {
         game.Step({});
         const auto &s = game.GetTelemetry();
         r.sawNearCar = r.sawNearCar || s.traffic.nearCars > 0;
@@ -95,6 +101,11 @@ RunResult Run(const std::filesystem::path &archive, int size, bool deterministic
         r.sawFrozen = r.sawFrozen || s.crowd.frozenAgents > 0;
         r.sawNearPed = r.sawNearPed || s.crowd.nearAgents > 0;
         r.maxBodies = std::max(r.maxBodies, s.bodies);
+        if (s.unaccountedBodies != 0) {
+            std::cerr << "orphaned physics bodies: " << s.unaccountedBodies << '\n';
+            CHECK(s.unaccountedBodies == 0);
+            break;
+        }
         if (s.streaming.residentBytes + s.streaming.reservedBytes > 128u * 1024u * 1024u) {
             CHECK(false);
             break;
@@ -135,7 +146,7 @@ int main(int argc, char **argv) {
         if (soakMinutes <= 0) {
             LayoutChecks(layout);
             const auto start = std::chrono::steady_clock::now();
-            const auto r = Run(archive, size, true, 60 * 60 * 20, 1, 24, 12);
+            const auto r = Run(archive, size, true, 60 * 60 * 20, 1, 24, 12, 2);
             const double seconds =
                 std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             const auto &t = r.telemetry;
@@ -147,9 +158,10 @@ int main(int argc, char **argv) {
                       << " peak_stream_ms=" << t.peakStreamMilliseconds
                       << " nav_tiles_added=" << t.navigation.added << " max_bodies=" << r.maxBodies
                       << " junction_entries=" << t.traffic.intersectionEntries
-                      << " ped_arrivals=" << t.crowd.arrivals << " hours=" << t.hours
-                      << " wall_s=" << seconds << " clean=" << r.clean << '\n';
-            CHECK(t.laps == 1 && t.enters >= 1 && t.exits >= 1);
+                      << " ped_arrivals=" << t.crowd.arrivals << " recoveries=" << t.recoveries
+                      << " hours=" << t.hours << " wall_s=" << seconds << " clean=" << r.clean
+                      << '\n';
+            CHECK(t.laps == 1 && t.enters == 2 && t.exits >= 1 && t.recoveries == 0);
             CHECK(t.driven > 1400 && t.walked > 600);
             CHECK(t.streaming.loads > 150 && t.streaming.unloads > 50 && t.streaming.rebases > 0);
             CHECK(t.peakBytes < 128u * 1024u * 1024u && t.navigation.failed == 0);
@@ -204,7 +216,10 @@ int main(int argc, char **argv) {
                               << " rebases=" << t.streaming.rebases << " walked=" << t.walked
                               << " driven=" << t.driven << " hash=" << std::hex << game.Hash()
                               << std::dec << std::endl;
-                    CHECK(t.bodies == firstBodies && t.navTiles == firstTiles);
+                    // Bodies vary with traffic proxies and the parked car's cells; the
+                    // invariant is that none are orphaned and nothing grows lap over lap.
+                    CHECK(t.unaccountedBodies == 0 && t.recoveries == 0);
+                    CHECK(t.bodies <= firstBodies + 64 && t.navTiles <= firstTiles + 16);
                 }
             }
             const auto t = game.GetTelemetry();

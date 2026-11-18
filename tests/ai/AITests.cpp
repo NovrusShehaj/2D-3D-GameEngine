@@ -416,6 +416,23 @@ void TrafficObstacles() {
     for (int k = 0; k < 60 * 10; ++k)
         traffic.Update(1.0f / 60);
     CHECK(traffic.Get(id).travelled > 60);
+    // A car already inside a junction ignores obstacles flagged as not stopping
+    // junction traffic (so it cannot deadlock with a player waiting behind it),
+    // but still stops for ordinary obstacles.
+    for (bool stops : {true, false}) {
+        TrafficSystem cross(net, {}, 5);
+        const auto car = cross.Spawn(lane, cross.GetLaneLength(lane) - 3);
+        while (net.lanes[cross.Get(car).lane].intersection < 0)
+            cross.Update(1.0f / 60);
+        const auto inside = cross.Get(car).lane;
+        const auto blocker = cross.Sample(inside, cross.GetLaneLength(inside) * .8f);
+        for (int k = 0; k < 60 * 6; ++k) {
+            cross.AddObstacle(blocker, 1, stops);
+            cross.Update(1.0f / 60);
+        }
+        const bool crossed = net.lanes[cross.Get(car).lane].intersection < 0;
+        CHECK(crossed == !stops);
+    }
     CHECK(traffic.Despawn(id) && !traffic.Despawn(id) && traffic.GetCount() == 0);
     TrafficNetwork bad;
     bad.lanes.push_back({{{0, 0, 0}, {10, 0, 0}}, 10, {5}, -1});

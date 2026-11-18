@@ -249,7 +249,7 @@ class SandboxApp final : public Application {
                 << " unloads=" << t.streaming.unloads << " rebases=" << t.streaming.rebases
                 << " peak_bytes=" << t.peakBytes << " peak_stream_ms=" << std::setprecision(3)
                 << m_PeakStream << " walked=" << std::setprecision(0) << t.walked
-                << " driven=" << t.driven << std::endl;
+                << " driven=" << t.driven << " recoveries=" << t.recoveries << std::endl;
         }
         if (m_Options.demo && !m_Options.loop && t.laps >= 1)
             Close();
@@ -351,8 +351,8 @@ class SandboxApp final : public Application {
                   << " laps=" << t.laps << " walked=" << std::fixed << std::setprecision(1)
                   << t.walked << " driven=" << t.driven << " loads=" << t.streaming.loads
                   << " rebases=" << t.streaming.rebases << " peak_bytes=" << t.peakBytes
-                  << " peak_stream_ms=" << std::setprecision(4) << m_PeakStream
-                  << " hours=" << std::setprecision(2) << t.hours << '\n';
+                  << " recoveries=" << t.recoveries << " peak_stream_ms=" << std::setprecision(4)
+                  << m_PeakStream << " hours=" << std::setprecision(2) << t.hours << '\n';
         const bool gameClean = m_Game->Shutdown();
         m_Game.reset();
         m_Audio->Stop(m_Engine);

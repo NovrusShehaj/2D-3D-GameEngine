@@ -59,7 +59,10 @@ class TrafficSystem {
     bool Despawn(CarId id);
     void SetFocus(Vec3 focus);
     // Stationary obstacles (e.g. the player's vehicle or pedestrians) for the next update.
-    void AddObstacle(Vec3 position, float radius);
+    // With stopsCarsInJunctions = false, cars already inside a junction finish
+    // crossing instead of stopping (avoids a mutual wait with a player who is
+    // itself blocked by that car).
+    void AddObstacle(Vec3 position, float radius, bool stopsCarsInJunctions = true);
     TrafficStatistics Update(float delta);
     const TrafficCar &Get(CarId id) const;
     std::vector<CarId> GetCars() const;

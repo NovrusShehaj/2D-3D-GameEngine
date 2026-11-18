@@ -42,7 +42,7 @@ struct SandboxTelemetry {
                 trafficProxies = 0;
     double peakStreamMilliseconds = 0, stepMilliseconds = 0, peakStepMilliseconds = 0;
     std::size_t peakBytes = 0;
-    std::uint64_t ticks = 0, laps = 0, enters = 0, exits = 0;
+    std::uint64_t ticks = 0, laps = 0, enters = 0, exits = 0, recoveries = 0;
     double walked = 0, driven = 0;
     PlayerMode mode = PlayerMode::OnFoot;
     Engine::World::Position player;
@@ -50,6 +50,8 @@ struct SandboxTelemetry {
     Engine::Render3D::Weather weather;
     float wetness = 0;
     int autopilotPhase = 0;
+    std::size_t autopilotWaypoint = 0;
+    std::int64_t unaccountedBodies = 0; // must stay 0: no orphaned physics bodies
 };
 class SandboxGame {
   public:

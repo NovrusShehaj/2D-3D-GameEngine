@@ -59,6 +59,9 @@ struct StreamingConfig {
     std::size_t memoryCeiling = 128u * 1024u * 1024u, maxCellBytes = 1024u * 1024u,
                 maxConcurrent = 2, maxResidentCells = 128;
     std::size_t maxUploadsPerFrame = 1, maxUploadBytes = 512u * 1024u;
+    // Wall-clock budget per Update. Each Update still makes minimal progress
+    // (one ready upload, one new request; a rebase once beyond 2x threshold)
+    // when the budget is already spent; such updates count as budgetOverruns.
     double mainThreadMilliseconds = 2, originThreshold = 2048, originGrid = 1024;
 };
 struct StreamingTelemetry {

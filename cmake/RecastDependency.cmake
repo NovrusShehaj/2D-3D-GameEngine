@@ -50,6 +50,13 @@ set(ENGINE_RECAST_INCLUDE
     "${recast_dir}/DetourCrowd/Include")
 target_include_directories(recast_nav SYSTEM PRIVATE ${ENGINE_RECAST_INCLUDE})
 target_compile_features(recast_nav PRIVATE cxx_std_17)
+# Upstream memsets dtMeshTile (Clang 20+ -Wnontrivial-memcall): third-party only,
+# like the miniaudio diagnostic; engine code keeps the full warning policy.
+include(CheckCXXCompilerFlag)
+check_cxx_compiler_flag(-Wno-nontrivial-memcall ENGINE_HAS_NONTRIVIAL_MEMCALL_WARNING)
+if(ENGINE_HAS_NONTRIVIAL_MEMCALL_WARNING)
+    target_compile_options(recast_nav PRIVATE -Wno-nontrivial-memcall)
+endif()
 set_target_properties(recast_nav PROPERTIES POSITION_INDEPENDENT_CODE ON)
 if(ENGINE_ENABLE_SANITIZERS)
     target_compile_options(recast_nav PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

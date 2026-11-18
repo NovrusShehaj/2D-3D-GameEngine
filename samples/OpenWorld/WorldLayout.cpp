@@ -420,8 +420,11 @@ std::vector<Vec3> Layout::DriveRoute() const {
         at(west + 6 + 10 * std::cos(angle), z + 10 * std::sin(angle));
     }
     at(west + 20, z + 6);
-    for (double x = west + 30; x < RoadX(2) + 30; x += 24)
+    for (double x = west + 30; x < RoadX(2) + 14; x += 24)
         at(x, z + 3);
+    // Pull over onto the kerb so traffic can pass the parked car.
+    at(RoadX(2) + 26, z + 5);
+    at(RoadX(2) + 36, z + 6.5);
     return route;
 }
 std::vector<Vec3> Layout::WalkRoute() const {

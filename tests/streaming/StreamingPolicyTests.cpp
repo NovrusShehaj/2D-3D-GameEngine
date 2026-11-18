@@ -100,6 +100,22 @@ int main() {
         }
         Need(live == 0, "streamer destructor leaked");
         {
+            // P25 regression: a budget already spent on entry (slow sanitizer
+            // builds, a loaded machine) must not starve streaming. Each Update
+            // still requests and publishes one cell and reports the overrun.
+            auto config = Config();
+            config.mainThreadMilliseconds = 1e-9;
+            WorldStreamer streamer(archive, jobs, Backend(live), config);
+            Settle(streamer, jobs, {{{64, 0, 16}, 80, 120}});
+            const auto stats = streamer.GetTelemetry();
+            std::cout << "exhausted budget loads=" << stats.loads << " live=" << live
+                      << " overruns=" << stats.budgetOverruns << '\n';
+            Need(stats.loads == 4 && live == 4 && stats.budgetOverruns > 0,
+                 "an exhausted streaming budget starved requests or uploads");
+            Settle(streamer, jobs, {});
+            Need(live == 0, "starvation regression leaked resources");
+        }
+        {
             auto failing = Backend(live);
             unsigned calls = 0;
             failing.upload = [&](CellKey, const auto &, Vec3) -> CellResource {

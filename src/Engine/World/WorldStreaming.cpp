@@ -153,7 +153,9 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
             e.result->cancelled.store(true);
     if (!volumes.empty()) {
         const auto relative = volumes.front().center.RelativeTo(p.origin);
-        if (Length(relative) > p.config.originThreshold && available()) {
+        // A due rebase may wait for budget, but never beyond twice the threshold.
+        if (Length(relative) > p.config.originThreshold &&
+            (available() || Length(relative) > 2 * p.config.originThreshold)) {
             Position next{
                 std::floor(volumes.front().center.x / p.config.originGrid) * p.config.originGrid,
                 std::floor(volumes.front().center.y / p.config.originGrid) * p.config.originGrid,
@@ -163,8 +165,11 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
             ++p.stats.rebases;
         }
     }
-    std::size_t uploads = 0;
-    for (auto i = p.pending.begin(); i != p.pending.end() && available();) {
+    // Forward progress: one ready cell is always published per Update even if
+    // the wall-clock budget is already spent (slow builds, loaded machines);
+    // the overrun stays visible in budgetOverruns instead of starving streaming.
+    std::size_t uploads = 0, requests = 0;
+    for (auto i = p.pending.begin(); i != p.pending.end() && (available() || uploads == 0);) {
         auto &e = i->second;
         if (e.future.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
             ++i;
@@ -236,7 +241,7 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
         return priorityDistance(a) < priorityDistance(b);
     });
     for (auto key : priority) {
-        if (!available() || p.pending.size() >= p.config.maxConcurrent ||
+        if ((!available() && requests > 0) || p.pending.size() >= p.config.maxConcurrent ||
             p.live.size() + p.pending.size() >= p.config.maxResidentCells)
             break;
         if (p.live.count(key) || p.pending.count(key) || p.failed.count(key))
@@ -257,6 +262,7 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
                     result->payload = std::move(payload);
             });
         p.pending.emplace(key, Impl::Pending{std::move(future), std::move(result)});
+        ++requests;
     }
     p.stats.peakBytes = std::max(p.stats.peakBytes, p.stats.residentBytes + p.Reserved());
     p.stats.mainThreadMilliseconds = elapsed();

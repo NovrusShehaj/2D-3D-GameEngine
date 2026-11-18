@@ -100,6 +100,7 @@ struct CellState {
     Vec3 position;
     Physics3D::World *physics = nullptr;
     Navigation::NavTileStreamer *nav = nullptr;
+    std::size_t *owned = nullptr; // game-wide count of cell-owned bodies
     std::vector<Physics3D::BodyId> bodies;
     std::vector<World::CellProp> props;
     std::vector<Lamp> lamps;
@@ -111,6 +112,8 @@ struct CellState {
     ~CellState() {
         for (auto b : bodies)
             physics->RemoveBody(b);
+        if (owned)
+            *owned -= bodies.size();
         if (nav)
             nav->Remove({key.x, key.z});
     }
@@ -153,6 +156,7 @@ struct SandboxGame::Impl {
     AI::BehaviorTree tree;
     std::vector<Vec3> pois;
     std::map<AI::CarId, Physics3D::BodyId> proxies;
+    std::size_t cellBodies = 0;
     // Time and weather.
     float hours = 17.5f;
     Render3D::WeatherSystem weather;
@@ -163,7 +167,8 @@ struct SandboxGame::Impl {
     int phase = 0;
     std::size_t waypoint = 0;
     std::vector<Vec3> driveRoute, walkRoute;
-    int stuckTicks = 0, stopTicks = 0;
+    int stuckTicks = 0, stopTicks = 0, flippedTicks = 0, heldTicks = 0, pinnedTicks = 0,
+        reverseTicks = 0;
     Vec3 lastProgress;
     // Graphics.
     std::array<std::unique_ptr<Render3D::Model>, 4> carModels;
@@ -219,6 +224,8 @@ struct SandboxGame::Impl {
             b.pose.position = position + centre;
             cell->bodies.push_back(physics->AddBody(b));
         }
+        cell->owned = &cellBodies;
+        cellBodies += cell->bodies.size();
         cell->props = p->typedProps;
         cell->lamps = layout.Lamps(key.x, key.z);
         cell->nav = navStream.get();
@@ -239,18 +246,45 @@ struct SandboxGame::Impl {
         for (auto &r : streamer->GetResidentCells())
             static_cast<CellState *>(r.resource->owner.get())->position += -delta;
     }
-    void PumpStreaming(bool settle) {
-        const auto start = std::chrono::steady_clock::now();
+    // The player's volume comes first (it drives rebasing). While on foot, a
+    // small second volume keeps the parked car's ground resident so it cannot
+    // fall through unloaded terrain.
+    std::vector<World::StreamingVolume> Volumes() const {
         const auto p = PlayerGlobal();
-        const World::Position focus{p.x, p.y, p.z};
-        telemetry.streaming = streamer->Update({{focus, options.loadRadius, options.unloadRadius}});
+        std::vector<World::StreamingVolume> v{
+            {{p.x, p.y, p.z}, options.loadRadius, options.unloadRadius}};
+        if (mode == PlayerMode::OnFoot && vehicle) {
+            const auto c = ToGlobal(physics->GetPose(vehicle).position);
+            v.push_back({{c.x, c.y, c.z}, 40, 72});
+        }
+        return v;
+    }
+    // Safety net: a car below the terrain or left on its roof is put back
+    // upright on the ground (counted; expected never to trigger).
+    void RecoverVehicle() {
+        const auto s = physics->GetVehicleState(vehicle);
+        const auto g = ToGlobal(s.chassis.position);
+        const float ground = float(layout.Height(g.x, g.z));
+        const bool below = g.y < ground - 3;
+        const bool flipped = Rotate(s.chassis.rotation, Vec3{0, 1, 0}).y < .25f;
+        flippedTicks = flipped ? flippedTicks + 1 : 0;
+        if (!below && flippedTicks < 180)
+            return;
+        const float yaw = Yaw(Rotate(s.chassis.rotation, Vec3{0, 0, 1}));
+        physics->Teleport(vehicle, {ToLocal({g.x, ground + 1.2f, g.z}), YawRotation(yaw)});
+        physics->SetVelocity(vehicle, {});
+        flippedTicks = 0;
+        ++telemetry.recoveries;
+    }
+    void PumpStreaming(bool settle) {
+        const auto volumes = Volumes();
+        telemetry.streaming = streamer->Update(volumes);
         if (telemetry.streaming.failures)
             throw std::runtime_error("streaming failure: " + streamer->GetLastError());
         if (settle) {
             for (int i = 0; i < 4096; ++i) {
                 jobs->WaitIdle();
-                telemetry.streaming =
-                    streamer->Update({{focus, options.loadRadius, options.unloadRadius}});
+                telemetry.streaming = streamer->Update(volumes);
                 if (telemetry.streaming.failures)
                     throw std::runtime_error("streaming failure: " + streamer->GetLastError());
                 jobs->WaitIdle();
@@ -267,7 +301,6 @@ struct SandboxGame::Impl {
         telemetry.peakBytes = std::max(telemetry.peakBytes, bytes);
         telemetry.peakStreamMilliseconds =
             std::max(telemetry.peakStreamMilliseconds, telemetry.streaming.mainThreadMilliseconds);
-        (void)start;
     }
     // ---- pedestrians -------------------------------------------------------
     AI::Status Pick(std::size_t i, AI::ActionContext &c) {
@@ -372,7 +405,14 @@ struct SandboxGame::Impl {
     void UpdateTraffic() {
         const auto player = PlayerGlobal();
         traffic->SetFocus(player);
-        traffic->AddObstacle(player, mode == PlayerMode::Driving ? 2.6f : .7f);
+        // Traffic yields to the player, except cars already crossing a junction
+        // (they may be the very car the player is waiting behind).
+        traffic->AddObstacle(player, mode == PlayerMode::Driving ? 1.6f : .7f,
+                             mode != PlayerMode::Driving);
+        // A parked car is an obstacle too: traffic must queue or pass, never
+        // drive through it (proxies would later spawn inside it).
+        if (mode == PlayerMode::OnFoot && vehicle)
+            traffic->AddObstacle(ToGlobal(physics->GetPose(vehicle).position), 1.4f);
         std::vector<std::pair<float, Vec3>> walkers;
         for (const auto &ped : pedestrians) {
             const auto s = crowd->Get(ped.agent);
@@ -503,7 +543,10 @@ struct SandboxGame::Impl {
         };
         const auto walkTowards = [&](Vec3 target) {
             const Vec3 to{target.x - here.x, 0, target.z - here.z};
-            const float yaw = Yaw(to);
+            float yaw = Yaw(to);
+            // Blocked (e.g. by a car waiting for us): sidestep for a moment.
+            if (stuckTicks > 90)
+                yaw += (stuckTicks / 90) % 2 ? 1.3f : -1.3f;
             in.moveY = std::cos(yaw - cameraYaw);
             in.moveX = -std::sin(yaw - cameraYaw);
             in.run = true;
@@ -552,19 +595,38 @@ struct SandboxGame::Impl {
             }
             if (layout.InTown(here.x, here.z, 40))
                 cruise = std::min(cruise, 10.0f);
-            // Adaptive cruise behind traffic in the same corridor.
+            // Adaptive cruise behind same-direction traffic only: crossing and
+            // oncoming cars yield to the player, so waiting for them would
+            // deadlock. After a long stop, creep forward regardless.
+            const Vec3 heading = Rotate(s.chassis.rotation, Vec3{0, 0, 1});
+            float follow = cruise;
             for (auto id : traffic->GetCars()) {
                 const auto &car = traffic->Get(id);
+                if (Dot(car.forward, heading) < .7f)
+                    continue;
                 const Vec3 rel = Rotate(Conjugate(s.chassis.rotation),
                                         ToLocal(car.position) - s.chassis.position);
                 if (rel.z > 0 && rel.z < 35 && std::abs(rel.x) < 2.6f)
-                    cruise = std::min(cruise, rel.z < 12 ? 0.0f : car.speed * .9f);
+                    follow = std::min(follow, rel.z < 12 ? 0.0f : car.speed * .9f);
             }
+            heldTicks = follow < .5f && std::abs(s.forwardSpeed) < .5f ? heldTicks + 1 : 0;
+            cruise = heldTicks > 360 ? std::min(cruise, 3.0f) : follow;
             steerSmooth += (std::clamp(-angle * 2.2f, -1.0f, 1.0f) - steerSmooth) * .3f;
             in.steer = steerSmooth;
             const float v = s.forwardSpeed;
             in.throttle = std::clamp((cruise - v) * .35f, 0.0f, 1.0f);
             in.brake = v > cruise + 1.5f ? std::clamp((v - cruise) * .25f, 0.0f, 1.0f) : 0;
+            // Pinned against something while trying to move: back off briefly.
+            pinnedTicks = in.throttle > .5f && std::abs(v) < .3f ? pinnedTicks + 1 : 0;
+            if (pinnedTicks > 180)
+                reverseTicks = 75;
+            if (reverseTicks > 0) {
+                --reverseTicks;
+                pinnedTicks = 0;
+                in.throttle = -.8f;
+                in.steer = -steerSmooth;
+                in.brake = 0;
+            }
             progress(1);
         } else if (phase == 2) { // walk the route on foot
             if (waypoint >= walkRoute.size()) {
@@ -731,6 +793,7 @@ void SandboxGame::Step(const SandboxInput &input) {
     p.Control(input);
     p.UpdateTraffic();
     p.physics->Step();
+    p.RecoverVehicle();
     if (p.telemetry.ticks % 2 == 0)
         p.UpdatePedestrians(2 * kDt);
     p.PumpStreaming(p.options.deterministic);
@@ -770,6 +833,10 @@ void SandboxGame::Step(const SandboxInput &input) {
     t.weather = p.weather.Get();
     t.wetness = p.weather.GetWetness();
     t.bodies = p.physics->GetBodyCount();
+    // Every body is owned by a resident cell, a traffic proxy or the car.
+    t.unaccountedBodies = std::int64_t(t.bodies) - std::int64_t(p.cellBodies) -
+                          std::int64_t(p.proxies.size()) - (p.vehicle ? 1 : 0);
+    t.autopilotWaypoint = p.waypoint;
     t.vehicles = p.physics->GetVehicleCount();
     t.characters = p.physics->GetCharacterCount();
     t.navTiles = p.nav->GetTileCount();

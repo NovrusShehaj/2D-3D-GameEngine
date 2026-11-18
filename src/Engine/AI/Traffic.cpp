@@ -49,7 +49,12 @@ struct TrafficSystem::Impl {
     };
     std::map<CarId, Car> cars;
     std::vector<std::vector<CarId>> laneCars;
-    std::vector<std::pair<Vec3, float>> obstacles;
+    struct Obstacle {
+        Vec3 position;
+        float radius;
+        bool junctions;
+    };
+    std::vector<Obstacle> obstacles;
     Vec3 focus;
     std::uint32_t rng = 1;
     std::uint64_t next = 1, tick = 0;
@@ -155,7 +160,10 @@ struct TrafficSystem::Impl {
                 }
             }
         }
-        for (const auto &[position, radius] : obstacles) {
+        const bool inJunction = network.lanes[car.lane].intersection >= 0;
+        for (const auto &[position, radius, junctions] : obstacles) {
+            if (inJunction && !junctions)
+                continue;
             const float halfWidth = radius + 1.2f;
             float along = Project(car.lane, position, halfWidth);
             float offset = 0;
@@ -248,11 +256,11 @@ void TrafficSystem::SetFocus(Vec3 focus) {
         throw std::invalid_argument("invalid traffic focus");
     m_Impl->focus = focus;
 }
-void TrafficSystem::AddObstacle(Vec3 position, float radius) {
+void TrafficSystem::AddObstacle(Vec3 position, float radius, bool stopsCarsInJunctions) {
     if (!IsFinite(position) || !std::isfinite(radius) || radius <= 0 || radius > 50 ||
         m_Impl->obstacles.size() >= 64)
         throw std::invalid_argument("invalid traffic obstacle");
-    m_Impl->obstacles.push_back({position, radius});
+    m_Impl->obstacles.push_back({position, radius, stopsCarsInJunctions});
 }
 TrafficStatistics TrafficSystem::Update(float delta) {
     if (!std::isfinite(delta) || delta < 0 || delta > 1)
