@@ -106,7 +106,7 @@ RunResult Run(const std::filesystem::path &archive, int size, bool deterministic
             CHECK(s.unaccountedBodies == 0);
             break;
         }
-        if (s.streaming.residentBytes + s.streaming.reservedBytes > 128u * 1024u * 1024u) {
+        if (s.streamBytes > 128u * 1024u * 1024u) {
             CHECK(false);
             break;
         }
@@ -156,6 +156,8 @@ int main(int argc, char **argv) {
                       << " loads=" << t.streaming.loads << " unloads=" << t.streaming.unloads
                       << " rebases=" << t.streaming.rebases << " peak_bytes=" << t.peakBytes
                       << " peak_stream_ms=" << t.peakStreamMilliseconds
+                      << " nav_tile_bytes=" << t.navTileBytes
+                      << " nav_rejected=" << t.navigation.rejected
                       << " nav_tiles_added=" << t.navigation.added << " max_bodies=" << r.maxBodies
                       << " junction_entries=" << t.traffic.intersectionEntries
                       << " ped_arrivals=" << t.crowd.arrivals << " recoveries=" << t.recoveries
@@ -165,6 +167,8 @@ int main(int argc, char **argv) {
             CHECK(t.driven > 1400 && t.walked > 600);
             CHECK(t.streaming.loads > 150 && t.streaming.unloads > 50 && t.streaming.rebases > 0);
             CHECK(t.peakBytes < 128u * 1024u * 1024u && t.navigation.failed == 0);
+            CHECK(t.navRetries == 0 &&
+                  t.navTileBytes > 0); // every resident cell's tile was requested
             CHECK(r.sawNearCar && r.sawFarCar && r.sawFrozen && r.sawNearPed);
             CHECK(t.crowd.arrivals > 10 && t.traffic.intersectionEntries > 20);
             CHECK(t.traffic.minimumGap > .2f);

@@ -7,7 +7,9 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <functional>
 #include <iostream>
+#include <limits>
 using namespace Engine;
 using namespace Engine::Render3D;
 namespace {
@@ -85,6 +87,42 @@ void Clusters() {
     small.maxLightsPerCluster = 2;
     const auto o = BuildLightClusters(camera, lighting, small);
     CHECK(o.overflow > 0 && o.maxPerCluster == 2);
+    // AUD-03: invalid cameras are rejected before any projection/int conversion.
+    const auto rejects = [&](Camera3D bad) {
+        try {
+            BuildLightClusters(bad, lighting);
+        } catch (const std::invalid_argument &) {
+            return true;
+        }
+        return false;
+    };
+    const float inf = std::numeric_limits<float>::infinity(), nan = std::nanf("");
+    for (auto mutate : std::vector<std::function<void(Camera3D &)>>{
+             [&](Camera3D &x) { x.verticalFov = inf; }, [&](Camera3D &x) { x.verticalFov = nan; },
+             [&](Camera3D &x) { x.verticalFov = 3.2f; }, [&](Camera3D &x) { x.verticalFov = 0; },
+             [&](Camera3D &x) { x.aspect = inf; }, [&](Camera3D &x) { x.aspect = 0; },
+             [&](Camera3D &x) { x.nearPlane = 0; }, [&](Camera3D &x) { x.farPlane = inf; },
+             [&](Camera3D &x) { x.farPlane = x.nearPlane; },
+             [&](Camera3D &x) { x.position.x = nan; }, [&](Camera3D &x) { x.target = x.position; },
+             [&](Camera3D &x) { x.up = {0, 0, 0}; },
+             [&](Camera3D &x) { x.up = Normalize(x.target - x.position); }}) {
+        auto bad = camera;
+        mutate(bad);
+        CHECK(rejects(bad));
+    }
+    bool clusterThrew = false;
+    try {
+        (void)c.ClusterOf(camera, {nan, 0, 0});
+    } catch (const std::invalid_argument &) {
+        clusterThrew = true;
+    }
+    CHECK(clusterThrew);
+    // Huge but finite lights clamp in float before conversion (no UB).
+    Lighting extreme;
+    extreme.points.push_back({{1e30f, 1e30f, -1e30f}, {1, 1, 1}, 1, 1e30f});
+    extreme.points.push_back({{0, 2, 10}, {1, 1, 1}, 1, 3e38f});
+    const auto e = BuildLightClusters(camera, extreme);
+    CHECK(e.references > 0);
     Lighting tooMany;
     tooMany.points.resize(1025);
     bool threw = false;
@@ -190,6 +228,11 @@ void Occlusion() {
     std::cout << "occlusion property tests=" << tests << " culled=" << culled
               << " visible-sample violations=" << violations << '\n';
     CHECK(culled > 100 && violations == 0);
+    // Boxes grazing the near plane project to enormous screen coordinates:
+    // conversions clamp first (exercised under UBSan float-cast checks).
+    buffer.Begin(vp);
+    buffer.AddOccluder({{-1e6f, 0, -0.11f}, {1e6f, 4, -.105f}}, Mat4::Identity());
+    CHECK(buffer.IsVisible({{-1e6f, 0, -0.2f}, {1e6f, 1, -.15f}}));
 }
 void Atmosphere() {
     const auto noon = EvaluateSky(12), night = EvaluateSky(0), morning = EvaluateSky(7),

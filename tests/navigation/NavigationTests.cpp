@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <future>
 #include <iomanip>
 #include <iostream>
 #include <map>
@@ -307,6 +308,45 @@ void TileStreaming() {
     CHECK(streamer.GetTelemetry().empty == 4 && streamer.GetTelemetry().failed == 0);
     jobs.Shutdown();
 }
+// AUD-01 regression: cancelled builds stay counted until their jobs finish, so
+// request/remove churn cannot queue unbounded work or retain geometry.
+void CancellationChurn() {
+    Jobs::JobSystem jobs(1, 128);
+    NavMesh nav;
+    NavTileStreamer streamer(nav, jobs, 1);
+    std::promise<void> entered, release;
+    auto started = entered.get_future();
+    auto gate = release.get_future().share();
+    auto blocker = jobs.Submit([&entered, gate] {
+        entered.set_value();
+        gate.wait();
+    });
+    started.wait();
+    auto geometry = std::make_shared<const TileGeometry>(Ground(-4, -4, 36, 36));
+    int accepted = 0;
+    for (int i = 0; i < 32; ++i) {
+        accepted += streamer.Request({i, 0}, geometry) ? 1 : 0;
+        streamer.Remove({i, 0});
+    }
+    const auto queued = jobs.GetStatistics().queued;
+    const auto t = streamer.GetTelemetry();
+    std::cout << "cancellation churn accepted=" << accepted << " queued=" << queued
+              << " in_flight=" << streamer.InFlight() << " retired=" << t.retired
+              << " rejected=" << t.rejected << " geometry_owners=" << geometry.use_count() << '\n';
+    CHECK(accepted == 1 && queued == 1 && streamer.InFlight() == 1 && t.retired == 1);
+    CHECK(t.rejected == 31 && geometry.use_count() == 1); // the cancelled build dropped its input
+    release.set_value();
+    blocker.get();
+    jobs.WaitIdle();
+    streamer.Pump();
+    CHECK(streamer.InFlight() == 0 && streamer.GetTelemetry().skipped == 1 &&
+          nav.GetTileCount() == 0);
+    CHECK(streamer.Request({0, 0}, geometry)); // capacity returns once the build is reaped
+    jobs.WaitIdle();
+    streamer.Pump();
+    CHECK(nav.GetTileCount() == 1 && streamer.InFlight() == 0);
+    jobs.Shutdown();
+}
 // Crowd: avoidance, arrivals, LOD transitions and streamed-tile freezing.
 void CrowdBehaviour() {
     NavMeshConfig c;
@@ -464,6 +504,7 @@ int main(int argc, char **argv) {
             Malformed();
             Concurrent();
             TileStreaming();
+            CancellationChurn();
             CrowdBehaviour();
         }
         AgentBaseline(baseline);

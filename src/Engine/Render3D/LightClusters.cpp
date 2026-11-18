@@ -24,12 +24,23 @@ Vec3 ToView(const Basis &b, Vec3 world) {
     const Vec3 d = world - b.position;
     return {Dot(d, b.right), Dot(d, b.up), Dot(d, b.forward)};
 }
+// Clamps in the floating-point domain before converting, so no out-of-range
+// or NaN value is ever cast to int.
+int Index(float value, int count) {
+    if (!(value > 0))
+        return 0; // also NaN
+    const float top = float(count - 1);
+    return static_cast<int>(std::min(std::floor(value), top));
+}
 float SliceDepth(const LightClusters &c, int slice) {
     const float t = static_cast<float>(slice) / static_cast<float>(c.config.slices);
     return c.nearPlane * std::pow(c.farPlane / c.nearPlane, t);
 }
 } // namespace
 int LightClusters::ClusterOf(const Camera3D &camera, Vec3 world) const {
+    ValidateCamera(camera);
+    if (!IsFinite(world))
+        throw std::invalid_argument("invalid cluster query point");
     const auto b = CameraBasis(camera);
     const auto v = ToView(b, world);
     if (v.z < nearPlane || v.z > farPlane)
@@ -37,14 +48,11 @@ int LightClusters::ClusterOf(const Camera3D &camera, Vec3 world) const {
     const float nx = v.x / (v.z * b.tanX), ny = v.y / (v.z * b.tanY);
     if (std::abs(nx) > 1 || std::abs(ny) > 1)
         return -1;
-    const int tx =
-        std::min(config.tilesX - 1, static_cast<int>((nx * .5f + .5f) * float(config.tilesX)));
-    const int ty =
-        std::min(config.tilesY - 1, static_cast<int>((ny * .5f + .5f) * float(config.tilesY)));
-    const int s = std::clamp(
-        static_cast<int>(std::floor(std::log(v.z / nearPlane) / std::log(farPlane / nearPlane) *
-                                    float(config.slices))),
-        0, config.slices - 1);
+    const int tx = Index((nx * .5f + .5f) * float(config.tilesX), config.tilesX);
+    const int ty = Index((ny * .5f + .5f) * float(config.tilesY), config.tilesY);
+    const int s =
+        Index(std::log(v.z / nearPlane) / std::log(farPlane / nearPlane) * float(config.slices),
+              config.slices);
     return (s * config.tilesY + ty) * config.tilesX + tx;
 }
 LightClusters BuildLightClusters(const Camera3D &camera, const Lighting &lighting,
@@ -55,9 +63,7 @@ LightClusters BuildLightClusters(const Camera3D &camera, const Lighting &lightin
         throw std::invalid_argument("invalid light cluster configuration");
     if (lighting.points.size() > 1024 || lighting.spots.size() > 256)
         throw std::invalid_argument("clustered light limits (1024 point, 256 spot)");
-    if (!(camera.nearPlane > 0) || !(camera.farPlane > camera.nearPlane) ||
-        !std::isfinite(camera.farPlane) || !(camera.aspect > 0) || !(camera.verticalFov > 0))
-        throw std::invalid_argument("invalid cluster camera");
+    ValidateCamera(camera); // AUD-03: non-finite projections must never reach int casts
     LightClusters c;
     c.config = config;
     c.nearPlane = camera.nearPlane;
@@ -106,10 +112,9 @@ LightClusters BuildLightClusters(const Camera3D &camera, const Lighting &lightin
         const auto sliceOf = [&](float depth) {
             if (depth <= c.nearPlane)
                 return 0;
-            return std::clamp(static_cast<int>(std::floor(std::log(depth / c.nearPlane) /
-                                                          std::log(c.farPlane / c.nearPlane) *
-                                                          float(config.slices))),
-                              0, config.slices - 1);
+            return Index(std::log(depth / c.nearPlane) / std::log(c.farPlane / c.nearPlane) *
+                             float(config.slices),
+                         config.slices);
         };
         const int s0 = sliceOf(v.z - r), s1 = sliceOf(v.z + r);
         // Screen tiles: bounds of the sphere's view-space box projected at its
@@ -118,8 +123,7 @@ LightClusters BuildLightClusters(const Camera3D &camera, const Lighting &lightin
         if (v.z - r > c.nearPlane) {
             const float zn = v.z - r;
             const auto tile = [](float ndc, int tiles) {
-                return std::clamp(static_cast<int>(std::floor((ndc * .5f + .5f) * float(tiles))), 0,
-                                  tiles - 1);
+                return Index((ndc * .5f + .5f) * float(tiles), tiles);
             };
             const float minX = std::min((v.x - r) / zn, (v.x - r) / (v.z + r)) / b.tanX,
                         maxX = std::max((v.x + r) / zn, (v.x + r) / (v.z + r)) / b.tanX,

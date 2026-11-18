@@ -23,6 +23,13 @@ std::array<Vec3, 8> Corners(const Bounds3D &b) {
              {b.max.x, b.max.y, b.max.z},
              {b.min.x, b.max.y, b.max.z}}};
 }
+// Converts after clamping in float, so huge screen coordinates (boxes grazing
+// the near plane) or NaN never reach an out-of-range int conversion.
+int Texel(float v, int lo, int hi) {
+    if (!(v > float(lo)))
+        return lo;
+    return v < float(hi) ? static_cast<int>(v) : hi;
+}
 float Edge(float ax, float ay, float bx, float by, float px, float py) {
     return (bx - ax) * (py - ay) - (by - ay) * (px - ax);
 }
@@ -85,10 +92,10 @@ void OcclusionBuffer::AddOccluder(const Bounds3D &local, const Mat4 &transform) 
             minY = std::min(minY, sy[static_cast<std::size_t>(k)]);
             maxY = std::max(maxY, sy[static_cast<std::size_t>(k)]);
         }
-        const int x0 = std::max(0, static_cast<int>(std::floor(minX))),
-                  x1 = std::min(m_Width - 1, static_cast<int>(std::ceil(maxX))),
-                  y0 = std::max(0, static_cast<int>(std::floor(minY))),
-                  y1 = std::min(m_Height - 1, static_cast<int>(std::ceil(maxY)));
+        const int x0 = Texel(std::floor(minX), 0, m_Width - 1),
+                  x1 = Texel(std::ceil(maxX), 0, m_Width - 1),
+                  y0 = Texel(std::floor(minY), 0, m_Height - 1),
+                  y1 = Texel(std::ceil(maxY), 0, m_Height - 1);
         const auto inside = [&](float px, float py) {
             for (int k = 0; k < 4; ++k) {
                 const auto a = static_cast<std::size_t>(f[k]),
@@ -163,10 +170,10 @@ bool OcclusionBuffer::IsVisible(const Bounds3D &world) {
     }
     if (maxX < 0 || maxY < 0 || minX > float(m_Width) || minY > float(m_Height))
         return true; // outside the buffer: leave the decision to frustum culling
-    int x0 = std::max(0, static_cast<int>(std::floor(minX))),
-        x1 = std::min(m_Width - 1, static_cast<int>(std::ceil(maxX)) - 1),
-        y0 = std::max(0, static_cast<int>(std::floor(minY))),
-        y1 = std::min(m_Height - 1, static_cast<int>(std::ceil(maxY)) - 1);
+    int x0 = Texel(std::floor(minX), 0, m_Width - 1),
+        x1 = Texel(std::ceil(maxX) - 1, 0, m_Width - 1),
+        y0 = Texel(std::floor(minY), 0, m_Height - 1),
+        y1 = Texel(std::ceil(maxY) - 1, 0, m_Height - 1);
     x1 = std::max(x1, x0);
     y1 = std::max(y1, y0);
     std::size_t level = 0;

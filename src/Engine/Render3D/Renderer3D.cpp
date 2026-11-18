@@ -1339,6 +1339,7 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
                                    const Lighting &lighting, const RenderSettings &settings,
                                    const std::vector<DebugLine3D> &debugLines) {
     const auto start = std::chrono::steady_clock::now();
+    ValidateCamera(camera);
     ValidateFrame(instances, lighting, settings);
     const auto split = SplitLights(lighting, settings);
     const auto cascades = BuildCascades(camera, lighting.sun.direction, settings.shadowResolution,

@@ -40,8 +40,14 @@ struct SandboxTelemetry {
     Engine::AI::TrafficStatistics traffic;
     std::size_t bodies = 0, vehicles = 0, characters = 0, navTiles = 0, pedestrians = 0,
                 trafficProxies = 0;
-    double peakStreamMilliseconds = 0, stepMilliseconds = 0, peakStepMilliseconds = 0;
-    std::size_t peakBytes = 0;
+    // Budget accounting (AUD-02): streamMilliseconds is this tick's total
+    // main-thread streaming work (world updates, navigation publication and
+    // retries; worker waits excluded); streamBytes is streamed cells (resident
+    // + reserved) + resident navigation tiles + retained navigation inputs + a
+    // 64 KiB output reservation per in-flight navigation build.
+    double streamMilliseconds = 0, peakStreamMilliseconds = 0, stepMilliseconds = 0,
+           peakStepMilliseconds = 0;
+    std::size_t streamBytes = 0, peakBytes = 0, navTileBytes = 0, navRetries = 0;
     std::uint64_t ticks = 0, laps = 0, enters = 0, exits = 0, recoveries = 0;
     double walked = 0, driven = 0;
     PlayerMode mode = PlayerMode::OnFoot;

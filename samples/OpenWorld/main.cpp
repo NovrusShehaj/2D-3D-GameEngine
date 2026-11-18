@@ -18,13 +18,34 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <string>
+#include <utility>
 using namespace Engine;
 namespace {
+// Process memory for soak evidence (Linux /proc; 0 elsewhere): resident and
+// peak resident set size in bytes.
+std::pair<std::uint64_t, std::uint64_t> ProcessMemory() {
+    std::ifstream status("/proc/self/status");
+    std::string line;
+    std::uint64_t rss = 0, peak = 0;
+    while (std::getline(status, line)) {
+        std::istringstream fields(line);
+        std::string name;
+        std::uint64_t kib = 0;
+        fields >> name >> kib;
+        if (name == "VmRSS:")
+            rss = kib * 1024;
+        else if (name == "VmHWM:")
+            peak = kib * 1024;
+    }
+    return {rss, peak};
+}
 struct Options {
     std::string archive, cook, assetRoot, perfCsv, capture;
     int size = 128, width = 1280, height = 720, renderWidth = 1280, renderHeight = 720,
@@ -216,16 +237,13 @@ class SandboxApp final : public Application {
         m_Input.jump = m_Input.interact = false; // edge-triggered
         const auto &t = m_Game->GetTelemetry();
         if (m_Options.verify && t.ticks > 60) {
-            const auto bytes = t.streaming.residentBytes + t.streaming.reservedBytes;
-            if (bytes > 128u * 1024u * 1024u)
-                throw std::runtime_error("streamed memory ceiling exceeded: " +
-                                         std::to_string(bytes));
-            if (t.streaming.mainThreadMilliseconds > 2)
-                throw std::runtime_error("streaming hitch budget exceeded: " +
-                                         std::to_string(t.streaming.mainThreadMilliseconds) +
-                                         " ms");
+            // Total streaming payloads: cells, navigation tiles and in-flight
+            // navigation work (time is checked per rendered frame).
+            if (t.streamBytes > 128u * 1024u * 1024u)
+                throw std::runtime_error("streamed payload ceiling exceeded: " +
+                                         std::to_string(t.streamBytes));
         }
-        m_PeakStream = std::max(m_PeakStream, t.streaming.mainThreadMilliseconds);
+        m_FrameStream += t.streamMilliseconds;
         if (t.mode == OpenWorld::PlayerMode::OnFoot && t.speed > 1.5f &&
             (m_StepTimer += 1.0f / 60) > (t.speed > 4 ? .32f : .5f)) {
             m_StepTimer = 0;
@@ -249,7 +267,23 @@ class SandboxApp final : public Application {
                 << " unloads=" << t.streaming.unloads << " rebases=" << t.streaming.rebases
                 << " peak_bytes=" << t.peakBytes << " peak_stream_ms=" << std::setprecision(3)
                 << m_PeakStream << " walked=" << std::setprecision(0) << t.walked
-                << " driven=" << t.driven << " recoveries=" << t.recoveries << std::endl;
+                << " driven=" << t.driven << " recoveries=" << t.recoveries
+                << " rss_bytes=" << ProcessMemory().first
+                << " peak_rss_bytes=" << ProcessMemory().second << std::endl;
+        }
+        // Memory telemetry every simulated minute of play (3600 ticks).
+        if (m_Options.loop && t.ticks % 3600 == 0) {
+            const auto [rss, peak] = ProcessMemory();
+            std::cout
+                << "memory ticks=" << t.ticks << " elapsed_s=" << std::fixed << std::setprecision(0)
+                << std::chrono::duration<double>(std::chrono::steady_clock::now() - m_Start).count()
+                << " lap=" << t.laps << " rss_bytes=" << rss << " peak_rss_bytes=" << peak
+                << " stream_bytes=" << t.streamBytes
+                << " resident_cells=" << t.streaming.residentCells << " bodies=" << t.bodies
+                << " nav_tiles=" << t.navTiles
+                << " gpu_objects=" << Render::RenderDevice::GetLiveResourceCount()
+                << " assets=" << m_Assets->GetLiveAssetCount()
+                << " voices=" << m_Audio->GetLiveVoiceCount() << std::endl;
         }
         if (m_Options.demo && !m_Options.loop && t.laps >= 1)
             Close();
@@ -271,6 +305,14 @@ class SandboxApp final : public Application {
         }
         const auto stats =
             m_Renderer->Render(frame.camera, frame.instances, frame.lighting, frame.settings);
+        // The agreed budget is 2 ms of main-thread streaming work per frame:
+        // sum every fixed tick run since the previous frame (catch-up included).
+        const double frameStream = m_FrameStream;
+        m_FrameStream = 0;
+        m_PeakStream = std::max(m_PeakStream, frameStream);
+        if (m_Options.verify && t.ticks > 60 && frameStream > 2)
+            throw std::runtime_error("streaming hitch budget exceeded: " +
+                                     std::to_string(frameStream) + " ms in one frame");
         m_Renderer->Present(fbw, fbh);
         // Audio: listener, engine voice, weather, occlusion of the parked car.
         m_Audio->SetListener(frame.listener, frame.listenerForward);
@@ -313,12 +355,11 @@ class SandboxApp final : public Application {
             m_Csv << m_FrameIndex << ','
                   << std::chrono::duration<double, std::milli>(now - frameStart).count() << ','
                   << std::chrono::duration<double, std::milli>(now - m_Last).count() << ','
-                  << stats.gpuMilliseconds << ',' << t.stepMilliseconds << ','
-                  << t.streaming.mainThreadMilliseconds << ','
-                  << t.streaming.residentBytes + t.streaming.reservedBytes << ',' << stats.drawCalls
-                  << ',' << stats.triangles << ',' << stats.lights << ',' << stats.culled << ','
-                  << stats.occlusionCulled << ',' << t.crowd.nearAgents << ',' << t.traffic.nearCars
-                  << ',' << int(t.mode) << ',' << t.speed << ',' << t.hours << '\n';
+                  << stats.gpuMilliseconds << ',' << t.stepMilliseconds << ',' << frameStream << ','
+                  << t.streamBytes << ',' << stats.drawCalls << ',' << stats.triangles << ','
+                  << stats.lights << ',' << stats.culled << ',' << stats.occlusionCulled << ','
+                  << t.crowd.nearAgents << ',' << t.traffic.nearCars << ',' << int(t.mode) << ','
+                  << t.speed << ',' << t.hours << '\n';
         m_Last = now;
         ++m_FrameIndex;
         const double elapsed = std::chrono::duration<double>(now - m_Start).count();
@@ -392,7 +433,7 @@ class SandboxApp final : public Application {
     OpenWorld::SandboxInput m_Input;
     float m_StepTimer = 0, m_SkyHours = -100, m_SkyCloud = -1;
     int m_OcclusionTicks = 0;
-    double m_PeakStream = 0;
+    double m_PeakStream = 0, m_FrameStream = 0;
     std::uint64_t m_FrameIndex = 0, m_Captured = 0, m_LastLap = 0;
     std::ofstream m_Csv;
     std::chrono::steady_clock::time_point m_Start, m_Last;

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstring>
 #include <map>
+#include <set>
 #include <stdexcept>
 namespace OpenWorld {
 using namespace Engine;
@@ -100,7 +101,8 @@ struct CellState {
     Vec3 position;
     Physics3D::World *physics = nullptr;
     Navigation::NavTileStreamer *nav = nullptr;
-    std::size_t *owned = nullptr; // game-wide count of cell-owned bodies
+    std::size_t *owned = nullptr;                      // game-wide count of cell-owned bodies
+    std::set<std::pair<int, int>> *navRetry = nullptr; // rejected navigation requests
     std::vector<Physics3D::BodyId> bodies;
     std::vector<World::CellProp> props;
     std::vector<Lamp> lamps;
@@ -116,6 +118,8 @@ struct CellState {
             *owned -= bodies.size();
         if (nav)
             nav->Remove({key.x, key.z});
+        if (navRetry)
+            navRetry->erase({key.x, key.z});
     }
 };
 } // namespace
@@ -128,6 +132,9 @@ struct SandboxGame::Impl {
     std::unique_ptr<Physics3D::World> physics;
     std::unique_ptr<Navigation::NavMesh> nav;
     std::unique_ptr<Navigation::NavTileStreamer> navStream;
+    // Updated by cell destructors, so declared before (destroyed after) the streamer.
+    std::set<std::pair<int, int>> navRetry; // rejected navigation requests to retry
+    std::size_t cellBodies = 0;             // bodies owned by resident cells
     std::unique_ptr<Navigation::Crowd> crowd;
     std::unique_ptr<AI::TrafficSystem> traffic;
     std::unique_ptr<World::WorldStreamer> streamer;
@@ -156,7 +163,6 @@ struct SandboxGame::Impl {
     AI::BehaviorTree tree;
     std::vector<Vec3> pois;
     std::map<AI::CarId, Physics3D::BodyId> proxies;
-    std::size_t cellBodies = 0;
     // Time and weather.
     float hours = 17.5f;
     Render3D::WeatherSystem weather;
@@ -229,8 +235,11 @@ struct SandboxGame::Impl {
         cell->props = p->typedProps;
         cell->lamps = layout.Lamps(key.x, key.z);
         cell->nav = navStream.get();
-        navStream->Request({key.x, key.z}, std::make_shared<const Navigation::TileGeometry>(
-                                               layout.NavigationGeometry(key.x, key.z)));
+        cell->navRetry = &navRetry;
+        // A request refused under backpressure is retried until accepted (AUD-01).
+        if (!navStream->Request({key.x, key.z}, std::make_shared<const Navigation::TileGeometry>(
+                                                    layout.NavigationGeometry(key.x, key.z))))
+            navRetry.insert({key.x, key.z});
         std::size_t bytes = p->gpuBytes + p->terrain.heights.size() * 4 + cell->bodies.size() * 512;
         if (options.graphics) {
             for (const auto &data : p->terrainLods)
@@ -276,31 +285,67 @@ struct SandboxGame::Impl {
         flippedTicks = 0;
         ++telemetry.recoveries;
     }
+    // Main-thread streaming work for one tick: world Update(s), navigation
+    // retries and publication. Waits for workers (deterministic settling) are
+    // excluded; everything else is timed (AUD-02).
     void PumpStreaming(bool settle) {
+        using Clock = std::chrono::steady_clock;
+        double work = 0;
+        const auto timed = [&work](auto &&f) {
+            const auto start = Clock::now();
+            f();
+            work += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        };
         const auto volumes = Volumes();
-        telemetry.streaming = streamer->Update(volumes);
-        if (telemetry.streaming.failures)
-            throw std::runtime_error("streaming failure: " + streamer->GetLastError());
+        const auto update = [&] {
+            timed([&] { telemetry.streaming = streamer->Update(volumes); });
+            if (telemetry.streaming.failures)
+                throw std::runtime_error("streaming failure: " + streamer->GetLastError());
+        };
+        const auto retry = [&](std::size_t limit) {
+            timed([&] {
+                for (auto it = navRetry.begin(); it != navRetry.end() && limit > 0; --limit) {
+                    const auto [x, z] = *it;
+                    if (navStream->Request({x, z}, std::make_shared<const Navigation::TileGeometry>(
+                                                       layout.NavigationGeometry(x, z))))
+                        it = navRetry.erase(it);
+                    else
+                        break; // still at the in-flight bound
+                }
+            });
+        };
+        update();
         if (settle) {
-            for (int i = 0; i < 4096; ++i) {
+            for (int i = 0; i < 8192; ++i) {
                 jobs->WaitIdle();
-                telemetry.streaming = streamer->Update(volumes);
-                if (telemetry.streaming.failures)
-                    throw std::runtime_error("streaming failure: " + streamer->GetLastError());
+                update();
                 jobs->WaitIdle();
-                navStream->Pump(64);
-                if (telemetry.streaming.pendingCells == 0 && navStream->GetTelemetry().pending == 0)
+                timed([&] { navStream->Pump(64); });
+                retry(64);
+                if (telemetry.streaming.pendingCells == 0 && navRetry.empty() &&
+                    navStream->InFlight() == 0)
                     break;
             }
-        } else
-            navStream->Pump(2);
+        } else {
+            timed([&] { navStream->Pump(2); });
+            retry(2);
+        }
         telemetry.navigation = navStream->GetTelemetry();
         if (telemetry.navigation.failed)
             throw std::runtime_error("navigation tile failure: " + telemetry.navigation.lastError);
-        const auto bytes = telemetry.streaming.residentBytes + telemetry.streaming.reservedBytes;
-        telemetry.peakBytes = std::max(telemetry.peakBytes, bytes);
-        telemetry.peakStreamMilliseconds =
-            std::max(telemetry.peakStreamMilliseconds, telemetry.streaming.mainThreadMilliseconds);
+        // Payload ceiling: streamed cells (resident + reserved), resident
+        // navigation tiles, retained navigation inputs and a per-build output
+        // reservation. Metadata, allocator/driver overhead and RSS are excluded.
+        constexpr std::size_t kNavOutputReservation = 64u * 1024u;
+        telemetry.navTileBytes = nav->GetTileBytes();
+        telemetry.navRetries = navRetry.size();
+        telemetry.streamBytes = telemetry.streaming.residentBytes +
+                                telemetry.streaming.reservedBytes + telemetry.navTileBytes +
+                                telemetry.navigation.inputBytes +
+                                navStream->InFlight() * kNavOutputReservation;
+        telemetry.streamMilliseconds = work;
+        telemetry.peakBytes = std::max(telemetry.peakBytes, telemetry.streamBytes);
+        telemetry.peakStreamMilliseconds = std::max(telemetry.peakStreamMilliseconds, work);
     }
     // ---- pedestrians -------------------------------------------------------
     AI::Status Pick(std::size_t i, AI::ActionContext &c) {
