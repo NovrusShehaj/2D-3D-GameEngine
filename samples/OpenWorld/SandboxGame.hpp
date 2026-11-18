@@ -49,7 +49,7 @@ struct SandboxTelemetry {
            peakStepMilliseconds = 0;
     // Breakdown of streamMilliseconds (world includes upload/rebase callbacks).
     double streamWorldMilliseconds = 0, streamNavigationMilliseconds = 0,
-           streamRebaseMilliseconds = 0;
+           streamRebaseMilliseconds = 0, streamUploadMilliseconds = 0;
     std::size_t streamBytes = 0, peakBytes = 0, navTileBytes = 0, navRetries = 0;
     std::uint64_t ticks = 0, laps = 0, enters = 0, exits = 0, recoveries = 0;
     double walked = 0, driven = 0;

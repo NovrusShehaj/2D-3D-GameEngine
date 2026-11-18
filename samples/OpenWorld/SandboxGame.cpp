@@ -204,6 +204,7 @@ struct SandboxGame::Impl {
     Vec3 PlayerGlobal() const { return ToGlobal(PlayerPose().position); }
     World::CellResource Upload(World::CellKey key,
                                const std::shared_ptr<const World::CellPayload> &p, Vec3 position) {
+        const auto uploadStart = std::chrono::steady_clock::now();
         auto cell = std::make_shared<CellState>();
         cell->key = key;
         cell->position = position;
@@ -248,6 +249,9 @@ struct SandboxGame::Impl {
                 cell->aggregate = std::make_unique<Render3D::Model>(p->aggregateProps);
             cell->lodErrors = p->lodErrors;
         }
+        telemetry.streamUploadMilliseconds += std::chrono::duration<double, std::milli>(
+                                                  std::chrono::steady_clock::now() - uploadStart)
+                                                  .count();
         return {cell, bytes};
     }
     void Rebase(Vec3 delta) {
@@ -295,7 +299,7 @@ struct SandboxGame::Impl {
     void PumpStreaming(bool settle) {
         using Clock = std::chrono::steady_clock;
         double world = 0, navigation = 0;
-        telemetry.streamRebaseMilliseconds = 0;
+        telemetry.streamRebaseMilliseconds = telemetry.streamUploadMilliseconds = 0;
         const auto timed = [](double &total, auto &&f) {
             const auto start = Clock::now();
             f();

@@ -248,6 +248,9 @@ class SandboxApp final : public Application {
         m_FrameWorld += t.streamWorldMilliseconds;
         m_FrameNavigation += t.streamNavigationMilliseconds;
         m_FrameRebase += t.streamRebaseMilliseconds;
+        m_FrameUpload += t.streamUploadMilliseconds;
+        m_FrameUploads += t.streaming.loads - m_LastLoads;
+        m_LastLoads = t.streaming.loads;
         if (t.mode == OpenWorld::PlayerMode::OnFoot && t.speed > 1.5f &&
             (m_StepTimer += 1.0f / 60) > (t.speed > 4 ? .32f : .5f)) {
             m_StepTimer = 0;
@@ -312,13 +315,17 @@ class SandboxApp final : public Application {
         // The agreed budget is 2 ms of main-thread streaming work per frame:
         // sum every fixed tick run since the previous frame (catch-up included).
         const double frameStream = m_FrameStream, frameWorld = m_FrameWorld,
-                     frameNavigation = m_FrameNavigation, frameRebase = m_FrameRebase;
-        m_FrameStream = m_FrameWorld = m_FrameNavigation = m_FrameRebase = 0;
+                     frameNavigation = m_FrameNavigation, frameRebase = m_FrameRebase,
+                     frameUpload = m_FrameUpload;
+        const auto frameUploads = m_FrameUploads;
+        m_FrameStream = m_FrameWorld = m_FrameNavigation = m_FrameRebase = m_FrameUpload = 0;
+        m_FrameUploads = 0;
         m_PeakStream = std::max(m_PeakStream, frameStream);
         if (m_Options.verify && t.ticks > 60 && frameStream > 2) {
             std::ostringstream message;
             message << "streaming hitch budget exceeded: " << frameStream
-                    << " ms in one frame (world " << frameWorld << " incl. rebase " << frameRebase
+                    << " ms in one frame (world " << frameWorld << " incl. " << frameUploads
+                    << " uploads " << frameUpload << " and rebase " << frameRebase
                     << ", navigation " << frameNavigation << ", tick " << t.ticks << ')';
             throw std::runtime_error(message.str());
         }
@@ -443,7 +450,8 @@ class SandboxApp final : public Application {
     float m_StepTimer = 0, m_SkyHours = -100, m_SkyCloud = -1;
     int m_OcclusionTicks = 0;
     double m_PeakStream = 0, m_FrameStream = 0, m_FrameWorld = 0, m_FrameNavigation = 0,
-           m_FrameRebase = 0;
+           m_FrameRebase = 0, m_FrameUpload = 0;
+    std::uint64_t m_FrameUploads = 0, m_LastLoads = 0;
     std::uint64_t m_FrameIndex = 0, m_Captured = 0, m_LastLap = 0;
     std::ofstream m_Csv;
     std::chrono::steady_clock::time_point m_Start, m_Last;
