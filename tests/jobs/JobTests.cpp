@@ -10,6 +10,9 @@
 #include <iostream>
 #include <random>
 #include <stdexcept>
+#if defined(__linux__)
+#include <sched.h>
+#endif
 #include <thread>
 using namespace Engine;
 void Need(bool b, const char *s) {
@@ -42,6 +45,17 @@ int main() {
             queued.get();
             Need(full && drained == 1, "bounded shutdown lost queued work");
         }
+#if defined(__linux__)
+        {
+            // Workers are background threads that never wakeup-preempt the
+            // submitter (SCHED_BATCH), so streaming submits do not stall it.
+            Jobs::JobSystem background(2);
+            int policy = -1;
+            background.Submit([&policy] { policy = sched_getscheduler(0); }).get();
+            Need(policy == SCHED_BATCH, "job workers are not background (SCHED_BATCH) threads");
+            Need(sched_getscheduler(0) == SCHED_OTHER, "submitting thread policy changed");
+        }
+#endif
         Jobs::JobSystem jobs(4, 4096);
         Log::SetSink([](Log::Level, std::string_view) {});
         std::atomic<unsigned> sum{0};
