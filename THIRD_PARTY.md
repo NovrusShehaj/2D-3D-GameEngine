@@ -62,6 +62,7 @@ packaging stability, not by convenience:
 | OpenGL implementation | System driver / Mesa | Vendor or Mesa licence | System runtime and driver | Not bundled; retain the distributor's notices |
 | Lua | 5.5.1, archive SHA256 `1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce` | MIT | Vendored unmodified source; private C++ VM | [`third_party/lua/README.md`](third_party/lua/README.md), [`third_party/lua/LICENSE`](third_party/lua/LICENSE) |
 | Dear ImGui (developer builds only) | v1.91.9b, commit `f5befd2d29e66809cd1110a152e375a7f1981f06` | MIT | Hash-verified FetchContent archive, only with `ENGINE_BUILD_DEVUI=ON` | [`third_party/imgui/README.md`](third_party/imgui/README.md), [`third_party/imgui/LICENSE.txt`](third_party/imgui/LICENSE.txt) |
+| Recast/Detour/DetourCrowd | v1.6.0, commit `6dc1667f580357e8a2154c28b7867bea7e8ad3a7` | zlib | Hash-verified FetchContent archive; private objects in the Engine library | [`third_party/recastnavigation/README.md`](third_party/recastnavigation/README.md), [`third_party/recastnavigation/LICENSE.txt`](third_party/recastnavigation/LICENSE.txt) |
 
 The source candidate contains the vendored glad, stb_image, picojson, and
 font8x8 sources and no dependency binaries. The engine is built as a static library and
