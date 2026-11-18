@@ -1,0 +1,18 @@
+--- a/DetourCrowd/Source/DetourProximityGrid.cpp (recastnavigation v1.6.0)
++++ b/DetourCrowd/Source/DetourProximityGrid.cpp (GameEngine compat copy)
+@@ -40,9 +40,14 @@
+ }
+ 
+ 
++// GameEngine local modification (P23, 2026-11-17; zlib licence clause 2: this
++// is an altered source version): hash in unsigned arithmetic. Upstream v1.6.0
++// and main multiply signed ints, which overflows (undefined behaviour reported
++// by UBSan) for grid cells beyond about +/-29; the unsigned form yields the
++// same bits on two's-complement targets. See third_party/recastnavigation/README.md.
+ inline int hashPos2(int x, int y, int n)
+ {
+-	return ((x*73856093) ^ (y*19349663)) & (n-1);
++	return (int)((((unsigned int)x*73856093u) ^ ((unsigned int)y*19349663u)) & (unsigned int)(n-1));
+ }
+ 
+ 

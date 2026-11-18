@@ -875,6 +875,7 @@ if(ENGINE_ENABLE_INSTALL)
     install(FILES third_party/lua/LICENSE third_party/lua/README.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/lua)
     install(FILES third_party/recastnavigation/LICENSE.txt third_party/recastnavigation/README.md
+        third_party/recastnavigation/proximity-grid-overflow.patch
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/recastnavigation)
 endif()
 

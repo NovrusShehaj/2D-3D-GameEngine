@@ -17,7 +17,9 @@ struct SandboxOptions {
     std::filesystem::path archive;
     int widthCells = 128, depthCells = 128; // the layout the archive was cooked from
     bool graphics = false;                  // create GL models (requires a current context)
-    bool deterministic = false; // block on streaming/navigation: residency depends only on position
+    // Block on streaming/navigation and lift the wall-clock streaming budget so
+    // residency, unloads and rebases depend only on the player's position.
+    bool deterministic = false;
     int pedestrians = 60, cars = 36;
     float startHour = 17.5f, dayMinutes = 24; // real minutes per 24-hour game day
     std::uint32_t seed = 1;

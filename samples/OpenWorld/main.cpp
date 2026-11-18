@@ -230,8 +230,26 @@ class SandboxApp final : public Application {
             (m_StepTimer += 1.0f / 60) > (t.speed > 4 ? .32f : .5f)) {
             m_StepTimer = 0;
             m_Steps.push_back(m_Audio->Play(*m_Assets->Get(m_Clips[3])));
-            if (m_Steps.size() > 8)
+            if (m_Steps.size() > 8) { // bounded: the null mixer never finishes one-shots
+                m_Audio->Stop(m_Steps.front());
                 m_Steps.erase(m_Steps.begin());
+            }
+        }
+        if (t.laps != m_LastLap) {
+            // Per-lap counters at the same autopilot point (soak evidence).
+            m_LastLap = t.laps;
+            std::cout
+                << "lap=" << t.laps << " elapsed_s=" << std::fixed << std::setprecision(1)
+                << std::chrono::duration<double>(std::chrono::steady_clock::now() - m_Start).count()
+                << " ticks=" << t.ticks << " frames=" << m_FrameIndex << " bodies=" << t.bodies
+                << " nav_tiles=" << t.navTiles << " resident_cells=" << t.streaming.residentCells
+                << " gpu_objects=" << Render::RenderDevice::GetLiveResourceCount()
+                << " assets=" << m_Assets->GetLiveAssetCount()
+                << " voices=" << m_Audio->GetLiveVoiceCount() << " loads=" << t.streaming.loads
+                << " unloads=" << t.streaming.unloads << " rebases=" << t.streaming.rebases
+                << " peak_bytes=" << t.peakBytes << " peak_stream_ms=" << std::setprecision(3)
+                << m_PeakStream << " walked=" << std::setprecision(0) << t.walked
+                << " driven=" << t.driven << std::endl;
         }
         if (m_Options.demo && !m_Options.loop && t.laps >= 1)
             Close();
@@ -375,7 +393,7 @@ class SandboxApp final : public Application {
     float m_StepTimer = 0, m_SkyHours = -100, m_SkyCloud = -1;
     int m_OcclusionTicks = 0;
     double m_PeakStream = 0;
-    std::uint64_t m_FrameIndex = 0, m_Captured = 0;
+    std::uint64_t m_FrameIndex = 0, m_Captured = 0, m_LastLap = 0;
     std::ofstream m_Csv;
     std::chrono::steady_clock::time_point m_Start, m_Last;
 };

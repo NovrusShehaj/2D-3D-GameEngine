@@ -30,11 +30,20 @@ set(recast_units
     Detour/Source/DetourNavMeshQuery Detour/Source/DetourNode
     DetourCrowd/Source/DetourCrowd DetourCrowd/Source/DetourLocalBoundary
     DetourCrowd/Source/DetourObstacleAvoidance DetourCrowd/Source/DetourPathCorridor
-    DetourCrowd/Source/DetourPathQueue DetourCrowd/Source/DetourProximityGrid)
+    DetourCrowd/Source/DetourPathQueue)
 set(recast_sources "")
 foreach(unit IN LISTS recast_units)
     list(APPEND recast_sources "${recast_dir}/${unit}.cpp")
 endforeach()
+# P23 local modification: DetourProximityGrid.cpp's spatial hash overflows signed
+# int (undefined behaviour). Compile the marked compat copy instead, but only if
+# the upstream file is exactly the reviewed v1.6.0 source it was derived from.
+file(SHA256 "${recast_dir}/DetourCrowd/Source/DetourProximityGrid.cpp" recast_grid_hash)
+if(NOT recast_grid_hash STREQUAL "ba4acb2161cfca60ec10669eafc665230150b6856efa33c0afa0c39f321a2521")
+    message(FATAL_ERROR "DetourProximityGrid.cpp differs from the reviewed v1.6.0 source")
+endif()
+list(APPEND recast_sources
+    "${CMAKE_CURRENT_SOURCE_DIR}/third_party/recastnavigation/compat/DetourProximityGrid.cpp")
 add_library(recast_nav OBJECT ${recast_sources})
 set(ENGINE_RECAST_INCLUDE
     "${recast_dir}/Recast/Include" "${recast_dir}/Detour/Include"

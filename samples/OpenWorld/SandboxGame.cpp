@@ -624,6 +624,11 @@ SandboxGame::SandboxGame(SandboxOptions options)
     config.maxCellBytes = 2u * 1024u * 1024u;
     config.originThreshold = 384;
     config.originGrid = 256;
+    // The 2 ms budget is wall-clock: a slower build or a loaded machine defers
+    // unloads/rebases/uploads to later ticks. Deterministic runs (tests, soaks)
+    // lift it so residency depends only on position; time is still measured.
+    if (p.options.deterministic)
+        config.mainThreadMilliseconds = 1e6;
     World::StreamingBackend backend;
     backend.upload = [&p](World::CellKey key,
                           const std::shared_ptr<const World::CellPayload> &payload,

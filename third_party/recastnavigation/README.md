@@ -27,3 +27,22 @@ in-place tile parser is not exposed to untrusted input. Sanitizer builds instrum
 the upstream sources together with the engine adapter. This records the
 integration review, not a complete upstream security audit. Upgrades require a
 pin/hash/notice update and the navigation regression suite.
+
+## Local modification: proximity-grid hash overflow (P23)
+
+`DetourCrowd/Source/DetourProximityGrid.cpp`'s `hashPos2` multiplies signed ints
+(`x * 73856093`), which overflows for grid cells beyond about +/-29: undefined
+behaviour that UBSan reports as soon as DetourCrowd agents move a few hundred
+metres from the origin (first seen in `NavigationTests`'s agent baseline and the
+OpenWorld traversal; logs in `.agents/evidence/p23-p25/diagnostic/`). Upstream
+`main` still contains the same code (checked 2026-11-17), so there is no
+upstream fix to backport. `compat/DetourProximityGrid.cpp` is the upstream
+v1.6.0 file with that single function rewritten in unsigned arithmetic and
+plainly marked as altered (zlib clause 2); on two's-complement targets it
+produces the same hash bits. `proximity-grid-overflow.patch` is the minimal
+diff. CMake verifies the upstream file's SHA256
+(`ba4acb2161cfca60ec10669eafc665230150b6856efa33c0afa0c39f321a2521`) before
+compiling the compat copy (SHA256
+`97b739d1e922e913135286da8134789a0ffe0e143830b3c49b81be4596599e06`) in its place;
+the caller's source tree is never modified. The compiled navigation library is
+therefore not entirely upstream-unmodified.
