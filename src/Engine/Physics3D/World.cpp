@@ -192,7 +192,9 @@ struct World::Impl {
     Broad broad;
     BroadFilter broadFilter;
     Pairs pairs;
-    JPH::TempAllocatorImpl temporary{16u * 1024u * 1024u};
+    // Large maxBodies settings need contact buffers beyond the fast 16 MiB arena
+    // (about 480 bytes per potential constraint): fall back to malloc then.
+    JPH::TempAllocatorImplWithMallocFallback temporary{16u * 1024u * 1024u};
     JPH::JobSystemThreadPool jobs;
     JPH::PhysicsSystem system;
     struct Body {

@@ -889,10 +889,39 @@ if(ENGINE_BUILD_TESTS)
 endif()
 
 if(ENGINE_BUILD_SANDBOX)
+    # P25 OpenWorld sandbox: the simulation core is a library shared with the
+    # headless traversal/soak tests.
+    add_library(OpenWorldCore STATIC samples/OpenWorld/WorldLayout.cpp samples/OpenWorld/SandboxGame.cpp)
+    target_include_directories(OpenWorldCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/samples/OpenWorld)
+    target_link_libraries(OpenWorldCore PUBLIC Engine)
+    engine_apply_warnings(OpenWorldCore)
+    engine_apply_sanitizers(OpenWorldCore)
+    engine_apply_determinism(OpenWorldCore)
+    if(ENGINE_BUILD_TESTS)
+        add_executable(OpenWorldSandboxTests tests/openworld/SandboxTests.cpp)
+        target_link_libraries(OpenWorldSandboxTests PRIVATE OpenWorldCore)
+        engine_apply_warnings(OpenWorldSandboxTests)
+        engine_apply_sanitizers(OpenWorldSandboxTests)
+        engine_apply_determinism(OpenWorldSandboxTests)
+        add_test(NAME openworld-traversal COMMAND OpenWorldSandboxTests)
+        set_tests_properties(openworld-traversal PROPERTIES LABELS "unit;openworld;streaming;ai" TIMEOUT 1800)
+    endif()
     add_executable(OpenWorld samples/OpenWorld/main.cpp)
-    target_link_libraries(OpenWorld PRIVATE Engine)
+    target_link_libraries(OpenWorld PRIVATE OpenWorldCore)
     engine_apply_warnings(OpenWorld)
     engine_apply_sanitizers(OpenWorld)
+    add_custom_target(OpenWorldContent ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/samples/OpenWorld/assets
+            $<TARGET_FILE_DIR:OpenWorld>/assets
+        COMMENT "Syncing OpenWorld content")
+    add_dependencies(OpenWorld OpenWorldContent)
+    # P22 strict-budget streaming fly-through (renamed from OpenWorld in P25,
+    # which now names the sandbox sample).
+    add_executable(StreamingFlythrough samples/StreamingFlythrough/main.cpp)
+    target_link_libraries(StreamingFlythrough PRIVATE Engine)
+    engine_apply_warnings(StreamingFlythrough)
+    engine_apply_sanitizers(StreamingFlythrough)
 endif()
 
 if(ENGINE_BUILD_TESTS)
@@ -919,7 +948,7 @@ endif()
 if(ENGINE_BUILD_TESTS AND ENGINE_BUILD_SANDBOX AND Python3_Interpreter_FOUND)
     add_test(NAME streaming-flythrough COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/streaming/FlythroughTest.py
-        $<TARGET_FILE:AssetCooker> $<TARGET_FILE:OpenWorld>)
+        $<TARGET_FILE:AssetCooker> $<TARGET_FILE:StreamingFlythrough>)
     set_tests_properties(streaming-flythrough PROPERTIES LABELS "graphics;streaming" TIMEOUT 300 SKIP_RETURN_CODE 77)
 endif()
 if(ENGINE_ENABLE_INSTALL)

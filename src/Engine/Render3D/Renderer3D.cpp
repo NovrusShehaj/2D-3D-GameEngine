@@ -1405,7 +1405,7 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
             std::vector<Item> casters;
             const Frustum lightFrustum(lightVP);
             for (auto &item : prep.all)
-                if (lightFrustum.Intersects(item.bounds)) {
+                if (item.instance->castShadows && lightFrustum.Intersects(item.bounds)) {
                     const auto &model = *item.instance->model->m_Impl;
                     if (model.materials[model.materialIndices[item.instance->mesh]].alphaMode !=
                         AlphaMode::Blend)

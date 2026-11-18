@@ -227,7 +227,22 @@ std::vector<float> Characters(int renderRate) {
     CHECK(steep.GetCharacterPose(climber).position.x < 2);
     return trace;
 }
+// P25 regression: maxBodies above ~8k needs a contact buffer larger than the
+// 16 MiB temp arena; the world must step instead of aborting in Jolt.
+void LargeCapacity() {
+    World world({1.0f / 60, {0, -9.81f, 0}, 16384, 2});
+    world.AddBody(Box({0, -.5f, 0}, {50, .5f, 50}));
+    std::vector<BodyId> boxes;
+    for (int i = 0; i < 64; ++i)
+        boxes.push_back(world.AddBody(Box({float(i % 8) * 2 - 8, 1 + float(i / 8) * 1.1f, 0},
+                                          {.5f, .5f, .5f}, Motion::Dynamic)));
+    for (int i = 0; i < 120; ++i)
+        world.Step();
+    CHECK(world.GetBodyCount() == 65 && world.GetPose(boxes[0]).position.y < 1);
+    std::cout << "large-capacity world stepped bodies=" << world.GetBodyCount() << '\n';
+}
 int main(int argc, char **) {
+    LargeCapacity();
     try {
         if (argc > 1) {
             World world;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package and verify a vertical-slice sample: Lumen Leap (2D) or Lantern Yard (3D).
+"""Package and verify a sample: Lumen Leap (2D), Lantern Yard (3D) or OpenWorld (sandbox).
 
 Layout of the package (relative asset root, no installer):
   <Package>-<version>-<platform>/
@@ -84,6 +84,28 @@ SAMPLES = {
             "~/.local/share/LanternYard, macOS: ~/Library/Application Support/LanternYard,\n"
             "Windows: %APPDATA%\\LanternYard).\n\n"),
     },
+    "openworld": {
+        "package": "OpenWorld",
+        "executable": "OpenWorld",
+        "assets": ROOT / "samples" / "OpenWorld" / "assets",
+        "libraries": ("glad", "stb", "picojson", "font8x8", "miniaudio", "cgltf", "jolt",
+                      "recastnavigation"),
+        "required": ("assets/openworld/models/walker.gltf", "assets/openworld/audio/engine.wav",
+                     "openworld-128.pack"),
+        # The 4.1 km world is cooked by the packaged binary itself.
+        "cook": ["--cook", "{target}/openworld-128.pack", "--size", "128"],
+        "verify_args": ["--skip-without-display", "--demo", "--frames", "1800",
+                        "--verify-budgets", "--check-resources", "--null-audio", "--uncapped"],
+        "verify_marker": "shutdown sandbox_clean=1 GPU=0 assets=0 voices=0",
+        "readme": (
+            "OpenWorld - GameEngine sandbox prototype\n\n"
+            "Run ./{exe} from this folder or any other directory; content is read\n"
+            "from assets/ and openworld-128.pack next to the executable.\n\n"
+            "Walk the town, take the car (E near the driver door), follow the highways\n"
+            "to the edges of the 4.1 km map. Controls: WASD move/drive, Shift run,\n"
+            "Space jump/handbrake, E enter/exit, Q/R turn the camera, Esc quit.\n"
+            "Options: ./{exe} --help   (for example --demo runs the autopilot traversal)\n\n"),
+    },
 }
 
 
@@ -144,16 +166,19 @@ def stage(sample, build_dir, out_dir):
     licenses = target / "licenses"
     licenses.mkdir()
     for library in sample["libraries"]:
-        source = ROOT / "third_party" / library / "LICENSE"
-        if source.is_file():
-            shutil.copy2(source, licenses / f"{library}-LICENSE")
-        else:
-            raise SystemExit(f"missing licence for {library}: {source}")
+        candidates = [ROOT / "third_party" / library / name for name in ("LICENSE", "LICENSE.txt")]
+        source = next((c for c in candidates if c.is_file()), None)
+        if source is None:
+            raise SystemExit(f"missing licence for {library}: {candidates[0]}")
+        shutil.copy2(source, licenses / f"{library}-LICENSE")
     # Notices for code linked into the game (GLM is no longer a dependency).
     for notice in ("GLFW.txt", "Khronos.txt"):
         source = ROOT / "docs" / "dependency-notices" / notice
         if source.is_file():
             shutil.copy2(source, licenses / notice)
+    if "cook" in sample:
+        command = [str(target / binary.name)] + [a.format(target=target) for a in sample["cook"]]
+        subprocess.run(command, check=True)
     bundled = []
     for library, path, missing in ldd(binary):
         if missing:
@@ -225,8 +250,10 @@ def verify(sample, archive, name):
             work.mkdir()
             environment = {k: v for k, v in os.environ.items() if k != "ENGINE_ASSET_ROOT"}
             environment["XDG_DATA_HOME"] = str(temp / "userdata")
-            command = [str(binary), "--skip-without-display", "--demo", "--exit-on-victory",
-                       "--check-resources", "--null-audio", "--uncapped", "--size", "640x360"]
+            command = [str(binary)] + sample.get(
+                "verify_args", ["--skip-without-display", "--demo", "--exit-on-victory",
+                                "--check-resources", "--null-audio", "--uncapped", "--size",
+                                "640x360"])
             if not has_display():
                 print("SKIPPED: no display for the packaged run")
                 return 77 if not failures else 1
@@ -235,8 +262,9 @@ def verify(sample, archive, name):
             print(result.stdout.strip())
             if result.returncode != 0:
                 failures.append(f"packaged run exited {result.returncode}: {result.stderr.strip()}")
-            if "victory=1" not in result.stdout:
-                failures.append("packaged run did not reach victory")
+            marker = sample.get("verify_marker", "victory=1")
+            if marker not in result.stdout:
+                failures.append(f"packaged run did not report '{marker}'")
             if any(work.iterdir()):
                 failures.append("packaged run wrote files into the working directory")
     for failure in failures:

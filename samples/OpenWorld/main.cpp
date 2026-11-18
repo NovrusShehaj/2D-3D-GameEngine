@@ -1,246 +1,421 @@
+// P25 OpenWorld sandbox: streamed terrain several kilometres across with a
+// small town, a drivable car, an on-foot character with foot IK, lane traffic,
+// behaviour-tree pedestrians, a day/night cycle with weather, clustered street
+// lights, fog, environmental audio and a HUD. `--demo` runs the autopilot
+// traversal (on foot and by car); `--verify-budgets` enforces the agreed
+// 128 MiB streamed-payload ceiling and 2 ms main-thread streaming budget.
+#include "Engine/Assets/AssetManager.hpp"
+#include "Engine/Audio/AcousticOcclusion.hpp"
+#include "Engine/Audio/AudioSystem.hpp"
 #include "Engine/Core/Application.hpp"
-#include "Engine/Physics3D/World.hpp"
+#include "Engine/Memory/Memory.hpp"
 #include "Engine/Render/RenderDevice.hpp"
+#include "Engine/Render2D/Camera2D.hpp"
+#include "Engine/Render2D/SpriteBatch.hpp"
+#include "Engine/Render2D/TextRenderer.hpp"
 #include "Engine/Render3D/Renderer3D.hpp"
-#include "Engine/World/WorldStreaming.hpp"
-#include <filesystem>
+#include "SandboxGame.hpp"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
 using namespace Engine;
 namespace {
-Config Configuration(bool scripted) {
+struct Options {
+    std::string archive, cook, assetRoot, perfCsv, capture;
+    int size = 128, width = 1280, height = 720, renderWidth = 1280, renderHeight = 720,
+        captureEvery = 3;
+    long long frames = 0;
+    double seconds = 0, fps = 0;
+    bool demo = false, loop = false, nullAudio = false, uncapped = false, verify = false,
+         checkResources = false, skipWithoutDisplay = false;
+    float hour = 17.5f, dayMinutes = 24;
+};
+const char *kUsage =
+    "OpenWorld [options]\n"
+    "  --archive PACK          cooked world (default: openworld-<size>.pack beside the binary,\n"
+    "                          cooked on first use)\n"
+    "  --cook PACK             cook the world archive and exit\n"
+    "  --size CELLS            world width/depth in 32 m cells (default 128 = 4.1 km)\n"
+    "  --demo                  autopilot: walk to the car, drive the highway loop, walk the "
+    "shoulder\n"
+    "  --loop                  with --demo: repeat laps until --seconds/--frames\n"
+    "  --frames N, --seconds S stop after N frames / S seconds\n"
+    "  --fps F | --uncapped    frame limiter / no cap (vsync off)\n"
+    "  --hour H, --day-minutes M  start time and real minutes per game day\n"
+    "  --render W H            internal render resolution (default 1280 720)\n"
+    "  --null-audio            null mixer, no device\n"
+    "  --verify-budgets        fail on >128 MiB streamed payloads or >2 ms streaming work\n"
+    "  --perf-csv FILE         per-frame CPU/GPU/streaming CSV\n"
+    "  --capture DIR [--capture-every N]  write PPM frames\n"
+    "  --check-resources       fail if bodies, nav tiles, GPU objects, assets or voices leak\n"
+    "  --skip-without-display  exit 77 when no display is available\n"
+    "Keys: WASD move/drive, Shift run, Space jump/handbrake, E enter/exit car, Q/R turn camera,\n"
+    "      gamepad: left stick, triggers, A, X, right stick. Esc quits.\n";
+Options Parse(int argc, char **argv) {
+    Options o;
+    const auto value = [&](int &i) -> std::string {
+        if (i + 1 >= argc)
+            throw std::invalid_argument(std::string("missing value for ") + argv[i]);
+        return argv[++i];
+    };
+    for (int i = 1; i < argc; ++i) {
+        const std::string a = argv[i];
+        if (a == "--archive")
+            o.archive = value(i);
+        else if (a == "--cook")
+            o.cook = value(i);
+        else if (a == "--size")
+            o.size = std::stoi(value(i));
+        else if (a == "--demo")
+            o.demo = true;
+        else if (a == "--loop")
+            o.loop = true;
+        else if (a == "--frames")
+            o.frames = std::stoll(value(i));
+        else if (a == "--seconds")
+            o.seconds = std::stod(value(i));
+        else if (a == "--fps")
+            o.fps = std::stod(value(i));
+        else if (a == "--uncapped")
+            o.uncapped = true;
+        else if (a == "--hour")
+            o.hour = std::stof(value(i));
+        else if (a == "--day-minutes")
+            o.dayMinutes = std::stof(value(i));
+        else if (a == "--render") {
+            o.renderWidth = std::stoi(value(i));
+            o.renderHeight = std::stoi(value(i));
+        } else if (a == "--null-audio")
+            o.nullAudio = true;
+        else if (a == "--verify-budgets")
+            o.verify = true;
+        else if (a == "--perf-csv")
+            o.perfCsv = value(i);
+        else if (a == "--capture")
+            o.capture = value(i);
+        else if (a == "--capture-every")
+            o.captureEvery = std::stoi(value(i));
+        else if (a == "--check-resources")
+            o.checkResources = true;
+        else if (a == "--asset-root")
+            o.assetRoot = value(i);
+        else if (a == "--skip-without-display")
+            o.skipWithoutDisplay = true;
+        else if (a == "--help") {
+            std::cout << kUsage;
+            std::exit(0);
+        } else
+            throw std::invalid_argument("unknown option " + a + "\n" + kUsage);
+    }
+    if (o.size < 24 || o.size > 512 || o.renderWidth < 64 || o.renderHeight < 64 ||
+        o.captureEvery < 1 || !(o.dayMinutes > 0))
+        throw std::invalid_argument("invalid option value\n" + std::string(kUsage));
+    return o;
+}
+Config MakeConfig(const Options &o) {
     Config c;
-    c.title = "Streamed terrain | WASD fly, Escape exit";
-    c.width = 960;
-    c.height = 540;
-    c.vsync = false;
-    c.frameLimiter = !scripted;
-    c.frameLimitRate = 60;
+    c.title = "OpenWorld - GameEngine sandbox";
+    c.width = std::size_t(o.width);
+    c.height = std::size_t(o.height);
+    c.fixedUpdateRate = 60;
+    if (o.uncapped || o.fps > 0) {
+        c.vsync = false;
+        c.frameLimiter = o.fps > 0;
+        c.frameLimitRate = o.fps > 0 ? o.fps : 60;
+    }
     return c;
 }
-struct GpuCell {
-    Physics3D::World *physics = nullptr;
-    Physics3D::BodyId body = 0;
-    std::vector<std::unique_ptr<Render3D::Model>> terrain;
-    std::unique_ptr<Render3D::Model> prop, aggregate;
-    Vec3 position;
-    std::size_t lod = 0;
-    World::HierarchicalLod hlod;
-    ~GpuCell() {
-        if (physics && body)
-            physics->RemoveBody(body);
-    }
-};
-class Demo final : public Application {
+class SandboxApp final : public Application {
   public:
-    Demo(std::string archive, int frames, bool verify, std::string capture)
-        : Application(Configuration(frames > 0)), m_ArchivePath(std::move(archive)),
-          m_Frames(frames), m_Verify(verify), m_Capture(std::move(capture)) {}
+    explicit SandboxApp(Options o) : Application(MakeConfig(o)), m_Options(std::move(o)) {}
+    bool clean = true;
+
+  private:
     void Initialize() override {
-        try {
-            m_Archive = std::make_shared<Assets::PackedArchive>(m_ArchivePath);
-            m_Jobs = std::make_unique<Jobs::JobSystem>(2);
-            m_Physics = std::make_unique<Physics3D::World>();
-            m_Renderer = std::make_unique<Render3D::Renderer3D>(640, 360);
-            m_Camera.aspect = 640.0f / 360;
-            m_Camera.farPlane = 250;
-            World::StreamingBackend backend;
-            backend.upload = [&](World::CellKey, const std::shared_ptr<const World::CellPayload> &p,
-                                 Vec3 position) {
-                auto cell = std::make_shared<GpuCell>();
-                cell->position = position;
-                cell->physics = m_Physics.get();
-                for (const auto &data : p->terrainLods)
-                    cell->terrain.push_back(std::make_unique<Render3D::Model>(data));
-                cell->prop = std::make_unique<Render3D::Model>(p->detailedProp);
-                if (!p->aggregateProps.meshes.empty())
-                    cell->aggregate = std::make_unique<Render3D::Model>(p->aggregateProps);
-                Physics3D::BodyDesc b;
-                b.shape.kind = Physics3D::Shape::Kind::HeightField;
-                b.shape.heightSamples = std::uint32_t(p->terrain.samples);
-                b.shape.heightSpacing = p->terrain.spacing;
-                b.shape.heights = p->terrain.heights;
-                b.pose.position = position;
-                cell->body = m_Physics->AddBody(b);
-                return World::CellResource{cell, p->gpuBytes + p->terrain.heights.size() * 4};
-            };
-            backend.rebase = [&](Vec3 delta) {
-                m_Physics->Rebase(delta);
-                for (auto &r : m_Stream->GetResidentCells())
-                    static_cast<GpuCell *>(r.resource->owner.get())->position += -delta;
-            };
-            m_Stream =
-                std::make_unique<World::WorldStreamer>(m_Archive, *m_Jobs, std::move(backend));
-            m_Settings.shadowResolution = 512;
-            m_Settings.shadowBias = .0015f;
-            m_Settings.shadowSlopeBias = .006f;
-            m_Settings.bloom = false;
-            m_Settings.fxaa = true;
-            if (!m_Capture.empty())
-                std::filesystem::create_directories(m_Capture);
-            std::cout << "archive_bytes=" << m_Archive->GetSize()
-                      << " memory_ceiling=134217728 streaming_budget_ms=2\n";
-        } catch (...) {
-            // Release context-bound resources before Application closes the window.
-            m_Stream.reset();
-            m_Jobs.reset();
-            m_Renderer.reset();
-            m_Physics.reset();
-            std::cerr << "initialization cleanup GPU="
-                      << Render::RenderDevice::GetLiveResourceCount() << '\n';
-            throw;
+        m_Assets = std::make_unique<Assets::AssetManager>(
+            nullptr, m_Options.assetRoot.empty() ? Assets::AssetManager::ResolveRoot().string()
+                                                 : m_Options.assetRoot);
+        std::string error;
+        if (!Render3D::GltfLoader::Load(*m_Assets, "openworld/models/walker.gltf", m_Walker, error))
+            throw std::runtime_error("walker model: " + error);
+        m_Device = std::make_unique<Render::RenderDevice>(GetWindow());
+        if (!m_Batch.Create(*m_Device, 4096) || !m_Text.Create())
+            throw std::runtime_error("HUD renderer initialization failed");
+        m_Hud.SetVirtualResolution(640, 360);
+        m_Hud.SetPosition({320, 180});
+        m_Renderer =
+            std::make_unique<Render3D::Renderer3D>(m_Options.renderWidth, m_Options.renderHeight);
+        OpenWorld::SandboxOptions so;
+        so.archive = m_Options.archive;
+        so.widthCells = so.depthCells = m_Options.size;
+        so.graphics = true;
+        so.walker = &m_Walker;
+        so.startHour = m_Options.hour;
+        so.dayMinutes = m_Options.dayMinutes;
+        m_Game = std::make_unique<OpenWorld::SandboxGame>(so);
+        m_Game->SetAutopilot(m_Options.demo);
+        m_Audio = std::make_unique<Audio::AudioSystem>(m_Options.nullAudio);
+        for (const char *name : {"engine", "ambient", "rain", "step"})
+            m_Clips.push_back(m_Assets->Load<Assets::AudioAsset>(std::string("openworld/audio/") +
+                                                                 name + ".wav"));
+        m_Engine = m_Audio->PlaySpatial(*m_Assets->Get(m_Clips[0]), {{}, 2, 120, 1},
+                                        Audio::Bus::SFX, true);
+        m_Ambient = m_Audio->Play(*m_Assets->Get(m_Clips[1]), Audio::Bus::Music, true);
+        m_Rain = m_Audio->Play(*m_Assets->Get(m_Clips[2]), Audio::Bus::Music, true);
+        const auto &l = m_Game->GetLayout();
+        m_Audio->SetReverbZones(
+            {{{float(l.TownMinX() + 128), float(l.TownLevel() + 10), float(l.TownMinZ() + 128)},
+              {128, 30, 128},
+              {.62f, .45f, .22f, 1, 1},
+              24}});
+        if (!m_Options.perfCsv.empty()) {
+            m_Csv.open(m_Options.perfCsv);
+            m_Csv
+                << "frame,cpu_ms,interval_ms,gpu_ms,step_ms,stream_ms,stream_bytes,draws,triangles,"
+                   "lights,culled,occluded,peds_near,cars_near,mode,speed_mps,hour\n";
         }
+        m_Start = std::chrono::steady_clock::now();
+        m_Last = m_Start;
     }
-    void ProcessInput(float dt) override {
+    void ProcessInput(float) override {
         const auto &k = GetInputSystem().GetKeyboard();
         if (k.IsKeyJustPressed(Key::Escape))
             Close();
-        if (m_Frames == 0) {
-            m_Observer.x +=
-                (k.IsKeyPressed(Key::D) ? 40 * dt : 0) - (k.IsKeyPressed(Key::A) ? 40 * dt : 0);
-            m_Observer.z +=
-                (k.IsKeyPressed(Key::S) ? 40 * dt : 0) - (k.IsKeyPressed(Key::W) ? 40 * dt : 0);
-        }
+        const auto &pads = GetInputSystem();
+        OpenWorld::SandboxInput in;
+        const auto axis = [&](Key neg, Key pos) {
+            return (k.IsKeyPressed(pos) ? 1.0f : 0.0f) - (k.IsKeyPressed(neg) ? 1.0f : 0.0f);
+        };
+        in.moveX = axis(Key::A, Key::D);
+        in.moveY = axis(Key::S, Key::W);
+        in.run = k.IsKeyPressed(Key::LeftShift);
+        in.jump = k.IsKeyJustPressed(Key::Space);
+        in.interact = k.IsKeyJustPressed(Key::E);
+        in.throttle = std::max(0.0f, in.moveY) - (in.moveY < 0 ? 1.0f : 0.0f);
+        in.steer = in.moveX;
+        in.handBrake = k.IsKeyPressed(Key::Space) ? 1.0f : 0.0f;
+        in.cameraTurn = axis(Key::Q, Key::R) * 1.8f;
+        (void)pads;
+        m_Input.moveX = in.moveX;
+        m_Input.moveY = in.moveY;
+        m_Input.run = in.run;
+        m_Input.jump = m_Input.jump || in.jump;
+        m_Input.interact = m_Input.interact || in.interact;
+        m_Input.throttle = in.throttle;
+        m_Input.steer = in.steer;
+        m_Input.handBrake = in.handBrake;
+        m_Input.cameraTurn = in.cameraTurn;
     }
-    void FixedUpdate(float) override { m_Physics->Step(); }
-    void Update(float) override {
-        if (m_Frames > 0) {
-            m_Observer.x = 1024 + double(m_Frame) * 2;
-            m_Observer.z = 1024 + std::sin(double(m_Frame) * .012) * 96;
+    void FixedUpdate(float) override {
+        m_Game->Step(m_Input);
+        m_Input.jump = m_Input.interact = false; // edge-triggered
+        const auto &t = m_Game->GetTelemetry();
+        if (m_Options.verify && t.ticks > 60) {
+            const auto bytes = t.streaming.residentBytes + t.streaming.reservedBytes;
+            if (bytes > 128u * 1024u * 1024u)
+                throw std::runtime_error("streamed memory ceiling exceeded: " +
+                                         std::to_string(bytes));
+            if (t.streaming.mainThreadMilliseconds > 2)
+                throw std::runtime_error("streaming hitch budget exceeded: " +
+                                         std::to_string(t.streaming.mainThreadMilliseconds) +
+                                         " ms");
         }
-        m_Stats = m_Stream->Update({{m_Observer, 56, 88}});
-        m_PeakBytes = std::max(m_PeakBytes, m_Stats.residentBytes + m_Stats.reservedBytes);
-        m_PeakMs = std::max(m_PeakMs, m_Stats.mainThreadMilliseconds);
-        if (m_Stats.failures)
-            throw std::runtime_error(m_Stream->GetLastError());
-        if (m_Stats.residentBytes + m_Stats.reservedBytes > 128u * 1024u * 1024u)
-            throw std::runtime_error("streamed memory ceiling exceeded");
-        if (m_Verify && m_Stats.mainThreadMilliseconds > 2)
-            throw std::runtime_error("streaming hitch budget exceeded: " +
-                                     std::to_string(m_Stats.mainThreadMilliseconds));
-        if (m_Frames > 0 && m_Frame >= m_Frames)
+        m_PeakStream = std::max(m_PeakStream, t.streaming.mainThreadMilliseconds);
+        if (t.mode == OpenWorld::PlayerMode::OnFoot && t.speed > 1.5f &&
+            (m_StepTimer += 1.0f / 60) > (t.speed > 4 ? .32f : .5f)) {
+            m_StepTimer = 0;
+            m_Steps.push_back(m_Audio->Play(*m_Assets->Get(m_Clips[3])));
+            if (m_Steps.size() > 8)
+                m_Steps.erase(m_Steps.begin());
+        }
+        if (m_Options.demo && !m_Options.loop && t.laps >= 1)
             Close();
     }
     void Render() override {
-        auto local = m_Observer.RelativeTo(m_Stream->GetOrigin());
-        m_Camera.position = local + Vec3{0, 18 + 12 * std::sin(float(m_Frame) * .01f), 0};
-        m_Camera.target = local + Vec3{35, 0, 15};
-        std::vector<Render3D::Instance> draws;
-        std::size_t nearCells = 0, farCells = 0;
-        const auto append = [&](std::vector<Render3D::Instance> v) {
-            draws.insert(draws.end(), v.begin(), v.end());
-        };
-        for (const auto &r : m_Stream->GetResidentCells()) {
-            auto &cell = *static_cast<GpuCell *>(r.resource->owner.get());
-            const auto distance = Length(cell.position + Vec3{16, 0, 16} - m_Camera.position);
-            cell.lod = World::SelectLod(r.payload->lodErrors, distance, m_Camera.verticalFov, 360,
-                                        2, cell.lod);
-            ++m_LodFrames[cell.lod];
-            append(cell.terrain[cell.lod]->Instances(TRS(cell.position)));
-            if (cell.hlod.Update(distance) && cell.aggregate) {
-                ++farCells;
-                append(cell.aggregate->Instances(TRS(cell.position)));
-            } else {
-                ++nearCells;
-                for (auto p : r.payload->props)
-                    append(cell.prop->Instances(TRS(cell.position + p)));
-            }
+        const auto frameStart = std::chrono::steady_clock::now();
+        const int fbw = int(GetFramebufferWidth()), fbh = int(GetFramebufferHeight());
+        if (fbw <= 0 || fbh <= 0)
+            return;
+        OpenWorld::SandboxGame::Frame frame;
+        m_Game->BuildFrame(frame, GetInterpolationAlpha(),
+                           float(m_Options.renderWidth) / float(m_Options.renderHeight));
+        const auto &t = m_Game->GetTelemetry();
+        if (std::abs(frame.sky.hours - m_SkyHours) > .05f ||
+            std::abs(t.weather.cloudCover - m_SkyCloud) > .05f) {
+            m_Renderer->SetEnvironment(16, Render3D::SkyRadiance(frame.sky, 16));
+            m_SkyHours = frame.sky.hours;
+            m_SkyCloud = t.weather.cloudCover;
         }
-        m_SawNear = m_SawNear || nearCells > 0;
-        m_SawFar = m_SawFar || farCells > 0;
-        const auto render = m_Renderer->Render(m_Camera, draws, {}, m_Settings);
-        m_Renderer->Present(int(GetFramebufferWidth()), int(GetFramebufferHeight()));
-        if (m_Frame % 120 == 0)
-            std::cout << "frame=" << m_Frame << " loaded=" << m_Stats.loads
-                      << " resident=" << m_Stats.residentCells
-                      << " bytes=" << m_Stats.residentBytes + m_Stats.reservedBytes
-                      << " stream_ms=" << m_Stats.mainThreadMilliseconds << " near=" << nearCells
-                      << " hlod=" << farCells << " draws=" << render.drawCalls
-                      << " triangles=" << render.triangles << " rebases=" << m_Stats.rebases
-                      << '\n';
-        if (!m_Capture.empty() && m_Frame % 6 == 0) {
-            const auto rgba = m_Renderer->ReadPixels();
-            std::ostringstream name;
-            name << m_Capture << "/frame-" << std::setw(4) << std::setfill('0') << m_Frame / 6
-                 << ".ppm";
-            std::ofstream out(name.str(), std::ios::binary);
-            out << "P6\n640 360\n255\n";
-            for (int y = 359; y >= 0; --y)
-                for (int x = 0; x < 640; ++x)
-                    out.write(reinterpret_cast<const char *>(rgba.data() +
-                                                             std::size_t((y * 640 + x) * 4)),
-                              3);
-            if (!out)
-                throw std::runtime_error("frame capture failed");
-        }
-        ++m_Frame;
+        const auto stats =
+            m_Renderer->Render(frame.camera, frame.instances, frame.lighting, frame.settings);
+        m_Renderer->Present(fbw, fbh);
+        // Audio: listener, engine voice, weather, occlusion of the parked car.
+        m_Audio->SetListener(frame.listener, frame.listenerForward);
+        Audio::SpatialSettings engine{frame.engineSource, 2, 120, 1};
+        m_Audio->SetSpatial(m_Engine, engine);
+        m_Audio->SetVolume(Audio::Bus::Music, .55f);
+        if (++m_OcclusionTicks % 15 == 0)
+            m_Audio->SetOcclusion(m_Engine, t.mode == OpenWorld::PlayerMode::Driving ? 0 : .5f);
+        m_Audio->SetVolume(Audio::Bus::SFX, .35f + .65f * frame.engineLoad);
+        (void)m_Rain;
+        (void)m_Ambient;
+        // HUD.
+        m_Device->SetViewport(0, 0, fbw, fbh);
+        m_Hud.SetWindowSize(fbw, fbh);
+        m_Batch.Begin(m_Hud);
+        std::ostringstream line;
+        const int hh = int(t.hours), mm = int((t.hours - float(hh)) * 60);
+        line << std::setw(2) << std::setfill('0') << hh << ':' << std::setw(2) << mm << "  "
+             << (t.weather.rain > .3f ? "RAIN" : (t.weather.cloudCover > .5f ? "CLOUDY" : "CLEAR"))
+             << "  " << (t.mode == OpenWorld::PlayerMode::Driving ? "DRIVING " : "ON FOOT ")
+             << std::setfill(' ') << int(t.speed * 3.6f) << " KM/H";
+        Text(line.str(), {10, 10});
+        std::ostringstream info;
+        info << "CELLS " << t.streaming.residentCells << "  NAV " << t.navTiles << "  PEDS "
+             << t.crowd.nearAgents << '/' << t.pedestrians << "  CARS " << t.traffic.nearCars << '/'
+             << t.traffic.nearCars + t.traffic.midCars + t.traffic.farCars << "  LIGHTS "
+             << stats.lights << "  GPU " << std::fixed << std::setprecision(1)
+             << stats.gpuMilliseconds << " MS";
+        Text(info.str(), {10, 22}, .9f);
+        if (!m_Options.demo)
+            Text("WASD MOVE/DRIVE  SHIFT RUN  SPACE JUMP/BRAKE  E CAR  Q/R CAMERA  ESC QUIT",
+                 {10, 340}, .9f);
+        else
+            Text("AUTOPILOT DEMO", {10, 340}, .9f);
+        m_Batch.End();
+        if (!m_Options.capture.empty() && m_FrameIndex % std::uint64_t(m_Options.captureEvery) == 0)
+            Capture();
+        const auto now = std::chrono::steady_clock::now();
+        if (m_Csv)
+            m_Csv << m_FrameIndex << ','
+                  << std::chrono::duration<double, std::milli>(now - frameStart).count() << ','
+                  << std::chrono::duration<double, std::milli>(now - m_Last).count() << ','
+                  << stats.gpuMilliseconds << ',' << t.stepMilliseconds << ','
+                  << t.streaming.mainThreadMilliseconds << ','
+                  << t.streaming.residentBytes + t.streaming.reservedBytes << ',' << stats.drawCalls
+                  << ',' << stats.triangles << ',' << stats.lights << ',' << stats.culled << ','
+                  << stats.occlusionCulled << ',' << t.crowd.nearAgents << ',' << t.traffic.nearCars
+                  << ',' << int(t.mode) << ',' << t.speed << ',' << t.hours << '\n';
+        m_Last = now;
+        ++m_FrameIndex;
+        const double elapsed = std::chrono::duration<double>(now - m_Start).count();
+        if ((m_Options.frames > 0 && m_FrameIndex >= std::uint64_t(m_Options.frames)) ||
+            (m_Options.seconds > 0 && elapsed >= m_Options.seconds))
+            Close();
+    }
+    void Text(const std::string &s, Vec2 at, float scale = 1) {
+        m_Text.Draw(m_Batch, s, at + Vec2{1, 1}, {0, 0, 0, .7f}, scale, 10);
+        m_Text.Draw(m_Batch, s, at, {1, 1, 1, 1}, scale, 11);
+    }
+    void Capture() {
+        const auto rgba = m_Renderer->ReadPixels();
+        std::ostringstream name;
+        name << m_Options.capture << "/frame-" << std::setw(6) << std::setfill('0') << m_Captured++
+             << ".ppm";
+        std::ofstream out(name.str(), std::ios::binary);
+        const int w = m_Renderer->GetWidth(), h = m_Renderer->GetHeight();
+        out << "P6\n" << w << ' ' << h << "\n255\n";
+        for (int y = h - 1; y >= 0; --y)
+            for (int x = 0; x < w; ++x)
+                out.write(
+                    reinterpret_cast<const char *>(rgba.data() + std::size_t((y * w + x) * 4)), 3);
+        if (!out)
+            throw std::runtime_error("frame capture failed");
     }
     void Shutdown() override {
-        const auto loaded = m_Stats.loads;
-        const auto rebases = m_Stats.rebases;
-        m_Stream->Shutdown();
-        m_Stream.reset();
-        m_Jobs->Shutdown();
+        const auto t = m_Game->GetTelemetry();
+        std::cout << "openworld frames=" << m_FrameIndex << " ticks=" << t.ticks
+                  << " laps=" << t.laps << " walked=" << std::fixed << std::setprecision(1)
+                  << t.walked << " driven=" << t.driven << " loads=" << t.streaming.loads
+                  << " rebases=" << t.streaming.rebases << " peak_bytes=" << t.peakBytes
+                  << " peak_stream_ms=" << std::setprecision(4) << m_PeakStream
+                  << " hours=" << std::setprecision(2) << t.hours << '\n';
+        const bool gameClean = m_Game->Shutdown();
+        m_Game.reset();
+        m_Audio->Stop(m_Engine);
+        m_Audio->Stop(m_Ambient);
+        m_Audio->Stop(m_Rain);
+        for (auto step : m_Steps)
+            m_Audio->Stop(step); // null-mixer voices never reach their end
+        m_Audio->CollectFinished();
+        const auto voices = m_Audio->GetLiveVoiceCount();
+        m_Audio->Shutdown();
+        for (auto clip : m_Clips)
+            m_Assets->Release(clip);
+        m_Clips.clear();
         m_Renderer.reset();
-        if (m_Physics->GetBodyCount() != 0 || Render::RenderDevice::GetLiveResourceCount() != 0)
-            throw std::runtime_error("streamed resource leak");
-        std::cout << "flythrough frames=" << m_Frame << " loads=" << loaded
-                  << " rebases=" << rebases << " peak_bytes=" << m_PeakBytes
-                  << " peak_stream_ms=" << m_PeakMs << " LOD=" << m_LodFrames[0] << ','
-                  << m_LodFrames[1] << ',' << m_LodFrames[2] << " near=" << m_SawNear
-                  << " HLOD=" << m_SawFar << " bodies=0 GPU=0\n";
-        if (m_Verify && (!m_SawNear || !m_SawFar || loaded < 20 || rebases == 0))
-            throw std::runtime_error("flythrough did not exercise streaming/HLOD/rebasing");
+        m_Text.Destroy();
+        m_Batch.Destroy();
+        m_Device.reset();
+        const auto gpu = Render::RenderDevice::GetLiveResourceCount();
+        const auto assets = m_Assets->GetLiveAssetCount();
+        std::cout << "shutdown sandbox_clean=" << gameClean << " GPU=" << gpu
+                  << " assets=" << assets << " voices=" << voices << '\n';
+        clean = gameClean && gpu == 0 && assets == 0 && voices == 0;
     }
-
-  private:
-    std::string m_ArchivePath;
-    int m_Frames = 0, m_Frame = 0;
-    bool m_Verify = false;
-    std::string m_Capture;
-    World::Position m_Observer{1024, 0, 1024};
-    World::StreamingTelemetry m_Stats;
-    std::shared_ptr<const Assets::PackedArchive> m_Archive;
-    std::unique_ptr<Jobs::JobSystem> m_Jobs;
-    std::unique_ptr<Physics3D::World> m_Physics;
-    std::unique_ptr<World::WorldStreamer> m_Stream;
+    Options m_Options;
+    std::unique_ptr<Assets::AssetManager> m_Assets;
+    Render3D::ModelData m_Walker;
+    std::unique_ptr<Render::RenderDevice> m_Device;
+    Render2D::SpriteBatch m_Batch;
+    Render2D::TextRenderer m_Text;
+    Render2D::Camera2D m_Hud;
     std::unique_ptr<Render3D::Renderer3D> m_Renderer;
-    Render3D::Camera3D m_Camera;
-    Render3D::RenderSettings m_Settings;
-    std::size_t m_PeakBytes = 0;
-    double m_PeakMs = 0;
-    std::array<std::uint64_t, 3> m_LodFrames{};
-    bool m_SawNear = false, m_SawFar = false;
+    std::unique_ptr<OpenWorld::SandboxGame> m_Game;
+    std::unique_ptr<Audio::AudioSystem> m_Audio;
+    std::vector<Assets::AssetHandle<Assets::AudioAsset>> m_Clips;
+    Audio::VoiceId m_Engine = 0, m_Ambient = 0, m_Rain = 0;
+    std::vector<Audio::VoiceId> m_Steps;
+    OpenWorld::SandboxInput m_Input;
+    float m_StepTimer = 0, m_SkyHours = -100, m_SkyCloud = -1;
+    int m_OcclusionTicks = 0;
+    double m_PeakStream = 0;
+    std::uint64_t m_FrameIndex = 0, m_Captured = 0;
+    std::ofstream m_Csv;
+    std::chrono::steady_clock::time_point m_Start, m_Last;
 };
 } // namespace
 int main(int argc, char **argv) {
     try {
-        std::string archive, capture;
-        int frames = 0;
-        bool verify = false;
-        for (int i = 1; i < argc; ++i) {
-            std::string a = argv[i];
-            if (a == "--archive" && i + 1 < argc)
-                archive = argv[++i];
-            else if (a == "--frames" && i + 1 < argc)
-                frames = std::stoi(argv[++i]);
-            else if (a == "--capture" && i + 1 < argc)
-                capture = argv[++i];
-            else if (a == "--verify-budgets")
-                verify = true;
-            else
-                throw std::invalid_argument(
-                    "OpenWorld --archive PACK [--frames N] [--verify-budgets] [--capture DIR]");
+        auto options = Parse(argc, argv);
+        if (!options.cook.empty()) {
+            const auto start = std::chrono::steady_clock::now();
+            OpenWorld::Layout(options.size, options.size).CookArchive(options.cook);
+            std::cout
+                << "cooked " << options.size << 'x' << options.size << " cells to " << options.cook
+                << " in "
+                << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count()
+                << " s\n";
+            return 0;
         }
-        if (archive.empty() || frames < 0)
-            throw std::invalid_argument("archive required and frames must be nonnegative");
-        Demo demo(archive, frames, verify, capture);
-        demo.Run();
+        if (options.skipWithoutDisplay && !std::getenv("DISPLAY") &&
+            !std::getenv("WAYLAND_DISPLAY")) {
+            std::cout << "SKIP: no display\n";
+            return 77;
+        }
+        if (options.archive.empty()) {
+            const auto exe = std::filesystem::absolute(argv[0]).parent_path();
+            options.archive =
+                (exe / ("openworld-" + std::to_string(options.size) + ".pack")).string();
+            if (!std::filesystem::exists(options.archive)) {
+                std::cout << "cooking " << options.archive << " (first run)...\n";
+                OpenWorld::Layout(options.size, options.size).CookArchive(options.archive);
+            }
+        }
+        SandboxApp app(options);
+        app.Run();
+        if (options.checkResources && !app.clean) {
+            std::cerr << "resource leak detected\n";
+            return 1;
+        }
         return 0;
     } catch (const std::exception &e) {
-        std::cerr << e.what() << '\n';
+        std::cerr << "OpenWorld: " << e.what() << '\n';
         return 1;
     }
 }

@@ -326,6 +326,50 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  sandbox:
+    name: P23-P25 sandbox (Release, Mesa)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglfw3-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xauth
+      - name: Configure and build (fetches the pinned Recast/Detour archive)
+        run: |
+          cmake --preset release -DENGINE_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset release --parallel 2
+      - name: Generated content is current
+        run: python3 samples/OpenWorld/tools/generate_assets.py --check
+      - name: Vehicles, navigation, AI, IK, advanced rendering/audio, OpenWorld traversal
+        run: >
+          xvfb-run -a ctest --test-dir build/release
+          -L "vehicles|navigation|ai|animation3d|render3d|audio|openworld" --output-on-failure --no-tests=error
+      - name: Baselines (software renderer and hosted CPU; not a reference machine)
+        shell: bash
+        run: |
+          mkdir -p build/evidence
+          build/release/NavigationTests --baseline | tee build/evidence/navigation-baseline.log
+          build/release/AITests --baseline | tee build/evidence/traffic-baseline.log
+          xvfb-run -a -s "-screen 0 1280x720x24" build/release/RenderFeatureBench --size 640 360 --frames 120 | tee build/evidence/render-features.log
+      - name: Package and verify from a fresh directory
+        run: xvfb-run -a python3 scripts/package_sample.py --sample openworld --build-dir build/release --verify
+      - name: Upload package and evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: openworld-linux
+          path: |
+            build/package/OpenWorld-*
+            build/evidence/*-baseline.log
+            build/evidence/render-features.log
+            build/release/Testing/Temporary/*
+          if-no-files-found: error
+          retention-days: 14
+
   devui:
     name: devui (developer build, Mesa)
     runs-on: ubuntu-24.04

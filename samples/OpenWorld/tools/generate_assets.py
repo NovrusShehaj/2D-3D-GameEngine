@@ -151,8 +151,78 @@ def walker():
     return (json.dumps(gltf, indent=1) + "\n").encode()
 
 
+RATE = 48000
+
+
+def wav(samples):
+    data = b"".join(struct.pack("<h", max(-32767, min(32767, int(round(v * 32000))))) for v in samples)
+    header = b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack(
+        "<IHHIIHH", 16, 1, 1, RATE, RATE * 2, 2, 16) + b"data" + struct.pack("<I", len(data))
+    return header + data
+
+
+def noise(count, seed):
+    state = seed
+    out = []
+    for _ in range(count):
+        state = (state * 1664525 + 1013904223) & 0xFFFFFFFF
+        out.append((state >> 8) / 8388608.0 - 1.0)
+    return out
+
+
+def lowpass(samples, alpha):
+    y, out = 0.0, []
+    for v in samples:
+        y += alpha * (v - y)
+        out.append(y)
+    return out
+
+
+def looped(samples, fade):
+    """Crossfade the tail into the head so the clip loops without a click."""
+    body = samples[:-fade]
+    for i in range(fade):
+        t = i / fade
+        body[i] = body[i] * t + samples[len(samples) - fade + i] * (1 - t)
+    return body
+
+
+def engine():
+    out = []
+    for i in range(RATE):  # 1 s, 55 whole cycles of the fundamental
+        t = i / RATE
+        v = 0.0
+        for harmonic, amp in ((1, .5), (2, .3), (3, .18), (4, .12), (6, .06)):
+            v += amp * math.sin(2 * math.pi * 55 * harmonic * t + harmonic * .7)
+        out.append(v * .45)
+    rumble = lowpass(noise(RATE, 11), .05)
+    return wav([a + .25 * b for a, b in zip(out, rumble)])
+
+
+def ambient():
+    n = int(RATE * 4.2)
+    wind = lowpass(noise(n, 23), .01)
+    hum = [.04 * math.sin(2 * math.pi * 110 * i / RATE) for i in range(n)]
+    return wav(looped([1.8 * a + b for a, b in zip(wind, hum)], int(RATE * .2)))
+
+
+def rain():
+    n = int(RATE * 3.2)
+    hiss = noise(n, 37)
+    smooth = lowpass(hiss, .35)
+    return wav(looped([.35 * (a - .6 * b) for a, b in zip(hiss, smooth)], int(RATE * .2)))
+
+
+def step():
+    n = int(RATE * .09)
+    thud = noise(n, 41)
+    return wav([(.5 * thud[i] * .4 + .5 * math.sin(2 * math.pi * 90 * i / RATE)) * math.exp(-i / (RATE * .018))
+                for i in range(n)])
+
+
 def outputs():
-    return {"models/walker.gltf": walker()}
+    return {"models/walker.gltf": walker(), "audio/engine.wav": engine(), "audio/ambient.wav": ambient(),
+            "audio/rain.wav": rain(), "audio/step.wav": step()}
 
 
 def main():

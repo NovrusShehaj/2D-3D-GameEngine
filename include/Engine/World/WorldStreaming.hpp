@@ -16,17 +16,37 @@ struct CellKey {
     friend bool operator==(CellKey a, CellKey b) { return a.x == b.x && a.z == b.z; }
 };
 std::string CellName(CellKey key);
+// P25: typed static props of a v2 cell (cell-local position of the footprint
+// centre at ground level, yaw about +Y, half extents of the body).
+enum class PropKind : std::uint32_t { House = 0, Block = 1, Tower = 2, Tree = 3, Lamp = 4 };
+struct CellProp {
+    PropKind kind = PropKind::House;
+    Vec3 position;
+    float yaw = 0;
+    Vec3 halfExtents{1, 1, 1};
+};
+// Per-sample terrain surface of a v2 cell (vertex colours, navigation areas).
+enum class Surface : std::uint8_t { Grass = 0, Road = 1, Sidewalk = 2, Plaza = 3, Dirt = 4 };
 struct CellPayload {
+    std::uint32_t version = 1;
     TerrainTile terrain;
     std::vector<Render3D::ModelData> terrainLods;
     std::vector<LodLevel> lodErrors;
     std::vector<Vec3> props;
+    // v1: detailedProp is one house instanced at every props position.
+    // v2: detailedProp is all typedProps merged in cell space (draw once at the
+    // cell origin); aggregateProps is the building-only HLOD proxy.
     Render3D::ModelData detailedProp, aggregateProps;
+    std::vector<CellProp> typedProps;
+    std::vector<Surface> surface; // v2: samples x samples, row-major (z, x)
     std::size_t cpuBytes = 0, gpuBytes = 0;
 };
 // Cook explicit terrain/prop source into a portable cell entry. Decoding builds
 // render LODs and an HLOD proxy off-thread; no GL or physics work is done there.
 std::vector<unsigned char> CookCell(const TerrainTile &terrain, const std::vector<Vec3> &props);
+// v2: typed props (<= 256) and an optional per-sample surface map.
+std::vector<unsigned char> CookCell(const TerrainTile &terrain, const std::vector<CellProp> &props,
+                                    const std::vector<Surface> &surface);
 std::shared_ptr<CellPayload> DecodeCell(const std::vector<unsigned char> &bytes,
                                         std::size_t maxPayloadBytes = 64u * 1024u * 1024u);
 struct StreamingVolume {

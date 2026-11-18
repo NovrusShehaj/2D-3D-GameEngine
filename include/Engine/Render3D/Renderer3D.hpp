@@ -31,6 +31,8 @@ struct Instance {
     // P24: local-space box inside this instance's opaque geometry used as an
     // occluder when RenderSettings::occlusionCulling is set (invalid = none).
     Bounds3D occluder{};
+    // P25: receivers that should not cast (e.g. heightfield terrain at low sun).
+    bool castShadows = true;
 };
 // GL resources require the owning context on construction, use and destruction.
 class Model {
