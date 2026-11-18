@@ -9,9 +9,14 @@
 #include <cmath>
 #include <cstring>
 #include <ctime>
+#if defined(__linux__)
+#include <sys/resource.h>
+#endif
 #include <map>
 #include <set>
+#include <sstream>
 #include <stdexcept>
+#include <string>
 namespace OpenWorld {
 using namespace Engine;
 namespace {
@@ -145,6 +150,35 @@ double ThreadCpuMilliseconds() {
     return 0;
 #endif
 }
+// Thread scheduling counters for hitch attribution (Linux; zero elsewhere).
+struct ThreadUsage {
+    double wall = 0, cpu = 0;
+    long voluntary = 0, involuntary = 0, minorFaults = 0, majorFaults = 0;
+};
+ThreadUsage SampleThread() {
+    ThreadUsage u;
+    u.wall = std::chrono::duration<double, std::milli>(
+                 std::chrono::steady_clock::now().time_since_epoch())
+                 .count();
+    u.cpu = ThreadCpuMilliseconds();
+#if defined(__linux__)
+    rusage r{};
+    if (getrusage(RUSAGE_THREAD, &r) == 0) {
+        u.voluntary = r.ru_nvcsw;
+        u.involuntary = r.ru_nivcsw;
+        u.minorFaults = r.ru_minflt;
+        u.majorFaults = r.ru_majflt;
+    }
+#endif
+    return u;
+}
+std::string Describe(const char *name, const ThreadUsage &a, const ThreadUsage &b) {
+    std::ostringstream o;
+    o << name << " wall=" << b.wall - a.wall << " cpu=" << b.cpu - a.cpu
+      << " vcsw=" << b.voluntary - a.voluntary << " ivcsw=" << b.involuntary - a.involuntary
+      << " minflt=" << b.minorFaults - a.minorFaults << " majflt=" << b.majorFaults - a.majorFaults;
+    return o.str();
+}
 } // namespace
 struct SandboxGame::Impl {
     SandboxOptions options;
@@ -228,6 +262,7 @@ struct SandboxGame::Impl {
     World::CellResource Upload(World::CellKey key,
                                const std::shared_ptr<const World::CellPayload> &p, Vec3 position) {
         const auto uploadStart = std::chrono::steady_clock::now();
+        const auto u0 = SampleThread();
         auto cell = std::make_shared<CellState>();
         cell->key = key;
         cell->position = position;
@@ -255,6 +290,7 @@ struct SandboxGame::Impl {
             cell->bodies.push_back(physics->AddBody(b));
         }
         cell->owned = &cellBodies;
+        const auto u1 = SampleThread();
         cellBodies += cell->bodies.size();
         cell->props = p->typedProps;
         cell->lamps = layout.Lamps(key.x, key.z);
@@ -266,6 +302,7 @@ struct SandboxGame::Impl {
         if (!navStream->Request({key.x, key.z}, std::make_shared<const Navigation::TileGeometry>(
                                                     layout.NavigationGeometry(key.x, key.z))))
             navRetry.insert({key.x, key.z});
+        const auto u2 = SampleThread();
         std::size_t bytes = p->gpuBytes + p->terrain.heights.size() * 4 + cell->bodies.size() * 512;
         if (options.graphics) {
             for (const auto &data : p->terrainLods)
@@ -274,6 +311,9 @@ struct SandboxGame::Impl {
                 cell->aggregate = std::make_unique<Render3D::Model>(p->aggregateProps);
             cell->lodErrors = p->lodErrors;
         }
+        const auto u3 = SampleThread();
+        telemetry.lastUpload = Describe("bodies", u0, u1) + "; " + Describe("navigation", u1, u2) +
+                               "; " + Describe("gpu", u2, u3);
         telemetry.streamUploadMilliseconds += std::chrono::duration<double, std::milli>(
                                                   std::chrono::steady_clock::now() - uploadStart)
                                                   .count();
@@ -328,6 +368,7 @@ struct SandboxGame::Impl {
         telemetry.streamUnloadMilliseconds = 0;
         telemetry.streamUnloads = 0;
         const double cpuStart = ThreadCpuMilliseconds();
+        const auto usageStart = SampleThread();
         const auto timed = [](double &total, auto &&f) {
             const auto start = Clock::now();
             f();
@@ -382,6 +423,13 @@ struct SandboxGame::Impl {
                                 navStream->InFlight() * kNavOutputReservation;
         telemetry.streamMilliseconds = world + navigation;
         telemetry.streamCpuMilliseconds = ThreadCpuMilliseconds() - cpuStart;
+        {
+            const auto usageEnd = SampleThread();
+            telemetry.streamVoluntarySwitches = usageEnd.voluntary - usageStart.voluntary;
+            telemetry.streamInvoluntarySwitches = usageEnd.involuntary - usageStart.involuntary;
+            telemetry.streamMinorFaults = usageEnd.minorFaults - usageStart.minorFaults;
+            telemetry.streamMajorFaults = usageEnd.majorFaults - usageStart.majorFaults;
+        }
         telemetry.streamWorldMilliseconds = world; // includes uploads and rebase callbacks
         telemetry.streamNavigationMilliseconds = navigation;
         telemetry.peakBytes = std::max(telemetry.peakBytes, telemetry.streamBytes);

@@ -12,6 +12,7 @@
 #include "Engine/Render3D/Atmosphere.hpp"
 #include "WorldLayout.hpp"
 #include <memory>
+#include <string>
 namespace OpenWorld {
 struct SandboxOptions {
     std::filesystem::path archive;
@@ -52,6 +53,10 @@ struct SandboxTelemetry {
            streamRebaseMilliseconds = 0, streamUploadMilliseconds = 0, streamUnloadMilliseconds = 0,
            streamCpuMilliseconds = 0;
     std::uint64_t streamUnloads = 0; // cells destroyed this tick
+    std::string lastUpload;          // diagnostic: segment timings of the latest cell upload
+    // Diagnostic: main-thread context switches and page faults during this tick's streaming.
+    long streamVoluntarySwitches = 0, streamInvoluntarySwitches = 0, streamMinorFaults = 0,
+         streamMajorFaults = 0;
     std::size_t streamBytes = 0, peakBytes = 0, navTileBytes = 0, navRetries = 0;
     std::uint64_t ticks = 0, laps = 0, enters = 0, exits = 0, recoveries = 0;
     double walked = 0, driven = 0;

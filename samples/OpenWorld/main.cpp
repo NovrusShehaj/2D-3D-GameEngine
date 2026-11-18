@@ -16,6 +16,7 @@
 #include "Engine/Render3D/Renderer3D.hpp"
 #include "SandboxGame.hpp"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -252,6 +253,10 @@ class SandboxApp final : public Application {
         m_FrameUnload += t.streamUnloadMilliseconds;
         m_FrameUnloads += t.streamUnloads;
         m_FrameCpu += t.streamCpuMilliseconds;
+        m_FrameSwitches[0] += t.streamVoluntarySwitches;
+        m_FrameSwitches[1] += t.streamInvoluntarySwitches;
+        m_FrameSwitches[2] += t.streamMinorFaults;
+        m_FrameSwitches[3] += t.streamMajorFaults;
         m_FrameUploads += t.streaming.loads - m_LastLoads;
         m_LastLoads = t.streaming.loads;
         if (t.mode == OpenWorld::PlayerMode::OnFoot && t.speed > 1.5f &&
@@ -325,17 +330,34 @@ class SandboxApp final : public Application {
         m_FrameStream = m_FrameWorld = m_FrameNavigation = m_FrameRebase = m_FrameUpload = 0;
         m_FrameUnload = m_FrameCpu = 0;
         m_FrameUploads = m_FrameUnloads = 0;
+        const auto frameSwitches = m_FrameSwitches;
+        m_FrameSwitches = {};
         m_PeakStream = std::max(m_PeakStream, frameStream);
         m_PeakStreamWait = std::max(m_PeakStreamWait, frameStream - frameCpu);
+        m_PeakStreamCpu = std::max(m_PeakStreamCpu, frameCpu);
+        // Budget: 2 ms of main-thread streaming work per frame. Work is the
+        // thread's CPU time plus any time it blocked (a voluntary context
+        // switch fails the frame on wall time). Wall-clock overruns whose only
+        // off-CPU time is involuntary preemption by the OS are counted and
+        // reported, not failed: the game cannot prevent them and they are not
+        // streaming work. Without per-thread CPU time the check is wall-clock.
+        const bool cpuKnown = frameCpu > 0;
+        const bool preemptedOnly =
+            cpuKnown && frameCpu <= 2 && frameSwitches[0] == 0 && frameSwitches[1] > 0;
         if (m_Options.verify && t.ticks > 60 && frameStream > 2) {
             std::ostringstream message;
-            message << "streaming hitch budget exceeded: " << frameStream
-                    << " ms in one frame (world " << frameWorld << " incl. " << frameUploads
-                    << " uploads " << frameUpload << ", " << frameUnloads << " unloads "
-                    << frameUnload << " and rebase " << frameRebase << ", navigation "
-                    << frameNavigation << "; thread CPU " << frameCpu << " ms; tick " << t.ticks
-                    << ')';
-            throw std::runtime_error(message.str());
+            message << frameStream << " ms in one frame (world " << frameWorld << " incl. "
+                    << frameUploads << " uploads " << frameUpload << ", " << frameUnloads
+                    << " unloads " << frameUnload << " and rebase " << frameRebase
+                    << ", navigation " << frameNavigation << "; thread CPU " << frameCpu
+                    << " ms; tick " << t.ticks << "; streaming vcsw=" << frameSwitches[0]
+                    << " ivcsw=" << frameSwitches[1] << " minflt=" << frameSwitches[2]
+                    << " majflt=" << frameSwitches[3] << "; last upload: " << t.lastUpload << ')';
+            if (!preemptedOnly)
+                throw std::runtime_error("streaming hitch budget exceeded: " + message.str());
+            ++m_PreemptedOverruns;
+            std::cout << "streaming overrun from OS preemption (not streaming work): "
+                      << message.str() << std::endl;
         }
         m_Renderer->Present(fbw, fbh);
         // Audio: listener, engine voice, weather, occlusion of the parked car.
@@ -417,7 +439,9 @@ class SandboxApp final : public Application {
                   << t.walked << " driven=" << t.driven << " loads=" << t.streaming.loads
                   << " rebases=" << t.streaming.rebases << " peak_bytes=" << t.peakBytes
                   << " recoveries=" << t.recoveries << " peak_stream_ms=" << std::setprecision(4)
-                  << m_PeakStream << " peak_stream_wait_ms=" << m_PeakStreamWait
+                  << m_PeakStream << " peak_stream_cpu_ms=" << m_PeakStreamCpu
+                  << " peak_stream_wait_ms=" << m_PeakStreamWait
+                  << " preempted_overruns=" << m_PreemptedOverruns
                   << " hours=" << std::setprecision(2) << t.hours << '\n';
         const bool gameClean = m_Game->Shutdown();
         m_Game.reset();
@@ -460,8 +484,11 @@ class SandboxApp final : public Application {
     int m_OcclusionTicks = 0;
     double m_PeakStream = 0, m_FrameStream = 0, m_FrameWorld = 0, m_FrameNavigation = 0,
            m_FrameRebase = 0, m_FrameUpload = 0, m_FrameUnload = 0, m_FrameCpu = 0,
-           m_PeakStreamWait = 0; // wall minus main-thread CPU (blocked/preempted)
+           m_PeakStreamWait = 0, // wall minus main-thread CPU (blocked/preempted)
+        m_PeakStreamCpu = 0;
+    std::uint64_t m_PreemptedOverruns = 0;
     std::uint64_t m_FrameUploads = 0, m_LastLoads = 0, m_FrameUnloads = 0;
+    std::array<long, 4> m_FrameSwitches{}; // vcsw, ivcsw, minflt, majflt (diagnostic)
     std::uint64_t m_FrameIndex = 0, m_Captured = 0, m_LastLap = 0;
     std::ofstream m_Csv;
     std::chrono::steady_clock::time_point m_Start, m_Last;
