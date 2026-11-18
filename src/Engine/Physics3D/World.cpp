@@ -17,12 +17,16 @@
 #include <Jolt/Physics/Collision/Shape/CylinderShape.h>
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
+#include <Jolt/Physics/Collision/Shape/OffsetCenterOfMassShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Constraints/DistanceConstraint.h>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
 #include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/Vehicle/VehicleCollisionTester.h>
+#include <Jolt/Physics/Vehicle/VehicleConstraint.h>
+#include <Jolt/Physics/Vehicle/WheeledVehicleController.h>
 #include <Jolt/RegisterTypes.h>
 #include <Jolt/Renderer/DebugRendererSimple.h>
 #include <algorithm>
@@ -207,7 +211,18 @@ struct World::Impl {
         JPH::Ref<JPH::Constraint> object;
         BodyId a, b;
     };
+    struct WheelLocal {
+        Vec3 position;
+        Quaternion rotation;
+    };
+    struct Vehicle {
+        JPH::Ref<JPH::VehicleConstraint> constraint;
+        JPH::Ref<JPH::VehicleCollisionTesterCastCylinder> tester;
+        std::vector<WheelLocal> previous, current;
+        VehicleInput input;
+    };
     std::map<BodyId, Body> bodies;
+    std::map<VehicleId, Vehicle> vehicles;
     std::map<CharacterId, Character> characters;
     std::map<ConstraintId, Constraint> constraints;
     std::uint64_t next = 1;
@@ -248,7 +263,25 @@ struct World::Impl {
             return c->second.object->GetInnerBodyID();
         throw std::invalid_argument("stale query object");
     }
+    void RecordWheels(Vehicle &v, bool both) {
+        v.previous = v.current;
+        v.current.resize(v.constraint->GetWheels().size());
+        for (JPH::uint i = 0; i < v.current.size(); ++i) {
+            const auto m =
+                v.constraint->GetWheelLocalTransform(i, JPH::Vec3::sAxisX(), JPH::Vec3::sAxisY());
+            v.current[i] = {E(m.GetTranslation()), E(m.GetQuaternion())};
+        }
+        if (both)
+            v.previous = v.current;
+    }
+    void DropVehicle(std::map<VehicleId, Vehicle>::iterator it) {
+        system.RemoveStepListener(it->second.constraint);
+        system.RemoveConstraint(it->second.constraint);
+        vehicles.erase(it);
+    }
     ~Impl() {
+        while (!vehicles.empty())
+            DropVehicle(vehicles.begin());
         characters.clear();
         for (auto &[id, c] : constraints) {
             (void)id;
@@ -342,6 +375,8 @@ bool World::RemoveBody(BodyId id) {
     auto it = p.bodies.find(id);
     if (it == p.bodies.end())
         return false;
+    if (auto v = p.vehicles.find(id); v != p.vehicles.end())
+        p.DropVehicle(v);
     for (auto c = p.constraints.begin(); c != p.constraints.end();)
         if (c->second.a == id || c->second.b == id) {
             p.system.RemoveConstraint(c->second.object);
@@ -508,16 +543,214 @@ bool World::IsCharacterGrounded(CharacterId id) const {
         throw std::invalid_argument("stale character");
     return it->second.object->GetGroundState() == JPH::CharacterBase::EGroundState::OnGround;
 }
+VehicleId World::AddVehicle(const VehicleDesc &d) {
+    auto &p = Data();
+    const auto finite = [](float v) { return std::isfinite(v); };
+    const float scalars[] = {d.mass,   d.centerOfMassDrop, d.friction,           d.maxEngineTorque,
+                             d.minRpm, d.maxRpm,           d.maxPitchRollRadians};
+    for (float v : scalars)
+        if (!finite(v) || v < 0)
+            throw std::invalid_argument("invalid vehicle");
+    if (!IsFinite(d.halfExtents) || d.halfExtents.x <= .05f || d.halfExtents.y <= .05f ||
+        d.halfExtents.z <= .05f || d.mass <= 0 || d.mass > 100000 || d.minRpm >= d.maxRpm ||
+        d.maxPitchRollRadians > 3.14159266f || d.axles.empty() || d.axles.size() > 4 ||
+        d.layer >= 32 || d.centerOfMassDrop >= d.halfExtents.y * 4)
+        throw std::invalid_argument("invalid vehicle");
+    float share = 0;
+    for (const auto &a : d.axles) {
+        const float values[] = {
+            a.forward,           a.height,          a.halfTrack,      a.wheelRadius,
+            a.wheelWidth,        a.suspensionMin,   a.suspensionMax,  a.suspensionFrequency,
+            a.suspensionDamping, a.maxSteerRadians, a.maxBrakeTorque, a.maxHandBrakeTorque,
+            a.engineTorqueShare};
+        for (float v : values)
+            if (!finite(v))
+                throw std::invalid_argument("invalid vehicle axle");
+        if (a.halfTrack <= 0 || a.wheelRadius <= .05f || a.wheelWidth <= .01f ||
+            a.suspensionMin < 0 || a.suspensionMax <= a.suspensionMin ||
+            a.suspensionFrequency <= 0 || a.suspensionDamping < 0 || a.maxSteerRadians < 0 ||
+            a.maxSteerRadians > 1.2f || a.maxBrakeTorque < 0 || a.maxHandBrakeTorque < 0 ||
+            a.engineTorqueShare < 0)
+            throw std::invalid_argument("invalid vehicle axle");
+        share += a.engineTorqueShare;
+    }
+    if (share <= 0)
+        throw std::invalid_argument("vehicle needs a driven axle");
+    if (p.bodies.size() + p.characters.size() >= p.config.maxBodies)
+        throw std::runtime_error("physics body capacity");
+    auto box = JPH::BoxShapeSettings(J(d.halfExtents), .05f).Create();
+    if (box.HasError())
+        throw std::invalid_argument(box.GetError().c_str());
+    auto shape =
+        JPH::OffsetCenterOfMassShapeSettings(JPH::Vec3(0, -d.centerOfMassDrop, 0), box.Get())
+            .Create();
+    if (shape.HasError())
+        throw std::invalid_argument(shape.GetError().c_str());
+    const auto layer = static_cast<JPH::ObjectLayer>(d.layer + 32);
+    JPH::BodyCreationSettings settings(shape.Get(), J(d.pose.position), J(d.pose.rotation),
+                                       JPH::EMotionType::Dynamic, layer);
+    settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+    settings.mMassPropertiesOverride.mMass = d.mass;
+    settings.mFriction = d.friction;
+    settings.mMaxLinearVelocity = 200;
+    // Cars cover 0.7 m per step at 150 km/h: sweep the chassis to avoid tunnelling.
+    settings.mMotionQuality = JPH::EMotionQuality::LinearCast;
+    settings.mUserData = p.next;
+    p.MaintainBroadPhase();
+    auto &bi = p.system.GetBodyInterface();
+    auto *body = bi.CreateBody(settings);
+    if (!body)
+        throw std::runtime_error("physics body capacity");
+    const auto bodyId = body->GetID();
+    JPH::VehicleConstraintSettings vehicle;
+    vehicle.mMaxPitchRollAngle = d.maxPitchRollRadians;
+    auto *controller = new JPH::WheeledVehicleControllerSettings;
+    vehicle.mController = controller;
+    controller->mEngine.mMaxTorque = d.maxEngineTorque;
+    controller->mEngine.mMinRPM = d.minRpm;
+    controller->mEngine.mMaxRPM = d.maxRpm;
+    controller->mDifferentials.clear();
+    for (std::size_t axle = 0; axle < d.axles.size(); ++axle) {
+        const auto &a = d.axles[axle];
+        for (int side = 0; side < 2; ++side) {
+            auto *w = new JPH::WheelSettingsWV;
+            const float x = side == 0 ? a.halfTrack : -a.halfTrack;
+            w->mPosition = JPH::Vec3(x, a.height, a.forward);
+            w->mSuspensionForcePoint = JPH::Vec3(x, a.height - a.suspensionMax, a.forward);
+            w->mSuspensionMinLength = a.suspensionMin;
+            w->mSuspensionMaxLength = a.suspensionMax;
+            w->mSuspensionSpring.mFrequency = a.suspensionFrequency;
+            w->mSuspensionSpring.mDamping = a.suspensionDamping;
+            w->mRadius = a.wheelRadius;
+            w->mWidth = a.wheelWidth;
+            w->mMaxSteerAngle = a.maxSteerRadians;
+            w->mMaxBrakeTorque = a.maxBrakeTorque;
+            w->mMaxHandBrakeTorque = a.maxHandBrakeTorque;
+            vehicle.mWheels.push_back(w);
+        }
+        const auto left = static_cast<int>(axle * 2), right = left + 1;
+        if (a.engineTorqueShare > 0) {
+            JPH::VehicleDifferentialSettings differential;
+            differential.mLeftWheel = left;
+            differential.mRightWheel = right;
+            differential.mEngineTorqueRatio = a.engineTorqueShare / share;
+            controller->mDifferentials.push_back(differential);
+        }
+        if (a.antiRollBar) {
+            JPH::VehicleAntiRollBar bar;
+            bar.mLeftWheel = left;
+            bar.mRightWheel = right;
+            vehicle.mAntiRollBars.push_back(bar);
+        }
+    }
+    const auto key = p.next++;
+    Impl::Vehicle v;
+    v.constraint = new JPH::VehicleConstraint(*body, vehicle);
+    v.tester = new JPH::VehicleCollisionTesterCastCylinder(layer, .05f);
+    v.constraint->SetVehicleCollisionTester(v.tester);
+    // Jolt 5 recommends this longitudinal limit for its stock tyre curves (see
+    // its VehicleConstraintTest): grip scales with suspension load.
+    static_cast<JPH::WheeledVehicleController *>(v.constraint->GetController())
+        ->SetTireMaxImpulseCallback([](JPH::uint, float &longitudinal, float &lateral,
+                                       float suspension, float longitudinalFriction,
+                                       float lateralFriction, float, float, float) {
+            longitudinal = 10.0f * longitudinalFriction * suspension;
+            lateral = lateralFriction * suspension;
+        });
+    try {
+        bi.AddBody(bodyId, JPH::EActivation::Activate);
+        p.bodies.emplace(key, Impl::Body{bodyId, Motion::Dynamic, d.pose, d.pose});
+        p.system.AddConstraint(v.constraint);
+        p.system.AddStepListener(v.constraint);
+        p.RecordWheels(v, true);
+        p.vehicles.emplace(key, std::move(v));
+    } catch (...) {
+        p.system.RemoveStepListener(v.constraint);
+        p.system.RemoveConstraint(v.constraint);
+        p.bodies.erase(key);
+        if (bi.IsAdded(bodyId))
+            bi.RemoveBody(bodyId);
+        bi.DestroyBody(bodyId);
+        throw;
+    }
+    p.layersFrozen = true;
+    return key;
+}
+bool World::RemoveVehicle(VehicleId id) {
+    if (!m_Impl || !Data().vehicles.count(id))
+        return false;
+    return RemoveBody(id);
+}
+bool World::IsVehicle(BodyId id) const { return m_Impl && Data().vehicles.count(id) != 0; }
+void World::SetVehicleInput(VehicleId id, VehicleInput in) {
+    auto &p = Data();
+    auto it = p.vehicles.find(id);
+    const float values[] = {in.throttle, in.steer, in.brake, in.handBrake};
+    for (float v : values)
+        if (!std::isfinite(v))
+            throw std::invalid_argument("vehicle input");
+    if (it == p.vehicles.end() || std::abs(in.throttle) > 1 || std::abs(in.steer) > 1 ||
+        in.brake < 0 || in.brake > 1 || in.handBrake < 0 || in.handBrake > 1)
+        throw std::invalid_argument("vehicle input");
+    it->second.input = in;
+    static_cast<JPH::WheeledVehicleController *>(it->second.constraint->GetController())
+        ->SetDriverInput(in.throttle, in.steer, in.brake, in.handBrake);
+}
+VehicleState World::GetVehicleState(VehicleId id, float alpha) const {
+    auto &p = Data();
+    auto it = p.vehicles.find(id);
+    if (it == p.vehicles.end())
+        throw std::invalid_argument("stale vehicle");
+    const auto &v = it->second;
+    VehicleState s;
+    s.chassis = Interpolate(id, alpha);
+    const auto bodyId = p.Find(id).id;
+    auto &bi = p.system.GetBodyInterface();
+    s.velocity = E(bi.GetLinearVelocity(bodyId));
+    s.angularVelocity = E(bi.GetAngularVelocity(bodyId));
+    s.forwardSpeed = Dot(s.velocity, Rotate(s.chassis.rotation, Vec3{0, 0, 1}));
+    const auto *controller =
+        static_cast<const JPH::WheeledVehicleController *>(v.constraint->GetController());
+    s.engineRpm = controller->GetEngine().GetCurrentRPM();
+    s.gear = controller->GetTransmission().GetCurrentGear();
+    const auto chassis = J(s.chassis.rotation);
+    for (std::size_t i = 0; i < v.current.size(); ++i) {
+        const auto &a = v.previous[i], &b = v.current[i];
+        const auto local = Blend({a.position, a.rotation}, {b.position, b.rotation}, alpha);
+        WheelState w;
+        w.pose.position = s.chassis.position + E(chassis * J(local.position));
+        w.pose.rotation = E((chassis * J(local.rotation)).Normalized());
+        const auto *wheel = v.constraint->GetWheel(static_cast<JPH::uint>(i));
+        w.contact = wheel->HasContact();
+        w.suspensionLength = wheel->GetSuspensionLength();
+        w.angularVelocity = wheel->GetAngularVelocity();
+        if (w.contact) {
+            w.contactPosition = E(JPH::Vec3(wheel->GetContactPosition()));
+            w.contactNormal = E(wheel->GetContactNormal());
+        }
+        s.wheels.push_back(w);
+    }
+    return s;
+}
 void World::Step() {
     auto &p = Data();
     for (auto &[id, b] : p.bodies) {
         (void)id;
         b.previous = b.current;
     }
+    for (auto &[id, v] : p.vehicles) {
+        const auto &in = v.input;
+        if (in.throttle != 0 || in.steer != 0 || in.brake != 0 || in.handBrake != 0)
+            p.system.GetBodyInterface().ActivateBody(p.Find(id).id);
+    }
     const auto result = p.system.Update(p.config.fixedDelta, 1, &p.temporary, &p.jobs);
     p.broadPhaseChanges = 0;
     if (result != JPH::EPhysicsUpdateError::None)
         throw std::runtime_error("Jolt update capacity exceeded");
+    for (auto &[id, v] : p.vehicles) {
+        (void)id;
+        p.RecordWheels(v, false);
+    }
     for (auto &[id, b] : p.bodies) {
         (void)id;
         JPH::RVec3 position;
@@ -690,5 +923,6 @@ std::size_t World::GetCharacterCount() const noexcept {
 std::size_t World::GetConstraintCount() const noexcept {
     return m_Impl ? Data().constraints.size() : 0;
 }
+std::size_t World::GetVehicleCount() const noexcept { return m_Impl ? Data().vehicles.size() : 0; }
 void World::Shutdown() noexcept { m_Impl.reset(); }
 } // namespace Engine::Physics3D

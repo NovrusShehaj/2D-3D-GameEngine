@@ -61,6 +61,49 @@ struct CharacterSettings {
           stickDistance = .3f, jumpSpeed = 5;
     std::uint8_t layer = 0;
 };
+// P23: wheeled vehicles (Jolt VehicleConstraint + WheeledVehicleController).
+// Chassis space: forward +Z, up +Y, left +X. A vehicle's ID is its chassis body
+// ID, so pose/interpolation/query-ignore/RemoveBody accept it directly.
+using VehicleId = BodyId;
+struct VehicleAxle {
+    // Suspension attachment (chassis-local, relative to the box centre).
+    float forward = 1.35f, height = -.15f, halfTrack = .8f;
+    float wheelRadius = .36f, wheelWidth = .25f;
+    float suspensionMin = .05f, suspensionMax = .35f, suspensionFrequency = 1.6f,
+          suspensionDamping = .55f;
+    float maxSteerRadians = 0, maxBrakeTorque = 2000, maxHandBrakeTorque = 0;
+    // Share of engine torque; zero leaves the axle undriven. Shares are normalised.
+    float engineTorqueShare = 0;
+    bool antiRollBar = true;
+};
+struct VehicleDesc {
+    Vec3 halfExtents{.9f, .4f, 2.1f};
+    Pose pose;
+    float mass = 1300, centerOfMassDrop = .35f, friction = .6f;
+    float maxEngineTorque = 550, minRpm = 1000, maxRpm = 6500;
+    // Up axis stays inside this cone; pi disables the anti-flip limit.
+    float maxPitchRollRadians = 1.1f;
+    std::vector<VehicleAxle> axles;
+    std::uint8_t layer = 0;
+};
+struct VehicleInput {
+    // throttle -1..1 (negative reverses with automatic transmission),
+    // steer -1..1 (positive turns right, towards -X), brake/handBrake 0..1.
+    float throttle = 0, steer = 0, brake = 0, handBrake = 0;
+};
+struct WheelState {
+    Pose pose; // world; wheel axle is the local X axis
+    bool contact = false;
+    float suspensionLength = 0, angularVelocity = 0;
+    Vec3 contactPosition, contactNormal;
+};
+struct VehicleState {
+    Pose chassis;
+    Vec3 velocity, angularVelocity;
+    float forwardSpeed = 0, engineRpm = 0;
+    int gear = 0;
+    std::vector<WheelState> wheels; // two per axle: left (+X) then right (-X)
+};
 struct TransformBinding {
     BodyId body;
     Scene::Entity entity;
@@ -90,6 +133,11 @@ class World {
     void SetCharacterInput(CharacterId id, Vec3 horizontalVelocity, bool jump = false);
     Pose GetCharacterPose(CharacterId id, float alpha = 1) const;
     bool IsCharacterGrounded(CharacterId id) const;
+    VehicleId AddVehicle(const VehicleDesc &desc);
+    bool RemoveVehicle(VehicleId id);
+    void SetVehicleInput(VehicleId id, VehicleInput input);
+    VehicleState GetVehicleState(VehicleId id, float alpha = 1) const;
+    bool IsVehicle(BodyId id) const;
     void Step();
     // Subtracts offset from every pose/contact; velocities and constraints persist.
     void Rebase(Vec3 offset);
@@ -105,6 +153,7 @@ class World {
     std::size_t GetBodyCount() const noexcept;
     std::size_t GetCharacterCount() const noexcept;
     std::size_t GetConstraintCount() const noexcept;
+    std::size_t GetVehicleCount() const noexcept;
     void Shutdown() noexcept;
 
   private:

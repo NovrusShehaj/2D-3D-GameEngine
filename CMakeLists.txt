@@ -62,6 +62,7 @@ if(WIN32)
 endif()
 include(JoltDependency)
 include(LuaDependency)
+include(RecastDependency)
 if(ENGINE_BUILD_DEVUI)
     include(ImGuiDependency)
 endif()
@@ -177,6 +178,12 @@ endfunction()
 # Engine library (static)
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
+    src/Engine/Navigation/NavMesh.cpp
+    src/Engine/Navigation/Crowd.cpp
+    src/Engine/Navigation/TileStreamer.cpp
+    src/Engine/AI/BehaviorTree.cpp
+    src/Engine/AI/Traffic.cpp
+    src/Engine/Animation/IK.cpp
     src/Engine/Jobs/JobSystem.cpp
     src/Engine/Scripting/LuaRuntime.cpp
     src/Engine/World/Terrain.cpp
@@ -260,7 +267,8 @@ target_link_libraries(Engine
     PRIVATE Jolt glfw OpenGL::GL Threads::Threads ${CMAKE_DL_LIBS}
 )
 
-target_sources(Engine PRIVATE $<TARGET_OBJECTS:lua_vm>)
+target_sources(Engine PRIVATE $<TARGET_OBJECTS:lua_vm> $<TARGET_OBJECTS:recast_nav>)
+target_include_directories(Engine SYSTEM PRIVATE ${ENGINE_RECAST_INCLUDE})
 target_include_directories(Engine SYSTEM BEFORE PRIVATE ${ENGINE_JOLT_COMPAT_INCLUDE} ${jolt_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua/src)
 engine_apply_warnings(Engine)
 engine_apply_sanitizers(Engine)
@@ -549,6 +557,33 @@ if(ENGINE_BUILD_TESTS)
     engine_apply_determinism(Physics3DTests)
     add_test(NAME physics3d COMMAND Physics3DTests)
     set_tests_properties(physics3d PROPERTIES LABELS "unit;physics3d" TIMEOUT 180)
+    # P23: wheeled-vehicle regression scenes (speed, jumps, slopes, collisions).
+    add_executable(VehicleTests tests/vehicles/VehicleTests.cpp)
+    target_link_libraries(VehicleTests PRIVATE Engine)
+    engine_apply_warnings(VehicleTests)
+    engine_apply_sanitizers(VehicleTests)
+    engine_apply_determinism(VehicleTests)
+    add_test(NAME vehicles COMMAND VehicleTests)
+    set_tests_properties(vehicles PROPERTIES LABELS "unit;physics3d;vehicles" TIMEOUT 180)
+    add_executable(NavigationTests tests/navigation/NavigationTests.cpp)
+    target_link_libraries(NavigationTests PRIVATE Engine)
+    engine_apply_warnings(NavigationTests)
+    engine_apply_sanitizers(NavigationTests)
+    add_test(NAME navigation COMMAND NavigationTests)
+    set_tests_properties(navigation PROPERTIES LABELS "unit;navigation;ai" TIMEOUT 300)
+    add_executable(AITests tests/ai/AITests.cpp)
+    target_link_libraries(AITests PRIVATE Engine)
+    engine_apply_warnings(AITests)
+    engine_apply_sanitizers(AITests)
+    add_test(NAME ai COMMAND AITests)
+    set_tests_properties(ai PROPERTIES LABELS "unit;ai" TIMEOUT 300)
+    add_executable(IKTests tests/animation3d/IKTests.cpp)
+    target_link_libraries(IKTests PRIVATE Engine)
+    engine_apply_warnings(IKTests)
+    engine_apply_sanitizers(IKTests)
+    add_test(NAME animation-ik COMMAND IKTests)
+    set_tests_properties(animation-ik PROPERTIES LABELS "unit;animation3d;ai" TIMEOUT 120
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     add_executable(Render3DImportTests tests/render3d/ImportTests.cpp)
     target_link_libraries(Render3DImportTests PRIVATE Engine)
     engine_apply_warnings(Render3DImportTests)
@@ -811,6 +846,8 @@ endif()
 if(ENGINE_ENABLE_INSTALL)
     install(FILES third_party/lua/LICENSE third_party/lua/README.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/lua)
+    install(FILES third_party/recastnavigation/LICENSE.txt third_party/recastnavigation/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/recastnavigation)
 endif()
 
 if(ENGINE_BUILD_TESTS)
