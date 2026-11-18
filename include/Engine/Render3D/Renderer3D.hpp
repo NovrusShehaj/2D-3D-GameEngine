@@ -28,6 +28,9 @@ struct Instance {
     Mat4 transform;
     std::shared_ptr<const std::vector<Mat4>> skinMatrices{};
     Bounds3D animatedBounds{};
+    // P24: local-space box inside this instance's opaque geometry used as an
+    // occluder when RenderSettings::occlusionCulling is set (invalid = none).
+    Bounds3D occluder{};
 };
 // GL resources require the owning context on construction, use and destruction.
 class Model {
@@ -61,6 +64,8 @@ struct SpotLight {
     float intensity = 20, range = 20, innerAngle = 0.35f, outerAngle = 0.6f;
     bool shadow = true;
 };
+// Clustered lighting accepts up to 1024 point and 256 spot lights (the first
+// four shadowed spots get shadow maps); the legacy uniform path keeps 8/4.
 struct Lighting {
     DirectionalLight sun;
     std::vector<PointLight> points;
@@ -75,6 +80,23 @@ struct RenderSettings {
     float saturation = 1;
     float shadowBias = 0.0005f, shadowSlopeBias = 0.002f, cascadeLambda = 0.6f;
     int shadowResolution = 1024;
+    // P24 (ADR 0011). Clustered forward lighting replaces the uniform light loop.
+    bool clusteredLighting = true;
+    // Screen-space ambient occlusion (depth/normal prepass), applied to ambient light.
+    bool ambientOcclusion = false;
+    float aoRadius = .6f, aoIntensity = 1.2f;
+    // Screen-space reflections composited over the lit image (needs the prepass).
+    bool screenSpaceReflections = false;
+    float ssrIntensity = .8f, ssrMaxDistance = 40, ssrMaxRoughness = .55f;
+    bool reflectionProbes = true; // use captured probes when present
+    // Height fog ray-marched against the sun's shadow cascades.
+    bool volumetricFog = false;
+    float fogDensity = .015f, fogHeightFalloff = .12f, fogBaseHeight = 0, fogAnisotropy = .45f,
+          fogSunScattering = 1, fogMaxDistance = 300;
+    Vec3 fogColor{.55f, .62f, .72f};
+    int fogSteps = 24;
+    bool occlusionCulling = false;
+    float wetness = 0, rain = 0, time = 0; // weather surface/overlay controls
 };
 struct FrameStatistics {
     std::uint64_t frameIndex = 0, gpuSampleFrameIndex = 0;
@@ -83,6 +105,15 @@ struct FrameStatistics {
                   instances = 0, triangles = 0, postDrawCalls = 0;
     double cpuMilliseconds = 0, gpuMilliseconds = 0;
     bool gpuTimeAvailable = false;
+    // P24.
+    std::uint64_t lights = 0, clusterReferences = 0, maxLightsPerCluster = 0, clusterOverflow = 0,
+                  occluders = 0, occlusionCulled = 0, probes = 0;
+    double clusterCpuMilliseconds = 0, occlusionCpuMilliseconds = 0;
+    // GPU time per pass (previous available frame): shadows, prepass, ambient
+    // occlusion, opaque+transparent, reflections, fog, post.
+    std::array<double, 7> passMilliseconds{};
+    bool passTimesAvailable = false;
+    static const char *PassName(std::size_t pass);
 };
 struct Cascade {
     Mat4 viewProjection;
@@ -102,6 +133,14 @@ class Renderer3D {
     // Six contiguous cube faces (+X,-X,+Y,-Y,+Z,-Z), linear RGB float radiance.
     // Convolves diffuse irradiance, GGX roughness mips and split-sum BRDF LUT.
     void SetEnvironment(int faceSize, const std::vector<Vec3> &radiance);
+    // P24 reflection probes (at most two): box-projected, prefiltered cube
+    // captures of the scene. Capture renders sky + lit opaque/transparent
+    // geometry without shadows or screen-space effects.
+    std::size_t AddReflectionProbe(Vec3 center, Vec3 halfExtents, int faceSize = 64);
+    void CaptureReflectionProbe(std::size_t probe, const std::vector<Instance> &instances,
+                                const Lighting &lighting = {}, const RenderSettings &settings = {});
+    void ClearReflectionProbes();
+    std::size_t GetReflectionProbeCount() const;
     FrameStatistics Render(const Camera3D &camera, const std::vector<Instance> &instances,
                            const Lighting &lighting = {}, const RenderSettings &settings = {},
                            const std::vector<DebugLine3D> &debugLines = {});

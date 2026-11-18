@@ -195,6 +195,9 @@ set(ENGINE_SOURCES
     src/Engine/Physics3D/World.cpp
     src/Engine/Render3D/GltfLoader.cpp
     src/Engine/Render3D/Renderer3D.cpp
+    src/Engine/Render3D/LightClusters.cpp
+    src/Engine/Render3D/OcclusionCulling.cpp
+    src/Engine/Render3D/Atmosphere.cpp
     src/Engine/Physics2D/World.cpp
     src/Engine/Gameplay/CharacterController.cpp
     src/Engine/Gameplay/CameraFollow.cpp
@@ -209,6 +212,7 @@ set(ENGINE_SOURCES
     src/Engine/Input/ActionRecording.cpp
     src/Engine/Input/InputNames.cpp
     src/Engine/Audio/AudioSystem.cpp
+    src/Engine/Audio/AcousticOcclusion.cpp
     src/Engine/Assets/AssetManager.cpp
     src/Engine/Assets/JsonAsset.cpp
     src/Engine/Core/Application.cpp
@@ -581,6 +585,25 @@ if(ENGINE_BUILD_TESTS)
     target_link_libraries(IKTests PRIVATE Engine)
     engine_apply_warnings(IKTests)
     engine_apply_sanitizers(IKTests)
+    add_executable(AdvancedRenderUnitTests tests/render3d/AdvancedUnitTests.cpp)
+    target_link_libraries(AdvancedRenderUnitTests PRIVATE Engine)
+    engine_apply_warnings(AdvancedRenderUnitTests)
+    engine_apply_sanitizers(AdvancedRenderUnitTests)
+    add_test(NAME render3d-advanced-unit COMMAND AdvancedRenderUnitTests)
+    set_tests_properties(render3d-advanced-unit PROPERTIES LABELS "unit;render3d" TIMEOUT 120)
+    add_executable(EnvironmentalAudioTests tests/audio/EnvironmentalAudioTests.cpp)
+    target_link_libraries(EnvironmentalAudioTests PRIVATE Engine)
+    engine_apply_warnings(EnvironmentalAudioTests)
+    engine_apply_sanitizers(EnvironmentalAudioTests)
+    add_test(NAME audio-environment COMMAND EnvironmentalAudioTests)
+    set_tests_properties(audio-environment PROPERTIES LABELS "unit;audio" TIMEOUT 120)
+    add_executable(AdvancedRenderImages tests/render3d/AdvancedImages.cpp)
+    target_link_libraries(AdvancedRenderImages PRIVATE Engine)
+    engine_apply_warnings(AdvancedRenderImages)
+    engine_apply_sanitizers(AdvancedRenderImages)
+    add_test(NAME render3d-advanced-images COMMAND AdvancedRenderImages)
+    set_tests_properties(render3d-advanced-images PROPERTIES LABELS "graphics;render3d" TIMEOUT 300
+        SKIP_RETURN_CODE 77 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME animation-ik COMMAND IKTests)
     set_tests_properties(animation-ik PROPERTIES LABELS "unit;animation3d;ai" TIMEOUT 120
         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
@@ -624,6 +647,11 @@ if(ENGINE_BUILD_SANDBOX)
     engine_apply_sanitizers(PhysicsAnimation3D)
     # P15 renderer showcase (renamed from Scene3D in P18; Scene3D is now the
     # 3D vertical slice).
+    # P24 per-feature GPU/CPU budget benchmark (needs a GL 3.3 context).
+    add_executable(RenderFeatureBench benchmarks/RenderFeatureBench.cpp)
+    target_link_libraries(RenderFeatureBench PRIVATE Engine)
+    engine_apply_warnings(RenderFeatureBench)
+    engine_apply_sanitizers(RenderFeatureBench)
     add_executable(RenderShowcase3D samples/RenderShowcase3D/main.cpp)
     target_link_libraries(RenderShowcase3D PRIVATE Engine)
     target_compile_definitions(RenderShowcase3D PRIVATE SCENE3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets/gltf")
