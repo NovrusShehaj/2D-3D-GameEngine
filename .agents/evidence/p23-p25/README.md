@@ -3,7 +3,7 @@
 2026-11-17/18. Owner-requested combined branch
 `feat/production-readiness-p23-p25-sandbox-gate-c`, stacked on the P20–P22 branch
 ([#16](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16), `8317d25`), so it
-contains P10–P25. Published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17) against the P20–P22 branch. All runs below use the owner-agreed P20/P22 reference
+contains P10–P25. Published as [draft PR #17](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/17) against the P20–P22 branch. Hosted [run 83](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/44298920981) on `4768206`: all 15 executable jobs were refused by Actions billing before any step ran ([raw jobs and annotations](hosted-ci-run-83.json)); no hosted result exists. All runs below use the owner-agreed P20/P22 reference
 workstation ([`environment.log`](environment.log): Intel i7-8665U, 8 threads,
 24 GB, Intel UHD 620 with Mesa 26.2.5 iris, Linux 7.2, GCC 16.2.1, Clang 23.1.3,
 CMake 4.5.0). No CPU-frequency, affinity or system tuning was applied. Nothing here

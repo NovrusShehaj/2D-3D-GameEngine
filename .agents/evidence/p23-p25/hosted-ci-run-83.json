@@ -1,0 +1,225 @@
+{
+ "run": {
+  "conclusion": "failure",
+  "created_at": "2026-11-18T11:54:29Z",
+  "event": "pull_request",
+  "head_branch": "feat/production-readiness-p23-p25-sandbox-gate-c",
+  "head_sha": "47682068d7321f35cd74720c0431df0d2f15460f",
+  "html_url": "https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/44298920981",
+  "id": 44298920981,
+  "run_number": 83,
+  "status": "completed"
+ },
+ "jobs": [
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167346,
+   "name": "macos (AppleClang Debug)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167744,
+   "name": "windows (MSVC Debug)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167772,
+   "name": "graphics",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167832,
+   "name": "linux (Release)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167859,
+   "name": "format",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167899,
+   "name": "linux (Debug)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167913,
+   "name": "linux (Sanitize)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167959,
+   "name": "platformer slice (Release, Mesa)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783167997,
+   "name": "3D import and images (ASan+UBSan, Mesa)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:34Z",
+   "conclusion": "failure",
+   "id": 134783168051,
+   "name": "whole suite (ThreadSanitizer)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783168060,
+   "name": "clang (Debug)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783168061,
+   "name": "P23-P25 sandbox (Release, Mesa)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783168067,
+   "name": "clang (Sanitize)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783168131,
+   "name": "3D slice (Release, Mesa)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:33Z",
+   "conclusion": "failure",
+   "id": 134783168213,
+   "name": "devui (developer build, Mesa)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  },
+  {
+   "completed_at": "2026-11-18T11:54:30Z",
+   "conclusion": "skipped",
+   "id": 134783170987,
+   "name": "world streaming (two-hour soak)",
+   "started_at": "2026-11-18T11:54:30Z",
+   "steps": 0
+  }
+ ],
+ "annotations": [
+  {
+   "job": 134783167346,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783167346,
+   "level": "notice",
+   "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+  },
+  {
+   "job": 134783167744,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783167772,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783167832,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783167859,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783167899,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783167913,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783167959,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783167997,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783168051,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783168060,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783168061,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783168067,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783168131,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  },
+  {
+   "job": 134783168213,
+   "level": "failure",
+   "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+  }
+ ]
+}
