@@ -11,6 +11,7 @@
 #include <cstring>
 #include <glad/gl.h>
 #include <map>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <tuple>
@@ -181,6 +182,52 @@ void CheckGL(const char *what) {
     if (error != GL_NO_ERROR)
         throw std::runtime_error(std::string(what) + ": GL error " + std::to_string(error));
 }
+// Resource construction must not force a driver round trip: with Mesa's
+// threaded dispatch (glthread, on by default) a glGetError or most state
+// queries wait for the driver thread to drain all queued work, which stalled
+// OpenWorld cell streaming by 2-3 ms. Mesh and untextured Model construction
+// therefore save/restore only the bindings they change, with queries glthread
+// answers on the calling thread, and defer the GL error check to the next
+// Render (which synchronizes anyway). Owner-thread only, like all of Render3D.
+bool g_UncheckedUploads = false;
+void CheckDeferredUploads() {
+    if (!g_UncheckedUploads)
+        return;
+    g_UncheckedUploads = false;
+    CheckGL("mesh/model upload (reported by the next render)");
+}
+struct BufferBindings {
+    GLint vao = 0, array = 0;
+    BufferBindings() {
+        glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vao);
+        glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &array);
+    }
+    ~BufferBindings() {
+        glBindVertexArray(static_cast<GLuint>(vao));
+        glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(array));
+    }
+    BufferBindings(const BufferBindings &) = delete;
+    BufferBindings &operator=(const BufferBindings &) = delete;
+};
+// Anisotropic filtering support, queried once (one GL implementation per process).
+float MaxAnisotropy() {
+    static const float cached = [] {
+        GLint count = 0;
+        glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+        for (GLint i = 0; i < count; ++i) {
+            const auto *name =
+                reinterpret_cast<const char *>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(i)));
+            if (name && (std::strcmp(name, "GL_EXT_texture_filter_anisotropic") == 0 ||
+                         std::strcmp(name, "GL_ARB_texture_filter_anisotropic") == 0)) {
+                GLfloat value = 1;
+                glGetFloatv(0x84FF, &value);
+                return std::max(1.0f, float(value));
+            }
+        }
+        return 0.0f; // unsupported
+    }();
+    return cached;
+}
 struct Program {
     Object object{Kind::Program};
     Program(const char *vertex, const char *fragment) {
@@ -306,7 +353,7 @@ struct Mesh::Impl {
     GLsizei count = 0;
 };
 Mesh::Mesh(const MeshData &data) {
-    State state;
+    BufferBindings bindings; // the element binding is VAO state
     if (data.vertices.empty() || data.vertices.size() > 2000000 || data.indices.empty() ||
         data.indices.size() > 6000000 || data.indices.size() % 3)
         throw std::invalid_argument("invalid mesh");
@@ -355,7 +402,7 @@ Mesh::Mesh(const MeshData &data) {
         glVertexAttribDivisor(5 + i, 1);
     }
     p->count = static_cast<GLsizei>(data.indices.size());
-    CheckGL("mesh upload");
+    g_UncheckedUploads = true;
     m_Impl = std::move(p);
 }
 Mesh::~Mesh() = default;
@@ -375,9 +422,17 @@ struct Model::Impl {
     std::vector<std::array<GLuint, 5>> materialTextures;
 };
 Model::Model(const ModelData &data, float anisotropy) {
-    State state;
     if (!std::isfinite(anisotropy) || anisotropy < 1)
         throw std::invalid_argument("invalid anisotropy");
+    bool textured = false;
+    for (const auto &m : data.materials)
+        for (const auto &t : m.textures)
+            textured = textured || t.image >= 0;
+    // Only texture uploads change texture/unpack state; untextured models
+    // (e.g. streamed terrain) stay free of synchronizing queries.
+    std::optional<State> state;
+    if (textured)
+        state.emplace();
     auto p = std::make_unique<Impl>();
     p->materials = data.materials;
     p->rig = data.rig;
@@ -403,19 +458,8 @@ Model::Model(const ModelData &data, float anisotropy) {
         p->meshes.emplace_back(mesh);
         p->materialIndices.push_back(mesh.material);
     }
-    bool hasAnisotropy = false;
-    GLint count = 0;
-    glGetIntegerv(GL_NUM_EXTENSIONS, &count);
-    for (GLint i = 0; i < count; ++i) {
-        const auto *name =
-            reinterpret_cast<const char *>(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(i)));
-        if (name && (std::strcmp(name, "GL_EXT_texture_filter_anisotropic") == 0 ||
-                     std::strcmp(name, "GL_ARB_texture_filter_anisotropic") == 0))
-            hasAnisotropy = true;
-    }
-    GLfloat maxAnisotropy = 1;
-    if (hasAnisotropy)
-        glGetFloatv(0x84FF, &maxAnisotropy);
+    const float maxAnisotropy = textured ? MaxAnisotropy() : 0.0f;
+    const bool hasAnisotropy = maxAnisotropy > 0;
     using Key = std::tuple<int, bool, int, int, int, int>;
     std::map<Key, GLuint> cache;
     for (const auto &m : p->materials) {
@@ -464,7 +508,10 @@ Model::Model(const ModelData &data, float anisotropy) {
         }
         p->materialTextures.push_back(slots);
     }
-    CheckGL("model upload");
+    if (textured)
+        CheckGL("model upload"); // already synchronized by the state guard
+    else
+        g_UncheckedUploads = true;
     m_Impl = std::move(p);
 }
 Model::~Model() = default;
@@ -1348,6 +1395,7 @@ FrameStatistics Renderer3D::Render(const Camera3D &camera, const std::vector<Ins
     stats.submitted = instances.size();
     stats.lights = lighting.points.size() + lighting.spots.size();
     State state;
+    CheckDeferredUploads();
     auto &p = *m_Impl;
     ++p.frame;
     for (auto &timer : p.timers)

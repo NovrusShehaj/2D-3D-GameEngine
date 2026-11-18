@@ -249,6 +249,9 @@ class SandboxApp final : public Application {
         m_FrameNavigation += t.streamNavigationMilliseconds;
         m_FrameRebase += t.streamRebaseMilliseconds;
         m_FrameUpload += t.streamUploadMilliseconds;
+        m_FrameUnload += t.streamUnloadMilliseconds;
+        m_FrameUnloads += t.streamUnloads;
+        m_FrameCpu += t.streamCpuMilliseconds;
         m_FrameUploads += t.streaming.loads - m_LastLoads;
         m_LastLoads = t.streaming.loads;
         if (t.mode == OpenWorld::PlayerMode::OnFoot && t.speed > 1.5f &&
@@ -316,17 +319,22 @@ class SandboxApp final : public Application {
         // sum every fixed tick run since the previous frame (catch-up included).
         const double frameStream = m_FrameStream, frameWorld = m_FrameWorld,
                      frameNavigation = m_FrameNavigation, frameRebase = m_FrameRebase,
-                     frameUpload = m_FrameUpload;
-        const auto frameUploads = m_FrameUploads;
+                     frameUpload = m_FrameUpload, frameUnload = m_FrameUnload,
+                     frameCpu = m_FrameCpu;
+        const auto frameUploads = m_FrameUploads, frameUnloads = m_FrameUnloads;
         m_FrameStream = m_FrameWorld = m_FrameNavigation = m_FrameRebase = m_FrameUpload = 0;
-        m_FrameUploads = 0;
+        m_FrameUnload = m_FrameCpu = 0;
+        m_FrameUploads = m_FrameUnloads = 0;
         m_PeakStream = std::max(m_PeakStream, frameStream);
+        m_PeakStreamWait = std::max(m_PeakStreamWait, frameStream - frameCpu);
         if (m_Options.verify && t.ticks > 60 && frameStream > 2) {
             std::ostringstream message;
             message << "streaming hitch budget exceeded: " << frameStream
                     << " ms in one frame (world " << frameWorld << " incl. " << frameUploads
-                    << " uploads " << frameUpload << " and rebase " << frameRebase
-                    << ", navigation " << frameNavigation << ", tick " << t.ticks << ')';
+                    << " uploads " << frameUpload << ", " << frameUnloads << " unloads "
+                    << frameUnload << " and rebase " << frameRebase << ", navigation "
+                    << frameNavigation << "; thread CPU " << frameCpu << " ms; tick " << t.ticks
+                    << ')';
             throw std::runtime_error(message.str());
         }
         m_Renderer->Present(fbw, fbh);
@@ -409,7 +417,8 @@ class SandboxApp final : public Application {
                   << t.walked << " driven=" << t.driven << " loads=" << t.streaming.loads
                   << " rebases=" << t.streaming.rebases << " peak_bytes=" << t.peakBytes
                   << " recoveries=" << t.recoveries << " peak_stream_ms=" << std::setprecision(4)
-                  << m_PeakStream << " hours=" << std::setprecision(2) << t.hours << '\n';
+                  << m_PeakStream << " peak_stream_wait_ms=" << m_PeakStreamWait
+                  << " hours=" << std::setprecision(2) << t.hours << '\n';
         const bool gameClean = m_Game->Shutdown();
         m_Game.reset();
         m_Audio->Stop(m_Engine);
@@ -450,8 +459,9 @@ class SandboxApp final : public Application {
     float m_StepTimer = 0, m_SkyHours = -100, m_SkyCloud = -1;
     int m_OcclusionTicks = 0;
     double m_PeakStream = 0, m_FrameStream = 0, m_FrameWorld = 0, m_FrameNavigation = 0,
-           m_FrameRebase = 0, m_FrameUpload = 0;
-    std::uint64_t m_FrameUploads = 0, m_LastLoads = 0;
+           m_FrameRebase = 0, m_FrameUpload = 0, m_FrameUnload = 0, m_FrameCpu = 0,
+           m_PeakStreamWait = 0; // wall minus main-thread CPU (blocked/preempted)
+    std::uint64_t m_FrameUploads = 0, m_LastLoads = 0, m_FrameUnloads = 0;
     std::uint64_t m_FrameIndex = 0, m_Captured = 0, m_LastLap = 0;
     std::ofstream m_Csv;
     std::chrono::steady_clock::time_point m_Start, m_Last;

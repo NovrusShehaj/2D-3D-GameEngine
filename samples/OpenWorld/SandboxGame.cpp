@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <ctime>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -103,6 +104,8 @@ struct CellState {
     Navigation::NavTileStreamer *nav = nullptr;
     std::size_t *owned = nullptr;                      // game-wide count of cell-owned bodies
     std::set<std::pair<int, int>> *navRetry = nullptr; // rejected navigation requests
+    double *unloadMilliseconds = nullptr;              // telemetry: destruction time
+    std::uint64_t *unloadCount = nullptr;
     std::vector<Physics3D::BodyId> bodies;
     std::vector<World::CellProp> props;
     std::vector<Lamp> lamps;
@@ -112,6 +115,7 @@ struct CellState {
     std::size_t lod = 0;
     World::HierarchicalLod hlod{140, 12, false};
     ~CellState() {
+        const auto start = std::chrono::steady_clock::now();
         for (auto b : bodies)
             physics->RemoveBody(b);
         if (owned)
@@ -120,8 +124,27 @@ struct CellState {
             nav->Remove({key.x, key.z});
         if (navRetry)
             navRetry->erase({key.x, key.z});
+        terrain.clear();
+        aggregate.reset();
+        if (unloadMilliseconds) {
+            *unloadMilliseconds +=
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start)
+                    .count();
+            ++*unloadCount;
+        }
     }
 };
+// Main-thread CPU time (diagnostic: wall time well above CPU time means the
+// thread was preempted or blocked, e.g. in a driver call).
+double ThreadCpuMilliseconds() {
+#if defined(__linux__)
+    timespec t{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+    return double(t.tv_sec) * 1e3 + double(t.tv_nsec) * 1e-6;
+#else
+    return 0;
+#endif
+}
 } // namespace
 struct SandboxGame::Impl {
     SandboxOptions options;
@@ -237,6 +260,8 @@ struct SandboxGame::Impl {
         cell->lamps = layout.Lamps(key.x, key.z);
         cell->nav = navStream.get();
         cell->navRetry = &navRetry;
+        cell->unloadMilliseconds = &telemetry.streamUnloadMilliseconds;
+        cell->unloadCount = &telemetry.streamUnloads;
         // A request refused under backpressure is retried until accepted (AUD-01).
         if (!navStream->Request({key.x, key.z}, std::make_shared<const Navigation::TileGeometry>(
                                                     layout.NavigationGeometry(key.x, key.z))))
@@ -300,6 +325,9 @@ struct SandboxGame::Impl {
         using Clock = std::chrono::steady_clock;
         double world = 0, navigation = 0;
         telemetry.streamRebaseMilliseconds = telemetry.streamUploadMilliseconds = 0;
+        telemetry.streamUnloadMilliseconds = 0;
+        telemetry.streamUnloads = 0;
+        const double cpuStart = ThreadCpuMilliseconds();
         const auto timed = [](double &total, auto &&f) {
             const auto start = Clock::now();
             f();
@@ -353,6 +381,7 @@ struct SandboxGame::Impl {
                                 telemetry.navigation.inputBytes +
                                 navStream->InFlight() * kNavOutputReservation;
         telemetry.streamMilliseconds = world + navigation;
+        telemetry.streamCpuMilliseconds = ThreadCpuMilliseconds() - cpuStart;
         telemetry.streamWorldMilliseconds = world; // includes uploads and rebase callbacks
         telemetry.streamNavigationMilliseconds = navigation;
         telemetry.peakBytes = std::max(telemetry.peakBytes, telemetry.streamBytes);

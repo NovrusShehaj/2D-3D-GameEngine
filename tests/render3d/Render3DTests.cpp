@@ -328,6 +328,38 @@ void Run(bool update) {
     glDisable(GL_BLEND);
     glDepthMask(GL_TRUE);
     glClearDepth(1);
+    // P25: untextured resource construction restores the caller's buffer
+    // bindings and active unit without synchronizing queries, and GL errors
+    // raised after an upload are still reported (by the next Render).
+    {
+        GLuint userVao = 0, userBuffer = 0;
+        glGenVertexArrays(1, &userVao);
+        glGenBuffers(1, &userBuffer);
+        glBindVertexArray(userVao);
+        glBindBuffer(GL_ARRAY_BUFFER, userBuffer);
+        glActiveTexture(GL_TEXTURE2);
+        { Model streamed(floorData); }
+        GLint vaoAfter = 0, bufferAfter = 0, activeAfter = 0;
+        glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &vaoAfter);
+        glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &bufferAfter);
+        glGetIntegerv(GL_ACTIVE_TEXTURE, &activeAfter);
+        CHECK3D(GLuint(vaoAfter) == userVao && GLuint(bufferAfter) == userBuffer &&
+                activeAfter == GL_TEXTURE2);
+        glBindVertexArray(0);
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glActiveTexture(GL_TEXTURE0);
+        glDeleteBuffers(1, &userBuffer);
+        glDeleteVertexArrays(1, &userVao);
+        Model pending(floorData);
+        glEnable(0x7fff); // GL_INVALID_ENUM after an unchecked upload
+        bool reported = false;
+        try {
+            renderer.Render(camera, scene, lights, settings);
+        } catch (const std::runtime_error &error) {
+            reported = std::string(error.what()).find("upload") != std::string::npos;
+        }
+        CHECK3D(reported);
+    }
     bool measured = false;
     for (int i = 0; i < 12; ++i) {
         stats = renderer.Render(camera, scene, lights, settings);
