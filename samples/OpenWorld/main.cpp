@@ -468,6 +468,15 @@ class SandboxApp final : public Application {
 };
 } // namespace
 int main(int argc, char **argv) {
+#if defined(__linux__)
+    // Mesa's threaded GL dispatch (glthread) makes the main thread wait whenever
+    // the driver thread lags (full command batches, state queries); streamed
+    // cell uploads then exceeded the 2 ms streaming budget. Run the driver on
+    // the main thread, so upload driver work is done and measured where it is
+    // issued, unless the user chose otherwise (e.g. mesa_glthread=true).
+    setenv("mesa_glthread", "false", 0);
+    std::cout << "driver mesa_glthread=" << std::getenv("mesa_glthread") << '\n';
+#endif
     try {
         auto options = Parse(argc, argv);
         if (!options.cook.empty()) {
