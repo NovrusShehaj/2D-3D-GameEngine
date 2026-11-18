@@ -21,6 +21,9 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#if defined(__GLIBC__)
+#include <malloc.h>
+#endif
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -46,6 +49,17 @@ std::pair<std::uint64_t, std::uint64_t> ProcessMemory() {
             peak = kib * 1024;
     }
     return {rss, peak};
+}
+// Heap attribution for soak evidence (glibc 2.33+; 0 elsewhere): bytes allocated
+// and bytes the allocator holds from the OS, across all arenas and mmaps. RSS
+// growth with flat in-use bytes is allocator or driver retention, not a leak.
+std::pair<std::uint64_t, std::uint64_t> HeapMemory() {
+#if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 33))
+    const struct mallinfo2 m = mallinfo2();
+    return {std::uint64_t(m.uordblks + m.hblkhd), std::uint64_t(m.arena + m.hblkhd)};
+#else
+    return {0, 0};
+#endif
 }
 struct Options {
     std::string archive, cook, assetRoot, perfCsv, capture;
@@ -197,10 +211,10 @@ class SandboxApp final : public Application {
               24}});
         if (!m_Options.perfCsv.empty()) {
             m_Csv.open(m_Options.perfCsv);
-            m_Csv << "frame,cpu_ms,interval_ms,gpu_ms,step_ms,stream_ms,stream_world_ms,stream_nav_"
-                     "ms,"
-                     "stream_bytes,draws,triangles,"
-                     "lights,culled,occluded,peds_near,cars_near,mode,speed_mps,hour\n";
+            // Keep in step with the row written in Render (one value per column).
+            m_Csv << "frame,cpu_ms,interval_ms,gpu_ms,step_ms,stream_ms,stream_world_ms,"
+                     "stream_nav_ms,stream_cpu_ms,stream_bytes,draws,triangles,lights,culled,"
+                     "occluded,peds_near,cars_near,mode,speed_mps,hour\n";
         }
         m_Start = std::chrono::steady_clock::now();
         m_Last = m_Start;
@@ -284,15 +298,19 @@ class SandboxApp final : public Application {
                 << m_PeakStream << " walked=" << std::setprecision(0) << t.walked
                 << " driven=" << t.driven << " recoveries=" << t.recoveries
                 << " rss_bytes=" << ProcessMemory().first
-                << " peak_rss_bytes=" << ProcessMemory().second << std::endl;
+                << " peak_rss_bytes=" << ProcessMemory().second
+                << " heap_in_use_bytes=" << HeapMemory().first
+                << " heap_reserved_bytes=" << HeapMemory().second << std::endl;
         }
         // Memory telemetry every simulated minute of play (3600 ticks).
         if (m_Options.loop && t.ticks % 3600 == 0) {
             const auto [rss, peak] = ProcessMemory();
+            const auto [heapInUse, heapReserved] = HeapMemory();
             std::cout
                 << "memory ticks=" << t.ticks << " elapsed_s=" << std::fixed << std::setprecision(0)
                 << std::chrono::duration<double>(std::chrono::steady_clock::now() - m_Start).count()
                 << " lap=" << t.laps << " rss_bytes=" << rss << " peak_rss_bytes=" << peak
+                << " heap_in_use_bytes=" << heapInUse << " heap_reserved_bytes=" << heapReserved
                 << " stream_bytes=" << t.streamBytes
                 << " resident_cells=" << t.streaming.residentCells << " bodies=" << t.bodies
                 << " nav_tiles=" << t.navTiles
@@ -402,10 +420,11 @@ class SandboxApp final : public Application {
                   << std::chrono::duration<double, std::milli>(now - frameStart).count() << ','
                   << std::chrono::duration<double, std::milli>(now - m_Last).count() << ','
                   << stats.gpuMilliseconds << ',' << t.stepMilliseconds << ',' << frameStream << ','
-                  << t.streamBytes << ',' << stats.drawCalls << ',' << stats.triangles << ','
-                  << stats.lights << ',' << stats.culled << ',' << stats.occlusionCulled << ','
-                  << t.crowd.nearAgents << ',' << t.traffic.nearCars << ',' << int(t.mode) << ','
-                  << t.speed << ',' << t.hours << '\n';
+                  << frameWorld << ',' << frameNavigation << ',' << frameCpu << ',' << t.streamBytes
+                  << ',' << stats.drawCalls << ',' << stats.triangles << ',' << stats.lights << ','
+                  << stats.culled << ',' << stats.occlusionCulled << ',' << t.crowd.nearAgents
+                  << ',' << t.traffic.nearCars << ',' << int(t.mode) << ',' << t.speed << ','
+                  << t.hours << '\n';
         m_Last = now;
         ++m_FrameIndex;
         const double elapsed = std::chrono::duration<double>(now - m_Start).count();
