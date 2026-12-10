@@ -22,6 +22,10 @@ option(ENGINE_BUILD_SANDBOX      "Build the Sandbox sample application"    ON)
 option(ENGINE_BUILD_BENCHMARKS   "Build the FoundationBench benchmark"     OFF)
 option(ENGINE_ENABLE_SANITIZERS  "Enable ASan+UBSan on all engine targets" OFF)
 option(ENGINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors"       OFF)
+option(ENGINE_ENABLE_TSAN "Enable ThreadSanitizer (separate from ASan)" OFF)
+if(ENGINE_ENABLE_TSAN AND ENGINE_ENABLE_SANITIZERS)
+    message(FATAL_ERROR "TSan and ASan require separate builds")
+endif()
 option(ENGINE_ENABLE_INSTALL     "Generate install/export rules"           ON)
 
 # REL-001: static-library distribution only. Shared builds are intentionally
@@ -36,6 +40,7 @@ endif()
 # ---------------------------------------------------------------------------
 # Dependencies (all fail at configure time with the missing package named)
 # ---------------------------------------------------------------------------
+find_package(Threads REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
 
@@ -65,6 +70,20 @@ elseif(ENGINE_ENABLE_SANITIZERS)
     message(FATAL_ERROR "ENGINE_ENABLE_SANITIZERS requires GCC or Clang")
 endif()
 
+add_library(miniaudio OBJECT src/Engine/Audio/MiniaudioImpl.cpp)
+target_include_directories(miniaudio PRIVATE third_party/miniaudio)
+# Upstream's pointer-overflow guard has a tautological comparison under Clang.
+# Keep that diagnostic outside authored code, like other vendored decoder warnings.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(miniaudio PRIVATE -Wno-tautological-compare)
+endif()
+if(ENGINE_ENABLE_SANITIZERS)
+    target_compile_options(miniaudio PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+endif()
+if(ENGINE_ENABLE_TSAN)
+    target_compile_options(miniaudio PRIVATE -fsanitize=thread -fno-omit-frame-pointer)
+endif()
+
 # ---------------------------------------------------------------------------
 # Helpers: warnings and sanitizers are opt-in and target-scoped (BUILD-001)
 # ---------------------------------------------------------------------------
@@ -84,6 +103,10 @@ function(engine_apply_warnings target)
 endfunction()
 
 function(engine_apply_sanitizers target)
+    if(ENGINE_ENABLE_TSAN)
+        target_compile_options(${target} PUBLIC -fsanitize=thread -fno-omit-frame-pointer)
+        target_link_options(${target} PUBLIC -fsanitize=thread)
+    endif()
     if(ENGINE_ENABLE_SANITIZERS)
         if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
@@ -98,6 +121,9 @@ endfunction()
 # Engine library (static)
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
+    src/Engine/Physics2D/World.cpp
+    src/Engine/Gameplay/CharacterController.cpp
+    src/Engine/Audio/AudioSystem.cpp
     src/Engine/Assets/AssetManager.cpp
     src/Engine/Assets/JsonAsset.cpp
     src/Engine/Core/Application.cpp
@@ -130,12 +156,13 @@ set(ENGINE_SOURCES
     src/Engine/Memory/Memory.cpp
 )
 
-add_library(Engine STATIC ${ENGINE_SOURCES} $<TARGET_OBJECTS:glad> $<TARGET_OBJECTS:stb_image> $<TARGET_OBJECTS:json_parser>)
+add_library(Engine STATIC ${ENGINE_SOURCES} $<TARGET_OBJECTS:glad> $<TARGET_OBJECTS:stb_image> $<TARGET_OBJECTS:json_parser> $<TARGET_OBJECTS:miniaudio>)
 add_library(GameEngine::Engine ALIAS Engine)
 target_compile_features(Engine PUBLIC cxx_std_17)
 target_include_directories(Engine PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/font8x8)
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/font8x8
+    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/miniaudio)
 
 target_include_directories(Engine
     PUBLIC
@@ -147,7 +174,7 @@ target_include_directories(Engine
 # headers expose only engine-owned types; static-link consumers still receive
 # the link-only dependencies through the package configuration.
 target_link_libraries(Engine
-    PRIVATE glfw OpenGL::GL
+    PRIVATE glfw OpenGL::GL Threads::Threads ${CMAKE_DL_LIBS}
 )
 
 engine_apply_warnings(Engine)
@@ -252,6 +279,17 @@ if(ENGINE_BUILD_TESTS)
         LABELS "graphics;render2d"
         SKIP_RETURN_CODE 77)
 
+    foreach(subsystem IN ITEMS Physics2D Audio)
+        string(TOLOWER ${subsystem} testdir)
+        add_executable(${subsystem}Tests tests/${testdir}/${subsystem}Tests.cpp)
+        target_link_libraries(${subsystem}Tests PRIVATE Engine)
+        engine_apply_warnings(${subsystem}Tests)
+        engine_apply_sanitizers(${subsystem}Tests)
+        add_test(NAME ${testdir} COMMAND ${subsystem}Tests)
+        set_tests_properties(${testdir} PROPERTIES LABELS "unit;${testdir}"
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} TIMEOUT 120)
+    endforeach()
+
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)
         file(RELATIVE_PATH relative "${CMAKE_CURRENT_SOURCE_DIR}/include" "${header}")
@@ -269,6 +307,10 @@ endif()
 # Sandbox sample
 # ---------------------------------------------------------------------------
 if(ENGINE_BUILD_SANDBOX)
+    add_executable(PhysicsAudio2D samples/PhysicsAudio2D/main.cpp)
+    target_link_libraries(PhysicsAudio2D PRIVATE Engine)
+    engine_apply_warnings(PhysicsAudio2D)
+    engine_apply_sanitizers(PhysicsAudio2D)
     add_executable(Sandbox samples/Sandbox/main.cpp)
     target_link_libraries(Sandbox PRIVATE Engine)
     engine_apply_warnings(Sandbox)
@@ -282,6 +324,9 @@ if(ENGINE_BUILD_BENCHMARKS)
     if(ENGINE_ENABLE_SANITIZERS)
         message(FATAL_ERROR "Benchmarks require an uninstrumented Release build")
     endif()
+    add_executable(Physics2DBench benchmarks/Physics2DBench.cpp)
+    target_link_libraries(Physics2DBench PRIVATE Engine)
+    engine_apply_warnings(Physics2DBench)
     add_executable(FoundationBench benchmarks/FoundationBench.cpp)
     # The opt-in --null-lifecycle path queries GLFW platform hints directly.
     target_link_libraries(FoundationBench PRIVATE Engine glfw)
@@ -346,4 +391,10 @@ if(ENGINE_ENABLE_INSTALL)
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/font8x8/LICENSE
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/font8x8/README.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/font8x8)
+endif()
+
+if(ENGINE_ENABLE_INSTALL)
+    install(FILES third_party/miniaudio/LICENSE third_party/miniaudio/README.md
+        third_party/miniaudio/stb_vorbis.c
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/miniaudio)
 endif()

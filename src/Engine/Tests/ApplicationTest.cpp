@@ -114,6 +114,9 @@ ENGINE_TEST(application, fixed_update_accumulator_and_alpha) {
     FixedApp app(config);
     app.Run();
     REQUIRE(app.updates == 5);
+    // RenderDevice owns viewport state. A loop-level glViewport bypasses its
+    // cache and stretches letterboxed cameras on subsequent frames (P10 sample).
+    CHECK(Fake::viewports == 0);
     CHECK(app.fixedUpdates == 2); // floor(5 * 0.01 s * 50 Hz)
     CHECK(std::abs(app.lastFixedDelta - 0.02f) < 1e-5f);
     REQUIRE(app.alphas.size() == 5);

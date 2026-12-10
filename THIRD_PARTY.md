@@ -72,6 +72,19 @@ GLM was linked before P05 for the mouse vector type. P05 moved the public API to
 engine-owned `Vec2` and removed the GLM build dependency; `docs/dependency-notices/GLM.txt`
 is retained for older source archives and historical attribution.
 
+## P11 audio dependencies
+
+| Dependency | Pin | Licence | Source/notice |
+| --- | --- | --- | --- |
+| miniaudio | 0.11.23 / `f40cf03f80cdb7e741d43e53b7e706e8c1394bcf` | MIT (selected) | `third_party/miniaudio/LICENSE` |
+| stb_vorbis | `f0569113c93ad095470c54bf34a17b36646bbbb5` | MIT (selected) | notice embedded in `third_party/miniaudio/stb_vorbis.c` |
+
+Both are vendored and shipped in source archives; miniaudio is unmodified and
+stb_vorbis has the documented immutable-CRC concurrency fix; installed packages
+carry their notices and pin README. `tests/assets/audio/tone.*` are generated
+440 Hz sine waves authored for these tests using FFmpeg, with no third-party
+recording content.
+
 ## Build-only tools
 
 CMake, GCC, Clang, Make/Ninja, Python, and clang-format are build and validation

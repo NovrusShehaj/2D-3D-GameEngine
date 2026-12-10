@@ -77,3 +77,5 @@ Novrus Shehaj. Third-party dependencies retain their own licences. See
 inventory, and [`docs/dependency-notices/`](docs/dependency-notices/) for the
 copied upstream notices. The secret-content scan result is recorded in
 [`docs/security-scan.md`](docs/security-scan.md).
+
+Physics and audio usage, sample, limits and validation: [Physics2D and audio](docs/physics-audio.md).

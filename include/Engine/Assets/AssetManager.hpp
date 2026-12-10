@@ -43,13 +43,15 @@ class AssetManager {
 
     template <typename T> AssetHandle<T> Load(std::string_view relativePath) {
         static_assert(std::is_same_v<T, TextureAsset> || std::is_same_v<T, TextAsset> ||
-                          std::is_same_v<T, JsonAsset>,
+                          std::is_same_v<T, JsonAsset> || std::is_same_v<T, AudioAsset>,
                       "unsupported asset type");
         RawHandle raw;
         if constexpr (std::is_same_v<T, TextureAsset>) {
             raw = LoadTexture(relativePath);
         } else if constexpr (std::is_same_v<T, TextAsset>) {
             raw = LoadText(relativePath);
+        } else if constexpr (std::is_same_v<T, AudioAsset>) {
+            raw = LoadAudio(relativePath);
         } else {
             raw = LoadJson(relativePath);
         }
@@ -99,6 +101,7 @@ class AssetManager {
 
     RawHandle LoadTexture(std::string_view relativePath);
     RawHandle LoadText(std::string_view relativePath);
+    RawHandle LoadAudio(std::string_view relativePath);
     RawHandle LoadJson(std::string_view relativePath);
 
     std::string CacheKey(std::string_view relativePath) const;
