@@ -15,6 +15,9 @@
 
 namespace Engine::Render2D {
 namespace {
+constexpr float kTexelInset = 1.0f / 64.0f;
+}
+namespace {
 
 const char *kVertexShader = "#version 330 core\n"
                             "layout(location = 0) in vec2 aPosition;\n"
@@ -252,10 +255,20 @@ void SpriteBatch::Flush(const std::vector<const SpriteDraw *> &group) {
             continue;
         }
 
-        float u0 = sprite->source.x / textureWidth;
-        float u1 = (sprite->source.x + sprite->source.width) / textureWidth;
-        float v0 = 1.0f - (sprite->source.y + sprite->source.height) / textureHeight;
-        float v1 = 1.0f - sprite->source.y / textureHeight;
+        // P13: for nearest-filtered textures, inset by 1/64 texel so GPU
+        // interpolation error at a region's outer fragments never samples the
+        // neighbouring atlas cell. Interior samples are unchanged below 32x
+        // magnification. Linear-filtered textures are not inset (a 1:1 blit
+        // stays exact).
+        const bool inset = texture.GetFilter() == Render::TextureFilter::Nearest;
+        const float insetU =
+            inset && sprite->source.width > 0.0f ? kTexelInset / textureWidth : 0.0f;
+        const float insetV =
+            inset && sprite->source.height > 0.0f ? kTexelInset / textureHeight : 0.0f;
+        float u0 = sprite->source.x / textureWidth + insetU;
+        float u1 = (sprite->source.x + sprite->source.width) / textureWidth - insetU;
+        float v0 = 1.0f - (sprite->source.y + sprite->source.height) / textureHeight + insetV;
+        float v1 = 1.0f - sprite->source.y / textureHeight - insetV;
         if (sprite->flipX) {
             std::swap(u0, u1);
         }

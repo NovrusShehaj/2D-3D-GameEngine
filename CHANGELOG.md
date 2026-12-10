@@ -13,6 +13,42 @@ in this file claims that a release has been published.
 
 ### Added
 
+- P12 gameplay framework: `ActionMap` (keyboard/mouse/gamepad bindings, dead
+  zones, runtime rebinding, versioned JSON binding files), `ActionLatch`,
+  `ActionRecording`, `InputNames`; `Animation::SpriteAnimator` and
+  `AnimationStateMachine`; `Gameplay::GameStateStack`; `Gameplay::SaveFile`,
+  `SaveData`, `WriteFileAtomic`, `DefaultSaveDirectory`, `CheckpointTracker`;
+  `Gameplay::CameraFollow`; `UI::Canvas` and `UI::UIRenderer` with gamepad focus
+  navigation; `Render2D::ParticleEmitter`; ADR 0006.
+- `Application::ProcessInput(dt)` hook, called once per active frame after
+  input events and before the frame's fixed steps.
+- P13 vertical slice `samples/Platformer2D` ("Lumen Leap"): two Tiled-format
+  levels, title/pause/controls/level-clear/victory states, checkpoints with
+  save and continue, enemies, collectibles, music and effects, keyboard and
+  gamepad; bundled demo recording; frame-time capture; video/screenshot capture.
+- `PlatformerPlaythrough` test: recorded keyboard input through the fake
+  platform completes both levels; replays at 30/60/144/1000 fps produce the
+  same hash; continue-from-save; rebinding through menus; looping soak.
+- `scripts/package_platformer.py` (package + verify), `samples/TutorialPlatformer`,
+  `docs/getting-started.md`, `docs/api-overview.md`, `docs/tutorial-platformer.md`,
+  and the `tutorial-snippets` check.
+- `AssetManager::SetTextureFilter()` and `Texture2D::GetFilter()`;
+  `CharacterController::Launch()`.
+
+### Fixed
+
+- Physics2D: a body ending exactly on a trigger's edge no longer fires a
+  trigger enter event; rays exactly on the seam between two colliders now hit.
+- Render2D: nearest-filtered sprites and tiles no longer sample neighbouring
+  atlas cells at their edges (1/64-texel UV inset; linear textures unchanged).
+- ActionMap: a binding released and pressed again within one frame reports a
+  new press.
+
+### Changed
+
+- Engine and sample simulation code build with `-ffp-contract=off` on
+  GCC/Clang so recordings replay identically across compilers and targets.
+
 - Application leaves viewport setup to the renderer, preserving letterboxing
   across frames instead of bypassing the RenderDevice cache.
 - P10 swept AABB/tile collision world, spatial hash, filters, trigger events,

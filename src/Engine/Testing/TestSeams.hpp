@@ -19,5 +19,11 @@ bool InitMemoryForTesting(LinearAllocator *linear, PoolAllocator *pool);
 void SetBackingFailureCountdown(int count) noexcept;
 void ResetBackingFailureCountdown() noexcept;
 
+// P12: fail the next WriteFileAtomic at a stage before the final rename.
+// stage 0 = after the temp file is written, 1 = after the backup copy.
+// crash=true leaves the temp file behind as if the process died. One-shot.
+void FailNextAtomicWrite(int stage, bool crash) noexcept;
+void ResetAtomicWriteFailure() noexcept;
+
 } // namespace Testing
 } // namespace Engine

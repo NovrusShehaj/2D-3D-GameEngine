@@ -123,6 +123,16 @@ endfunction()
 set(ENGINE_SOURCES
     src/Engine/Physics2D/World.cpp
     src/Engine/Gameplay/CharacterController.cpp
+    src/Engine/Gameplay/CameraFollow.cpp
+    src/Engine/Gameplay/GameStateStack.cpp
+    src/Engine/Gameplay/SaveGame.cpp
+    src/Engine/Animation/SpriteAnimation.cpp
+    src/Engine/UI/Canvas.cpp
+    src/Engine/UI/UIRenderer.cpp
+    src/Engine/Render2D/ParticleEmitter.cpp
+    src/Engine/Input/ActionMap.cpp
+    src/Engine/Input/ActionRecording.cpp
+    src/Engine/Input/InputNames.cpp
     src/Engine/Audio/AudioSystem.cpp
     src/Engine/Assets/AssetManager.cpp
     src/Engine/Assets/JsonAsset.cpp
@@ -180,6 +190,18 @@ target_link_libraries(Engine
 engine_apply_warnings(Engine)
 engine_apply_sanitizers(Engine)
 
+# P13: deterministic replays. Fixed-step simulation code must not be contracted
+# into fused multiply-adds, which some targets (e.g. arm64) would otherwise use,
+# so a recording produces the same per-tick results across compilers/targets.
+function(engine_apply_determinism target)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -ffp-contract=off)
+    elseif(MSVC)
+        target_compile_options(${target} PRIVATE /fp:precise)
+    endif()
+endfunction()
+engine_apply_determinism(Engine)
+
 # ---------------------------------------------------------------------------
 # Test executable + CTest registration (TEST-001: tests are never embedded in
 # the runtime library; failures must surface as nonzero process exit codes)
@@ -191,6 +213,7 @@ if(ENGINE_BUILD_TESTS)
         src/Engine/Tests/TestMain.cpp
         src/Engine/Tests/AssetTest.cpp
         src/Engine/Tests/SceneTest.cpp
+        src/Engine/Tests/GameplayTest.cpp
         src/Engine/Tests/IntegrationTest.cpp
         src/Engine/Tests/LinearAllocatorTest.cpp
         src/Engine/Tests/PoolAllocatorTest.cpp
@@ -290,6 +313,51 @@ if(ENGINE_BUILD_TESTS)
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} TIMEOUT 120)
     endforeach()
 
+    if(ENGINE_BUILD_SANDBOX)
+        # P13: recorded-input playthrough of both levels through the fake
+        # platform (keyboard events -> InputSystem -> ActionMap -> game).
+        add_executable(PlatformerPlaythrough
+            tests/platformer/PlaythroughTest.cpp
+            src/Engine/Tests/FakePlatform.cpp
+            src/Engine/Testing/TestSeams.cpp)
+        target_link_libraries(PlatformerPlaythrough PRIVATE PlatformerCore glfw)
+        target_include_directories(PlatformerPlaythrough PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+        target_compile_definitions(PlatformerPlaythrough PRIVATE ENGINE_TESTING=1
+            PLATFORMER_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/samples/Platformer2D/assets"
+            PLATFORMER_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/platformer")
+        engine_apply_warnings(PlatformerPlaythrough)
+        engine_apply_sanitizers(PlatformerPlaythrough)
+        add_test(NAME platformer-playthrough COMMAND PlatformerPlaythrough)
+        set_tests_properties(platformer-playthrough PROPERTIES
+            LABELS "unit;platformer" TIMEOUT 600
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+
+        # Real window, GL context, renderer, and audio mixer replaying the
+        # bundled demo to victory; the per-tick hash must match the recording
+        # and every GPU/asset/voice/memory counter must return to zero.
+        # The tutorial quotes samples/TutorialPlatformer verbatim; fail on drift.
+        find_package(Python3 COMPONENTS Interpreter QUIET)
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME tutorial-snippets
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_tutorial.py)
+            set_tests_properties(tutorial-snippets PROPERTIES LABELS "unit;docs" TIMEOUT 30)
+        endif()
+        if(UNIX AND NOT APPLE)
+            # Skips (77) like the other graphics tests when no display exists.
+            add_test(NAME tutorial-platformer-smoke
+                COMMAND sh -c "if [ -z \"$DISPLAY$WAYLAND_DISPLAY\" ]; then exit 77; fi; exec \"$0\" --frames 60"
+                        $<TARGET_FILE:TutorialPlatformer>)
+            set_tests_properties(tutorial-platformer-smoke PROPERTIES
+                LABELS "graphics;platformer" TIMEOUT 60 SKIP_RETURN_CODE 77)
+        endif()
+
+        add_test(NAME platformer-replay-graphics
+            COMMAND Platformer2D --skip-without-display --demo --exit-on-victory
+                    --check-resources --null-audio --uncapped --size 640x360)
+        set_tests_properties(platformer-replay-graphics PROPERTIES
+            LABELS "graphics;platformer" TIMEOUT 600 SKIP_RETURN_CODE 77)
+    endif()
+
     file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/Engine/*.hpp")
     foreach(header IN LISTS engine_headers)
         file(RELATIVE_PATH relative "${CMAKE_CURRENT_SOURCE_DIR}/include" "${header}")
@@ -307,6 +375,45 @@ endif()
 # Sandbox sample
 # ---------------------------------------------------------------------------
 if(ENGINE_BUILD_SANDBOX)
+    # P13: Lumen Leap, the Gate A 2D vertical slice. The game core is a library
+    # so the fake-platform playthrough test runs exactly the shipped code.
+    add_library(PlatformerCore STATIC samples/Platformer2D/PlatformerGame.cpp)
+    target_include_directories(PlatformerCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/samples/Platformer2D)
+    target_link_libraries(PlatformerCore PUBLIC Engine)
+    engine_apply_warnings(PlatformerCore)
+    engine_apply_sanitizers(PlatformerCore)
+    engine_apply_determinism(PlatformerCore)
+
+    add_executable(Platformer2D samples/Platformer2D/main.cpp)
+    target_link_libraries(Platformer2D PRIVATE PlatformerCore)
+    engine_apply_warnings(Platformer2D)
+    engine_apply_sanitizers(Platformer2D)
+    # P13 packaging: the game folder must run on other Linux machines, so the
+    # C++ runtime is linked statically (not with sanitizers) and non-system
+    # shared libraries are looked up in <exe>/lib (see scripts/package_platformer.py).
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set_target_properties(Platformer2D PROPERTIES BUILD_RPATH "$ORIGIN/lib")
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT ENGINE_ENABLE_SANITIZERS
+           AND NOT ENGINE_ENABLE_TSAN)
+            target_link_options(Platformer2D PRIVATE -static-libstdc++ -static-libgcc)
+        endif()
+    endif()
+    # Development builds resolve content exactly like a package: <exe>/assets.
+    # A separate always-run target keeps the copy current even when the
+    # executable itself does not relink.
+    add_custom_target(PlatformerContent ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/samples/Platformer2D/assets
+            $<TARGET_FILE_DIR:Platformer2D>/assets
+        COMMENT "Syncing Platformer2D content")
+    add_dependencies(Platformer2D PlatformerContent)
+
+    # P13: the finished program from docs/tutorial-platformer.md.
+    add_executable(TutorialPlatformer samples/TutorialPlatformer/main.cpp)
+    target_link_libraries(TutorialPlatformer PRIVATE Engine)
+    engine_apply_warnings(TutorialPlatformer)
+    engine_apply_sanitizers(TutorialPlatformer)
+
     add_executable(PhysicsAudio2D samples/PhysicsAudio2D/main.cpp)
     target_link_libraries(PhysicsAudio2D PRIVATE Engine)
     engine_apply_warnings(PhysicsAudio2D)

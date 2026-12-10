@@ -1,3 +1,22 @@
+// World.hpp
+//
+// P10: 2D kinematic collision world (see docs/physics-audio.md, ADR 0002).
+//
+// Contract:
+//  * Main-thread only. Y points down. Body ids are stable and never reused;
+//    query results are sorted by id, so behaviour is deterministic.
+//  * Colliders are axis-aligned boxes. Solid bodies block swept movement;
+//    triggers never block and report enter/exit pairs from EndStep(). A zero-
+//    area edge touch is not a trigger crossing; a pass-through within one step
+//    is. One-way colliders block only downward movement from above.
+//  * Filters are symmetric: two bodies interact when each one's layer matches
+//    the other's mask.
+//  * Move() rejects a body that starts overlapping a solid (std::logic_error)
+//    and movements over 10,000 units per call or outside +/-1,000,000
+//    (std::invalid_argument). Rays use half-open [min, max) bounds, so a ray on
+//    the seam between two tiles hits one of them.
+//  * Per fixed tick: BeginStep -> move platforms -> controllers/bodies ->
+//    EndStep -> read GetTriggerEvents().
 #pragma once
 #include "Engine/Math/Rect.hpp"
 #include "Engine/Math/Vec2.hpp"

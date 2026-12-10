@@ -6,6 +6,7 @@
 
 #include "AssetHandle.hpp"
 #include "AssetTypes.hpp"
+#include "Engine/Render/RenderTypes.hpp"
 #include "JsonAsset.hpp"
 
 #include <cstddef>
@@ -36,6 +37,13 @@ class AssetManager {
     AssetManager &operator=(const AssetManager &) = delete;
 
     const std::filesystem::path &GetRoot() const noexcept;
+
+    // P13: sampling filter for textures decoded by later loads (default
+    // Linear). Pixel-art atlases need Nearest, otherwise magnified sprites and
+    // tiles blend in texels from neighbouring cells at their edges. Textures
+    // already in the cache keep the filter they were created with.
+    void SetTextureFilter(Render::TextureFilter filter) noexcept;
+    Render::TextureFilter GetTextureFilter() const noexcept;
 
     // Rejects empty/absolute/parent-escaping paths and paths whose canonical
     // target leaves the asset root.

@@ -1,12 +1,18 @@
 # GameEngine
 
-A C++17 **experimental engine foundation**: one platform window behind an engine-owned abstraction, an OpenGL 3.3 render device, a 2D sprite/tile/text/debug renderer, a reference-counted asset system with typed handles, an in-house entity/component scene with versioned JSON serialization, keyboard/mouse/gamepad input with engine enums, and linear/pool allocators. Sandbox draws a textured quad. **3D meshes, physics, audio, scripting, and an editor are absent.** The public API contains no platform or graphics headers.
+A C++17 **experimental engine foundation**: one platform window behind an engine-owned abstraction, an OpenGL 3.3 render device, a 2D sprite/tile/text/debug renderer, a reference-counted asset system with typed handles, an in-house entity/component scene with versioned JSON serialization, keyboard/mouse/gamepad input with engine enums, and linear/pool allocators. Sandbox draws a textured quad. P10–P13 add 2D collision and a platformer controller, audio, a gameplay framework (input actions, animation, state stack, saves, camera follow, UI, particles), and **Lumen Leap**, a two-level 2D vertical slice in `samples/Platformer2D`. **3D, scripting, and an editor are absent from this branch.** The public API contains no platform or graphics headers.
 
 ## Status and dependencies
 
 This is not a production release. Linux code-level, asset-fuzz, scene round-trip, and software-rendered 2D image tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). The public API no longer exposes platform or graphics headers, and Windows/macOS CI jobs exist, but those jobs and the per-OS manual checklist have not executed. Physical window/GPU/controller behavior beyond the textured-quad smoke and 2D image tests, other operating systems, and remote CI execution remain unverified where listed there.
 
 Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default; glad is vendored for function loading. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`. Future non-system dependencies follow [THIRD_PARTY.md](THIRD_PARTY.md): small libraries are vendored with their licences, larger ones use `FetchContent` pinned to a full commit hash, and floating versions are not accepted. Distribution is static only.
+
+## Start here
+
+- [Getting started](docs/getting-started.md): build, test, play the vertical slice, package it.
+- [Tutorial](docs/tutorial-platformer.md): a minimal platformer in about 150 lines.
+- [API overview](docs/api-overview.md): what each public header is for.
 
 ## Build, test, run
 
@@ -79,3 +85,4 @@ copied upstream notices. The secret-content scan result is recorded in
 [`docs/security-scan.md`](docs/security-scan.md).
 
 Physics and audio usage, sample, limits and validation: [Physics2D and audio](docs/physics-audio.md).
+Gameplay framework decisions: [ADR 0006](docs/adr/0006-gameplay-framework.md).

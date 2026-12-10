@@ -1,0 +1,4 @@
+[ RUN  ] soak for 30 simulated minutes
+  simulated_minutes=30 loops=34 frames=108000 wall_seconds=15.2648 live_assets=8 live_voices=1
+platformer_playthrough=pass
+exit=0

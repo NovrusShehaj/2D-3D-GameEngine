@@ -1,3 +1,19 @@
+// CharacterController.hpp
+//
+// P10: kinematic platformer controller over a Physics2D::World body.
+//
+// Contract:
+//  * Main-thread, fixed-step, Y-down. The caller owns the world and the body;
+//    the controller only stores the body id. Step() throws for a stale body,
+//    a non-finite input, or dt outside (0, 0.1].
+//  * Per Step: carried by the supporting platform's displacement, horizontal
+//    velocity = clamp(horizontal, -1, 1) * speed, jumps when pressed (or
+//    buffered for jumpBuffer seconds) while grounded or within coyoteTime of
+//    leaving the ground, gravity capped at maxFallSpeed, and releasing jump
+//    while rising multiplies the upward speed by jumpReleaseFactor.
+//  * dropThrough ignores one-way platforms for 0.2 s.
+//  * Tuning values must be finite and >= 0 (jumpReleaseFactor <= 1); the
+//    constructor throws std::invalid_argument otherwise.
 #pragma once
 #include "Engine/Physics2D/World.hpp"
 namespace Engine::Gameplay {
@@ -14,6 +30,10 @@ class CharacterController {
   public:
     explicit CharacterController(Physics2D::BodyId body, CharacterTuning tuning = {});
     void Step(Physics2D::World &world, CharacterInput input, float dt);
+    // P13: impose an upward launch (stomp bounce, spring). Leaves the ground,
+    // clears coyote/buffer state, and is not shortened by releasing jump unless
+    // jump is pressed again during the launch. Throws for negative/non-finite speed.
+    void Launch(float upwardSpeed);
     bool IsGrounded() const noexcept { return m_Grounded; }
     Vec2 GetVelocity() const noexcept { return m_Velocity; }
     Physics2D::BodyId GetSupport() const noexcept { return m_Support; }

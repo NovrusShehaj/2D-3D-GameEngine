@@ -1,0 +1,4 @@
+packaged <repo>/build/package/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=6a77080b942c8156a51ecf80fff82b91d2d7feeaa61763e5584ebe42d02250d4 bundled=none
+frames=98417 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+package verification passed

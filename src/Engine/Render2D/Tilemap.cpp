@@ -108,13 +108,23 @@ bool TilemapRenderer::Build(Render::RenderDevice &device, const Tilemap &tilemap
                     }
                     const int column = tileIndex % tilemap.tilesetColumns;
                     const int row = tileIndex / tilemap.tilesetColumns;
-                    const float u0 = static_cast<float>(column * tilemap.tileWidth) / textureWidth;
+                    // P13: 1/64-texel inset for nearest-filtered tilesets prevents
+                    // neighbouring-tile bleed from interpolation error (see SpriteBatch).
+                    const float inset =
+                        tileset.GetFilter() == Render::TextureFilter::Nearest ? 1.0f / 64.0f : 0.0f;
+                    const float insetU = inset / textureWidth;
+                    const float insetV = inset / textureHeight;
+                    const float u0 =
+                        static_cast<float>(column * tilemap.tileWidth) / textureWidth + insetU;
                     const float u1 =
-                        static_cast<float>((column + 1) * tilemap.tileWidth) / textureWidth;
+                        static_cast<float>((column + 1) * tilemap.tileWidth) / textureWidth -
+                        insetU;
                     const float v0 =
-                        1.0f - static_cast<float>((row + 1) * tilemap.tileHeight) / textureHeight;
-                    const float v1 =
-                        1.0f - static_cast<float>(row * tilemap.tileHeight) / textureHeight;
+                        1.0f - static_cast<float>((row + 1) * tilemap.tileHeight) / textureHeight +
+                        insetV;
+                    const float v1 = 1.0f -
+                                     static_cast<float>(row * tilemap.tileHeight) / textureHeight -
+                                     insetV;
                     const float worldX = static_cast<float>(x * tilemap.tileWidth);
                     const float worldY = static_cast<float>(y * tilemap.tileHeight);
                     const std::uint32_t base = static_cast<std::uint32_t>(vertices.size());

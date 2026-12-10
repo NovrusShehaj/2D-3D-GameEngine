@@ -10,11 +10,14 @@
 #include "Engine/Render/Texture2D.hpp"
 #include "Engine/Render2D/Camera2D.hpp"
 #include "Engine/Render2D/DebugDraw.hpp"
+#include "Engine/Render2D/ParticleEmitter.hpp"
 #include "Engine/Render2D/SpriteBatch.hpp"
 #include "Engine/Render2D/TextRenderer.hpp"
 #include "Engine/Render2D/TextureAtlas.hpp"
 #include "Engine/Render2D/TiledMap.hpp"
 #include "Engine/Render2D/Tilemap.hpp"
+#include "Engine/UI/Canvas.hpp"
+#include "Engine/UI/UIRenderer.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -383,6 +386,85 @@ void TestStress10000(Engine::Render::RenderDevice &device) {
 }
 } // namespace
 
+// P12: retained UI widgets and particles drawn through the sprite batch.
+void TestUiAndParticles(Engine::Render::RenderDevice &device) {
+    Engine::Render::Framebuffer framebuffer;
+    REQUIRE_FRAME(framebuffer.Create(64, 64), "ui framebuffer");
+    Engine::Render2D::TextRenderer text;
+    REQUIRE_FRAME(text.Create(), "ui text renderer");
+    Engine::UI::UIRenderer ui;
+    REQUIRE_FRAME(ui.Create(), "ui renderer");
+    Engine::Render2D::SpriteBatch batch;
+    REQUIRE_FRAME(batch.Create(device, 512), "ui batch");
+    Engine::Render2D::Camera2D camera;
+    camera.SetVirtualResolution(64.0f, 64.0f);
+    camera.SetWindowSize(64, 64);
+
+    Engine::UI::Canvas canvas;
+    canvas.AddPanel(Rect(0, 0, 64, 64));
+    const auto first = canvas.AddButton(Rect(8, 8, 48, 16), "A");
+    const auto second = canvas.AddButton(Rect(8, 32, 48, 16), "B");
+    canvas.AddProgressBar(Rect(8, 54, 48, 6), 0.5f);
+    CHECK_2D(canvas.SetFocus(second));
+    CHECK_2D(canvas.IsFocusable(first));
+    const Engine::UI::Style style;
+
+    framebuffer.Bind();
+    device.Clear(Engine::Render::Color(0.0f, 0.0f, 0.0f, 1.0f));
+    batch.Begin(camera);
+    ui.Draw(batch, text, canvas, style);
+    batch.End();
+    framebuffer.Unbind();
+    std::vector<unsigned char> pixels;
+    CHECK_2D(framebuffer.ReadPixels(pixels));
+    // ReadPixels is bottom-up: world y maps to row 63 - y.
+    CheckPixel(pixels, 64, 11, 63 - 12, {style.button.r, style.button.g, style.button.b, 1.0f},
+               "unfocused button");
+    CheckPixel(pixels, 64, 11, 63 - 36,
+               {style.buttonFocused.r, style.buttonFocused.g, style.buttonFocused.b, 1.0f},
+               "focused button");
+    CheckPixel(pixels, 64, 12, 63 - 57,
+               {style.progressFill.r, style.progressFill.g, style.progressFill.b, 1.0f},
+               "progress fill");
+    CheckPixel(pixels, 64, 50, 63 - 57,
+               {style.progressBack.r, style.progressBack.g, style.progressBack.b, 1.0f},
+               "progress background");
+
+    const unsigned char white[] = {255, 255, 255, 255};
+    Engine::Render::Texture2D texel;
+    Engine::Render::TextureDesc desc;
+    desc.width = 1;
+    desc.height = 1;
+    desc.pixels = white;
+    CHECK_2D(texel.Create(desc));
+    Engine::Render2D::ParticleSettings settings;
+    settings.capacity = 8;
+    settings.velocityMin = {0.0f, 0.0f};
+    settings.velocityMax = {0.0f, 0.0f};
+    settings.gravity = {0.0f, 0.0f};
+    settings.sizeStart = 8.0f;
+    settings.sizeEnd = 8.0f;
+    settings.lifetimeMin = 10.0f;
+    settings.lifetimeMax = 10.0f;
+    settings.colorStart = Engine::Render::Color(1.0f, 0.0f, 0.0f, 1.0f);
+    settings.colorEnd = settings.colorStart;
+    Engine::Render2D::ParticleEmitter particles(settings, 7);
+    particles.SetPosition({32.0f, 32.0f});
+    particles.Burst(3);
+    particles.Update(0.5f);
+    framebuffer.Bind();
+    device.Clear(Engine::Render::Color(0.0f, 0.0f, 0.0f, 1.0f));
+    batch.Begin(camera);
+    particles.Draw(batch, texel);
+    batch.End();
+    framebuffer.Unbind();
+    CHECK_2D(framebuffer.ReadPixels(pixels));
+    CheckPixel(pixels, 64, 32, 31, {1.0f, 0.0f, 0.0f, 1.0f}, "particle centre");
+    CheckPixel(pixels, 64, 2, 2, {0.0f, 0.0f, 0.0f, 1.0f}, "outside particles");
+    CHECK_2D(batch.GetLastSpriteCount() == 3);
+    CHECK_2D(batch.GetLastDrawCallCount() == 1);
+}
+
 int main() {
     if (!HasDisplay()) {
         std::cerr << "SKIP: no DISPLAY or WAYLAND_DISPLAY; run under Xvfb in CI\n";
@@ -412,6 +494,7 @@ int main() {
         TestTextAndDebug(device);
         TestTilemapAndTiled(device);
         TestStress10000(device);
+        TestUiAndParticles(device);
     }
     if (Engine::Render::RenderDevice::GetLiveResourceCount() != 0) {
         ++g_failures;

@@ -28,6 +28,7 @@ class Texture2D {
     int GetWidth() const noexcept { return m_Width; }
     int GetHeight() const noexcept { return m_Height; }
     TextureFormat GetFormat() const noexcept { return m_Format; }
+    TextureFilter GetFilter() const noexcept { return m_Filter; }
 
     void SetFilter(TextureFilter filter) noexcept;
     void SetWrap(TextureWrap wrap) noexcept;

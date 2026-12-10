@@ -119,6 +119,7 @@ struct AssetManager::Impl {
 
     Render::RenderDevice *renderer = nullptr;
     std::filesystem::path root;
+    Render::TextureFilter textureFilter = Render::TextureFilter::Linear;
     std::vector<Slot> slots;
     std::unordered_map<std::string, std::size_t> byKey;
 };
@@ -140,6 +141,14 @@ AssetManager::AssetManager(Render::RenderDevice *renderer, std::filesystem::path
 AssetManager::~AssetManager() { Shutdown(); }
 
 const std::filesystem::path &AssetManager::GetRoot() const noexcept { return m_Impl->root; }
+
+void AssetManager::SetTextureFilter(Render::TextureFilter filter) noexcept {
+    m_Impl->textureFilter = filter;
+}
+
+Render::TextureFilter AssetManager::GetTextureFilter() const noexcept {
+    return m_Impl->textureFilter;
+}
 
 std::filesystem::path AssetManager::ResolveRoot() {
     const char *environment = std::getenv("ENGINE_ASSET_ROOT");
@@ -467,7 +476,7 @@ AssetManager::RawHandle AssetManager::LoadTexture(std::string_view relativePath)
                 desc.width = width;
                 desc.height = height;
                 desc.format = Render::TextureFormat::RGBA8;
-                desc.filter = Render::TextureFilter::Linear;
+                desc.filter = m_Impl->textureFilter;
                 desc.wrap = Render::TextureWrap::ClampToEdge;
                 desc.pixels = rgba.data();
                 if (texture.Create(desc)) {

@@ -4,6 +4,7 @@
 #include "Engine/Testing/TestSeams.hpp"
 
 #include "Engine/Core/Log.hpp"
+#include "Engine/Gameplay/AtomicFileDetail.hpp"
 #include "Engine/Memory/Backing.hpp"
 #include "Engine/Memory/Memory.hpp"
 
@@ -42,9 +43,29 @@ bool ShouldFailBacking() noexcept {
     }
     return false;
 }
+int s_AtomicFailureStage = -1;
+bool s_AtomicFailureCrash = false;
+
+bool ShouldFailAtomicWrite(GameplayDetail::AtomicWriteStage stage, bool &simulateCrash) noexcept {
+    if (s_AtomicFailureStage != static_cast<int>(stage)) {
+        return false;
+    }
+    simulateCrash = s_AtomicFailureCrash;
+    s_AtomicFailureStage = -1;
+    GameplayDetail::atomicWriteFailureHook = nullptr;
+    return true;
+}
 } // namespace
 
 namespace Testing {
+
+void FailNextAtomicWrite(int stage, bool crash) noexcept {
+    s_AtomicFailureStage = stage;
+    s_AtomicFailureCrash = crash;
+    GameplayDetail::atomicWriteFailureHook = stage >= 0 ? &ShouldFailAtomicWrite : nullptr;
+}
+
+void ResetAtomicWriteFailure() noexcept { FailNextAtomicWrite(-1, false); }
 
 bool InitMemoryForTesting(LinearAllocator *linear, PoolAllocator *pool) {
     return MemoryTestAccess::InitForTesting(linear, pool);
