@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="6"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="145"
+	timestamp="2026-12-14T18:12:24"
+	>
+	<testcase name="engine-tests" classname="engine-tests" time="0.675607" status="run">
+		<properties>
+			<property name="cmake_labels" value="unit"/>
+		</properties>
+		<system-out>[ RUN  ] application.destruction_and_100_cycles
+[  OK  ] application.destruction_and_100_cycles
+[ RUN  ] application.frame_arena_resets_each_frame
+[  OK  ] application.frame_arena_resets_each_frame
+[ RUN  ] application.fixed_update_accumulator_and_alpha
+[  OK  ] application.fixed_update_accumulator_and_alpha
+[ RUN  ] application.fixed_update_stall_is_capped
+[  OK  ] application.fixed_update_stall_is_capped
+[ RUN  ] application.pause_waits_and_does_not_spin
+[  OK  ] application.pause_waits_and_does_not_spin
+[ RUN  ] application.minimized_waits_and_does_not_spin
+[  OK  ] application.minimized_waits_and_does_not_spin
+[ RUN  ] application.invalid_timing_config_is_rejected
+[  OK  ] application.invalid_timing_config_is_rejected
+[ RUN  ] application.exact_boundaries_run_one_step_per_frame
+[  OK  ] application.exact_boundaries_run_one_step_per_frame
+[ RUN  ] application.zero_and_many_steps_per_frame_keep_the_total
+[  OK  ] application.zero_and_many_steps_per_frame_keep_the_total
+[ RUN  ] application.stalls_are_capped...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="engine-assertion-failure" classname="engine-assertion-failure" time="0.0853493" status="run">
+		<properties>
+			<property name="cmake_labels" value="unit"/>
+		</properties>
+		<system-out>-- Assertion death test passed (nonzero exit and fatal message).
+</system-out>
+	</testcase>
+	<testcase name="physics2d" classname="physics2d" time="13.3811" status="run">
+		<properties>
+			<property name="cmake_labels" value="physics2d;unit"/>
+		</properties>
+		<system-out>physics failures=0
+</system-out>
+	</testcase>
+	<testcase name="audio" classname="audio" time="0.314152" status="run">
+		<properties>
+			<property name="cmake_labels" value="audio;unit"/>
+		</properties>
+		<system-out>[warning] [audio] ../escape.wav: path rejected
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: i...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="platformer-playthrough" classname="platformer-playthrough" time="59.3144" status="run">
+		<properties>
+			<property name="cmake_labels" value="platformer;unit"/>
+		</properties>
+		<system-out>[ RUN  ] key-script playthrough through the fake platform
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  ticks=3125 frames=3125 coins=30 deaths=1 hash=97471a34fb57eaac
+[ RUN  ] direct replay at 30 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=1563 ticks=3125 hash=97471a34fb57eaac
+[ RUN  ] direct replay at 60 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=3125 ticks=3125 hash=97471a34fb57eaac
+[ RUN  ] direct replay at 144 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=7500 ticks=3125 hash=97471a34fb57eaac
+[ RUN  ] direct replay at 1000 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=52084 ticks=3125 hash=97471a34fb57ea...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="tutorial-snippets" classname="tutorial-snippets" time="0.0250871" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs;unit"/>
+		</properties>
+		<system-out>tutorial snippets match (8 regions)
+</system-out>
+	</testcase>
+</testsuite>

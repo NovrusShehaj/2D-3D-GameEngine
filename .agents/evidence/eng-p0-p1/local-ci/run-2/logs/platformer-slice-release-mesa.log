@@ -1,0 +1,1036 @@
+# job: platformer slice (Release, Mesa)
+# image: localhost/ci-local/ubuntu-24.04-runner:latest
+# commit: a65cb35d3f91dd9cb8996d68359132fbba5d8f28
+# started: 2026-12-14T18:03:45Z
+##[group] 0 :: Runner image (ubuntu-24.04 stand-in) versions
+runner image: Ubuntu 24.04.5 LTS; gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; cmake version 3.28.3; Python 3.12.3
+##[step] 0 success (0s) :: Runner image (ubuntu-24.04 stand-in) versions
+##[checkout] 1 :: Checkout (emulated: fresh clone of the commit)
+##[group] 2 :: Dependencies
+Get:1 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+Get:2 http://archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+Get:3 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1615 kB]
+Get:4 http://archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+Get:5 http://archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+Get:6 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2442 kB]
+Get:7 http://archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+Get:8 http://archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+Get:9 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1637 kB]
+Get:10 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+Get:11 http://archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+Get:12 http://archive.ubuntu.com/ubuntu noble/main amd64 Packages [1808 kB]
+Get:13 http://archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+Get:14 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2234 kB]
+Get:15 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1915 kB]
+Get:16 http://archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2565 kB]
+Get:17 http://archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+Get:18 http://archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+Get:19 http://archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+Fetched 34.8 MB in 4s (8952 kB/s)
+Reading package lists...
+Reading package lists...
+Building dependency tree...
+Reading state information...
+The following additional packages will be installed:
+  libbsd0 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm2 libedit2
+  libegl-dev libegl-mesa0 libegl1 libegl1-mesa-dev libelf1t64 libffi-dev
+  libfontenc1 libfreetype6 libgbm1 libgl-dev libgl1 libgles-dev libgles1
+  libgles2 libglfw3 libglvnd-core-dev libglvnd-dev libglvnd0 libglx-dev
+  libglx-mesa0 libglx0 libice6 libllvm20 libopengl-dev libopengl0
+  libpciaccess0 libpixman-1-0 libpng16-16t64 libpthread-stubs0-dev
+  libsensors-config libsensors5 libsm6 libunwind8 libvulkan-dev libvulkan1
+  libwayland-bin libwayland-client0 libwayland-cursor0 libwayland-dev
+  libwayland-egl1 libwayland-server0 libx11-6 libx11-data libx11-dev
+  libx11-xcb1 libxau-dev libxau6 libxaw7 libxcb-dri3-0 libxcb-glx0
+  libxcb-present0 libxcb-randr0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0
+  libxcb1 libxcb1-dev libxdmcp-dev libxdmcp6 libxext-dev libxext6 libxfont2
+  libxkbfile1 libxmu6 libxmuu1 libxpm4 libxrandr-dev libxrandr2 libxrender-dev
+  libxrender1 libxshmfence1 libxt6t64 libxxf86vm1 mesa-libgallium
+  mesa-vulkan-drivers x11-common x11-xkb-utils x11proto-dev xfonts-base
+  xfonts-encodings xfonts-utils xkb-data xorg-sgml-doctools xserver-common
+  xtrans-dev
+Suggested packages:
+  libosmesa6 libglfw3-doc pciutils lm-sensors libwayland-doc libx11-doc
+  libxcb-doc libxext-doc
+The following NEW packages will be installed:
+  libbsd0 libdrm-amdgpu1 libdrm-common libdrm-intel1 libdrm2 libedit2
+  libegl-dev libegl-mesa0 libegl1 libegl1-mesa-dev libelf1t64 libffi-dev
+  libfontenc1 libfreetype6 libgbm1 libgl-dev libgl1 libgl1-mesa-dev
+  libgl1-mesa-dri libgles-dev libgles1 libgles2 libglfw3 libglfw3-dev
+  libglvnd-core-dev libglvnd-dev libglvnd0 libglx-dev libglx-mesa0 libglx0
+  libice6 libllvm20 libopengl-dev libopengl0 libpciaccess0 libpixman-1-0
+  libpng16-16t64 libpthread-stubs0-dev libsensors-config libsensors5 libsm6
+  libunwind8 libvulkan-dev libvulkan1 libwayland-bin libwayland-client0
+  libwayland-cursor0 libwayland-dev libwayland-egl1 libwayland-server0
+  libx11-6 libx11-data libx11-dev libx11-xcb1 libxau-dev libxau6 libxaw7
+  libxcb-dri3-0 libxcb-glx0 libxcb-present0 libxcb-randr0 libxcb-shm0
+  libxcb-sync1 libxcb-xfixes0 libxcb1 libxcb1-dev libxdmcp-dev libxdmcp6
+  libxext-dev libxext6 libxfont2 libxkbfile1 libxmu6 libxmuu1 libxpm4
+  libxrandr-dev libxrandr2 libxrender-dev libxrender1 libxshmfence1 libxt6t64
+  libxxf86vm1 mesa-libgallium mesa-vulkan-drivers x11-common x11-xkb-utils
+  x11proto-dev xauth xfonts-base xfonts-encodings xfonts-utils xkb-data
+  xorg-sgml-doctools xserver-common xtrans-dev xvfb
+0 upgraded, 96 newly installed, 0 to remove and 10 not upgraded.
+Need to get 74.3 MB of archives.
+After this operation, 352 MB of additional disk space will be used.
+Get:1 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libbsd0 amd64 0.12.1-1build1.1 [41.2 kB]
+Get:2 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libelf1t64 amd64 0.190-1.1ubuntu0.2 [58.0 kB]
+Get:3 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 xkb-data all 2.41-2ubuntu1.1 [397 kB]
+Get:4 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libdrm-common all 2.4.125-1ubuntu0.1~24.04.2 [9250 B]
+Get:5 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libdrm2 amd64 2.4.125-1ubuntu0.1~24.04.2 [41.4 kB]
+Get:6 http://archive.ubuntu.com/ubuntu noble/main amd64 libedit2 amd64 3.1-20230828-1build1 [97.6 kB]
+Get:7 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libpng16-16t64 amd64 1.6.43-5ubuntu0.7 [189 kB]
+Get:8 http://archive.ubuntu.com/ubuntu noble/main amd64 libsensors-config all 1:3.6.0-9build1 [5546 B]
+Get:9 http://archive.ubuntu.com/ubuntu noble/main amd64 libsensors5 amd64 1:3.6.0-9build1 [26.6 kB]
+Get:10 http://archive.ubuntu.com/ubuntu noble/main amd64 libxau6 amd64 1:1.0.9-1build6 [7160 B]
+Get:11 http://archive.ubuntu.com/ubuntu noble/main amd64 libxdmcp6 amd64 1:1.1.3-0ubuntu6 [10.3 kB]
+Get:12 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb1 amd64 1.15-1ubuntu2 [47.7 kB]
+Get:13 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libx11-data all 2:1.8.7-1ubuntu0.1 [116 kB]
+Get:14 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libx11-6 amd64 2:1.8.7-1ubuntu0.1 [653 kB]
+Get:15 http://archive.ubuntu.com/ubuntu noble/main amd64 libxext6 amd64 2:1.3.4-1build2 [30.4 kB]
+Get:16 http://archive.ubuntu.com/ubuntu noble/main amd64 libxmuu1 amd64 2:1.1.3-3build2 [8958 B]
+Get:17 http://archive.ubuntu.com/ubuntu noble/main amd64 xauth amd64 1:1.1.2-1build1 [25.6 kB]
+Get:18 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libdrm-amdgpu1 amd64 2.4.125-1ubuntu0.1~24.04.2 [21.4 kB]
+Get:19 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libpciaccess0 amd64 0.17-3ubuntu0.24.04.3 [19.2 kB]
+Get:20 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libdrm-intel1 amd64 2.4.125-1ubuntu0.1~24.04.2 [63.9 kB]
+Get:21 http://archive.ubuntu.com/ubuntu noble/main amd64 libglvnd0 amd64 1.7.0-1build1 [69.6 kB]
+Get:22 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libllvm20 amd64 1:20.1.2-0ubuntu1~24.04.3 [30.6 MB]
+Get:23 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libx11-xcb1 amd64 2:1.8.7-1ubuntu0.1 [7796 B]
+Get:24 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb-dri3-0 amd64 1.15-1ubuntu2 [7142 B]
+Get:25 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb-present0 amd64 1.15-1ubuntu2 [5676 B]
+Get:26 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb-randr0 amd64 1.15-1ubuntu2 [17.9 kB]
+Get:27 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb-sync1 amd64 1.15-1ubuntu2 [9312 B]
+Get:28 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb-xfixes0 amd64 1.15-1ubuntu2 [10.2 kB]
+Get:29 http://archive.ubuntu.com/ubuntu noble/main amd64 libxshmfence1 amd64 1.3-1build5 [4764 B]
+Get:30 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 mesa-libgallium amd64 25.2.8-0ubuntu0.24.04.5 [10.8 MB]
+Get:31 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgbm1 amd64 25.2.8-0ubuntu0.24.04.5 [34.2 kB]
+Get:32 http://archive.ubuntu.com/ubuntu noble/main amd64 libwayland-client0 amd64 1.22.0-2.1build1 [26.4 kB]
+Get:33 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb-shm0 amd64 1.15-1ubuntu2 [5756 B]
+Get:34 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libegl-mesa0 amd64 25.2.8-0ubuntu0.24.04.5 [117 kB]
+Get:35 http://archive.ubuntu.com/ubuntu noble/main amd64 libegl1 amd64 1.7.0-1build1 [28.7 kB]
+Get:36 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb-glx0 amd64 1.15-1ubuntu2 [24.8 kB]
+Get:37 http://archive.ubuntu.com/ubuntu noble/main amd64 libxxf86vm1 amd64 1:1.1.4-1build4 [9282 B]
+Get:38 http://archive.ubuntu.com/ubuntu noble/main amd64 libvulkan1 amd64 1.3.275.0-1build1 [142 kB]
+Get:39 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgl1-mesa-dri amd64 25.2.8-0ubuntu0.24.04.5 [38.0 kB]
+Get:40 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libglx-mesa0 amd64 25.2.8-0ubuntu0.24.04.5 [110 kB]
+Get:41 http://archive.ubuntu.com/ubuntu noble/main amd64 libglx0 amd64 1.7.0-1build1 [38.6 kB]
+Get:42 http://archive.ubuntu.com/ubuntu noble/main amd64 libgl1 amd64 1.7.0-1build1 [102 kB]
+Get:43 http://archive.ubuntu.com/ubuntu noble/main amd64 xorg-sgml-doctools all 1:1.11-1.1 [10.9 kB]
+Get:44 http://archive.ubuntu.com/ubuntu noble/main amd64 x11proto-dev all 2023.2-1 [602 kB]
+Get:45 http://archive.ubuntu.com/ubuntu noble/main amd64 libxau-dev amd64 1:1.0.9-1build6 [9570 B]
+Get:46 http://archive.ubuntu.com/ubuntu noble/main amd64 libxdmcp-dev amd64 1:1.1.3-0ubuntu6 [26.5 kB]
+Get:47 http://archive.ubuntu.com/ubuntu noble/main amd64 xtrans-dev all 1.4.0-1 [68.9 kB]
+Get:48 http://archive.ubuntu.com/ubuntu noble/main amd64 libpthread-stubs0-dev amd64 0.4-1build3 [4746 B]
+Get:49 http://archive.ubuntu.com/ubuntu noble/main amd64 libxcb1-dev amd64 1.15-1ubuntu2 [85.8 kB]
+Get:50 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libx11-dev amd64 2:1.8.7-1ubuntu0.1 [732 kB]
+Get:51 http://archive.ubuntu.com/ubuntu noble/main amd64 libglx-dev amd64 1.7.0-1build1 [14.2 kB]
+Get:52 http://archive.ubuntu.com/ubuntu noble/main amd64 libgl-dev amd64 1.7.0-1build1 [102 kB]
+Get:53 http://archive.ubuntu.com/ubuntu noble/main amd64 libegl-dev amd64 1.7.0-1build1 [18.2 kB]
+Get:54 http://archive.ubuntu.com/ubuntu noble/main amd64 libglvnd-core-dev amd64 1.7.0-1build1 [13.6 kB]
+Get:55 http://archive.ubuntu.com/ubuntu noble/main amd64 libgles1 amd64 1.7.0-1build1 [11.6 kB]
+Get:56 http://archive.ubuntu.com/ubuntu noble/main amd64 libgles2 amd64 1.7.0-1build1 [17.1 kB]
+Get:57 http://archive.ubuntu.com/ubuntu noble/main amd64 libgles-dev amd64 1.7.0-1build1 [50.5 kB]
+Get:58 http://archive.ubuntu.com/ubuntu noble/main amd64 libopengl0 amd64 1.7.0-1build1 [32.8 kB]
+Get:59 http://archive.ubuntu.com/ubuntu noble/main amd64 libopengl-dev amd64 1.7.0-1build1 [3454 B]
+Get:60 http://archive.ubuntu.com/ubuntu noble/main amd64 libglvnd-dev amd64 1.7.0-1build1 [3198 B]
+Get:61 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libegl1-mesa-dev amd64 25.2.8-0ubuntu0.24.04.5 [26.9 kB]
+Get:62 http://archive.ubuntu.com/ubuntu noble/main amd64 libfontenc1 amd64 1:1.1.8-1build1 [14.0 kB]
+Get:63 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libfreetype6 amd64 2.13.2+dfsg-1ubuntu0.2 [403 kB]
+Get:64 http://archive.ubuntu.com/ubuntu noble/universe amd64 libglfw3 amd64 3.3.10-1build1 [80.5 kB]
+Get:65 http://archive.ubuntu.com/ubuntu noble/universe amd64 libglfw3-dev amd64 3.3.10-1build1 [41.5 kB]
+Get:66 http://archive.ubuntu.com/ubuntu noble/main amd64 x11-common all 1:7.7+23ubuntu3 [21.7 kB]
+Get:67 http://archive.ubuntu.com/ubuntu noble/main amd64 libice6 amd64 2:1.0.10-1build3 [41.4 kB]
+Get:68 http://archive.ubuntu.com/ubuntu noble/main amd64 libpixman-1-0 amd64 0.42.2-1build1 [279 kB]
+Get:69 http://archive.ubuntu.com/ubuntu noble/main amd64 libsm6 amd64 2:1.2.3-1build3 [15.7 kB]
+Get:70 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libunwind8 amd64 1.6.2-3build1.1 [55.3 kB]
+Get:71 http://archive.ubuntu.com/ubuntu noble/main amd64 libvulkan-dev amd64 1.3.275.0-1build1 [1239 kB]
+Get:72 http://archive.ubuntu.com/ubuntu noble/main amd64 libwayland-cursor0 amd64 1.22.0-2.1build1 [10.4 kB]
+Get:73 http://archive.ubuntu.com/ubuntu noble/main amd64 libwayland-egl1 amd64 1.22.0-2.1build1 [5628 B]
+Get:74 http://archive.ubuntu.com/ubuntu noble/main amd64 libwayland-server0 amd64 1.22.0-2.1build1 [33.9 kB]
+Get:75 http://archive.ubuntu.com/ubuntu noble/main amd64 libxt6t64 amd64 1:1.2.1-1.2build1 [171 kB]
+Get:76 http://archive.ubuntu.com/ubuntu noble/main amd64 libxmu6 amd64 2:1.1.3-3build2 [47.6 kB]
+Get:77 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libxpm4 amd64 1:3.5.17-1ubuntu0.24.04.2 [36.7 kB]
+Get:78 http://archive.ubuntu.com/ubuntu noble/main amd64 libxaw7 amd64 2:1.0.14-1build2 [187 kB]
+Get:79 http://archive.ubuntu.com/ubuntu noble/main amd64 libxext-dev amd64 2:1.3.4-1build2 [83.5 kB]
+Get:80 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libxfont2 amd64 1:2.0.6-1+deb13u1build0.24.04.2 [94.0 kB]
+Get:81 http://archive.ubuntu.com/ubuntu noble/main amd64 libxkbfile1 amd64 1:1.1.0-1build4 [70.0 kB]
+Get:82 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libxrender1 amd64 1:0.9.10-1.1ubuntu0.1 [19.1 kB]
+Get:83 http://archive.ubuntu.com/ubuntu noble/main amd64 libxrandr2 amd64 2:1.5.2-2build1 [19.7 kB]
+Get:84 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libxrender-dev amd64 1:0.9.10-1.1ubuntu0.1 [26.3 kB]
+Get:85 http://archive.ubuntu.com/ubuntu noble/main amd64 libxrandr-dev amd64 2:1.5.2-2build1 [26.4 kB]
+Get:86 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 mesa-vulkan-drivers amd64 25.2.8-0ubuntu0.24.04.5 [17.5 MB]
+Get:87 http://archive.ubuntu.com/ubuntu noble/main amd64 x11-xkb-utils amd64 7.7+8build2 [170 kB]
+Get:88 http://archive.ubuntu.com/ubuntu noble/main amd64 xfonts-encodings all 1:1.0.5-0ubuntu2 [578 kB]
+Get:89 http://archive.ubuntu.com/ubuntu noble/main amd64 xfonts-utils amd64 1:7.7+6build3 [94.4 kB]
+Get:90 http://archive.ubuntu.com/ubuntu noble/main amd64 xfonts-base all 1:1.0.5+nmu1 [5941 kB]
+Get:91 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 xserver-common all 2:21.1.12-1ubuntu1.9 [35.0 kB]
+Get:92 http://archive.ubuntu.com/ubuntu noble-updates/universe amd64 xvfb amd64 2:21.1.12-1ubuntu1.9 [877 kB]
+Get:93 http://archive.ubuntu.com/ubuntu noble/main amd64 libffi-dev amd64 3.4.6-1build1 [62.8 kB]
+Get:94 http://archive.ubuntu.com/ubuntu noble-updates/main amd64 libgl1-mesa-dev amd64 25.2.8-0ubuntu0.24.04.5 [22.9 kB]
+Get:95 http://archive.ubuntu.com/ubuntu noble/main amd64 libwayland-bin amd64 1.22.0-2.1build1 [20.6 kB]
+Get:96 http://archive.ubuntu.com/ubuntu noble/main amd64 libwayland-dev amd64 1.22.0-2.1build1 [71.3 kB]
+debconf: delaying package configuration, since apt-utils is not installed
+Fetched 74.3 MB in 5s (14.0 MB/s)
+Selecting previously unselected package libbsd0:amd64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 16837 files and directories currently installed.)
+Preparing to unpack .../00-libbsd0_0.12.1-1build1.1_amd64.deb ...
+Unpacking libbsd0:amd64 (0.12.1-1build1.1) ...
+Selecting previously unselected package libelf1t64:amd64.
+Preparing to unpack .../01-libelf1t64_0.190-1.1ubuntu0.2_amd64.deb ...
+Unpacking libelf1t64:amd64 (0.190-1.1ubuntu0.2) ...
+Selecting previously unselected package xkb-data.
+Preparing to unpack .../02-xkb-data_2.41-2ubuntu1.1_all.deb ...
+Unpacking xkb-data (2.41-2ubuntu1.1) ...
+Selecting previously unselected package libdrm-common.
+Preparing to unpack .../03-libdrm-common_2.4.125-1ubuntu0.1~24.04.2_all.deb ...
+Unpacking libdrm-common (2.4.125-1ubuntu0.1~24.04.2) ...
+Selecting previously unselected package libdrm2:amd64.
+Preparing to unpack .../04-libdrm2_2.4.125-1ubuntu0.1~24.04.2_amd64.deb ...
+Unpacking libdrm2:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+Selecting previously unselected package libedit2:amd64.
+Preparing to unpack .../05-libedit2_3.1-20230828-1build1_amd64.deb ...
+Unpacking libedit2:amd64 (3.1-20230828-1build1) ...
+Selecting previously unselected package libpng16-16t64:amd64.
+Preparing to unpack .../06-libpng16-16t64_1.6.43-5ubuntu0.7_amd64.deb ...
+Unpacking libpng16-16t64:amd64 (1.6.43-5ubuntu0.7) ...
+Selecting previously unselected package libsensors-config.
+Preparing to unpack .../07-libsensors-config_1%3a3.6.0-9build1_all.deb ...
+Unpacking libsensors-config (1:3.6.0-9build1) ...
+Selecting previously unselected package libsensors5:amd64.
+Preparing to unpack .../08-libsensors5_1%3a3.6.0-9build1_amd64.deb ...
+Unpacking libsensors5:amd64 (1:3.6.0-9build1) ...
+Selecting previously unselected package libxau6:amd64.
+Preparing to unpack .../09-libxau6_1%3a1.0.9-1build6_amd64.deb ...
+Unpacking libxau6:amd64 (1:1.0.9-1build6) ...
+Selecting previously unselected package libxdmcp6:amd64.
+Preparing to unpack .../10-libxdmcp6_1%3a1.1.3-0ubuntu6_amd64.deb ...
+Unpacking libxdmcp6:amd64 (1:1.1.3-0ubuntu6) ...
+Selecting previously unselected package libxcb1:amd64.
+Preparing to unpack .../11-libxcb1_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb1:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libx11-data.
+Preparing to unpack .../12-libx11-data_2%3a1.8.7-1ubuntu0.1_all.deb ...
+Unpacking libx11-data (2:1.8.7-1ubuntu0.1) ...
+Selecting previously unselected package libx11-6:amd64.
+Preparing to unpack .../13-libx11-6_2%3a1.8.7-1ubuntu0.1_amd64.deb ...
+Unpacking libx11-6:amd64 (2:1.8.7-1ubuntu0.1) ...
+Selecting previously unselected package libxext6:amd64.
+Preparing to unpack .../14-libxext6_2%3a1.3.4-1build2_amd64.deb ...
+Unpacking libxext6:amd64 (2:1.3.4-1build2) ...
+Selecting previously unselected package libxmuu1:amd64.
+Preparing to unpack .../15-libxmuu1_2%3a1.1.3-3build2_amd64.deb ...
+Unpacking libxmuu1:amd64 (2:1.1.3-3build2) ...
+Selecting previously unselected package xauth.
+Preparing to unpack .../16-xauth_1%3a1.1.2-1build1_amd64.deb ...
+Unpacking xauth (1:1.1.2-1build1) ...
+Selecting previously unselected package libdrm-amdgpu1:amd64.
+Preparing to unpack .../17-libdrm-amdgpu1_2.4.125-1ubuntu0.1~24.04.2_amd64.deb ...
+Unpacking libdrm-amdgpu1:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+Selecting previously unselected package libpciaccess0:amd64.
+Preparing to unpack .../18-libpciaccess0_0.17-3ubuntu0.24.04.3_amd64.deb ...
+Unpacking libpciaccess0:amd64 (0.17-3ubuntu0.24.04.3) ...
+Selecting previously unselected package libdrm-intel1:amd64.
+Preparing to unpack .../19-libdrm-intel1_2.4.125-1ubuntu0.1~24.04.2_amd64.deb ...
+Unpacking libdrm-intel1:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+Selecting previously unselected package libglvnd0:amd64.
+Preparing to unpack .../20-libglvnd0_1.7.0-1build1_amd64.deb ...
+Unpacking libglvnd0:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libllvm20:amd64.
+Preparing to unpack .../21-libllvm20_1%3a20.1.2-0ubuntu1~24.04.3_amd64.deb ...
+Unpacking libllvm20:amd64 (1:20.1.2-0ubuntu1~24.04.3) ...
+Selecting previously unselected package libx11-xcb1:amd64.
+Preparing to unpack .../22-libx11-xcb1_2%3a1.8.7-1ubuntu0.1_amd64.deb ...
+Unpacking libx11-xcb1:amd64 (2:1.8.7-1ubuntu0.1) ...
+Selecting previously unselected package libxcb-dri3-0:amd64.
+Preparing to unpack .../23-libxcb-dri3-0_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb-dri3-0:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libxcb-present0:amd64.
+Preparing to unpack .../24-libxcb-present0_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb-present0:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libxcb-randr0:amd64.
+Preparing to unpack .../25-libxcb-randr0_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb-randr0:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libxcb-sync1:amd64.
+Preparing to unpack .../26-libxcb-sync1_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb-sync1:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libxcb-xfixes0:amd64.
+Preparing to unpack .../27-libxcb-xfixes0_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb-xfixes0:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libxshmfence1:amd64.
+Preparing to unpack .../28-libxshmfence1_1.3-1build5_amd64.deb ...
+Unpacking libxshmfence1:amd64 (1.3-1build5) ...
+Selecting previously unselected package mesa-libgallium:amd64.
+Preparing to unpack .../29-mesa-libgallium_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking mesa-libgallium:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package libgbm1:amd64.
+Preparing to unpack .../30-libgbm1_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking libgbm1:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package libwayland-client0:amd64.
+Preparing to unpack .../31-libwayland-client0_1.22.0-2.1build1_amd64.deb ...
+Unpacking libwayland-client0:amd64 (1.22.0-2.1build1) ...
+Selecting previously unselected package libxcb-shm0:amd64.
+Preparing to unpack .../32-libxcb-shm0_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb-shm0:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libegl-mesa0:amd64.
+Preparing to unpack .../33-libegl-mesa0_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking libegl-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package libegl1:amd64.
+Preparing to unpack .../34-libegl1_1.7.0-1build1_amd64.deb ...
+Unpacking libegl1:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libxcb-glx0:amd64.
+Preparing to unpack .../35-libxcb-glx0_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb-glx0:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libxxf86vm1:amd64.
+Preparing to unpack .../36-libxxf86vm1_1%3a1.1.4-1build4_amd64.deb ...
+Unpacking libxxf86vm1:amd64 (1:1.1.4-1build4) ...
+Selecting previously unselected package libvulkan1:amd64.
+Preparing to unpack .../37-libvulkan1_1.3.275.0-1build1_amd64.deb ...
+Unpacking libvulkan1:amd64 (1.3.275.0-1build1) ...
+Selecting previously unselected package libgl1-mesa-dri:amd64.
+Preparing to unpack .../38-libgl1-mesa-dri_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking libgl1-mesa-dri:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package libglx-mesa0:amd64.
+Preparing to unpack .../39-libglx-mesa0_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking libglx-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package libglx0:amd64.
+Preparing to unpack .../40-libglx0_1.7.0-1build1_amd64.deb ...
+Unpacking libglx0:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libgl1:amd64.
+Preparing to unpack .../41-libgl1_1.7.0-1build1_amd64.deb ...
+Unpacking libgl1:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package xorg-sgml-doctools.
+Preparing to unpack .../42-xorg-sgml-doctools_1%3a1.11-1.1_all.deb ...
+Unpacking xorg-sgml-doctools (1:1.11-1.1) ...
+Selecting previously unselected package x11proto-dev.
+Preparing to unpack .../43-x11proto-dev_2023.2-1_all.deb ...
+Unpacking x11proto-dev (2023.2-1) ...
+Selecting previously unselected package libxau-dev:amd64.
+Preparing to unpack .../44-libxau-dev_1%3a1.0.9-1build6_amd64.deb ...
+Unpacking libxau-dev:amd64 (1:1.0.9-1build6) ...
+Selecting previously unselected package libxdmcp-dev:amd64.
+Preparing to unpack .../45-libxdmcp-dev_1%3a1.1.3-0ubuntu6_amd64.deb ...
+Unpacking libxdmcp-dev:amd64 (1:1.1.3-0ubuntu6) ...
+Selecting previously unselected package xtrans-dev.
+Preparing to unpack .../46-xtrans-dev_1.4.0-1_all.deb ...
+Unpacking xtrans-dev (1.4.0-1) ...
+Selecting previously unselected package libpthread-stubs0-dev:amd64.
+Preparing to unpack .../47-libpthread-stubs0-dev_0.4-1build3_amd64.deb ...
+Unpacking libpthread-stubs0-dev:amd64 (0.4-1build3) ...
+Selecting previously unselected package libxcb1-dev:amd64.
+Preparing to unpack .../48-libxcb1-dev_1.15-1ubuntu2_amd64.deb ...
+Unpacking libxcb1-dev:amd64 (1.15-1ubuntu2) ...
+Selecting previously unselected package libx11-dev:amd64.
+Preparing to unpack .../49-libx11-dev_2%3a1.8.7-1ubuntu0.1_amd64.deb ...
+Unpacking libx11-dev:amd64 (2:1.8.7-1ubuntu0.1) ...
+Selecting previously unselected package libglx-dev:amd64.
+Preparing to unpack .../50-libglx-dev_1.7.0-1build1_amd64.deb ...
+Unpacking libglx-dev:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libgl-dev:amd64.
+Preparing to unpack .../51-libgl-dev_1.7.0-1build1_amd64.deb ...
+Unpacking libgl-dev:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libegl-dev:amd64.
+Preparing to unpack .../52-libegl-dev_1.7.0-1build1_amd64.deb ...
+Unpacking libegl-dev:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libglvnd-core-dev:amd64.
+Preparing to unpack .../53-libglvnd-core-dev_1.7.0-1build1_amd64.deb ...
+Unpacking libglvnd-core-dev:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libgles1:amd64.
+Preparing to unpack .../54-libgles1_1.7.0-1build1_amd64.deb ...
+Unpacking libgles1:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libgles2:amd64.
+Preparing to unpack .../55-libgles2_1.7.0-1build1_amd64.deb ...
+Unpacking libgles2:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libgles-dev:amd64.
+Preparing to unpack .../56-libgles-dev_1.7.0-1build1_amd64.deb ...
+Unpacking libgles-dev:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libopengl0:amd64.
+Preparing to unpack .../57-libopengl0_1.7.0-1build1_amd64.deb ...
+Unpacking libopengl0:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libopengl-dev:amd64.
+Preparing to unpack .../58-libopengl-dev_1.7.0-1build1_amd64.deb ...
+Unpacking libopengl-dev:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libglvnd-dev:amd64.
+Preparing to unpack .../59-libglvnd-dev_1.7.0-1build1_amd64.deb ...
+Unpacking libglvnd-dev:amd64 (1.7.0-1build1) ...
+Selecting previously unselected package libegl1-mesa-dev:amd64.
+Preparing to unpack .../60-libegl1-mesa-dev_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking libegl1-mesa-dev:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package libfontenc1:amd64.
+Preparing to unpack .../61-libfontenc1_1%3a1.1.8-1build1_amd64.deb ...
+Unpacking libfontenc1:amd64 (1:1.1.8-1build1) ...
+Selecting previously unselected package libfreetype6:amd64.
+Preparing to unpack .../62-libfreetype6_2.13.2+dfsg-1ubuntu0.2_amd64.deb ...
+Unpacking libfreetype6:amd64 (2.13.2+dfsg-1ubuntu0.2) ...
+Selecting previously unselected package libglfw3:amd64.
+Preparing to unpack .../63-libglfw3_3.3.10-1build1_amd64.deb ...
+Unpacking libglfw3:amd64 (3.3.10-1build1) ...
+Selecting previously unselected package libglfw3-dev:amd64.
+Preparing to unpack .../64-libglfw3-dev_3.3.10-1build1_amd64.deb ...
+Unpacking libglfw3-dev:amd64 (3.3.10-1build1) ...
+Selecting previously unselected package x11-common.
+Preparing to unpack .../65-x11-common_1%3a7.7+23ubuntu3_all.deb ...
+Unpacking x11-common (1:7.7+23ubuntu3) ...
+Selecting previously unselected package libice6:amd64.
+Preparing to unpack .../66-libice6_2%3a1.0.10-1build3_amd64.deb ...
+Unpacking libice6:amd64 (2:1.0.10-1build3) ...
+Selecting previously unselected package libpixman-1-0:amd64.
+Preparing to unpack .../67-libpixman-1-0_0.42.2-1build1_amd64.deb ...
+Unpacking libpixman-1-0:amd64 (0.42.2-1build1) ...
+Selecting previously unselected package libsm6:amd64.
+Preparing to unpack .../68-libsm6_2%3a1.2.3-1build3_amd64.deb ...
+Unpacking libsm6:amd64 (2:1.2.3-1build3) ...
+Selecting previously unselected package libunwind8:amd64.
+Preparing to unpack .../69-libunwind8_1.6.2-3build1.1_amd64.deb ...
+Unpacking libunwind8:amd64 (1.6.2-3build1.1) ...
+Selecting previously unselected package libvulkan-dev:amd64.
+Preparing to unpack .../70-libvulkan-dev_1.3.275.0-1build1_amd64.deb ...
+Unpacking libvulkan-dev:amd64 (1.3.275.0-1build1) ...
+Selecting previously unselected package libwayland-cursor0:amd64.
+Preparing to unpack .../71-libwayland-cursor0_1.22.0-2.1build1_amd64.deb ...
+Unpacking libwayland-cursor0:amd64 (1.22.0-2.1build1) ...
+Selecting previously unselected package libwayland-egl1:amd64.
+Preparing to unpack .../72-libwayland-egl1_1.22.0-2.1build1_amd64.deb ...
+Unpacking libwayland-egl1:amd64 (1.22.0-2.1build1) ...
+Selecting previously unselected package libwayland-server0:amd64.
+Preparing to unpack .../73-libwayland-server0_1.22.0-2.1build1_amd64.deb ...
+Unpacking libwayland-server0:amd64 (1.22.0-2.1build1) ...
+Selecting previously unselected package libxt6t64:amd64.
+Preparing to unpack .../74-libxt6t64_1%3a1.2.1-1.2build1_amd64.deb ...
+Unpacking libxt6t64:amd64 (1:1.2.1-1.2build1) ...
+Selecting previously unselected package libxmu6:amd64.
+Preparing to unpack .../75-libxmu6_2%3a1.1.3-3build2_amd64.deb ...
+Unpacking libxmu6:amd64 (2:1.1.3-3build2) ...
+Selecting previously unselected package libxpm4:amd64.
+Preparing to unpack .../76-libxpm4_1%3a3.5.17-1ubuntu0.24.04.2_amd64.deb ...
+Unpacking libxpm4:amd64 (1:3.5.17-1ubuntu0.24.04.2) ...
+Selecting previously unselected package libxaw7:amd64.
+Preparing to unpack .../77-libxaw7_2%3a1.0.14-1build2_amd64.deb ...
+Unpacking libxaw7:amd64 (2:1.0.14-1build2) ...
+Selecting previously unselected package libxext-dev:amd64.
+Preparing to unpack .../78-libxext-dev_2%3a1.3.4-1build2_amd64.deb ...
+Unpacking libxext-dev:amd64 (2:1.3.4-1build2) ...
+Selecting previously unselected package libxfont2:amd64.
+Preparing to unpack .../79-libxfont2_1%3a2.0.6-1+deb13u1build0.24.04.2_amd64.deb ...
+Unpacking libxfont2:amd64 (1:2.0.6-1+deb13u1build0.24.04.2) ...
+Selecting previously unselected package libxkbfile1:amd64.
+Preparing to unpack .../80-libxkbfile1_1%3a1.1.0-1build4_amd64.deb ...
+Unpacking libxkbfile1:amd64 (1:1.1.0-1build4) ...
+Selecting previously unselected package libxrender1:amd64.
+Preparing to unpack .../81-libxrender1_1%3a0.9.10-1.1ubuntu0.1_amd64.deb ...
+Unpacking libxrender1:amd64 (1:0.9.10-1.1ubuntu0.1) ...
+Selecting previously unselected package libxrandr2:amd64.
+Preparing to unpack .../82-libxrandr2_2%3a1.5.2-2build1_amd64.deb ...
+Unpacking libxrandr2:amd64 (2:1.5.2-2build1) ...
+Selecting previously unselected package libxrender-dev:amd64.
+Preparing to unpack .../83-libxrender-dev_1%3a0.9.10-1.1ubuntu0.1_amd64.deb ...
+Unpacking libxrender-dev:amd64 (1:0.9.10-1.1ubuntu0.1) ...
+Selecting previously unselected package libxrandr-dev:amd64.
+Preparing to unpack .../84-libxrandr-dev_2%3a1.5.2-2build1_amd64.deb ...
+Unpacking libxrandr-dev:amd64 (2:1.5.2-2build1) ...
+Selecting previously unselected package mesa-vulkan-drivers:amd64.
+Preparing to unpack .../85-mesa-vulkan-drivers_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking mesa-vulkan-drivers:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package x11-xkb-utils.
+Preparing to unpack .../86-x11-xkb-utils_7.7+8build2_amd64.deb ...
+Unpacking x11-xkb-utils (7.7+8build2) ...
+Selecting previously unselected package xfonts-encodings.
+Preparing to unpack .../87-xfonts-encodings_1%3a1.0.5-0ubuntu2_all.deb ...
+Unpacking xfonts-encodings (1:1.0.5-0ubuntu2) ...
+Selecting previously unselected package xfonts-utils.
+Preparing to unpack .../88-xfonts-utils_1%3a7.7+6build3_amd64.deb ...
+Unpacking xfonts-utils (1:7.7+6build3) ...
+Selecting previously unselected package xfonts-base.
+Preparing to unpack .../89-xfonts-base_1%3a1.0.5+nmu1_all.deb ...
+Unpacking xfonts-base (1:1.0.5+nmu1) ...
+Selecting previously unselected package xserver-common.
+Preparing to unpack .../90-xserver-common_2%3a21.1.12-1ubuntu1.9_all.deb ...
+Unpacking xserver-common (2:21.1.12-1ubuntu1.9) ...
+Selecting previously unselected package xvfb.
+Preparing to unpack .../91-xvfb_2%3a21.1.12-1ubuntu1.9_amd64.deb ...
+Unpacking xvfb (2:21.1.12-1ubuntu1.9) ...
+Selecting previously unselected package libffi-dev:amd64.
+Preparing to unpack .../92-libffi-dev_3.4.6-1build1_amd64.deb ...
+Unpacking libffi-dev:amd64 (3.4.6-1build1) ...
+Selecting previously unselected package libgl1-mesa-dev:amd64.
+Preparing to unpack .../93-libgl1-mesa-dev_25.2.8-0ubuntu0.24.04.5_amd64.deb ...
+Unpacking libgl1-mesa-dev:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Selecting previously unselected package libwayland-bin.
+Preparing to unpack .../94-libwayland-bin_1.22.0-2.1build1_amd64.deb ...
+Unpacking libwayland-bin (1.22.0-2.1build1) ...
+Selecting previously unselected package libwayland-dev:amd64.
+Preparing to unpack .../95-libwayland-dev_1.22.0-2.1build1_amd64.deb ...
+Unpacking libwayland-dev:amd64 (1.22.0-2.1build1) ...
+Setting up libpixman-1-0:amd64 (0.42.2-1build1) ...
+Setting up libwayland-server0:amd64 (1.22.0-2.1build1) ...
+Setting up libpciaccess0:amd64 (0.17-3ubuntu0.24.04.3) ...
+Setting up libxau6:amd64 (1:1.0.9-1build6) ...
+Setting up libglvnd-core-dev:amd64 (1.7.0-1build1) ...
+Setting up libglvnd0:amd64 (1.7.0-1build1) ...
+Setting up x11-common (1:7.7+23ubuntu3) ...
+debconf: unable to initialize frontend: Dialog
+debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
+debconf: falling back to frontend: Readline
+debconf: unable to initialize frontend: Readline
+debconf: (This frontend requires a controlling tty.)
+debconf: falling back to frontend: Teletype
+invoke-rc.d: could not determine current runlevel
+invoke-rc.d: policy-rc.d denied execution of start.
+Setting up libsensors-config (1:3.6.0-9build1) ...
+Setting up xkb-data (2.41-2ubuntu1.1) ...
+Setting up libffi-dev:amd64 (3.4.6-1build1) ...
+Setting up libunwind8:amd64 (1.6.2-3build1.1) ...
+Setting up libpthread-stubs0-dev:amd64 (0.4-1build3) ...
+Setting up libopengl0:amd64 (1.7.0-1build1) ...
+Setting up libelf1t64:amd64 (0.190-1.1ubuntu0.2) ...
+Setting up xtrans-dev (1.4.0-1) ...
+Setting up libwayland-bin (1.22.0-2.1build1) ...
+Setting up libfontenc1:amd64 (1:1.1.8-1build1) ...
+Setting up libgles2:amd64 (1.7.0-1build1) ...
+Setting up libx11-data (2:1.8.7-1ubuntu0.1) ...
+Setting up libgles1:amd64 (1.7.0-1build1) ...
+Setting up xfonts-encodings (1:1.0.5-0ubuntu2) ...
+Setting up libpng16-16t64:amd64 (1.6.43-5ubuntu0.7) ...
+Setting up libsensors5:amd64 (1:3.6.0-9build1) ...
+Setting up libvulkan1:amd64 (1.3.275.0-1build1) ...
+Setting up libxshmfence1:amd64 (1.3-1build5) ...
+Setting up xorg-sgml-doctools (1:1.11-1.1) ...
+Setting up libwayland-egl1:amd64 (1.22.0-2.1build1) ...
+Setting up libopengl-dev:amd64 (1.7.0-1build1) ...
+Setting up libbsd0:amd64 (0.12.1-1build1.1) ...
+Setting up libdrm-common (2.4.125-1ubuntu0.1~24.04.2) ...
+Setting up libwayland-client0:amd64 (1.22.0-2.1build1) ...
+Setting up x11proto-dev (2023.2-1) ...
+Setting up libice6:amd64 (2:1.0.10-1build3) ...
+Setting up libxdmcp6:amd64 (1:1.1.3-0ubuntu6) ...
+Setting up libvulkan-dev:amd64 (1.3.275.0-1build1) ...
+Setting up libxcb1:amd64 (1.15-1ubuntu2) ...
+Setting up libxcb-xfixes0:amd64 (1.15-1ubuntu2) ...
+Setting up libxau-dev:amd64 (1:1.0.9-1build6) ...
+Setting up libxcb-glx0:amd64 (1.15-1ubuntu2) ...
+Setting up libedit2:amd64 (3.1-20230828-1build1) ...
+Setting up libxcb-shm0:amd64 (1.15-1ubuntu2) ...
+Setting up libxcb-present0:amd64 (1.15-1ubuntu2) ...
+Setting up libxdmcp-dev:amd64 (1:1.1.3-0ubuntu6) ...
+Setting up libfreetype6:amd64 (2.13.2+dfsg-1ubuntu0.2) ...
+Setting up libxcb-sync1:amd64 (1.15-1ubuntu2) ...
+Setting up libllvm20:amd64 (1:20.1.2-0ubuntu1~24.04.3) ...
+Setting up libdrm2:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+Setting up libwayland-cursor0:amd64 (1.22.0-2.1build1) ...
+Setting up libxcb-randr0:amd64 (1.15-1ubuntu2) ...
+Setting up libx11-6:amd64 (2:1.8.7-1ubuntu0.1) ...
+Setting up libxkbfile1:amd64 (1:1.1.0-1build4) ...
+Setting up libsm6:amd64 (2:1.2.3-1build3) ...
+Setting up libxfont2:amd64 (1:2.0.6-1+deb13u1build0.24.04.2) ...
+Setting up libxmuu1:amd64 (2:1.1.3-3build2) ...
+Setting up libdrm-amdgpu1:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+Setting up libxcb-dri3-0:amd64 (1.15-1ubuntu2) ...
+Setting up libx11-xcb1:amd64 (2:1.8.7-1ubuntu0.1) ...
+Setting up libxcb1-dev:amd64 (1.15-1ubuntu2) ...
+Setting up libxpm4:amd64 (1:3.5.17-1ubuntu0.24.04.2) ...
+Setting up libxrender1:amd64 (1:0.9.10-1.1ubuntu0.1) ...
+Setting up libdrm-intel1:amd64 (2.4.125-1ubuntu0.1~24.04.2) ...
+Setting up libx11-dev:amd64 (2:1.8.7-1ubuntu0.1) ...
+Setting up libxext6:amd64 (2:1.3.4-1build2) ...
+Setting up xfonts-utils (1:7.7+6build3) ...
+Setting up libwayland-dev:amd64 (1.22.0-2.1build1) ...
+Setting up libxxf86vm1:amd64 (1:1.1.4-1build4) ...
+Setting up xfonts-base (1:1.0.5+nmu1) ...
+Setting up libxt6t64:amd64 (1:1.2.1-1.2build1) ...
+Setting up libxrandr2:amd64 (2:1.5.2-2build1) ...
+Setting up libxext-dev:amd64 (2:1.3.4-1build2) ...
+Setting up xauth (1:1.1.2-1build1) ...
+Setting up libxrender-dev:amd64 (1:0.9.10-1.1ubuntu0.1) ...
+Setting up mesa-vulkan-drivers:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up mesa-libgallium:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libxmu6:amd64 (2:1.1.3-3build2) ...
+Setting up libgbm1:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libgl1-mesa-dri:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libxaw7:amd64 (2:1.0.14-1build2) ...
+Setting up libxrandr-dev:amd64 (2:1.5.2-2build1) ...
+Setting up libegl-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libegl1:amd64 (1.7.0-1build1) ...
+Setting up libglx-mesa0:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libglx0:amd64 (1.7.0-1build1) ...
+Setting up x11-xkb-utils (7.7+8build2) ...
+Setting up libgl1:amd64 (1.7.0-1build1) ...
+Setting up libglx-dev:amd64 (1.7.0-1build1) ...
+Setting up xserver-common (2:21.1.12-1ubuntu1.9) ...
+Setting up libgl-dev:amd64 (1.7.0-1build1) ...
+Setting up libglfw3:amd64 (3.3.10-1build1) ...
+Setting up libegl-dev:amd64 (1.7.0-1build1) ...
+Setting up xvfb (2:21.1.12-1ubuntu1.9) ...
+Setting up libgles-dev:amd64 (1.7.0-1build1) ...
+Setting up libglvnd-dev:amd64 (1.7.0-1build1) ...
+Setting up libgl1-mesa-dev:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libegl1-mesa-dev:amd64 (25.2.8-0ubuntu0.24.04.5) ...
+Setting up libglfw3-dev:amd64 (3.3.10-1build1) ...
+Processing triggers for libc-bin (2.39-0ubuntu8.13) ...
+##[step] 2 success (18s) :: Dependencies
+##[group] 3 :: Configure and build
+Preset CMake variables:
+
+  BUILD_SHARED_LIBS="OFF"
+  CMAKE_BUILD_TYPE="Release"
+  ENGINE_BUILD_SANDBOX="ON"
+  ENGINE_BUILD_TESTS="ON"
+
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Found OpenGL: /usr/lib/x86_64-linux-gnu/libOpenGL.so   
+-- Configuring done (0.7s)
+-- Generating done (0.1s)
+-- Build files have been written to: /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/release
+[  0%] Building C object CMakeFiles/glad.dir/third_party/glad/src/gl.c.o
+[  1%] Building CXX object CMakeFiles/stb_image.dir/src/Engine/Assets/StbImageImpl.cpp.o
+[  1%] Built target glad
+[  2%] Building CXX object CMakeFiles/json_parser.dir/src/Engine/Assets/PicoJsonImpl.cpp.o
+[  2%] Built target json_parser
+[  3%] Building CXX object CMakeFiles/miniaudio.dir/src/Engine/Audio/MiniaudioImpl.cpp.o
+[  3%] Built target stb_image
+[  3%] Syncing Platformer2D content
+[  3%] Built target PlatformerContent
+[  3%] Built target miniaudio
+[  4%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Physics2D/World.cpp.o
+[  3%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CharacterController.cpp.o
+[  5%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CameraFollow.cpp.o
+[  6%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/GameStateStack.cpp.o
+[  6%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/SaveGame.cpp.o
+[  7%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Animation/SpriteAnimation.cpp.o
+[  8%] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/Canvas.cpp.o
+[  8%] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/UIRenderer.cpp.o
+[  9%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/ParticleEmitter.cpp.o
+[ 10%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionMap.cpp.o
+[ 10%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionRecording.cpp.o
+[ 11%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputNames.cpp.o
+[ 12%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Audio/AudioSystem.cpp.o
+[ 12%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AssetManager.cpp.o
+[ 13%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/CheckedValue.cpp.o
+[ 14%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/JsonAsset.cpp.o
+[ 14%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[ 15%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Log.cpp.o
+[ 16%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Platform/Window.cpp.o
+[ 16%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Camera2D.cpp.o
+[ 17%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/DebugDraw.cpp.o
+[ 18%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/SpriteBatch.cpp.o
+[ 18%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TextRenderer.cpp.o
+[ 19%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TiledLoader.cpp.o
+[ 20%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Tilemap.cpp.o
+[ 20%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Framebuffer.cpp.o
+[ 21%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/Scene.cpp.o
+[ 22%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneManager.cpp.o
+[ 22%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneSerializer.cpp.o
+[ 23%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/GlUtil.cpp.o
+[ 24%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/IndexBuffer.cpp.o
+[ 24%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderCounters.cpp.o
+[ 25%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderDevice.cpp.o
+[ 26%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderTypes.cpp.o
+[ 27%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Shader.cpp.o
+[ 27%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Texture2D.cpp.o
+[ 28%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/VertexBuffer.cpp.o
+[ 29%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[ 29%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+[ 30%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+[ 31%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+[ 31%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[ 32%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[ 33%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+[ 33%] Linking CXX static library libEngine.a
+[ 33%] Built target Engine
+[ 34%] Building CXX object CMakeFiles/EngineAssertionTest.dir/src/Engine/Tests/AssertionDeathTest.cpp.o
+[ 34%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/TestMain.cpp.o
+[ 35%] Linking CXX executable EngineAssertionTest
+[ 35%] Built target EngineAssertionTest
+[ 36%] Building CXX object CMakeFiles/GraphicsLifecycleTest.dir/tests/graphics/WindowLifecycle.cpp.o
+[ 37%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/AssetTest.cpp.o
+[ 37%] Linking CXX executable GraphicsLifecycleTest
+[ 37%] Built target GraphicsLifecycleTest
+[ 37%] Building CXX object CMakeFiles/RenderTests.dir/tests/render/RenderTests.cpp.o
+[ 38%] Linking CXX executable RenderTests
+[ 38%] Built target RenderTests
+[ 39%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/SceneTest.cpp.o
+[ 40%] Building CXX object CMakeFiles/Render2DTests.dir/tests/render2d/Render2DTests.cpp.o
+[ 41%] Linking CXX executable Render2DTests
+[ 41%] Built target Render2DTests
+[ 42%] Building CXX object CMakeFiles/Physics2DTests.dir/tests/physics2d/Physics2DTests.cpp.o
+[ 42%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/CameraTest.cpp.o
+[ 43%] Linking CXX executable Physics2DTests
+[ 43%] Built target Physics2DTests
+[ 43%] Building CXX object CMakeFiles/AudioTests.dir/tests/audio/AudioTests.cpp.o
+[ 44%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/GameplayTest.cpp.o
+[ 45%] Linking CXX executable AudioTests
+[ 45%] Built target AudioTests
+[ 46%] Building CXX object CMakeFiles/PlatformerCore.dir/samples/Platformer2D/PlatformerGame.cpp.o
+[ 47%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/IntegrationTest.cpp.o
+[ 47%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/LinearAllocatorTest.cpp.o
+[ 48%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/PoolAllocatorTest.cpp.o
+[ 49%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/ScopeTest.cpp.o
+[ 49%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/StressTest.cpp.o
+[ 50%] Linking CXX static library libPlatformerCore.a
+[ 50%] Built target PlatformerCore
+[ 51%] Building CXX object CMakeFiles/header_Engine_Animation_SpriteAnimation_hpp.dir/Engine_Animation_SpriteAnimation_hpp.cpp.o
+[ 52%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/InputTest.cpp.o
+[ 52%] Built target header_Engine_Animation_SpriteAnimation_hpp
+[ 53%] Building CXX object CMakeFiles/header_Engine_Assets_Asset_hpp.dir/Engine_Assets_Asset_hpp.cpp.o
+[ 53%] Built target header_Engine_Assets_Asset_hpp
+[ 54%] Building CXX object CMakeFiles/header_Engine_Assets_AssetHandle_hpp.dir/Engine_Assets_AssetHandle_hpp.cpp.o
+[ 54%] Built target header_Engine_Assets_AssetHandle_hpp
+[ 54%] Building CXX object CMakeFiles/header_Engine_Assets_AssetManager_hpp.dir/Engine_Assets_AssetManager_hpp.cpp.o
+[ 55%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/ApplicationTest.cpp.o
+[ 55%] Built target header_Engine_Assets_AssetManager_hpp
+[ 56%] Building CXX object CMakeFiles/header_Engine_Assets_AssetTypes_hpp.dir/Engine_Assets_AssetTypes_hpp.cpp.o
+[ 56%] Built target header_Engine_Assets_AssetTypes_hpp
+[ 56%] Building CXX object CMakeFiles/header_Engine_Assets_CheckedValue_hpp.dir/Engine_Assets_CheckedValue_hpp.cpp.o
+[ 56%] Built target header_Engine_Assets_CheckedValue_hpp
+[ 57%] Building CXX object CMakeFiles/header_Engine_Assets_JsonAsset_hpp.dir/Engine_Assets_JsonAsset_hpp.cpp.o
+[ 57%] Built target header_Engine_Assets_JsonAsset_hpp
+[ 58%] Building CXX object CMakeFiles/header_Engine_Audio_AudioSystem_hpp.dir/Engine_Audio_AudioSystem_hpp.cpp.o
+[ 58%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/LogTest.cpp.o
+[ 58%] Built target header_Engine_Audio_AudioSystem_hpp
+[ 58%] Building CXX object CMakeFiles/header_Engine_Core_Application_hpp.dir/Engine_Core_Application_hpp.cpp.o
+[ 58%] Built target header_Engine_Core_Application_hpp
+[ 59%] Building CXX object CMakeFiles/header_Engine_Core_Log_hpp.dir/Engine_Core_Log_hpp.cpp.o
+[ 60%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/FakePlatform.cpp.o
+[ 60%] Built target header_Engine_Core_Log_hpp
+[ 61%] Building CXX object CMakeFiles/header_Engine_Gameplay_CameraFollow_hpp.dir/Engine_Gameplay_CameraFollow_hpp.cpp.o
+[ 61%] Built target header_Engine_Gameplay_CameraFollow_hpp
+[ 61%] Building CXX object CMakeFiles/header_Engine_Gameplay_CharacterController_hpp.dir/Engine_Gameplay_CharacterController_hpp.cpp.o
+[ 62%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/AllocationProbe.cpp.o
+[ 62%] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Testing/TestSeams.cpp.o
+[ 62%] Built target header_Engine_Gameplay_CharacterController_hpp
+[ 63%] Building CXX object CMakeFiles/header_Engine_Gameplay_GameStateStack_hpp.dir/Engine_Gameplay_GameStateStack_hpp.cpp.o
+[ 63%] Built target header_Engine_Gameplay_GameStateStack_hpp
+[ 64%] Building CXX object CMakeFiles/header_Engine_Gameplay_SaveGame_hpp.dir/Engine_Gameplay_SaveGame_hpp.cpp.o
+[ 65%] Linking CXX executable EngineTests
+[ 65%] Built target EngineTests
+[ 65%] Building CXX object CMakeFiles/header_Engine_Input_ActionMap_hpp.dir/Engine_Input_ActionMap_hpp.cpp.o
+[ 65%] Built target header_Engine_Gameplay_SaveGame_hpp
+[ 66%] Building CXX object CMakeFiles/header_Engine_Input_ActionRecording_hpp.dir/Engine_Input_ActionRecording_hpp.cpp.o
+[ 66%] Built target header_Engine_Input_ActionMap_hpp
+[ 67%] Building CXX object CMakeFiles/header_Engine_Input_Gamepad_hpp.dir/Engine_Input_Gamepad_hpp.cpp.o
+[ 67%] Built target header_Engine_Input_ActionRecording_hpp
+[ 67%] Building CXX object CMakeFiles/header_Engine_Input_InputCodes_hpp.dir/Engine_Input_InputCodes_hpp.cpp.o
+[ 67%] Built target header_Engine_Input_InputCodes_hpp
+[ 67%] Built target header_Engine_Input_Gamepad_hpp
+[ 68%] Building CXX object CMakeFiles/header_Engine_Input_InputNames_hpp.dir/Engine_Input_InputNames_hpp.cpp.o
+[ 69%] Building CXX object CMakeFiles/header_Engine_Input_InputSystem_hpp.dir/Engine_Input_InputSystem_hpp.cpp.o
+[ 69%] Built target header_Engine_Input_InputNames_hpp
+[ 70%] Building CXX object CMakeFiles/header_Engine_Input_Keyboard_hpp.dir/Engine_Input_Keyboard_hpp.cpp.o
+[ 70%] Built target header_Engine_Input_Keyboard_hpp
+[ 70%] Building CXX object CMakeFiles/header_Engine_Input_Mouse_hpp.dir/Engine_Input_Mouse_hpp.cpp.o
+[ 70%] Built target header_Engine_Input_InputSystem_hpp
+[ 70%] Built target header_Engine_Input_Mouse_hpp
+[ 71%] Building CXX object CMakeFiles/header_Engine_Math_Mat4_hpp.dir/Engine_Math_Mat4_hpp.cpp.o
+[ 72%] Building CXX object CMakeFiles/header_Engine_Math_Rect_hpp.dir/Engine_Math_Rect_hpp.cpp.o
+[ 72%] Built target header_Engine_Math_Mat4_hpp
+[ 72%] Built target header_Engine_Math_Rect_hpp
+[ 72%] Building CXX object CMakeFiles/header_Engine_Math_Vec2_hpp.dir/Engine_Math_Vec2_hpp.cpp.o
+[ 73%] Building CXX object CMakeFiles/header_Engine_Memory_Allocator_hpp.dir/Engine_Memory_Allocator_hpp.cpp.o
+[ 73%] Built target header_Engine_Math_Vec2_hpp
+[ 74%] Building CXX object CMakeFiles/header_Engine_Memory_LinearAllocator_hpp.dir/Engine_Memory_LinearAllocator_hpp.cpp.o
+[ 74%] Built target header_Engine_Memory_Allocator_hpp
+[ 74%] Building CXX object CMakeFiles/header_Engine_Memory_Memory_hpp.dir/Engine_Memory_Memory_hpp.cpp.o
+[ 74%] Built target header_Engine_Memory_LinearAllocator_hpp
+[ 75%] Building CXX object CMakeFiles/header_Engine_Memory_PoolAllocator_hpp.dir/Engine_Memory_PoolAllocator_hpp.cpp.o
+[ 75%] Built target header_Engine_Memory_PoolAllocator_hpp
+[ 76%] Building CXX object CMakeFiles/header_Engine_Physics2D_World_hpp.dir/Engine_Physics2D_World_hpp.cpp.o
+[ 76%] Built target header_Engine_Memory_Memory_hpp
+[ 76%] Building CXX object CMakeFiles/header_Engine_Platform_Window_hpp.dir/Engine_Platform_Window_hpp.cpp.o
+[ 76%] Built target header_Engine_Physics2D_World_hpp
+[ 76%] Building CXX object CMakeFiles/header_Engine_Render_Framebuffer_hpp.dir/Engine_Render_Framebuffer_hpp.cpp.o
+[ 76%] Built target header_Engine_Platform_Window_hpp
+[ 77%] Building CXX object CMakeFiles/header_Engine_Render_IndexBuffer_hpp.dir/Engine_Render_IndexBuffer_hpp.cpp.o
+[ 77%] Built target header_Engine_Render_Framebuffer_hpp
+[ 78%] Building CXX object CMakeFiles/header_Engine_Render_RenderDevice_hpp.dir/Engine_Render_RenderDevice_hpp.cpp.o
+[ 78%] Built target header_Engine_Render_IndexBuffer_hpp
+[ 78%] Building CXX object CMakeFiles/header_Engine_Render_RenderTypes_hpp.dir/Engine_Render_RenderTypes_hpp.cpp.o
+[ 78%] Built target header_Engine_Render_RenderDevice_hpp
+[ 78%] Built target header_Engine_Render_RenderTypes_hpp
+[ 79%] Building CXX object CMakeFiles/header_Engine_Render_Shader_hpp.dir/Engine_Render_Shader_hpp.cpp.o
+[ 80%] Building CXX object CMakeFiles/header_Engine_Render_Texture2D_hpp.dir/Engine_Render_Texture2D_hpp.cpp.o
+[ 80%] Built target header_Engine_Render_Texture2D_hpp
+[ 80%] Building CXX object CMakeFiles/header_Engine_Render_VertexBuffer_hpp.dir/Engine_Render_VertexBuffer_hpp.cpp.o
+[ 80%] Built target header_Engine_Render_Shader_hpp
+[ 81%] Building CXX object CMakeFiles/header_Engine_Render2D_Camera2D_hpp.dir/Engine_Render2D_Camera2D_hpp.cpp.o
+[ 81%] Built target header_Engine_Render_VertexBuffer_hpp
+[ 81%] Built target header_Engine_Render2D_Camera2D_hpp
+[ 82%] Building CXX object CMakeFiles/header_Engine_Render2D_DebugDraw_hpp.dir/Engine_Render2D_DebugDraw_hpp.cpp.o
+[ 82%] Building CXX object CMakeFiles/header_Engine_Render2D_ParticleEmitter_hpp.dir/Engine_Render2D_ParticleEmitter_hpp.cpp.o
+[ 82%] Built target header_Engine_Render2D_ParticleEmitter_hpp
+[ 83%] Building CXX object CMakeFiles/header_Engine_Render2D_SpriteBatch_hpp.dir/Engine_Render2D_SpriteBatch_hpp.cpp.o
+[ 83%] Built target header_Engine_Render2D_DebugDraw_hpp
+[ 84%] Building CXX object CMakeFiles/header_Engine_Render2D_TextRenderer_hpp.dir/Engine_Render2D_TextRenderer_hpp.cpp.o
+[ 84%] Built target header_Engine_Render2D_SpriteBatch_hpp
+[ 84%] Building CXX object CMakeFiles/header_Engine_Render2D_TextureAtlas_hpp.dir/Engine_Render2D_TextureAtlas_hpp.cpp.o
+[ 84%] Built target header_Engine_Render2D_TextRenderer_hpp
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render2D_TiledMap_hpp.dir/Engine_Render2D_TiledMap_hpp.cpp.o
+[ 85%] Built target header_Engine_Render2D_TextureAtlas_hpp
+[ 86%] Building CXX object CMakeFiles/header_Engine_Render2D_Tilemap_hpp.dir/Engine_Render2D_Tilemap_hpp.cpp.o
+[ 86%] Built target header_Engine_Render2D_Tilemap_hpp
+[ 86%] Built target header_Engine_Render2D_TiledMap_hpp
+[ 87%] Building CXX object CMakeFiles/header_Engine_Scene_ComponentPool_hpp.dir/Engine_Scene_ComponentPool_hpp.cpp.o
+[ 88%] Building CXX object CMakeFiles/header_Engine_Scene_Components_hpp.dir/Engine_Scene_Components_hpp.cpp.o
+[ 88%] Built target header_Engine_Scene_ComponentPool_hpp
+[ 88%] Building CXX object CMakeFiles/header_Engine_Scene_Entity_hpp.dir/Engine_Scene_Entity_hpp.cpp.o
+[ 88%] Built target header_Engine_Scene_Entity_hpp
+[ 88%] Built target header_Engine_Scene_Components_hpp
+[ 89%] Building CXX object CMakeFiles/header_Engine_Scene_EventBus_hpp.dir/Engine_Scene_EventBus_hpp.cpp.o
+[ 90%] Building CXX object CMakeFiles/header_Engine_Scene_Scene_hpp.dir/Engine_Scene_Scene_hpp.cpp.o
+[ 90%] Built target header_Engine_Scene_EventBus_hpp
+[ 90%] Built target header_Engine_Scene_Scene_hpp
+[ 91%] Building CXX object CMakeFiles/header_Engine_Scene_SceneManager_hpp.dir/Engine_Scene_SceneManager_hpp.cpp.o
+[ 91%] Building CXX object CMakeFiles/header_Engine_Scene_SceneSerializer_hpp.dir/Engine_Scene_SceneSerializer_hpp.cpp.o
+[ 91%] Built target header_Engine_Scene_SceneSerializer_hpp
+[ 92%] Building CXX object CMakeFiles/header_Engine_UI_Canvas_hpp.dir/Engine_UI_Canvas_hpp.cpp.o
+[ 92%] Built target header_Engine_UI_Canvas_hpp
+[ 92%] Building CXX object CMakeFiles/header_Engine_UI_UIRenderer_hpp.dir/Engine_UI_UIRenderer_hpp.cpp.o
+[ 92%] Built target header_Engine_Scene_SceneManager_hpp
+[ 93%] Building CXX object CMakeFiles/Platformer2D.dir/samples/Platformer2D/main.cpp.o
+[ 93%] Built target header_Engine_UI_UIRenderer_hpp
+[ 94%] Building CXX object CMakeFiles/TutorialPlatformer.dir/samples/TutorialPlatformer/main.cpp.o
+[ 95%] Linking CXX executable TutorialPlatformer
+[ 95%] Built target TutorialPlatformer
+[ 95%] Building CXX object CMakeFiles/PhysicsAudio2D.dir/samples/PhysicsAudio2D/main.cpp.o
+[ 96%] Linking CXX executable Platformer2D
+[ 96%] Built target Platformer2D
+[ 97%] Building CXX object CMakeFiles/Sandbox.dir/samples/Sandbox/main.cpp.o
+[ 97%] Linking CXX executable Sandbox
+[ 97%] Built target Sandbox
+[ 97%] Building CXX object CMakeFiles/PlatformerPlaythrough.dir/tests/platformer/PlaythroughTest.cpp.o
+[ 98%] Linking CXX executable PhysicsAudio2D
+[ 98%] Built target PhysicsAudio2D
+[ 99%] Building CXX object CMakeFiles/PlatformerPlaythrough.dir/src/Engine/Tests/FakePlatform.cpp.o
+[100%] Building CXX object CMakeFiles/PlatformerPlaythrough.dir/src/Engine/Testing/TestSeams.cpp.o
+[100%] Linking CXX executable PlatformerPlaythrough
+[100%] Built target PlatformerPlaythrough
+##[step] 3 success (78s) :: Configure and build
+##[group] 4 :: Playthrough, real-binary replay, tutorial (must run, never skip)
+Internal ctest changing into directory: /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/release
+Test project /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/release
+    Start  8: platformer-playthrough
+1/4 Test  #8: platformer-playthrough ...........   Passed    4.43 sec
+    Start  9: tutorial-snippets
+2/4 Test  #9: tutorial-snippets ................   Passed    0.04 sec
+    Start 10: tutorial-platformer-smoke
+3/4 Test #10: tutorial-platformer-smoke ........   Passed    0.24 sec
+    Start 11: platformer-replay-graphics
+4/4 Test #11: platformer-replay-graphics .......   Passed   52.36 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Label Time Summary:
+docs          =   0.04 sec*proc (1 test)
+graphics      =  52.60 sec*proc (2 tests)
+platformer    =  57.03 sec*proc (3 tests)
+unit          =   4.46 sec*proc (2 tests)
+
+Total Test time (real) =  57.07 sec
+##[step] 4 success (57s) :: Playthrough, real-binary replay, tutorial (must run, never skip)
+##[group] 5 :: Publish configuration, SHA and test counts
+### platformer-release: pass
+
+- commit `a65cb35d3f91dd9cb8996d68359132fbba5d8f28` on Linux 7.3.6-100.fc43.x86_64 x86_64 (local-podman ubuntu-24.04-runner:latest)
+- tests: 4 passed, 0 failed, 0 skipped, 4 total
+- `CMAKE_BUILD_TYPE` = `Release`
+- `CMAKE_CXX_COMPILER` = `/usr/bin/c++`
+- `CMAKE_GENERATOR` = `Unix Makefiles`
+- `ENGINE_BUILD_BENCHMARKS` = `OFF`
+- `ENGINE_ENABLE_SANITIZERS` = `OFF`
+- `ENGINE_ENABLE_TSAN` = `OFF`
+- `ENGINE_STATIC_CXX_RUNTIME` = `OFF`
+- `ENGINE_WARNINGS_AS_ERRORS` = `ON`
+- `compiler --version` = `c++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0`
+
+##[step] 5 success (1s) :: Publish configuration, SHA and test counts
+##[group] 6 :: 30-minute simulated soak (fake platform)
+[ RUN  ] soak for 30 simulated minutes
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  simulated_minutes=30 loops=34 frames=108000 wall_seconds=34.5802 live_assets=8 live_voices=1
+platformer_playthrough=pass
+##[step] 6 success (35s) :: 30-minute simulated soak (fake platform)
+##[group] 7 :: Frame-time capture (software renderer; not a reference machine)
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+perf frames=8669 cpu_p50_ms=0.737283 cpu_p99_ms=1.82117 interval_p50_ms=5.92318 interval_p99_ms=9.53602 interval_max_ms=22.3864
+frames=8669 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=97471a34fb57eaac
+resources assets=0 voices=0 gpu=0 memory_backings=0 gpu_after_exit=0 orphaned_gpu=0
+##[step] 7 success (52s) :: Frame-time capture (software renderer; not a reference machine)
+##[group] 8 :: Package (static C++ runtime) and verify from a fresh directory
+Preset CMake variables:
+
+  BUILD_SHARED_LIBS="OFF"
+  CMAKE_BUILD_TYPE="Release"
+  ENGINE_BUILD_SANDBOX="ON"
+  ENGINE_BUILD_TESTS="ON"
+  ENGINE_STATIC_CXX_RUNTIME="ON"
+
+-- The C compiler identification is GNU 13.3.0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Platformer2D links the C++ runtime statically (ENGINE_STATIC_CXX_RUNTIME)
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Found OpenGL: /usr/lib/x86_64-linux-gnu/libOpenGL.so   
+-- Configuring done (1.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/package
+[  0%] Syncing Platformer2D content
+[  2%] Building CXX object CMakeFiles/stb_image.dir/src/Engine/Assets/StbImageImpl.cpp.o
+[  2%] Built target PlatformerContent
+[  5%] Building CXX object CMakeFiles/json_parser.dir/src/Engine/Assets/PicoJsonImpl.cpp.o
+[  5%] Built target json_parser
+[  8%] Building CXX object CMakeFiles/miniaudio.dir/src/Engine/Audio/MiniaudioImpl.cpp.o
+[  8%] Built target stb_image
+[  8%] Building C object CMakeFiles/glad.dir/third_party/glad/src/gl.c.o
+[  8%] Built target glad
+[  8%] Built target miniaudio
+[ 10%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Physics2D/World.cpp.o
+[ 10%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CharacterController.cpp.o
+[ 13%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CameraFollow.cpp.o
+[ 16%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/GameStateStack.cpp.o
+[ 16%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/SaveGame.cpp.o
+[ 18%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Animation/SpriteAnimation.cpp.o
+[ 21%] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/Canvas.cpp.o
+[ 21%] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/UIRenderer.cpp.o
+[ 24%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/ParticleEmitter.cpp.o
+[ 27%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionMap.cpp.o
+[ 27%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionRecording.cpp.o
+[ 29%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputNames.cpp.o
+[ 32%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Audio/AudioSystem.cpp.o
+[ 32%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AssetManager.cpp.o
+[ 35%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/CheckedValue.cpp.o
+[ 37%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/JsonAsset.cpp.o
+[ 37%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[ 40%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Log.cpp.o
+[ 43%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Platform/Window.cpp.o
+[ 43%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Camera2D.cpp.o
+[ 45%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/DebugDraw.cpp.o
+[ 48%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/SpriteBatch.cpp.o
+[ 48%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TextRenderer.cpp.o
+[ 51%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TiledLoader.cpp.o
+[ 54%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Tilemap.cpp.o
+[ 54%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Framebuffer.cpp.o
+[ 56%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/Scene.cpp.o
+[ 59%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneManager.cpp.o
+[ 59%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneSerializer.cpp.o
+[ 62%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/GlUtil.cpp.o
+[ 64%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/IndexBuffer.cpp.o
+[ 64%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderCounters.cpp.o
+[ 67%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderDevice.cpp.o
+[ 70%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderTypes.cpp.o
+[ 72%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Shader.cpp.o
+[ 72%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Texture2D.cpp.o
+[ 75%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/VertexBuffer.cpp.o
+[ 78%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[ 78%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+[ 81%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+[ 83%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+[ 83%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[ 86%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[ 89%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+[ 89%] Linking CXX static library libEngine.a
+[ 89%] Built target Engine
+[ 91%] Building CXX object CMakeFiles/PlatformerCore.dir/samples/Platformer2D/PlatformerGame.cpp.o
+[ 94%] Linking CXX static library libPlatformerCore.a
+[ 94%] Built target PlatformerCore
+[ 97%] Building CXX object CMakeFiles/Platformer2D.dir/samples/Platformer2D/main.cpp.o
+[100%] Linking CXX executable Platformer2D
+[100%] Built target Platformer2D
+packaged /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/package/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=a5743a60aa87c504d0608e8cb7d61eb42ea9bb4bfe75141db2eb51635afc3772 runtime=static bundled=['libglfw.so.3', 'libbsd.so.0']
+frames=39514 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=97471a34fb57eaac
+resources assets=0 voices=0 gpu=0 memory_backings=0 gpu_after_exit=0 orphaned_gpu=0
+package verification passed
+##[step] 8 success (95s) :: Package (static C++ runtime) and verify from a fresh directory
+##[upload] 9 :: Upload package and evidence
+##[job] failed=0

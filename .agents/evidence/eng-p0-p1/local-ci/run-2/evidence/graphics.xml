@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="5"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="67"
+	timestamp="2026-12-14T18:20:47"
+	>
+	<testcase name="graphics-window-lifecycle" classname="graphics-window-lifecycle" time="14.3586" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics"/>
+		</properties>
+		<system-out>[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="render-core" classname="render-core" time="0.198595" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics;render"/>
+		</properties>
+		<system-out>renderer=llvmpipe (LLVM 20.1.2, 256 bits) (4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5)
+shader_error_sample=[gl] id 1 type 33356: 0:2(15): error: `not_valid_glsl' undeclared
+[error] [assets] texture placeholder for textures/truncated-0.png: image: empty image data
+[error] [assets] texture placeholder for textures/truncated-1.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-2.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-4.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-8.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-16.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-32.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-64.png: image: PNG chunk not known
+[error] [assets] texture placeholder for textures/random.bin: image: unknown image type
+[error] [gl]...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="render2d-core" classname="render2d-core" time="0.227287" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics;render2d"/>
+		</properties>
+		<system-out>renderer=llvmpipe (LLVM 20.1.2, 256 bits) (4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5)
+stress_10000_ms=8.57357 draw_calls=1
+render2d_tests=pass
+</system-out>
+	</testcase>
+	<testcase name="tutorial-platformer-smoke" classname="tutorial-platformer-smoke" time="0.212102" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics;platformer"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="platformer-replay-graphics" classname="platformer-replay-graphics" time="52.2042" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics;platformer"/>
+		</properties>
+		<system-out>[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+frames=34320 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=97471a34fb57eaac
+resources assets=0 voices=0 gpu=0 memory_backings=0 gpu_after_exit=0 orphaned_gpu=0
+</system-out>
+	</testcase>
+</testsuite>
