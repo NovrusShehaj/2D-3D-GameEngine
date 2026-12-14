@@ -314,7 +314,7 @@ python3 scripts/ci_local.py --out build/ci-local/gpu-1 --only "graphics (designa
   --var 'ENGINE_GL_RUNNER=["self-hosted","linux","gl"]'    # same machine: real GPU and display
 ```
 
-On the Windows reference machine (Visual Studio 2022; vcpkg with `VCPKG_INSTALLATION_ROOT` set; CMake, PowerShell 7, git and Python 3 with PyYAML on `PATH`) the same command runs the Windows job:
+On the Windows reference machine (Visual Studio 2022 with the C++ workload; vcpkg, CMake, PowerShell 7 (`pwsh`), git and Python 3 with PyYAML on `PATH`; `VCPKG_INSTALLATION_ROOT` set to the vcpkg root, as on GitHub's Windows runners) the same command runs the Windows job:
 
 ```powershell
 python scripts/ci_local.py --out build/ci-local/windows-1
