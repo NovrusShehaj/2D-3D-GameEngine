@@ -18,6 +18,9 @@ template <typename T> class ComponentPool {
   public:
     static constexpr std::uint32_t kInvalid = std::numeric_limits<std::uint32_t>::max();
 
+    // ENG-P1-001: capacity is reserved and the component stored before the
+    // sparse index is published, so a failed allocation leaves the pool exactly
+    // as it was (no index pointing at a missing component).
     T &Add(Entity entity, T component) {
         if (!entity.IsValid()) {
             throw std::invalid_argument("component add requires a valid entity");
@@ -25,13 +28,20 @@ template <typename T> class ComponentPool {
         EnsureSparse(entity.index);
         const std::uint32_t existing = m_Sparse[entity.index];
         if (existing != kInvalid) {
+            // Same slot: replace the component (and a stale owner, if any).
             m_Dense[existing] = std::move(component);
+            m_Entities[existing] = entity;
             return m_Dense[existing];
         }
+        if (m_Dense.size() >= static_cast<std::size_t>(kInvalid)) {
+            throw std::length_error("component pool is full");
+        }
+        Grow(m_Dense);
+        Grow(m_Entities);
         const std::uint32_t denseIndex = static_cast<std::uint32_t>(m_Dense.size());
+        m_Dense.push_back(std::move(component)); // capacity reserved: no reallocation
+        m_Entities.push_back(entity);            // capacity reserved: cannot throw
         m_Sparse[entity.index] = denseIndex;
-        m_Entities.push_back(entity);
-        m_Dense.push_back(std::move(component));
         return m_Dense.back();
     }
 
@@ -117,6 +127,12 @@ template <typename T> class ComponentPool {
     }
 
   private:
+    template <typename Vector> static void Grow(Vector &vector) {
+        if (vector.size() == vector.capacity()) {
+            vector.reserve(vector.capacity() < 8 ? 8 : vector.capacity() * 2);
+        }
+    }
+
     void EnsureSparse(std::uint32_t entityIndex) {
         if (m_Sparse.size() <= entityIndex) {
             m_Sparse.resize(static_cast<std::size_t>(entityIndex) + 1u, kInvalid);

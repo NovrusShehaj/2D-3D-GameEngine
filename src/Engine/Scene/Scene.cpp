@@ -2,9 +2,28 @@
 // P09: entity lifetime, component removal, and ordered system execution.
 #include "Engine/Scene/Scene.hpp"
 
+#include <algorithm>
+#include <atomic>
+#include <stdexcept>
 #include <utility>
 
 namespace Engine::Scene {
+
+namespace {
+
+// Process-unique world ids; zero is never issued, so default handles never match.
+std::uint32_t NextWorldId() noexcept {
+    static std::atomic<std::uint32_t> counter{0};
+    std::uint32_t id = counter.fetch_add(1, std::memory_order_relaxed) + 1u;
+    if (id == 0) {
+        id = counter.fetch_add(1, std::memory_order_relaxed) + 1u;
+    }
+    return id;
+}
+
+} // namespace
+
+Scene::Scene() : m_World(NextWorldId()) {}
 
 Entity Scene::CreateEntity() {
     std::uint32_t index = 0;
@@ -12,13 +31,21 @@ Entity Scene::CreateEntity() {
         index = m_Free.back();
         m_Free.pop_back();
     } else {
+        if (m_Entities.size() >= kMaxEntities) {
+            throw std::length_error("scene entity limit reached");
+        }
+        // Reserve the free list first so DestroyEntity can never allocate, then
+        // grow the records; either failure leaves the scene unchanged.
+        if (m_Free.capacity() < m_Entities.size() + 1u) {
+            m_Free.reserve(std::max<std::size_t>(16u, (m_Entities.size() + 1u) * 2u));
+        }
         index = static_cast<std::uint32_t>(m_Entities.size());
         m_Entities.push_back({});
     }
     EntityRecord &record = m_Entities[index];
     record.alive = true;
     ++m_AliveCount;
-    return {index + 1u, record.generation};
+    return {index + 1u, record.generation, m_World};
 }
 
 bool Scene::DestroyEntity(Entity entity) noexcept {
@@ -41,17 +68,18 @@ bool Scene::DestroyEntity(Entity entity) noexcept {
 
     EntityRecord &record = m_Entities[index];
     record.alive = false;
-    ++record.generation;
-    if (record.generation == 0) {
-        record.generation = 1;
-    }
-    m_Free.push_back(index);
     --m_AliveCount;
+    if (record.generation == kMaxGeneration) {
+        record.retired = true; // never reissue a generation an old handle may hold
+        return true;
+    }
+    ++record.generation;
+    m_Free.push_back(index); // capacity reserved by CreateEntity: cannot allocate
     return true;
 }
 
 bool Scene::IsAlive(Entity entity) const noexcept {
-    if (!entity.IsValid() || entity.index > m_Entities.size()) {
+    if (!entity.IsValid() || entity.world != m_World || entity.index > m_Entities.size()) {
         return false;
     }
     const EntityRecord &record = m_Entities[entity.index - 1u];
@@ -64,7 +92,7 @@ std::vector<Entity> Scene::GetEntities() const {
     for (std::size_t index = 0; index < m_Entities.size(); ++index) {
         if (m_Entities[index].alive) {
             entities.push_back(
-                {static_cast<std::uint32_t>(index + 1u), m_Entities[index].generation});
+                {static_cast<std::uint32_t>(index + 1u), m_Entities[index].generation, m_World});
         }
     }
     return entities;
@@ -137,6 +165,9 @@ void Scene::TakeContents(Scene &staged) noexcept {
     m_Tilemaps.Swap(staged.m_Tilemaps);
     m_Cameras.Swap(staged.m_Cameras);
     m_Tags.Swap(staged.m_Tags);
+    // Handles stored in the pools carry the staged world id; adopting it keeps
+    // them consistent and invalidates every handle into the previous contents.
+    std::swap(m_World, staged.m_World);
 }
 
 void Scene::Clear() noexcept {
@@ -150,6 +181,7 @@ void Scene::Clear() noexcept {
     m_Entities.clear();
     m_Free.clear();
     m_AliveCount = 0;
+    m_World = NextWorldId(); // every earlier handle is now foreign
     ClearSystems();
     m_Events.Clear();
 }
