@@ -152,8 +152,9 @@ Shader &Shader::operator=(Shader &&other) noexcept {
     return *this;
 }
 
+// ENG-P3-001: a failed Create keeps the previous program (and never changes
+// the bound program); GetError() describes the failure.
 bool Shader::Create(std::string_view vertexSource, std::string_view fragmentSource) {
-    Destroy();
     m_Error.clear();
 
     if (vertexSource.empty() || fragmentSource.empty()) {
@@ -216,6 +217,10 @@ bool Shader::Create(std::string_view vertexSource, std::string_view fragmentSour
         return false;
     }
 
+    if (m_Program != 0) {
+        glDeleteProgram(m_Program);
+        Detail::RemoveResource(Detail::ResourceKind::Program);
+    }
     m_Program = program;
     Detail::AddResource(Detail::ResourceKind::Program);
     return true;

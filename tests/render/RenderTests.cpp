@@ -14,6 +14,8 @@
 #include "Engine/Render/Texture2D.hpp"
 #include "Engine/Render/VertexBuffer.hpp"
 
+#include <glad/gl.h>
+
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -43,6 +45,14 @@ void Check(bool condition, const char *expression, int line) {
 }
 
 #define CHECK_RENDER(condition) Check((condition), #condition, __LINE__)
+#define REQUIRE_RENDER(condition, label)                                                           \
+    do {                                                                                           \
+        if (!(condition)) {                                                                        \
+            ++g_failures;                                                                          \
+            std::cerr << "  FAIL " << (label) << '\n';                                             \
+            return;                                                                                \
+        }                                                                                          \
+    } while (false)
 
 struct Pixel {
     float r = 0.0f;
@@ -452,6 +462,142 @@ void TestStateAndCounters(Engine::Render::RenderDevice &device) {
     CHECK_RENDER(device.GetDrawCallCount() == 0);
 }
 
+// ENG-P3-001 (F10): resource uploads and creation leave the caller's GL state
+// alone, draws disable attributes a previous layout enabled, and a failed
+// Create (shader, resize) keeps the previous valid object. No GL errors.
+void TestGlStateHygiene(Engine::Render::RenderDevice &device) {
+    while (glGetError() != GL_NO_ERROR) {
+    }
+    const std::uint64_t errorsBefore = device.GetErrorCount();
+
+    // Index upload with no VAO bound (core profile) and with a foreign VAO
+    // bound: neither may error, and the foreign VAO's element binding stays 0.
+    glBindVertexArray(0);
+    const std::uint32_t indices[] = {0, 1, 2};
+    Engine::Render::IndexBuffer unbound;
+    CHECK_RENDER(unbound.Create(indices, 3));
+    CHECK_RENDER(glGetError() == GL_NO_ERROR);
+    GLuint foreign = 0;
+    glGenVertexArrays(1, &foreign);
+    glBindVertexArray(foreign);
+    Engine::Render::IndexBuffer inside;
+    CHECK_RENDER(inside.Create(indices, 3));
+    CHECK_RENDER(inside.Update(indices, 3));
+    GLint element = -1;
+    glGetIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &element);
+    CHECK_RENDER(element == 0);
+    glBindVertexArray(0);
+    glDeleteVertexArrays(1, &foreign);
+
+    // Texture creation and sampler changes restore the bound texture.
+    const unsigned char red[] = {255, 0, 0, 255};
+    const unsigned char blue[] = {0, 0, 255, 255};
+    Engine::Render::TextureDesc desc;
+    desc.width = 1;
+    desc.height = 1;
+    desc.pixels = red;
+    Engine::Render::Texture2D first;
+    CHECK_RENDER(first.Create(desc));
+    device.BindTexture(first, 0);
+    Engine::Render::Texture2D second;
+    desc.pixels = blue;
+    CHECK_RENDER(second.Create(desc));
+    second.SetFilter(Engine::Render::TextureFilter::Nearest);
+    second.SetWrap(Engine::Render::TextureWrap::Repeat);
+    GLint bound = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &bound);
+    CHECK_RENDER(bound != 0);
+    GLint firstHandle = 0;
+    {
+        // The handle of `first` is whatever is bound right after BindTexture.
+        device.BindTexture(first, 0);
+        glGetIntegerv(GL_TEXTURE_BINDING_2D, &firstHandle);
+    }
+    CHECK_RENDER(bound == firstHandle);
+
+    // A/B/A layouts. The shader reads location 2; layout B does not provide
+    // it, so with the attribute correctly disabled the generic value
+    // (0, 0, 0, 1) is used (black). A stale enabled attribute would keep
+    // reading layout A's red colours.
+    const char *vertex =
+        "#version 330 core\n"
+        "layout(location = 0) in vec2 aPosition;\n"
+        "layout(location = 2) in vec4 aColor;\n"
+        "out vec4 vColor;\n"
+        "void main() { vColor = aColor; gl_Position = vec4(aPosition, 0.0, 1.0); }\n";
+    const char *fragment = "#version 330 core\n"
+                           "in vec4 vColor;\n"
+                           "out vec4 FragColor;\n"
+                           "void main() { FragColor = vColor; }\n";
+    Engine::Render::Shader shader;
+    REQUIRE_RENDER(shader.Create(vertex, fragment), "hygiene shader");
+    const float coloured[] = {-1.0f, -1.0f, 1.0f, 0.0f,  0.0f, 1.0f, 3.0f, -1.0f, 1.0f,
+                              0.0f,  0.0f,  1.0f, -1.0f, 3.0f, 1.0f, 0.0f, 0.0f,  1.0f};
+    const float plain[] = {-1.0f, -1.0f, 3.0f, -1.0f, -1.0f, 3.0f};
+    Engine::Render::VertexBuffer bufferA;
+    Engine::Render::VertexBuffer bufferB;
+    REQUIRE_RENDER(bufferA.Create(coloured, sizeof(coloured)), "layout A buffer");
+    REQUIRE_RENDER(bufferB.Create(plain, sizeof(plain)), "layout B buffer");
+    const Engine::Render::VertexLayout layoutA({{0, 2, 0}, {2, 4, 8}}, 24);
+    const Engine::Render::VertexLayout layoutB({{0, 2, 0}}, 8);
+    Engine::Render::Framebuffer target;
+    REQUIRE_RENDER(target.Create(16, 16), "hygiene target");
+    const auto drawAndRead = [&](const Engine::Render::VertexBuffer &buffer,
+                                 const Engine::Render::VertexLayout &layout) {
+        target.Bind();
+        device.SetViewport(0, 0, target.GetWidth(), target.GetHeight());
+        device.Clear(Engine::Render::Color(0.5f, 0.5f, 0.5f, 1.0f));
+        device.Draw(buffer, layout, shader, Engine::Render::PrimitiveType::Triangles, 3);
+        target.Unbind();
+        std::vector<unsigned char> pixels;
+        CHECK_RENDER(target.ReadPixels(pixels));
+        return pixels.empty() ? Pixel{} : PixelAt(pixels, target.GetWidth(), 4, 4);
+    };
+    const Pixel a1 = drawAndRead(bufferA, layoutA);
+    CHECK_RENDER(device.GetEnabledAttributeMask() == ((1u << 0) | (1u << 2)));
+    const Pixel b = drawAndRead(bufferB, layoutB);
+    CHECK_RENDER(device.GetEnabledAttributeMask() == (1u << 0));
+    const Pixel a2 = drawAndRead(bufferA, layoutA);
+    CHECK_RENDER(Near(a1.r, 1.0f) && Near(a1.g, 0.0f) && Near(a1.b, 0.0f));
+    CHECK_RENDER(Near(b.r, 0.0f) && Near(b.g, 0.0f) && Near(b.b, 0.0f) && Near(b.a, 1.0f));
+    CHECK_RENDER(Near(a2.r, 1.0f) && Near(a2.g, 0.0f));
+
+    // A failed shader keeps the previous program and the bound program.
+    GLint programBefore = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &programBefore);
+    CHECK_RENDER(!shader.Create("#version 330 core\nvoid main() { broken; }\n", fragment));
+    CHECK_RENDER(shader.IsValid() && !shader.GetError().empty());
+    GLint programAfter = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &programAfter);
+    CHECK_RENDER(programAfter == programBefore);
+    const Pixel again = drawAndRead(bufferA, layoutA);
+    CHECK_RENDER(Near(again.r, 1.0f));
+
+    // Target resize: creating or resizing another target keeps the caller's
+    // framebuffer bound; a failed resize keeps the previous target.
+    target.Bind();
+    GLint drawBefore = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawBefore);
+    Engine::Render::Framebuffer other;
+    CHECK_RENDER(other.Create(8, 8));
+    CHECK_RENDER(other.Create(32, 24));
+    GLint drawAfter = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &drawAfter);
+    CHECK_RENDER(drawAfter == drawBefore && drawBefore != 0);
+    target.Unbind();
+    CHECK_RENDER(other.GetWidth() == 32 && other.GetHeight() == 24);
+    CHECK_RENDER(!other.Create(0, 24));
+    CHECK_RENDER(other.IsValid() && other.GetWidth() == 32 && other.GetHeight() == 24);
+    std::vector<unsigned char> resized;
+    CHECK_RENDER(other.ReadPixels(resized) && resized.size() == 32u * 24u * 4u);
+    CHECK_RENDER(target.Create(64, 64) && target.GetWidth() == 64);
+    const Pixel afterResize = drawAndRead(bufferA, layoutA);
+    CHECK_RENDER(Near(afterResize.r, 1.0f));
+
+    CHECK_RENDER(glGetError() == GL_NO_ERROR);
+    CHECK_RENDER(device.GetErrorCount() == errorsBefore);
+}
+
 } // namespace
 
 // P19: asynchronous GPU frame timer used by the developer overlay.
@@ -518,6 +664,7 @@ int main() {
         TestAssetTextureAndRender(device);
         TestStateAndCounters(device);
         TestGpuTimer(device);
+        TestGlStateHygiene(device);
     }
 
     if (Engine::Render::RenderDevice::GetLiveResourceCount() != 0) {

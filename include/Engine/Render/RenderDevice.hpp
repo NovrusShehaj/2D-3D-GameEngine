@@ -68,6 +68,9 @@ class RenderDevice {
     bool ReadPixels(int x, int y, int width, int height, std::vector<unsigned char> &rgba) const;
 
     std::uint64_t GetDrawCallCount() const noexcept { return m_DrawCalls; }
+    // Vertex attribute locations enabled in the device's vertex array by the
+    // last Draw (bit n = location n). Exactly the last layout's locations.
+    std::uint32_t GetEnabledAttributeMask() const noexcept { return m_EnabledAttributes; }
     std::uint64_t GetStateChangeCount() const noexcept { return m_StateChanges; }
     std::uint64_t GetErrorCount() const noexcept { return m_ErrorCount; }
     void ResetCounters() noexcept;
@@ -85,6 +88,7 @@ class RenderDevice {
   private:
     Window *m_Window = nullptr;
     std::uint32_t m_VertexArray = 0;
+    std::uint32_t m_EnabledAttributes = 0;
     bool m_DepthTest = false;
     bool m_DepthWrite = true;
     BlendMode m_BlendMode = BlendMode::None;
