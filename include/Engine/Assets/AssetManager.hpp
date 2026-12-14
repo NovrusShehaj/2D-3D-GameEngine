@@ -60,7 +60,7 @@ class AssetManager {
                       "unsupported asset type");
         const auto cached = FindCached(relativePath, typeid(T));
         if (cached.index != 0)
-            return AssetHandle<T>(cached.index, cached.generation);
+            return AssetHandle<T>(cached.index, cached.generation, GetOwnerId());
         RawHandle raw;
         if constexpr (std::is_same_v<T, TextureAsset>) {
             raw = LoadTexture(relativePath);
@@ -73,27 +73,33 @@ class AssetManager {
         } else {
             raw = LoadJson(relativePath);
         }
-        return AssetHandle<T>(raw.index, raw.generation);
+        return AssetHandle<T>(raw.index, raw.generation, GetOwnerId());
     }
 
     template <typename T> T *Get(AssetHandle<T> handle) noexcept {
-        return static_cast<T *>(
-            GetRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T))));
+        return handle.GetOwner() == GetOwnerId()
+                   ? static_cast<T *>(GetRaw(handle.GetIndex(), handle.GetGeneration(),
+                                             std::type_index(typeid(T))))
+                   : nullptr;
     }
 
     template <typename T> const T *Get(AssetHandle<T> handle) const noexcept {
-        return static_cast<const T *>(
-            GetRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T))));
+        return handle.GetOwner() == GetOwnerId()
+                   ? static_cast<const T *>(GetRaw(handle.GetIndex(), handle.GetGeneration(),
+                                                   std::type_index(typeid(T))))
+                   : nullptr;
     }
 
     // Drops one reference; the asset is destroyed when the count reaches zero.
     template <typename T> bool Release(AssetHandle<T> handle) {
-        return ReleaseRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
+        return CheckOwner(handle.GetOwner()) &&
+               ReleaseRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
     }
 
     // Destroys the asset immediately and invalidates every handle to it.
     template <typename T> bool Unload(AssetHandle<T> handle) {
-        return UnloadRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
+        return CheckOwner(handle.GetOwner()) &&
+               UnloadRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
     }
 
     // P19: re-reads the asset's source file and replaces its content in place.
@@ -103,23 +109,38 @@ class AssetManager {
     // file has since become valid is replaced by the loaded content. Textures
     // keep their sampling filter.
     template <typename T> bool Reload(AssetHandle<T> handle, std::string &error) {
+        if (!CheckOwner(handle.GetOwner())) {
+            error = "handle belongs to another asset manager";
+            return false;
+        }
         return ReloadRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)),
                          error);
     }
 
     // The resolved file behind a handle (empty when stale or rejected).
     template <typename T> std::filesystem::path GetSourceFile(AssetHandle<T> handle) const {
-        return SourceFileRaw(handle.GetIndex(), handle.GetGeneration(), std::type_index(typeid(T)));
+        return handle.GetOwner() == GetOwnerId()
+                   ? SourceFileRaw(handle.GetIndex(), handle.GetGeneration(),
+                                   std::type_index(typeid(T)))
+                   : std::filesystem::path{};
     }
 
     template <typename T> std::uint32_t GetReferenceCount(AssetHandle<T> handle) const {
-        return GetReferenceCountRaw(handle.GetIndex(), handle.GetGeneration(),
-                                    std::type_index(typeid(T)));
+        return handle.GetOwner() == GetOwnerId()
+                   ? GetReferenceCountRaw(handle.GetIndex(), handle.GetGeneration(),
+                                          std::type_index(typeid(T)))
+                   : 0;
     }
 
     std::uint64_t GetLiveAssetCount() const noexcept;
+    // Number of source files this manager has read from disk (diagnostics and
+    // tests: a cache hit does not read).
+    std::uint64_t GetSourceReadCount() const noexcept;
+    // Process-unique id stamped into every handle this manager issues.
+    std::uint32_t GetOwnerId() const noexcept;
 
-    // Releases every cached asset. Handles become stale; count becomes zero.
+    // Releases every cached asset. Handles become stale (and stay stale after
+    // the manager loads again); count becomes zero.
     void Shutdown() noexcept;
 
     // Environment override, working-directory assets/, executable assets/, and
@@ -143,6 +164,7 @@ class AssetManager {
     RawHandle LoadJson(std::string_view relativePath);
 
     std::string CacheKey(std::string_view relativePath) const;
+    bool CheckOwner(std::uint32_t owner) const noexcept;
     RawHandle InsertAsset(std::string_view relativePath, std::type_index type,
                           std::shared_ptr<void> asset);
     void DestroySlot(std::size_t index) noexcept;

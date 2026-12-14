@@ -10,9 +10,11 @@
 #include "JsonParser.hpp"
 #include "StbImage.hpp"
 
+#include <atomic>
 #include <cstdlib>
 #include <fstream>
 #include <limits>
+#include <stdexcept>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -83,7 +85,9 @@ bool IsDirectory(const std::filesystem::path &path) {
     return std::filesystem::is_directory(path, error) && !error;
 }
 
-bool ReadFile(const std::filesystem::path &path, std::string &contents, std::string &error) {
+bool ReadFile(const std::filesystem::path &path, std::string &contents, std::string &error,
+              std::uint64_t &reads) {
+    ++reads;
     std::ifstream input(path, std::ios::binary);
     if (!input) {
         error = "cannot open file";
@@ -110,12 +114,25 @@ bool ReadFile(const std::filesystem::path &path, std::string &contents, std::str
 
 std::string TypeKey(std::type_index type) { return std::string(type.name()); }
 
+constexpr std::uint32_t kMaxSlotGeneration = 0xFFFFFFFFu;
+constexpr std::size_t kMaxSlots = 0xFFFFFFFEu; // handle indices are 1-based 32-bit
+
+std::uint32_t NextOwnerId() noexcept {
+    static std::atomic<std::uint32_t> counter{0};
+    std::uint32_t id = counter.fetch_add(1, std::memory_order_relaxed) + 1u;
+    if (id == 0) {
+        id = counter.fetch_add(1, std::memory_order_relaxed) + 1u;
+    }
+    return id;
+}
+
 } // namespace
 
 struct AssetManager::Impl {
     struct Slot {
         std::uint32_t generation = 1;
         bool used = false;
+        bool retired = false; // generation exhausted; never reused
         std::type_index type = std::type_index(typeid(void));
         std::string key;
         std::string relativePath;
@@ -128,6 +145,8 @@ struct AssetManager::Impl {
     Render::TextureFilter textureFilter = Render::TextureFilter::Linear;
     std::vector<Slot> slots;
     std::unordered_map<std::string, std::size_t> byKey;
+    std::uint32_t owner = NextOwnerId();
+    std::uint64_t sourceReads = 0;
 };
 
 AssetManager::AssetManager(Render::RenderDevice *renderer, std::filesystem::path root)
@@ -252,20 +271,29 @@ AssetManager::RawHandle AssetManager::InsertAsset(std::string_view relativePath,
     const auto existing = m_Impl->byKey.find(key);
     if (existing != m_Impl->byKey.end()) {
         Impl::Slot &slot = m_Impl->slots[existing->second];
+        if (slot.references == std::numeric_limits<std::uint32_t>::max()) {
+            throw std::overflow_error("asset reference count limit reached");
+        }
         ++slot.references;
         return {static_cast<std::uint32_t>(existing->second + 1), slot.generation};
     }
 
     std::size_t index = m_Impl->slots.size();
     for (std::size_t i = 0; i < m_Impl->slots.size(); ++i) {
-        if (!m_Impl->slots[i].used) {
+        if (!m_Impl->slots[i].used && !m_Impl->slots[i].retired) {
             index = i;
             break;
         }
     }
     if (index == m_Impl->slots.size()) {
+        if (m_Impl->slots.size() >= kMaxSlots) {
+            throw std::length_error("asset slot limit reached");
+        }
         m_Impl->slots.emplace_back();
     }
+    // Reserve the key map entry first so a failure cannot leave a used slot
+    // that the cache does not know about.
+    m_Impl->byKey.reserve(m_Impl->byKey.size() + 1);
 
     Impl::Slot &slot = m_Impl->slots[index];
     slot.used = true;
@@ -293,9 +321,10 @@ void AssetManager::DestroySlot(std::size_t index) noexcept {
     slot.key.clear();
     slot.relativePath.clear();
     slot.references = 0;
-    ++slot.generation;
-    if (slot.generation == 0) {
-        slot.generation = 1;
+    if (slot.generation == kMaxSlotGeneration) {
+        slot.retired = true; // never reissue a generation an old handle may hold
+    } else {
+        ++slot.generation;
     }
 }
 
@@ -385,13 +414,27 @@ void AssetManager::Shutdown() noexcept {
     m_Impl->byKey.clear();
 }
 
+std::uint64_t AssetManager::GetSourceReadCount() const noexcept {
+    return m_Impl ? m_Impl->sourceReads : 0;
+}
+
+std::uint32_t AssetManager::GetOwnerId() const noexcept { return m_Impl ? m_Impl->owner : 0; }
+
+bool AssetManager::CheckOwner(std::uint32_t owner) const noexcept {
+    if (owner == GetOwnerId()) {
+        return true;
+    }
+    Log::Warning("[assets] handle from another asset manager ignored");
+    return false;
+}
+
 AssetManager::RawHandle AssetManager::LoadAudio(std::string_view relativePath) {
     std::filesystem::path resolved;
     std::string error, encoded;
     auto asset = std::make_shared<AudioAsset>();
     if (!ResolvePath(relativePath, resolved))
         error = "path rejected";
-    else if (ReadFile(resolved, encoded, error)) {
+    else if (ReadFile(resolved, encoded, error, m_Impl->sourceReads)) {
         ma_decoder decoder;
         auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
         if (ma_decoder_init_memory(encoded.data(), encoded.size(), &config, &decoder) ==
@@ -423,7 +466,7 @@ AssetManager::RawHandle AssetManager::LoadText(std::string_view relativePath) {
         error = "path rejected";
     } else {
         std::string text;
-        if (ReadFile(resolved, text, error)) {
+        if (ReadFile(resolved, text, error, m_Impl->sourceReads)) {
             auto asset = std::make_shared<TextAsset>();
             asset->m_Text = std::move(text);
             asset->MarkLoaded(std::string(relativePath));
@@ -445,7 +488,7 @@ AssetManager::RawHandle AssetManager::LoadJson(std::string_view relativePath) {
         error = "path rejected";
     } else {
         std::string text;
-        if (ReadFile(resolved, text, error)) {
+        if (ReadFile(resolved, text, error, m_Impl->sourceReads)) {
             std::string parseError;
             if (asset->Parse(text, parseError)) {
                 asset->MarkLoaded(std::string(relativePath));
@@ -469,7 +512,7 @@ AssetManager::RawHandle AssetManager::LoadTexture(std::string_view relativePath)
         error = "no render device";
     } else {
         std::string bytes;
-        if (ReadFile(resolved, bytes, error)) {
+        if (ReadFile(resolved, bytes, error, m_Impl->sourceReads)) {
             std::vector<unsigned char> rgba;
             int width = 0;
             int height = 0;
@@ -552,7 +595,7 @@ bool AssetManager::ReloadRaw(std::uint32_t index, std::uint32_t generation, std:
         return false;
     }
     std::string bytes;
-    if (!ReadFile(resolved, bytes, error)) {
+    if (!ReadFile(resolved, bytes, error, m_Impl->sourceReads)) {
         return false;
     }
 
