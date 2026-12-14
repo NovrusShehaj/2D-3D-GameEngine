@@ -8,7 +8,19 @@
 //  * Colliders are axis-aligned boxes. Solid bodies block swept movement;
 //    triggers never block and report enter/exit pairs from EndStep(). A zero-
 //    area edge touch is not a trigger crossing; a pass-through within one step
-//    is. One-way colliders block only downward movement from above.
+//    is.
+//  * One-way colliders (ENG-P1-004) block a sweep only when the moving box
+//    starts with its bottom at or above the collider's top, moves downward,
+//    and the first contact is the top face. Entering through a side or from
+//    below passes through, and ignoreOneWay (drop-through) ignores them. An
+//    exact corner contact (top face and side reached at the same instant) is
+//    a landing. A body carried by a one-way platform is moved by the platform's
+//    displacement with ignoreBody = platform, so platform motion never pushes
+//    it through; moving the platform itself passes ignoreBody = rider.
+//  * After a blocking contact the box is snapped flush to the surface; the
+//    snapped edge is rounded outward when needed (ENG-P1-003), so a landing at
+//    any legal fractional coordinate never leaves the box overlapping the
+//    solid and the next Move never reports initial penetration.
 //  * Filters are symmetric: two bodies interact when each one's layer matches
 //    the other's mask.
 //  * Move() rejects a body that starts overlapping a solid (std::logic_error)

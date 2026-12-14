@@ -21,7 +21,10 @@ Rect Union(Rect b, Vec2 d) {
     return {std::min(b.x, b.x + d.x), std::min(b.y, b.y + d.y), b.width + std::abs(d.x),
             b.height + std::abs(d.y)};
 }
-Hit Sweep(Rect a, Vec2 d, Rect b) {
+// ENG-P1-004: `preferVertical` resolves an exact corner (both axes entering at
+// the same instant) as a vertical contact; one-way colliders use it so that a
+// diagonal landing on a platform's corner counts as a landing.
+Hit Sweep(Rect a, Vec2 d, Rect b, bool preferVertical = false) {
     float entry = -std::numeric_limits<float>::infinity();
     float leave = std::numeric_limits<float>::infinity();
     Vec2 normal;
@@ -42,7 +45,7 @@ Hit Sweep(Rect a, Vec2 d, Rect b) {
         float near = (blo - hi) / delta, far = (bhi - lo) / delta;
         if (near > far)
             std::swap(near, far);
-        if (near > entry) {
+        if (near > entry || (preferVertical && axis == 1 && near == entry)) {
             entry = near;
             normal =
                 axis == 0 ? Vec2{delta > 0 ? -1.0f : 1.0f, 0} : Vec2{0, delta > 0 ? -1.0f : 1.0f};
@@ -169,7 +172,11 @@ Hit World::BoxCast(Rect box, Vec2 d, Filter filter, BodyId ignore, bool ignoreOn
             continue;
         if (c.oneWay && (ignoreOneWay || d.y <= 0 || box.Bottom() > c.bounds.y))
             continue;
-        auto hit = Sweep(box, d, c.bounds);
+        auto hit = Sweep(box, d, c.bounds, c.oneWay);
+        // ENG-P1-004 (F05): a one-way collider blocks only an entry through its
+        // top face. A sweep that first reaches a side passes through it.
+        if (c.oneWay && hit.body && hit.normal.y >= 0)
+            continue;
         if (hit.body && (!best.body || hit.fraction < best.fraction)) {
             best = hit;
             best.body = id;
@@ -218,14 +225,25 @@ MoveResult World::Move(BodyId id, Vec2 d, bool ignoreOneWay, BodyId ignoreBody) 
         result.displacement += travel;
         if (!hit.body)
             break;
-        // Snap the collision coordinate exactly, avoiding accumulated round-off penetration.
+        // Snap the collision coordinate exactly, avoiding accumulated round-off
+        // penetration. ENG-P1-003 (F05): `target.y - box.height` is rounded, so
+        // the reconstructed edge `box.y + box.height` can land just inside the
+        // solid (e.g. a 10-unit box on y = 0.1). Step the snapped coordinate
+        // outward one float at a time until the edge is flush or clear; the
+        // far edges (x = Right(), y = Bottom()) are assigned exactly already.
         const Rect target = m_Bodies.at(hit.body).bounds;
-        if (hit.normal.x < 0)
+        if (hit.normal.x < 0) {
             box.x = target.x - box.width;
+            for (int step = 0; step < 64 && box.x + box.width > target.x; ++step)
+                box.x = std::nextafter(box.x, -std::numeric_limits<float>::infinity());
+        }
         if (hit.normal.x > 0)
             box.x = target.Right();
-        if (hit.normal.y < 0)
+        if (hit.normal.y < 0) {
             box.y = target.y - box.height;
+            for (int step = 0; step < 64 && box.y + box.height > target.y; ++step)
+                box.y = std::nextafter(box.y, -std::numeric_limits<float>::infinity());
+        }
         if (hit.normal.y > 0)
             box.y = target.Bottom();
         result.contacts.push_back(hit);
