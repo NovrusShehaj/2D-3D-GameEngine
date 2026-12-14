@@ -36,8 +36,9 @@ sudo pacman -S --needed cmake gcc glfw mesa
 ```
 
 If GLFW lives in a non-standard prefix, add `-DCMAKE_PREFIX_PATH=/that/prefix`
-to every configure command below. Windows (vcpkg `glfw3`) and macOS (Homebrew
-`glfw`) have CI job definitions but have not been verified yet; see
+to every configure command below. Windows (Visual Studio 2022 with vcpkg `glfw3`)
+is supported but not yet verified on a Windows machine; macOS is unsupported for
+now ([ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)). See the
 [release notes](release.md).
 
 ## 2. Build and test
@@ -108,7 +109,7 @@ need the archive. To package such a build anyway, say so explicitly:
 `python3 scripts/package_platformer.py --build-dir build/release --runtime system`;
 the package README then records the minimum `GLIBCXX` version it needs. The
 script always checks the executable's real linkage and refuses a mismatch.
-On Windows and macOS use `--build-dir build/release` (the option does not apply).
+On Windows use `--build-dir build/release` (the option does not apply).
 
 This writes `build/package/LumenLeap-<version>-<platform>.tar.gz` (a `.zip` on
 Windows) with a SHA-256 file and a per-file manifest. Archives are reproducible:
