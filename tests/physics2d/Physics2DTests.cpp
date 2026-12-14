@@ -1,5 +1,6 @@
 #include "Engine/Gameplay/CharacterController.hpp"
 #include "Engine/Render2D/Tilemap.hpp"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -277,6 +278,46 @@ void OneWayRules() {
         CHECK(solid.Move(s, {20, 30}).contacts.size() >= 1);
     }
 }
+// ENG-P1-009 (F11): a tapped jump peaks below a held one, also when the tap
+// was buffered in the air and released before landing (it used to launch at
+// full height because the release happened while falling).
+float ApexHeight(int pressTick, int releaseTick, float startY) {
+    World w;
+    w.Add({{-100, 100, 1000, 10}});
+    const auto body = w.Add({{0, startY, 8, 10}});
+    Gameplay::CharacterController c(body);
+    float lowest = startY;
+    bool launched = false;
+    for (int tick = 0; tick < 240; ++tick) {
+        Gameplay::CharacterInput input;
+        input.jumpPressed = tick == pressTick;
+        input.jumpHeld = tick >= pressTick && tick < releaseTick;
+        w.BeginStep();
+        c.Step(w, input, 1.0f / 60);
+        w.EndStep();
+        launched = launched || c.GetVelocity().y < 0;
+        if (launched) {
+            lowest = std::min(lowest, w.Get(body)->bounds.y);
+        }
+    }
+    return launched ? 90.0f - lowest : 0.0f; // rest height is y = 90
+}
+
+void TapAndHoldJumps() {
+    const float hold = ApexHeight(5, 1000, 90);
+    const float tap = ApexHeight(5, 6, 90);
+    const float sameTick = ApexHeight(5, 5, 90); // pressed and released within one tick
+    CHECK(hold > 0 && tap > 0 && sameTick > 0);
+    CHECK(tap < hold * 0.6f);
+    CHECK(sameTick <= tap);
+    // Buffered: falling from y = 60 (lands around tick 13); jump pressed at
+    // tick 8 within the 0.12 s buffer, released at tick 9, before landing.
+    const float bufferedTap = ApexHeight(8, 9, 60);
+    const float bufferedHold = ApexHeight(8, 1000, 60);
+    CHECK(bufferedTap > 0 && bufferedHold > 0);
+    CHECK(bufferedTap < bufferedHold * 0.6f);
+    CHECK(std::abs(bufferedHold - hold) < 1.0f);
+}
 std::vector<Vec2> Replay(int rate) {
     World w;
     w.Add({{-100, 100, 1000, 10}});
@@ -482,6 +523,7 @@ int main() {
         SliceRegressions();
         ConservativeContacts();
         OneWayRules();
+        TapAndHoldJumps();
         const auto baseline = Replay(60);
         for (int rate : {30, 60, 144, 1000}) {
             const auto trace = Replay(rate);

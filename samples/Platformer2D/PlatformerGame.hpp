@@ -16,6 +16,12 @@
 // ActionFrame consumed for that tick (live latch or replay). Rendering, audio,
 // particles, and wall-clock time never feed back into it, so a recording
 // reproduces the same per-tick hash at any render rate.
+//
+// ENG-P1-008 (F11): losing focus during play pauses the game through the
+// input stream: the next tick's ActionFrame carries a Pause tap, so the pause
+// is recorded and a replay pauses on the same tick. Recordings carry
+// `meta simulation <kSimulationVersion>`; a replay made with another version
+// is reported, because its per-tick hash is expected to differ.
 #pragma once
 
 #include "Engine/Input/ActionMap.hpp"
@@ -98,6 +104,12 @@ struct ResourceReport {
     std::uint64_t liveBodies = 0;
     std::uint64_t liveRenderResources = 0;
 };
+
+// Bumped whenever engine or game changes alter the per-tick simulation of the
+// same inputs (v2: ENG-P1-003/004 contact and one-way rules, ENG-P1-009
+// buffered/tapped jump release). Version 1 recordings have no `simulation`
+// metadata.
+inline constexpr int kSimulationVersion = 2;
 
 class Game {
   public:

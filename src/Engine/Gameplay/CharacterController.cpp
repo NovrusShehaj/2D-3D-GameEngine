@@ -25,12 +25,17 @@ void CharacterController::Step(Physics2D::World &world, CharacterInput input, fl
     m_Buffer = input.jumpPressed ? m_Tuning.jumpBuffer : std::max(0.0f, m_Buffer - dt);
     m_Drop = input.dropThrough ? 0.2f : std::max(0.0f, m_Drop - dt);
     m_Velocity.x = std::clamp(input.horizontal, -1.0f, 1.0f) * m_Tuning.speed;
+    bool launched = false;
     if ((input.jumpPressed || m_Buffer > 0) && (m_Grounded || m_Coyote > 0) && m_Drop == 0) {
         m_Velocity.y = -m_Tuning.jumpSpeed;
         m_Buffer = 0;
         m_Coyote = 0;
+        launched = true;
     }
-    if (m_JumpHeld && !input.jumpHeld && m_Velocity.y < 0)
+    // ENG-P1-009 (F11): a jump that starts with the button already up (a
+    // same-tick tap, or a buffered press released before landing) is cut like
+    // a release, so a tap never reaches the height of a held jump.
+    if (((m_JumpHeld && !input.jumpHeld) || (launched && !input.jumpHeld)) && m_Velocity.y < 0)
         m_Velocity.y *= m_Tuning.jumpReleaseFactor;
     m_JumpHeld = input.jumpHeld;
     m_Velocity.y = std::min(m_Tuning.maxFallSpeed, m_Velocity.y + m_Tuning.gravity * dt);

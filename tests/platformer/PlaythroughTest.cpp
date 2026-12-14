@@ -150,6 +150,8 @@ class Harness final : public Engine::Application {
         }
     }
     void Shutdown() override { final = game.Shutdown(); }
+    // ENG-P1-008: deliver window events (focus) exactly as the shipped sample does.
+    void OnWindowEvent(const Engine::WindowEvent &event) override { game.OnWindowEvent(event); }
 
     Platformer::Game game;
     Platformer::ResourceReport final;
@@ -418,6 +420,7 @@ bool LoadFixture(Fixture &fixture) {
 }
 
 void ExpectStatsMatch(const Platformer::Game &game, const Engine::ActionRecording &recording) {
+    EXPECT(recording.GetMetadata("simulation") == std::to_string(Platformer::kSimulationVersion));
     const Platformer::GameStats &stats = game.GetStats();
     EXPECT(stats.victory);
     EXPECT(stats.levelsCompleted == 2);
@@ -536,6 +539,7 @@ void CheckContinueFromSave(const Fixture &fixture) {
     Engine::Vec2 respawn;
     int coins = 0;
     int deaths = 0;
+    int available = 0; // ENG-P1-009: the uninterrupted run's denominator in level 2
     {
         Harness app(options);
         app.frameLimit = fixture.recording.GetFrameCount();
@@ -545,6 +549,7 @@ void CheckContinueFromSave(const Fixture &fixture) {
                 checkpoint = harness.game.GetCheckpointId();
                 coins = harness.game.GetStats().coins;
                 deaths = harness.game.GetStats().deaths;
+                available = harness.game.GetStats().coinsAvailable;
                 harness.game.RequestQuit();
             }
         };
@@ -584,6 +589,54 @@ void CheckContinueFromSave(const Fixture &fixture) {
                 EXPECT(std::fabs(player.bounds.y - respawn.y) < 3.0f);
                 EXPECT(harness.game.GetStats().coins == coins);
                 EXPECT(harness.game.GetStats().deaths == deaths);
+                // ENG-P1-009 (F11): the continued run's HUD/victory denominator
+                // equals the uninterrupted run's (level 1 + level 2 coins).
+                EXPECT(available == 55);
+                EXPECT(harness.game.GetStats().coinsAvailable == available);
+                harness.game.RequestQuit();
+            }
+        };
+        app.Run();
+        Fake::Reset();
+        EXPECT(checked);
+        ExpectNoResources(app);
+    }
+
+    // ENG-P1-009: an older slot (the v1 field set written at the start of level
+    // 2, before any checkpoint or coin mask existed in it) still continues
+    // into level 2 with the same denominator.
+    std::filesystem::remove_all(saves);
+    std::filesystem::create_directories(saves);
+    Engine::Gameplay::SaveData older;
+    older.SetInt("schema", 1);
+    older.SetInt("level", 1);
+    older.SetInt("coins.banked", 21);
+    older.SetInt("deaths", 2);
+    older.SetInt("stomps", 1);
+    older.SetInt("ticks", 1500);
+    std::string error;
+    EXPECT(Engine::Gameplay::SaveFile::Write(saves / "slot0.save", older, error));
+    UseLockstepClock();
+    {
+        Harness app(BaseOptions(saves));
+        app.frameLimit = 200;
+        std::uint64_t frame = 0;
+        Fake::poll = [&] {
+            if (frame == 10) {
+                Fake::Key(app.GetWindow(), GLFW_KEY_ENTER, GLFW_PRESS);
+                Fake::Key(app.GetWindow(), GLFW_KEY_ENTER, GLFW_RELEASE);
+            }
+            ++frame;
+        };
+        bool checked = false;
+        app.onTick = [&](Harness &harness) {
+            if (!checked && harness.game.GetStateName() == "play") {
+                checked = true;
+                EXPECT(harness.game.GetLevelIndex() == 1);
+                EXPECT(harness.game.GetCheckpointId().empty());
+                EXPECT(harness.game.GetStats().coins == 21);
+                EXPECT(harness.game.GetStats().deaths == 2);
+                EXPECT(harness.game.GetStats().coinsAvailable == 55);
                 harness.game.RequestQuit();
             }
         };
@@ -593,6 +646,79 @@ void CheckContinueFromSave(const Fixture &fixture) {
         ExpectNoResources(app);
     }
     std::filesystem::remove_all(saves);
+}
+
+// ENG-P1-008 (F11): losing focus during play pauses through the input stream,
+// so a live session with a forced focus pause and its recording replay to the
+// identical tick count and hash, and both visit the pause menu. Previously the
+// pause was pushed from the window event outside any tick, the recording did
+// not contain it, and the replay (which never pauses) diverged.
+void CheckFocusPauseIsRecorded(const Fixture &fixture) {
+    std::cout << "[ RUN  ] focus-loss pause is recorded and replays identically\n";
+    UseLockstepClock();
+    const auto saves = FreshDirectory("focus");
+    Platformer::GameOptions options = BaseOptions(saves);
+    options.record = true;
+    options.pauseOnFocusLoss = true;
+    Engine::ActionRecording recorded;
+    std::uint64_t liveHash = 0;
+    std::uint64_t liveTicks = 0;
+    std::set<std::string> liveStates;
+    std::uint64_t lostAt = 0;
+    {
+        Harness app(options);
+        app.frameLimit = 900;
+        std::uint64_t frame = 0;
+        std::size_t next = 0;
+        Fake::poll = [&] {
+            while (next < fixture.keys.size() && fixture.keys[next].frame == frame) {
+                Fake::Key(app.GetWindow(), fixture.keys[next].key, fixture.keys[next].action);
+                ++next;
+            }
+            if (lostAt == 0 && frame >= 300 && app.game.GetStateName() == "play") {
+                Fake::Focus(app.GetWindow(), 0);
+                lostAt = frame;
+            } else if (lostAt != 0 && frame == lostAt + 20) {
+                Fake::Focus(app.GetWindow(), 1);
+                Fake::Key(app.GetWindow(), GLFW_KEY_ESCAPE, GLFW_PRESS);
+                Fake::Key(app.GetWindow(), GLFW_KEY_ESCAPE, GLFW_RELEASE);
+            }
+            ++frame;
+        };
+        app.onTick = [&](Harness &harness) { liveStates.insert(harness.game.GetStateName()); };
+        app.Run();
+        Fake::Reset();
+        recorded = app.game.GetRecording();
+        liveHash = app.game.GetHash();
+        liveTicks = app.game.GetTick();
+        ExpectNoResources(app);
+    }
+    EXPECT(lostAt != 0);
+    EXPECT(liveStates.count("pause") == 1);
+    EXPECT(recorded.GetMetadata("simulation") == std::to_string(Platformer::kSimulationVersion));
+    EXPECT(recorded.GetFrameCount() == liveTicks);
+
+    const auto replaySaves = FreshDirectory("focus-replay");
+    UseLockstepClock();
+    Platformer::GameOptions replay = BaseOptions(replaySaves);
+    replay.replay = &recorded;
+    std::set<std::string> replayStates;
+    {
+        Harness app(replay);
+        app.frameLimit = liveTicks;
+        app.onTick = [&](Harness &harness) { replayStates.insert(harness.game.GetStateName()); };
+        app.Run();
+        Fake::Reset();
+        EXPECT(app.game.GetTick() == liveTicks);
+        EXPECT(app.game.GetHash() == liveHash);
+        EXPECT(replayStates.count("pause") == 1);
+        ExpectNoResources(app);
+        std::cout << "  focus_lost_frame=" << lostAt << " ticks=" << liveTicks
+                  << " live_hash=" << Platformer::HashToHex(liveHash)
+                  << " replay_hash=" << Platformer::HashToHex(app.game.GetHash()) << '\n';
+    }
+    std::filesystem::remove_all(saves);
+    std::filesystem::remove_all(replaySaves);
 }
 
 // P12 rebinding round trip through menus driven by fake keyboard events:
@@ -731,6 +857,7 @@ int main(int argc, char **argv) {
             CheckKeyScriptPlaythrough(fixture);
             CheckRenderRateIndependence(fixture);
             CheckContinueFromSave(fixture);
+            CheckFocusPauseIsRecorded(fixture);
             CheckRebindingThroughMenus();
             CheckSoak(fixture, 3.0);
         } else {

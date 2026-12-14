@@ -224,6 +224,7 @@ struct Game::Impl {
     Hasher hash;
     std::uint64_t lastRunHash = 0;
     int victoryTicks = -1;
+    bool focusPausePending = false; // ENG-P1-008: pause on the next tick, via the input
     bool quit = false;
     bool initialized = false;
     bool shutdown = false;
@@ -272,6 +273,8 @@ struct Game::Impl {
 
     // --- Levels -----------------------------------------------------------
     void LoadLevel(int index, const Engine::Gameplay::SaveData *resume);
+    // ENG-P1-009: coins a level contains, read from its map (the level manifest).
+    int CountLevelCoins(int index);
     void UnloadLevel();
     void SpawnPlayer(Vec2 position);
     void StepLevel(float dt);
@@ -461,6 +464,22 @@ void Game::Impl::SaveProgress(int levelIndex, bool keepCheckpoint) {
 // ---------------------------------------------------------------------------
 // Level loading
 // ---------------------------------------------------------------------------
+
+int Game::Impl::CountLevelCoins(int index) {
+    Render2D::TiledMap map;
+    std::string error;
+    if (!Render2D::TiledLoader::Load(*assets, kLevelPaths[index], map, error)) {
+        throw std::runtime_error(std::string("could not load ") + kLevelPaths[index] + ": " +
+                                 error);
+    }
+    int coins = 0;
+    for (const Render2D::TiledLayer &layer : map.layers) {
+        for (const Render2D::TiledObject &object : layer.objects) {
+            coins += object.type == "coin" ? 1 : 0;
+        }
+    }
+    return coins;
+}
 
 void Game::Impl::LoadLevel(int index, const Engine::Gameplay::SaveData *resume) {
     UnloadLevel();
@@ -1456,6 +1475,13 @@ class PlayState final : public GameState {
                 m_Level = static_cast<int>(
                     std::clamp<std::int64_t>(data.GetInt("level"), 0, Game::kLevelCount - 1));
                 m_Game.stats = GameStats{};
+                // ENG-P1-009 (F11): an uninterrupted run counts the coins of
+                // every level it entered; a continued run must show the same
+                // denominator, derived from the level maps (works for saves
+                // written before this fix too).
+                for (int earlier = 0; earlier < m_Level; ++earlier) {
+                    m_Game.stats.coinsAvailable += m_Game.CountLevelCoins(earlier);
+                }
                 m_Game.stats.coins = static_cast<int>(data.GetInt("coins.banked"));
                 m_Game.stats.deaths = static_cast<int>(data.GetInt("deaths"));
                 m_Game.stats.stomps = static_cast<int>(data.GetInt("stomps"));
@@ -1594,6 +1620,14 @@ Game::~Game() { Shutdown(); }
 
 void Game::Initialize(Window &window) {
     Impl &game = *m_Impl;
+    if (game.options.replay != nullptr) {
+        const std::string version = game.options.replay->GetMetadata("simulation", "1");
+        if (version != std::to_string(kSimulationVersion)) {
+            Log::Warning("[platformer] replay was recorded with simulation version ", version,
+                         "; this build is version ", kSimulationVersion,
+                         ", so the run and its hash may differ");
+        }
+    }
     if (game.initialized) {
         throw std::logic_error("Game::Initialize called twice");
     }
@@ -1667,8 +1701,20 @@ void Game::FixedUpdate(float deltaTime) {
         }
     } else {
         game.input = game.latch.Consume();
+        // ENG-P1-008 (F11): a focus loss during play becomes a Pause tap in this
+        // tick's frame, so it is recorded and replays pause on the same tick.
+        if (game.focusPausePending) {
+            game.focusPausePending = false;
+            const GameState *top = game.stack.GetTop();
+            if (game.level && top != nullptr && std::strcmp(top->GetName(), "play") == 0) {
+                game.input.Set(Pause, false, true, true, 0);
+            }
+        }
     }
     if (game.options.record) {
+        if (game.recording.GetFrameCount() == 0) {
+            game.recording.SetMetadata("simulation", std::to_string(kSimulationVersion));
+        }
         game.recording.Append(game.input);
     }
     game.stack.FixedUpdate(deltaTime);
@@ -1755,12 +1801,11 @@ void Game::OnWindowEvent(const WindowEvent &event) {
         game.actions.Reset();
         game.latch.Reset();
     }
-    // Pausing on focus loss changes the simulation, so replays never do it.
-    if (!focused && game.options.pauseOnFocusLoss && game.options.replay == nullptr && game.level &&
-        game.stack.GetTop() != nullptr &&
-        std::strcmp(game.stack.GetTop()->GetName(), "play") == 0) {
-        game.stack.Push(std::make_unique<PauseState>(game));
-        game.stack.ApplyPending();
+    // Pausing on focus loss changes the simulation, so it goes through the
+    // recorded input (see FixedUpdate); a replay reproduces the recorded tap
+    // instead of reacting to its own window focus.
+    if (!focused && game.options.pauseOnFocusLoss && game.options.replay == nullptr) {
+        game.focusPausePending = true;
     }
 }
 
