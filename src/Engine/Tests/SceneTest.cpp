@@ -2,6 +2,7 @@
 // P09: entity lifetime, components, ordered systems, events, serialization,
 // version rejection, fixture round-trip, and scene transition.
 #include "Engine/Scene/Scene.hpp"
+#include "AllocationProbe.hpp"
 #include "Engine/Assets/AssetManager.hpp"
 #include "Engine/Scene/SceneManager.hpp"
 #include "Engine/Scene/SceneSerializer.hpp"
@@ -12,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <new>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -373,4 +375,124 @@ ENGINE_TEST(scene, manager_failed_transition_keeps_the_active_scene) {
         CHECK(assets.GetLiveAssetCount() == 0);
     }
     std::filesystem::remove_all(directory);
+}
+
+// ---------------------------------------------------------------------------
+// ENG-P1-001 (F02): lifetime domains
+// ---------------------------------------------------------------------------
+
+namespace Engine::Scene {
+// Test-only seam declared as a friend in Scene.hpp: jump a slot's generation
+// to the edge of the 32-bit range instead of looping four billion times.
+struct SceneTestAccess {
+    static void SetGeneration(Scene &scene, Entity entity, std::uint32_t generation) {
+        scene.m_Entities[entity.index - 1u].generation = generation;
+    }
+};
+} // namespace Engine::Scene
+
+ENGINE_TEST(scene, cleared_scene_rejects_old_handles) {
+    Scene scene;
+    const Entity old = scene.CreateEntity();
+    scene.Add(old, Tag{"old"});
+    const std::uint32_t world = scene.GetWorldId();
+    scene.Clear();
+    CHECK(scene.GetWorldId() != world);
+    const Entity next = scene.CreateEntity();
+    scene.Add(next, Tag{"next"});
+    CHECK(next.GetIndex() == old.GetIndex() && next.GetGeneration() == old.GetGeneration());
+    CHECK(old != next);
+    CHECK(!scene.IsAlive(old));
+    CHECK(scene.IsAlive(next));
+    CHECK(scene.Get<Tag>(old) == nullptr);
+    CHECK(!scene.Has<Tag>(old));
+    CHECK(!scene.Remove<Tag>(old));
+    CHECK(!scene.DestroyEntity(old));
+    REQUIRE_THROWS_AS(scene.Add(old, Tag{"stale"}), std::invalid_argument);
+    REQUIRE(scene.Get<Tag>(next) != nullptr);
+    CHECK(scene.Get<Tag>(next)->name == "next");
+
+    // A successful load into the scene also starts a new domain.
+    std::string json;
+    std::string error;
+    REQUIRE(SceneSerializer::Save(scene, json, error));
+    REQUIRE(SceneSerializer::Load(json, scene, error));
+    CHECK(!scene.IsAlive(next));
+    CHECK(scene.GetEntityCount() == 1);
+    CHECK(scene.IsAlive(scene.GetEntities().front()));
+}
+
+ENGINE_TEST(scene, foreign_scene_handles_are_rejected) {
+    Scene first;
+    Scene second;
+    const Entity a = first.CreateEntity();
+    const Entity b = second.CreateEntity();
+    first.Add(a, Tag{"first"});
+    second.Add(b, Tag{"second"});
+    CHECK(a.GetIndex() == b.GetIndex() && a.GetGeneration() == b.GetGeneration());
+    CHECK(a != b);
+    CHECK(!second.IsAlive(a) && !first.IsAlive(b));
+    CHECK(second.Get<Tag>(a) == nullptr && first.Get<Tag>(b) == nullptr);
+    CHECK(!second.DestroyEntity(a));
+    CHECK(second.IsAlive(b));
+    CHECK(Entity{} != a && !first.IsAlive(Entity{}));
+}
+
+ENGINE_TEST(scene, wrapped_generations_retire_their_slot) {
+    Scene scene;
+    Entity entity = scene.CreateEntity();
+    Engine::Scene::SceneTestAccess::SetGeneration(scene, entity, Scene::kMaxGeneration - 1u);
+    entity = scene.GetEntities().front();
+    CHECK(entity.GetGeneration() == Scene::kMaxGeneration - 1u);
+    CHECK(scene.DestroyEntity(entity));
+    const Entity last = scene.CreateEntity(); // reuses the slot at the final generation
+    CHECK(last.GetIndex() == entity.GetIndex() && last.GetGeneration() == Scene::kMaxGeneration);
+    CHECK(scene.DestroyEntity(last));
+    const Entity fresh = scene.CreateEntity(); // the exhausted slot is never reissued
+    CHECK(fresh.GetIndex() != entity.GetIndex());
+    CHECK(!scene.IsAlive(entity) && !scene.IsAlive(last) && scene.IsAlive(fresh));
+    for (std::uint32_t generation : {0u, 1u, 2u, Scene::kMaxGeneration}) {
+        CHECK(!scene.IsAlive(Entity{entity.GetIndex(), generation, scene.GetWorldId()}));
+    }
+}
+
+ENGINE_TEST(scene, failed_allocation_leaves_scene_and_handles_intact) {
+    Scene scene;
+    const Entity keeper = scene.CreateEntity();
+    scene.Add(keeper, Tag{"keeper"});
+    std::size_t failures = 0;
+    for (int point = 0; point < 40; ++point) {
+        const std::size_t before = scene.GetEntityCount();
+        Entity created;
+        Probe::failAfter = point;
+        try {
+            created = scene.CreateEntity();
+            scene.Add(created, Tag{"a component name long enough to need the heap"});
+            scene.Add(created, Transform2D{{1.0f, 2.0f}, {1.0f, 1.0f}, 0.0f});
+        } catch (const std::bad_alloc &) {
+            ++failures;
+        }
+        Probe::failAfter = -1;
+        // Either the entity exists or the count is unchanged; pools never hold
+        // a component for a dead or missing entity.
+        CHECK(scene.GetEntityCount() == before || scene.IsAlive(created));
+        for (const Entity entity : scene.View<Tag>()) {
+            CHECK(scene.IsAlive(entity) && scene.Get<Tag>(entity) != nullptr);
+        }
+        for (const Entity entity : scene.View<Transform2D>()) {
+            CHECK(scene.IsAlive(entity) && scene.Get<Transform2D>(entity) != nullptr);
+        }
+        REQUIRE(scene.Get<Tag>(keeper) != nullptr);
+        CHECK(scene.Get<Tag>(keeper)->name == "keeper");
+    }
+    CHECK(failures > 0);
+    // DestroyEntity reserves nothing at runtime: it succeeds with every
+    // allocation failing and does not even attempt one.
+    for (const Entity entity : scene.GetEntities()) {
+        Probe::failAfter = 0;
+        CHECK(scene.DestroyEntity(entity));
+        CHECK(Probe::failAfter == 0);
+        Probe::failAfter = -1;
+    }
+    CHECK(scene.GetEntityCount() == 0);
 }
