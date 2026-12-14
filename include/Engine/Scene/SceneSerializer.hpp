@@ -2,6 +2,17 @@
 //
 // P09: versioned, deterministic JSON scene format. Version 1 is the current
 // format; newer versions fail clearly and are never silently downgraded.
+//
+// ENG-P0-004 (F03): Load is transactional. The document is decoded and
+// validated into staged storage first: `entities` must be an array of objects,
+// every entity (including one with no components) is created, only the known
+// component keys and fields are accepted, numbers must be finite and
+// representable (integers for layer/order), and absent fields keep their
+// defaults. Only when the whole document is valid are the staged entities and
+// components exchanged into `scene`; its systems and event subscriptions are
+// kept. On any failure `scene` is left exactly as it was and `error` names the
+// first offending path. Version 2 (the draft D12 hierarchy format) is
+// reserved and must follow the same staged-commit rule when it is added.
 #pragma once
 
 #include "Engine/Scene/Scene.hpp"

@@ -135,6 +135,7 @@ set(ENGINE_SOURCES
     src/Engine/Input/InputNames.cpp
     src/Engine/Audio/AudioSystem.cpp
     src/Engine/Assets/AssetManager.cpp
+    src/Engine/Assets/CheckedValue.cpp
     src/Engine/Assets/JsonAsset.cpp
     src/Engine/Core/Application.cpp
     src/Engine/Core/Log.cpp
