@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <limits>
 #include <memory>
 #include <string>
@@ -357,6 +358,94 @@ ENGINE_TEST(gameplay, action_bindings_round_trip_and_reject_invalid) {
                               error));
     CHECK(loaded.GetBindings(loadedJump).size() == 1);
     CHECK(loaded.GetBindings(loadedJump)[0].device == BindingDevice::MouseButton);
+}
+
+// ENG-P0-005 (F08): a malformed shape is an error, never "no bindings", and a
+// rejected file changes nothing (bindings, dead zones, or suppressions).
+ENGINE_TEST(gameplay, malformed_binding_shapes_never_clear_bindings) {
+    ActionMap map;
+    const ActionId jump = map.AddAction("jump", ActionType::Button);
+    const ActionId move = map.AddAction("move", ActionType::Axis, 0.3f);
+    map.SetBindings(jump, {InputBinding::FromKey(Key::Space)});
+    map.SetBindings(move, {InputBinding::FromKey(Key::A, -1.0f)});
+    const std::string before = map.SaveBindings();
+    const std::string head = R"({"format":"GameEngine.InputBindings","version":1,"actions":)";
+    const struct {
+        std::string json;
+        const char *expect;
+    } cases[] = {
+        {head + R"([{"name":"jump","bindings":false}]})", "bindings"},
+        {head + R"([{"name":"jump","bindings":{}}]})", "bindings"},
+        {head + R"([{"name":"jump"}]})", "bindings"},
+        {head + R"([{"name":"jump","bindings":[7]}]})", "bindings.0"},
+        {head + R"([{"name":"jump","bindings":[{"device":"Key","code":"K","scale":"1"}]}]})",
+         "scale"},
+        {head + R"([{"name":"jump","bindings":[{"device":"Key","code":"K","sclae":1}]}]})",
+         "sclae"},
+        {head + R"([{"name":"jump","bindings":[{"device":1,"code":"K"}]}]})", "device"},
+        {head + R"([{"name":"jump","deadZone":"0.2","bindings":[]}]})", "dead zone"},
+        {head + R"([{"name":7,"bindings":[]}]})", "name"},
+        {head + R"([5]})", "actions.0"},
+        {head + R"({}})", "actions"},
+        {head + R"(false})", "actions"},
+        {R"({"format":"GameEngine.InputBindings","version":1})", "actions"},
+        {R"({"format":"GameEngine.InputBindings","version":"1","actions":[]})", "version"},
+        {head + R"([], "extra":1})", "extra"},
+        {head + R"([]} trailing)", "JSON"},
+        {head + "[" + std::string(200, '[') + std::string(200, ']') + "]}", "JSON"},
+    };
+    for (const auto &item : cases) {
+        std::string error;
+        CHECK(!map.LoadBindings(item.json, error));
+        const bool named = error.find(item.expect) != std::string::npos;
+        CHECK(named);
+        if (!named) {
+            std::cerr << "  binding case " << item.json << ": " << error << '\n';
+        }
+        CHECK(map.SaveBindings() == before);
+    }
+    // Size limits: file bytes, action count, and bindings per action.
+    std::string error;
+    CHECK(!map.LoadBindings(std::string(ActionMap::kMaxBindingFileBytes + 1, ' '), error));
+    CHECK(error.find("exceeds") != std::string::npos);
+    std::string manyActions = head + "[";
+    for (std::size_t i = 0; i <= ActionMap::kMaxBindingFileActions; ++i) {
+        manyActions += std::string(i == 0 ? "" : ",") + R"({"name":"a)" + std::to_string(i) +
+                       R"(","bindings":[]})";
+    }
+    CHECK(!map.LoadBindings(manyActions + "]}", error));
+    std::string manyBindings = head + R"([{"name":"jump","bindings":[)";
+    for (std::size_t i = 0; i <= ActionMap::kMaxBindingsPerAction; ++i) {
+        manyBindings += std::string(i == 0 ? "" : ",") + R"({"device":"Key","code":"K"})";
+    }
+    CHECK(!map.LoadBindings(manyBindings + "]}]}", error));
+    CHECK(map.SaveBindings() == before);
+    // A valid file still loads, and an action with an empty list is cleared on purpose.
+    CHECK(map.LoadBindings(head + R"([{"name":"jump","bindings":[]}]})", error));
+    CHECK(map.GetBindings(jump).empty() && map.GetBindings(move).size() == 1);
+}
+
+// ENG-P0-005 (F08): reads are bounded before buffering.
+ENGINE_TEST(gameplay, file_reads_are_capped) {
+    const auto directory = TempDirectory("readcap");
+    Spit(directory / "exact.bin", std::string(1024, 'x'));
+    Spit(directory / "over.bin", std::string(1025, 'x'));
+    std::string out = "stale";
+    std::string error;
+    CHECK(Gameplay::ReadFile(directory / "exact.bin", out, error, 1024) && out.size() == 1024);
+    CHECK(!Gameplay::ReadFile(directory / "over.bin", out, error, 1024));
+    CHECK(out.empty() && error.find("larger than") != std::string::npos);
+    // An oversized primary save is unreadable; Read falls back to the backup.
+    const auto path = directory / "slot.save";
+    Gameplay::SaveData data;
+    data.SetInt("level", 4);
+    REQUIRE(Gameplay::SaveFile::Write(path, data, error));
+    REQUIRE(Gameplay::SaveFile::Write(path, data, error));
+    Spit(path, std::string(static_cast<std::size_t>(Gameplay::SaveFile::kMaxFileBytes) + 1, ' '));
+    Gameplay::SaveData loaded;
+    const auto result = Gameplay::SaveFile::Read(path, loaded);
+    CHECK(result.Ok() && result.fromBackup && loaded == data);
+    std::filesystem::remove_all(directory);
 }
 
 ENGINE_TEST(gameplay, action_recording_round_trip_and_strict_parse) {

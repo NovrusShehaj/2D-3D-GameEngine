@@ -105,6 +105,8 @@ struct SaveReadResult {
 class SaveFile {
   public:
     static constexpr std::uint32_t kFormatVersion = 1;
+    // Largest save file Read/Write will handle (ENG-P0-005).
+    static constexpr std::uintmax_t kMaxFileBytes = 8u * 1024u * 1024u;
 
     static std::string Serialize(const SaveData &data);
     // Ok, Corrupt (malformed/checksum/type errors), or VersionTooNew.
@@ -121,8 +123,14 @@ class SaveFile {
 // Writes bytes through the temp-file/fsync/backup/rename sequence described
 // above. Creates the parent directory when needed.
 bool WriteFileAtomic(const std::filesystem::path &path, std::string_view bytes, std::string &error);
-// Reads a whole file; false with an error message when it cannot be read.
-bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &error);
+// ENG-P0-005 (F08): reads are bounded. A file larger than maxBytes is rejected
+// before it is buffered (and a file that grows past it while being read).
+inline constexpr std::uintmax_t kMaxReadFileBytes = 64u * 1024u * 1024u;
+
+// Reads a whole file of at most maxBytes; false with an error message when it
+// cannot be read or is too large (`out` is then empty).
+bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &error,
+              std::uintmax_t maxBytes = kMaxReadFileBytes);
 
 // Per-user writable data directory for an application name restricted to
 // [A-Za-z0-9 _.-]: $XDG_DATA_HOME/<name> or ~/.local/share/<name> on Linux,

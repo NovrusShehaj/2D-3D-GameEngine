@@ -593,6 +593,11 @@ SaveStatus SaveFile::Parse(std::string_view text, SaveData &out, std::string &er
 }
 
 bool SaveFile::Write(const std::filesystem::path &path, const SaveData &data, std::string &error) {
+    const std::string serialized = Serialize(data);
+    if (serialized.size() > kMaxFileBytes) {
+        error = "save data exceeds " + std::to_string(kMaxFileBytes) + " bytes";
+        return false;
+    }
     // ENG-P0-002: only a primary that parses as a supported save may become the
     // backup; a corrupt primary leaves the (possibly only good) backup alone,
     // and a primary written by a newer version is never replaced.
@@ -619,7 +624,7 @@ bool SaveFile::Write(const std::filesystem::path &path, const SaveData &data, st
         }
         return PrimaryPolicy::Keep;
     };
-    return ReplaceFile(path, Serialize(data), options, error);
+    return ReplaceFile(path, serialized, options, error);
 }
 
 SaveReadResult SaveFile::Read(const std::filesystem::path &path, SaveData &out) {
@@ -633,7 +638,7 @@ SaveReadResult SaveFile::Read(const std::filesystem::path &path, SaveData &out) 
             return false;
         }
         std::string text;
-        if (!ReadFile(candidate, text, attempt.error)) {
+        if (!ReadFile(candidate, text, attempt.error, kMaxFileBytes)) {
             attempt.status = SaveStatus::IoError;
             return false;
         }
@@ -678,20 +683,38 @@ bool SaveFile::Delete(const std::filesystem::path &path, std::string &error) {
 // Files
 // ---------------------------------------------------------------------------
 
-bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &error) {
+bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &error,
+              std::uintmax_t maxBytes) {
     out.clear();
+    std::error_code code;
+    const std::uintmax_t size = std::filesystem::file_size(path, code);
+    if (!code && size > maxBytes) {
+        error = path.string() + " is larger than " + std::to_string(maxBytes) + " bytes";
+        return false;
+    }
     std::ifstream input(path, std::ios::binary);
     if (!input) {
         error = "could not open " + path.string();
         return false;
     }
-    std::ostringstream buffer;
-    buffer << input.rdbuf();
+    // Read in bounded chunks so a file that grows while it is read (or whose
+    // size could not be queried) still cannot exceed the limit.
+    std::string buffer;
+    char chunk[64 * 1024];
+    while (input) {
+        input.read(chunk, sizeof(chunk));
+        const auto count = static_cast<std::size_t>(input.gcount());
+        if (count > maxBytes - buffer.size()) {
+            error = path.string() + " is larger than " + std::to_string(maxBytes) + " bytes";
+            return false;
+        }
+        buffer.append(chunk, count);
+    }
     if (input.bad()) {
         error = "could not read " + path.string();
         return false;
     }
-    out = buffer.str();
+    out = std::move(buffer);
     return true;
 }
 
