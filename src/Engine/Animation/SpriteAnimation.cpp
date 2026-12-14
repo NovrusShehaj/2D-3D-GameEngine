@@ -3,6 +3,8 @@
 #include "Engine/Animation/SpriteAnimation.hpp"
 
 #include <cmath>
+#include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -59,33 +61,64 @@ void SpriteAnimator::SetSpeed(float speed) noexcept {
     m_Speed = std::isfinite(speed) && speed > 0.0f ? speed : 0.0f;
 }
 
+void SpriteAnimator::AddLoops(double loops) noexcept {
+    constexpr std::uint32_t kMax = std::numeric_limits<std::uint32_t>::max();
+    if (!(loops > 0.0)) {
+        return;
+    }
+    const double room = static_cast<double>(kMax - m_Loops);
+    m_Loops = loops >= room ? kMax : m_Loops + static_cast<std::uint32_t>(loops);
+}
+
 void SpriteAnimator::Update(float deltaTime) noexcept {
     if (m_Clip == nullptr || m_Finished || !std::isfinite(deltaTime) || deltaTime <= 0.0f) {
         return;
     }
-    m_FrameTime += deltaTime * m_Speed;
-    // Bound the work for pathological dt: whole loops are skipped arithmetically.
-    const float clipDuration = m_Clip->GetDuration();
-    if (m_Clip->loop && m_FrameTime > clipDuration * 4.0f) {
-        const float loops = std::floor(m_FrameTime / clipDuration);
-        m_FrameTime -= loops * clipDuration;
-        m_Loops += static_cast<std::uint32_t>(loops);
-        m_Frame = 0;
+    const std::vector<AnimationFrame> &frames = m_Clip->frames;
+    // Double precision: a finite float dt times a finite float speed is always
+    // a finite double, so no step below can overflow or convert out of range.
+    double time = static_cast<double>(m_FrameTime) +
+                  static_cast<double>(deltaTime) * static_cast<double>(m_Speed);
+    if (m_Clip->loop) {
+        // ENG-P1-005: skip whole loops from the phase within the clip. The old
+        // shortcut reset to frame 0 but kept the time relative to the current
+        // frame, so a large step landed on the wrong frame.
+        double duration = 0.0;
+        double before = 0.0;
+        for (std::size_t i = 0; i < frames.size(); ++i) {
+            if (i < m_Frame) {
+                before += static_cast<double>(frames[i].duration);
+            }
+            duration += static_cast<double>(frames[i].duration);
+        }
+        const double phase = before + time;
+        if (phase >= duration) {
+            double rest = std::fmod(phase, duration);
+            if (!(rest >= 0.0 && rest < duration)) {
+                rest = 0.0;
+            }
+            AddLoops(std::floor(phase / duration));
+            m_Frame = 0;
+            time = rest;
+        }
     }
-    while (m_FrameTime >= m_Clip->frames[m_Frame].duration) {
-        m_FrameTime -= m_Clip->frames[m_Frame].duration;
-        if (m_Frame + 1 < m_Clip->frames.size()) {
+    // At most one pass over the clip remains: a looping clip's phase is now
+    // inside the loop, and a one-shot clip finishes at its last frame.
+    while (time >= static_cast<double>(frames[m_Frame].duration)) {
+        time -= static_cast<double>(frames[m_Frame].duration);
+        if (m_Frame + 1 < frames.size()) {
             ++m_Frame;
         } else if (m_Clip->loop) {
             m_Frame = 0;
-            ++m_Loops;
+            AddLoops(1.0);
         } else {
-            m_FrameTime = 0.0f;
+            time = 0.0;
             m_Finished = true;
-            ++m_Loops;
-            return;
+            AddLoops(1.0);
+            break;
         }
     }
+    m_FrameTime = static_cast<float>(time);
 }
 
 const AnimationFrame *SpriteAnimator::GetFrame() const noexcept {
@@ -174,6 +207,65 @@ float AnimationStateMachine::GetFloat(std::string_view name) const noexcept {
 const std::string &AnimationStateMachine::GetCurrentStateName() const noexcept {
     static const std::string none;
     return m_Current < m_States.size() ? m_States[m_Current].name : none;
+}
+
+AnimationStateMachine::AnimationStateMachine(const AnimationStateMachine &other)
+    : m_States(other.m_States), m_Transitions(other.m_Transitions),
+      m_Parameters(other.m_Parameters), m_Animator(other.m_Animator), m_Current(other.m_Current),
+      m_TransitionCount(other.m_TransitionCount) {
+    RebindAnimator();
+}
+
+AnimationStateMachine &AnimationStateMachine::operator=(const AnimationStateMachine &other) {
+    if (this != &other) {
+        AnimationStateMachine copy(other); // strong guarantee: build, then swap in
+        *this = std::move(copy);
+    }
+    return *this;
+}
+
+AnimationStateMachine::AnimationStateMachine(AnimationStateMachine &&other)
+    : m_States(std::move(other.m_States)), m_Transitions(std::move(other.m_Transitions)),
+      m_Parameters(std::move(other.m_Parameters)), m_Animator(other.m_Animator),
+      m_Current(other.m_Current), m_TransitionCount(other.m_TransitionCount) {
+    RebindAnimator();
+    other.ResetToEmpty();
+}
+
+AnimationStateMachine &AnimationStateMachine::operator=(AnimationStateMachine &&other) noexcept {
+    if (this != &other) {
+        m_States = std::move(other.m_States);
+        m_Transitions = std::move(other.m_Transitions);
+        m_Parameters = std::move(other.m_Parameters);
+        m_Animator = other.m_Animator;
+        m_Current = other.m_Current;
+        m_TransitionCount = other.m_TransitionCount;
+        RebindAnimator();
+        other.ResetToEmpty();
+    }
+    return *this;
+}
+
+void AnimationStateMachine::RebindAnimator() noexcept {
+    // The cursor (frame, time, loops, speed, finished) is kept; only the clip
+    // pointer moves to the clip this machine owns.
+    if (m_Animator.m_Clip == nullptr) {
+        return;
+    }
+    if (m_Current < m_States.size()) {
+        m_Animator.m_Clip = &m_States[m_Current].clip;
+    } else {
+        m_Animator.Stop();
+    }
+}
+
+void AnimationStateMachine::ResetToEmpty() noexcept {
+    m_States.clear();
+    m_Transitions.clear();
+    m_Parameters.clear();
+    m_Animator.Stop();
+    m_Current = kNoState;
+    m_TransitionCount = 0;
 }
 
 void AnimationStateMachine::Enter(StateId state) {

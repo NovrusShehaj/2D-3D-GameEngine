@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -466,6 +467,105 @@ ENGINE_TEST(gameplay, animator_loops_holds_and_is_rate_independent) {
     Animation::AnimationClip invalid = MakeClip("bad", 1, true, 0.0f);
     animator.Play(&invalid);
     CHECK(animator.GetClip() == nullptr && animator.GetFrame() == nullptr);
+}
+
+// ENG-P1-005 (F06): a large step lands where many small steps do. The old
+// shortcut reset to frame 0 but kept a frame-relative time (the audit probe:
+// two 1 s frames, Update(1) then Update(10) returned frame 0 instead of 1).
+ENGINE_TEST(gameplay, animator_large_steps_keep_the_loop_phase) {
+    Animation::AnimationClip pair{"pair", {{{}, 1.0f}, {{}, 1.0f}}, true};
+    Animation::SpriteAnimator probe;
+    probe.Play(&pair);
+    probe.Update(1.0f);
+    probe.Update(10.0f);
+    CHECK(probe.GetFrameIndex() == 1 && probe.GetLoopCount() == 5);
+
+    // Varying (binary-exact) durations: one 37.5 s leap from a mid-frame start
+    // and 300 steps of 0.125 s agree exactly on frame, time and loop count.
+    Animation::AnimationClip varied{
+        "varied", {{{}, 0.25f}, {{}, 0.5f}, {{}, 0.125f}, {{}, 1.0f}}, true};
+    for (const float offset : {0.0f, 0.375f, 0.8125f}) {
+        Animation::SpriteAnimator leap;
+        Animation::SpriteAnimator steps;
+        leap.Play(&varied);
+        steps.Play(&varied);
+        leap.Update(offset);
+        steps.Update(offset);
+        leap.Update(37.5f);
+        for (int i = 0; i < 300; ++i) {
+            steps.Update(0.125f);
+        }
+        CHECK(leap.GetFrameIndex() == steps.GetFrameIndex());
+        CHECK(leap.GetFrameTime() == steps.GetFrameTime());
+        CHECK(leap.GetLoopCount() == steps.GetLoopCount());
+        CHECK(leap.GetLoopCount() == 20u);
+    }
+
+    // Huge finite deltas and speeds stay bounded; the loop counter saturates.
+    Animation::SpriteAnimator huge;
+    huge.Play(&varied);
+    huge.SetSpeed(std::numeric_limits<float>::max());
+    huge.Update(std::numeric_limits<float>::max());
+    CHECK(huge.GetFrame() != nullptr && huge.GetFrameIndex() < varied.frames.size());
+    CHECK(huge.GetLoopCount() == std::numeric_limits<std::uint32_t>::max());
+    CHECK(std::isfinite(huge.GetFrameTime()));
+    huge.Update(1.0f); // still saturated, never wraps to zero
+    CHECK(huge.GetLoopCount() == std::numeric_limits<std::uint32_t>::max());
+    Animation::AnimationClip once{"once", {{{}, 0.5f}, {{}, 0.5f}}, false};
+    Animation::SpriteAnimator oneShot;
+    oneShot.Play(&once);
+    oneShot.SetSpeed(std::numeric_limits<float>::max());
+    oneShot.Update(std::numeric_limits<float>::max());
+    CHECK(oneShot.IsFinished() && oneShot.GetFrameIndex() == 1 && oneShot.GetLoopCount() == 1);
+}
+
+// ENG-P1-005 (F06): copies and moves of a running state machine own their
+// clips and keep the playback cursor. Run under ASan, the uses after the
+// original is destroyed would report a dangling clip.
+ENGINE_TEST(gameplay, animation_state_machine_copies_own_their_clips) {
+    using Machine = Animation::AnimationStateMachine;
+    Animation::AnimationClip looping{"loop", {{{}, 1.0f}, {{}, 1.0f}}, true};
+    Machine copy;
+    Machine assigned;
+    {
+        Machine original;
+        original.Start(original.AddState("s", looping));
+        original.Update(1.25f);
+        Machine local(original); // the audit probe: copy while running
+        CHECK(local.GetAnimator().GetClip() != original.GetAnimator().GetClip());
+        CHECK(local.GetAnimator().GetFrameIndex() == original.GetAnimator().GetFrameIndex());
+        CHECK(local.GetAnimator().GetFrameTime() == original.GetAnimator().GetFrameTime());
+        CHECK(local.GetAnimator().GetLoopCount() == original.GetAnimator().GetLoopCount());
+        copy = local;
+        assigned = original;
+        CHECK(assigned.GetAnimator().GetClip() != original.GetAnimator().GetClip());
+        const Machine &alias = assigned;
+        assigned = alias; // self-assignment keeps a valid binding
+        CHECK(assigned.GetFrame() == &assigned.GetAnimator().GetClip()->frames[1]);
+    } // original and local are destroyed here
+    REQUIRE(copy.GetFrame() != nullptr);
+    CHECK(copy.GetAnimator().GetFrameIndex() == 1);
+    CHECK(copy.GetFrame() == &copy.GetAnimator().GetClip()->frames[1]);
+    copy.Update(1.0f);
+    CHECK(copy.GetAnimator().GetFrameIndex() == 0 && copy.GetAnimator().GetLoopCount() == 1);
+    assigned.Update(0.75f);
+    CHECK(assigned.GetAnimator().GetFrameIndex() == 0);
+
+    Machine moved(std::move(copy));
+    CHECK(moved.GetFrame() == &moved.GetAnimator().GetClip()->frames[0]);
+    CHECK(copy.GetFrame() == nullptr && copy.GetCurrentState() == Machine::kNoState);
+    CHECK(copy.GetStateCount() == 0);
+    Machine target;
+    target = std::move(moved);
+    CHECK(target.GetFrame() == &target.GetAnimator().GetClip()->frames[0]);
+    CHECK(moved.GetFrame() == nullptr);
+    target.Update(1.0f);
+    CHECK(target.GetAnimator().GetFrameIndex() == 1);
+    // A copied machine that never started has no clip.
+    Machine idle;
+    idle.AddState("idle", looping);
+    const Machine idleCopy(idle);
+    CHECK(idleCopy.GetFrame() == nullptr && idleCopy.GetStateCount() == 1);
 }
 
 ENGINE_TEST(gameplay, animation_state_machine_conditions_triggers_and_finish) {
