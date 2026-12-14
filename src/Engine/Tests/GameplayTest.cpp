@@ -435,6 +435,10 @@ ENGINE_TEST(gameplay, file_reads_are_capped) {
     CHECK(Gameplay::ReadFile(directory / "exact.bin", out, error, 1024) && out.size() == 1024);
     CHECK(!Gameplay::ReadFile(directory / "over.bin", out, error, 1024));
     CHECK(out.empty() && error.find("larger than") != std::string::npos);
+    // The write path's read-back is bounded by the payload itself (empty included).
+    CHECK(Gameplay::WriteFileAtomic(directory / "empty.bin", "", error));
+    CHECK(std::filesystem::exists(directory / "empty.bin") &&
+          Slurp(directory / "empty.bin").empty());
     // An oversized primary save is unreadable; Read falls back to the backup.
     const auto path = directory / "slot.save";
     Gameplay::SaveData data;

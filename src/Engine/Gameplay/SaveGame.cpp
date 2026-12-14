@@ -216,9 +216,11 @@ bool WriteSyncedFile(const std::filesystem::path &target, std::string_view bytes
                            : "could not write " + target.string();
         return false;
     }
+    // Read back exactly the bytes written (bounded by their own size, so the
+    // check works for any size the caller may write and rejects a longer file).
     std::string check;
     std::string readError;
-    if (!ReadFile(target, check, readError) || check != bytes) {
+    if (!ReadFile(target, check, readError, bytes.size()) || check != bytes) {
         RemoveQuietly(target);
         error = "verification of " + target.string() + " failed after writing";
         return false;
