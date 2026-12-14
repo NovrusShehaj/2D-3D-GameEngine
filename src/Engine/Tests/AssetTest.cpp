@@ -2,6 +2,7 @@
 // P07: unit coverage for path sanitisation, generational handles, reference
 // counting, JSON/text loaders, placeholders, and shutdown.
 #include "Engine/Assets/AssetManager.hpp"
+#include "Engine/Audio/AudioSystem.hpp"
 #include "TestFramework.hpp"
 
 #include <chrono>
@@ -352,4 +353,113 @@ ENGINE_TEST(assets, json_all_bundled_fixtures_parse_strictly) {
         }
     }
     CHECK(parsed >= 4);
+}
+
+// ---------------------------------------------------------------------------
+// ENG-P2-001 (F06b): cache reuse, generation retention and owner checks
+// ---------------------------------------------------------------------------
+
+ENGINE_TEST(assets, cache_hits_never_read_or_decode_again) {
+    TempDirectory temporary;
+    REQUIRE(WriteFile(temporary.Get() / "a.txt", "alpha"));
+    REQUIRE(WriteFile(temporary.Get() / "b.json", "{\"v\": 1}"));
+    Engine::Assets::AssetManager manager(nullptr, temporary.Get());
+    CHECK(manager.GetSourceReadCount() == 0);
+    const auto first = manager.Load<Engine::Assets::TextAsset>("a.txt");
+    const auto second = manager.Load<Engine::Assets::TextAsset>("./a.txt");
+    CHECK(first == second && manager.GetReferenceCount(first) == 2);
+    CHECK(manager.GetSourceReadCount() == 1);
+    const auto json = manager.Load<Engine::Assets::JsonAsset>("b.json");
+    const auto jsonAgain = manager.Load<Engine::Assets::JsonAsset>("b.json");
+    CHECK(json == jsonAgain && manager.GetSourceReadCount() == 2);
+    // A missing file is read (attempted) once; its placeholder is cached.
+    const auto missing = manager.Load<Engine::Assets::TextAsset>("missing.txt");
+    const auto missingAgain = manager.Load<Engine::Assets::TextAsset>("missing.txt");
+    CHECK(missing == missingAgain && manager.GetSourceReadCount() == 3);
+    // The same path as another type is a separate entry (and a separate read).
+    const auto asJson = manager.Load<Engine::Assets::JsonAsset>("a.txt");
+    REQUIRE(manager.Get(asJson) != nullptr);
+    CHECK(manager.Get(asJson)->IsPlaceholder());
+    CHECK(manager.GetSourceReadCount() == 4);
+    REQUIRE(manager.Get(first) != nullptr);
+    CHECK(manager.Get(first)->GetText() == "alpha");
+    for (int i = 0; i < 2; ++i) {
+        CHECK(manager.Release(first));
+        CHECK(manager.Release(json));
+        CHECK(manager.Release(missing));
+    }
+    CHECK(manager.Release(asJson));
+    CHECK(manager.GetLiveAssetCount() == 0);
+}
+
+ENGINE_TEST(assets, stale_handles_never_alias_reused_slots) {
+    TempDirectory temporary;
+    REQUIRE(WriteFile(temporary.Get() / "one.txt", "one"));
+    REQUIRE(WriteFile(temporary.Get() / "two.txt", "two"));
+    Engine::Assets::AssetManager manager(nullptr, temporary.Get());
+
+    // Release to zero, then reuse the slot for a different file.
+    const auto one = manager.Load<Engine::Assets::TextAsset>("one.txt");
+    CHECK(manager.Release(one));
+    const auto two = manager.Load<Engine::Assets::TextAsset>("two.txt");
+    CHECK(two.GetIndex() == one.GetIndex() && two != one);
+    CHECK(manager.Get(one) == nullptr && !manager.Release(one) && !manager.Unload(one));
+    REQUIRE(manager.Get(two) != nullptr);
+    CHECK(manager.Get(two)->GetText() == "two");
+
+    // The audit probe: Shutdown, then load into the same slot again. Before the
+    // fix the old handle resolved to the new, unrelated text.
+    manager.Shutdown();
+    const auto again = manager.Load<Engine::Assets::TextAsset>("one.txt");
+    CHECK(again.GetIndex() == two.GetIndex());
+    CHECK(manager.Get(two) == nullptr);
+    CHECK(manager.Get(one) == nullptr);
+    CHECK(!manager.Release(two));
+    REQUIRE(manager.Get(again) != nullptr);
+    CHECK(manager.Get(again)->GetText() == "one");
+    CHECK(manager.GetReferenceCount(again) == 1);
+}
+
+ENGINE_TEST(assets, handles_from_another_manager_are_rejected) {
+    TempDirectory temporary;
+    REQUIRE(WriteFile(temporary.Get() / "same.txt", "same"));
+    Engine::Assets::AssetManager first(nullptr, temporary.Get());
+    Engine::Assets::AssetManager second(nullptr, temporary.Get());
+    CHECK(first.GetOwnerId() != second.GetOwnerId());
+    const auto a = first.Load<Engine::Assets::TextAsset>("same.txt");
+    const auto b = second.Load<Engine::Assets::TextAsset>("same.txt");
+    CHECK(a.GetIndex() == b.GetIndex() && a.GetGeneration() == b.GetGeneration());
+    CHECK(a != b);
+    CHECK(second.Get(a) == nullptr && first.Get(b) == nullptr);
+    CHECK(second.GetReferenceCount(a) == 0);
+    CHECK(!second.Release(a) && !second.Unload(a));
+    CHECK(second.GetReferenceCount(b) == 1 && first.GetReferenceCount(a) == 1);
+    CHECK(first.Release(a) && second.Release(b));
+}
+
+ENGINE_TEST(assets, a_playing_voice_outlives_its_released_asset) {
+    Engine::Assets::AssetManager manager(nullptr, "tests/assets");
+    Engine::Audio::AudioSystem audio(true);
+    const auto tone = manager.Load<Engine::Assets::AudioAsset>("audio/tone.wav");
+    const auto *asset = manager.Get(tone);
+    REQUIRE(asset != nullptr && !asset->IsPlaceholder());
+    const auto voice = audio.Play(*asset, Engine::Audio::Bus::SFX, true);
+    REQUIRE(audio.IsPlaying(voice));
+    CHECK(manager.Release(tone));
+    CHECK(manager.GetLiveAssetCount() == 0);
+    // The voice keeps the encoded data alive through its own reference.
+    const auto mixed = audio.Mix(4800);
+    float energy = 0.0f;
+    for (const float sample : mixed) {
+        energy += sample * sample;
+    }
+    CHECK(energy > 0.0f && audio.IsPlaying(voice));
+    // Reusing the slot does not revive the released handle.
+    const auto other = manager.Load<Engine::Assets::TextAsset>("scene-v1.json");
+    CHECK(other.GetIndex() == tone.GetIndex());
+    CHECK(manager.Get(tone) == nullptr);
+    CHECK(audio.Stop(voice));
+    audio.Mix(256);
+    CHECK(audio.GetLiveVoiceCount() == 0);
+    CHECK(manager.Release(other));
 }
