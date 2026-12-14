@@ -147,6 +147,74 @@ def resolve_runtime(requested, build_dir, binary):
     return expected
 
 
+# ENG-P9-003 (F17): archives are byte-for-byte reproducible from the same
+# staged files. Members are sorted, timestamps are fixed (SOURCE_DATE_EPOCH or
+# 2000-01-01), owners are root/0, modes are 0755 for directories and
+# executables and 0644 otherwise, and the gzip header carries no name or time.
+# MANIFEST.sha256 inside the package lists every file's hash, so two packages
+# can be compared file by file.
+ARCHIVE_EPOCH = int(os.environ.get("SOURCE_DATE_EPOCH", "946684800"))
+
+
+def package_files(target):
+    return sorted((p for p in target.rglob("*")), key=lambda p: p.relative_to(target).as_posix())
+
+
+def normalized_mode(path):
+    if path.is_dir() or os.access(path, os.X_OK):
+        return 0o755
+    return 0o644
+
+
+def write_manifest(target, name):
+    manifest = target / "MANIFEST.sha256"
+    lines = []
+    for path in package_files(target):
+        if path.is_file() and path != manifest:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            lines.append(f"{digest}  {name}/{path.relative_to(target).as_posix()}")
+    manifest.write_text("\n".join(lines) + "\n")
+    return manifest
+
+
+def write_tar_gz(archive, target, name):
+    import gzip
+    import io
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.PAX_FORMAT) as output:
+        entries = [target] + package_files(target)
+        for path in entries:
+            relative = path.relative_to(target).as_posix()
+            info = output.gettarinfo(str(path), arcname=name if relative == "." else
+                                     f"{name}/{relative}")
+            info.mtime = ARCHIVE_EPOCH
+            info.uid = info.gid = 0
+            info.uname = info.gname = ""
+            info.mode = normalized_mode(path)
+            info.pax_headers = {}
+            if path.is_file():
+                with open(path, "rb") as data:
+                    output.addfile(info, data)
+            else:
+                output.addfile(info)
+    with open(archive, "wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0, compresslevel=9) as out:
+            out.write(buffer.getvalue())
+
+
+def write_zip(archive, target, name):
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
+        for path in package_files(target):
+            relative = f"{name}/{path.relative_to(target).as_posix()}"
+            if path.is_dir():
+                relative += "/"
+            info = zipfile.ZipInfo(relative, date_time=(2000, 1, 1, 0, 0, 0))
+            info.external_attr = (0o40000 | normalized_mode(path) if path.is_dir() else
+                                  0o100000 | normalized_mode(path)) << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            output.writestr(info, b"" if path.is_dir() else path.read_bytes())
+
+
 def stage(build_dir, out_dir, runtime_request="build"):
     name = f"LumenLeap-{version()}-{platform_tag()}"
     target = out_dir / name
@@ -198,17 +266,16 @@ def stage(build_dir, out_dir, runtime_request="build"):
         "Licensed under the MIT License (LICENSE). Third-party notices: THIRD_PARTY.md and\n"
         "licenses/.\n" + runtime_note +
         (f"Bundled libraries in lib/: {', '.join(bundled)}\n" if bundled else ""))
+    manifest = write_manifest(target, name)
     if platform.system() == "Windows":
         archive = out_dir / f"{name}.zip"
-        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
-            for file in sorted(target.rglob("*")):
-                output.write(file, file.relative_to(out_dir))
+        write_zip(archive, target, name)
     else:
         archive = out_dir / f"{name}.tar.gz"
-        with tarfile.open(archive, "w:gz") as output:
-            output.add(target, arcname=name)
+        write_tar_gz(archive, target, name)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (out_dir / f"{archive.name}.sha256").write_text(f"{digest}  {archive.name}\n")
+    shutil.copy2(manifest, out_dir / f"{name}.manifest.sha256")
     print(f"packaged {archive} sha256={digest} runtime={runtime} bundled={bundled or 'none'}")
     return archive, name
 
@@ -237,7 +304,14 @@ def verify(archive, name):
         for file in package.rglob("*"):
             if file.is_file() and file.name.endswith(DEVELOPMENT_PATTERNS):
                 failures.append(f"development file in package: {file.relative_to(package)}")
-        for required in ("LICENSE", "THIRD_PARTY.md", "README.txt",
+        manifest = package / "MANIFEST.sha256"
+        if manifest.is_file():
+            for line in manifest.read_text().splitlines():
+                digest, relative = line.split("  ", 1)
+                file = temp / relative
+                if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+                    failures.append(f"manifest mismatch: {relative}")
+        for required in ("LICENSE", "THIRD_PARTY.md", "README.txt", "MANIFEST.sha256",
                          "assets/platformer/demo.rec", "assets/platformer/levels/level1.json",
                          "assets/platformer/levels/level2.json", "assets/platformer/music.ogg"):
             if not (package / required).is_file():

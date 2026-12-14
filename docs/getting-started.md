@@ -111,7 +111,10 @@ script always checks the executable's real linkage and refuses a mismatch.
 On Windows and macOS use `--build-dir build/release` (the option does not apply).
 
 This writes `build/package/LumenLeap-<version>-<platform>.tar.gz` (a `.zip` on
-Windows) with a SHA-256 file. The package is a folder containing the
+Windows) with a SHA-256 file and a per-file manifest. Archives are reproducible:
+packaging the same build twice produces identical bytes (fixed timestamps,
+owners and modes; `SOURCE_DATE_EPOCH` overrides the timestamp), and
+`MANIFEST.sha256` inside the package lists every file's hash. The package is a folder containing the
 executable, its `assets/` content, the licence, and third-party notices; the
 game reads content from the folder next to the executable, so it runs from any
 working directory. `--verify` unpacks the archive into a fresh temporary
