@@ -1,4 +1,11 @@
 name: Foundation validation
+# ENG-P0-006: every job publishes its configuration, commit SHA and the actual
+# CTest counts (scripts/ci_summary.py) to the job summary and an evidence
+# artifact, and fails on failed tests, empty selections, skipped required
+# graphics tests, or non-empty sanitizer logs. Unit suites run twice per job
+# (--repeat until-fail:2). All jobs use GitHub-hosted runners; the optional
+# designated GL host (repository variable ENGINE_GL_RUNNER) is never used for
+# pull requests from forks. See docs/development.md#ci-gates.
 on:
   push:
     branches: [main]
@@ -36,11 +43,14 @@ jobs:
           - mode: Sanitize
             preset: sanitize
             test_preset: ci-sanitize
-    env:
-      ASAN_OPTIONS: detect_leaks=1
-      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Sanitizer log location
+        shell: bash
+        run: |
+          mkdir -p "$PWD/build/sanitizer-logs" "$PWD/build/evidence"
+          echo "ASAN_OPTIONS=detect_leaks=1:log_path=$PWD/build/sanitizer-logs/asan" >> "$GITHUB_ENV"
+          echo "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1:log_path=$PWD/build/sanitizer-logs/ubsan" >> "$GITHUB_ENV"
       - name: Dependencies
         run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev
       - name: Configure
@@ -52,12 +62,21 @@ jobs:
           fi
       - name: Build
         run: cmake --build --preset "${{ matrix.preset }}" --parallel 2
-      - name: Test and prove failure propagation
+      - name: Test (twice) and prove failure propagation
         shell: bash
         run: |
-          ctest --preset "${{ matrix.test_preset }}" --no-tests=error
+          ctest --preset "${{ matrix.test_preset }}" --no-tests=error --repeat until-fail:2 \
+            --output-junit "$PWD/build/evidence/linux-${{ matrix.mode }}.xml"
           if "build/${{ matrix.preset }}/EngineTests" --intentional-failure; then exit 1; fi
           if "build/${{ matrix.preset }}/EngineTests" --filter=nonexistent-test; then exit 1; fi
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label "linux-${{ matrix.mode }}"
+          --build-dir "build/${{ matrix.preset }}"
+          --junit "build/evidence/linux-${{ matrix.mode }}.xml" --min-tests 6
+          --sanitizer-logs build/sanitizer-logs
+          --json "build/evidence/linux-${{ matrix.mode }}.json"
       - name: Release benchmarks and package
         if: matrix.mode == 'Release'
         shell: bash
@@ -97,6 +116,7 @@ jobs:
           path: |
             build/${{ matrix.preset }}/Testing/Temporary/*
             build/evidence/*
+            build/sanitizer-logs/*
             build/${{ matrix.preset }}/CMakeFiles/CMakeConfigureLog.yaml
           if-no-files-found: ignore
           retention-days: 14
@@ -115,11 +135,14 @@ jobs:
           - mode: Sanitize
             preset: clang-sanitize
             test_preset: ci-clang-sanitize
-    env:
-      ASAN_OPTIONS: detect_leaks=1
-      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Sanitizer log location
+        shell: bash
+        run: |
+          mkdir -p "$PWD/build/sanitizer-logs" "$PWD/build/evidence"
+          echo "ASAN_OPTIONS=detect_leaks=1:log_path=$PWD/build/sanitizer-logs/asan" >> "$GITHUB_ENV"
+          echo "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1:log_path=$PWD/build/sanitizer-logs/ubsan" >> "$GITHUB_ENV"
       - name: Dependencies
         run: |
           sudo apt-get update
@@ -128,8 +151,18 @@ jobs:
         run: cmake --preset "${{ matrix.preset }}" -DENGINE_WARNINGS_AS_ERRORS=ON
       - name: Build
         run: cmake --build --preset "${{ matrix.preset }}" --parallel 2
-      - name: Test
-        run: ctest --preset "${{ matrix.test_preset }}" --no-tests=error
+      - name: Test (twice)
+        run: >
+          ctest --preset "${{ matrix.test_preset }}" --no-tests=error --repeat until-fail:2
+          --output-junit "$PWD/build/evidence/clang-${{ matrix.mode }}.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label "clang-${{ matrix.mode }}"
+          --build-dir "build/${{ matrix.preset }}"
+          --junit "build/evidence/clang-${{ matrix.mode }}.xml" --min-tests 6
+          --sanitizer-logs build/sanitizer-logs
+          --json "build/evidence/clang-${{ matrix.mode }}.json"
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -137,6 +170,8 @@ jobs:
           name: evidence-clang-${{ matrix.mode }}
           path: |
             build/${{ matrix.preset }}/Testing/Temporary/*
+            build/evidence/*
+            build/sanitizer-logs/*
             build/${{ matrix.preset }}/CMakeFiles/CMakeConfigureLog.yaml
           if-no-files-found: ignore
           retention-days: 14
@@ -159,8 +194,26 @@ jobs:
             -DENGINE_WARNINGS_AS_ERRORS=ON
       - name: Build
         run: cmake --build build/windows --config Debug --parallel 2
-      - name: Unit tests
-        run: ctest --test-dir build/windows -C Debug -L unit --output-on-failure --no-tests=error
+      - name: Unit tests (twice)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/evidence | Out-Null
+          ctest --test-dir build/windows -C Debug -L unit --output-on-failure --no-tests=error `
+            --repeat until-fail:2 --output-junit "$PWD/build/evidence/windows-debug.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python scripts/ci_summary.py --label windows-msvc-debug --build-dir build/windows
+          --junit build/evidence/windows-debug.xml --min-tests 6
+          --json build/evidence/windows-debug.json
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evidence-windows
+          path: build/evidence/*
+          if-no-files-found: ignore
+          retention-days: 14
 
   macos:
     name: macos (AppleClang Debug)
@@ -178,8 +231,25 @@ jobs:
             -DENGINE_WARNINGS_AS_ERRORS=ON
       - name: Build
         run: cmake --build build/macos --parallel 2
-      - name: Unit tests
-        run: ctest --test-dir build/macos -L unit --output-on-failure --no-tests=error
+      - name: Unit tests (twice)
+        run: |
+          mkdir -p build/evidence
+          ctest --test-dir build/macos -L unit --output-on-failure --no-tests=error \
+            --repeat until-fail:2 --output-junit "$PWD/build/evidence/macos-debug.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label macos-appleclang-debug --build-dir build/macos
+          --junit build/evidence/macos-debug.xml --min-tests 6
+          --json build/evidence/macos-debug.json
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evidence-macos
+          path: build/evidence/*
+          if-no-files-found: ignore
+          retention-days: 14
 
   format:
     name: format
@@ -217,8 +287,16 @@ jobs:
         run: cmake --preset debug -DENGINE_WARNINGS_AS_ERRORS=ON
       - name: Build
         run: cmake --build --preset debug --parallel 2
-      - name: Real-GLFW lifecycle test under Xvfb
-        run: xvfb-run -a ctest --preset ci-graphics --no-tests=error
+      - name: Graphics tests under Xvfb (must run, never skip)
+        run: >
+          xvfb-run -a ctest --preset ci-graphics --no-tests=error
+          --output-junit "$PWD/build/evidence/graphics.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label graphics-llvmpipe --build-dir build/debug
+          --junit build/evidence/graphics.xml --min-tests 5 --no-skips
+          --json build/evidence/graphics.json
       - name: Virtual display smoke (does not certify physical hardware)
         run: |
           mkdir -p build/evidence
@@ -252,8 +330,16 @@ jobs:
         run: |
           cmake --preset release -DENGINE_WARNINGS_AS_ERRORS=ON
           cmake --build --preset release --parallel 2
-      - name: Playthrough, real-binary replay, tutorial
-        run: xvfb-run -a ctest --test-dir build/release -L "platformer|docs" --output-on-failure --no-tests=error
+      - name: Playthrough, real-binary replay, tutorial (must run, never skip)
+        run: >
+          xvfb-run -a ctest --test-dir build/release -L "platformer|docs" --output-on-failure
+          --no-tests=error --output-junit "$PWD/build/evidence/platformer.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label platformer-release --build-dir build/release
+          --junit build/evidence/platformer.xml --min-tests 4 --no-skips
+          --json build/evidence/platformer.json
       - name: 30-minute simulated soak (fake platform)
         shell: bash
         run: |
@@ -278,7 +364,7 @@ jobs:
           path: |
             build/package/*.tar.gz
             build/package/*.sha256
-            build/evidence/platformer-*
+            build/evidence/platformer*
             build/release/Testing/Temporary/*
           if-no-files-found: error
           retention-days: 14
@@ -303,8 +389,16 @@ jobs:
         run: python3 scripts/check_no_imgui.py build/release/libEngine.a build/release/Scene3D build/release/Platformer2D
       - name: Generated content is current
         run: python3 samples/Scene3D/tools/generate_assets.py --check
-      - name: Playthrough, real-binary replay, tutorial
-        run: xvfb-run -a ctest --test-dir build/release -L "scene3d|docs" --output-on-failure --no-tests=error
+      - name: Playthrough, real-binary replay, tutorial (must run, never skip)
+        run: >
+          xvfb-run -a ctest --test-dir build/release -L "scene3d|docs" --output-on-failure
+          --no-tests=error --output-junit "$PWD/build/evidence/scene3d.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label scene3d-release --build-dir build/release
+          --junit build/evidence/scene3d.xml --min-tests 4 --no-skips
+          --json build/evidence/scene3d.json
       - name: 30-minute simulated soak (fake platform)
         shell: bash
         run: |
@@ -410,13 +504,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      TSAN_OPTIONS: halt_on_error=1
       LIBGL_ALWAYS_SOFTWARE: "1"
       # Avoid an uninstrumented Mesa raster-queue mutex lifetime report. This
       # changes only driver raster workers; all engine/Jolt/mixer jobs stay live.
       LP_NUM_THREADS: "0"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Sanitizer log location
+        shell: bash
+        run: |
+          mkdir -p "$PWD/build/sanitizer-logs" "$PWD/build/evidence"
+          echo "TSAN_OPTIONS=halt_on_error=1:log_path=$PWD/build/sanitizer-logs/tsan" >> "$GITHUB_ENV"
       - name: Dependencies
         run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xauth
       - name: Configure and build every instrumented engine/developer test
@@ -425,13 +523,24 @@ jobs:
             -DENGINE_ENABLE_TSAN=ON -DENGINE_BUILD_SANDBOX=ON -DENGINE_BUILD_DEVUI=ON -DENGINE_WARNINGS_AS_ERRORS=ON
           cmake --build build/tsan --parallel 2
       - name: Whole suite including real graphics, jobs, Lua, streaming and audio
-        run: xvfb-run -a ctest --test-dir build/tsan --output-on-failure --no-tests=error
+        run: >
+          xvfb-run -a ctest --test-dir build/tsan --output-on-failure --no-tests=error
+          --output-junit "$PWD/build/evidence/whole-suite-tsan.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label whole-suite-tsan --build-dir build/tsan
+          --junit build/evidence/whole-suite-tsan.xml --min-tests 20
+          --sanitizer-logs build/sanitizer-logs --json build/evidence/whole-suite-tsan.json
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: evidence-whole-suite-tsan
-          path: build/tsan/Testing/Temporary/*
+          path: |
+            build/tsan/Testing/Temporary/*
+            build/evidence/*
+            build/sanitizer-logs/*
           if-no-files-found: error
 
   render3d-sanitize:
@@ -440,10 +549,14 @@ jobs:
     timeout-minutes: 20
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
-      ASAN_OPTIONS: detect_leaks=1
-      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Sanitizer log location
+        shell: bash
+        run: |
+          mkdir -p "$PWD/build/sanitizer-logs" "$PWD/build/evidence"
+          echo "ASAN_OPTIONS=detect_leaks=1:log_path=$PWD/build/sanitizer-logs/asan" >> "$GITHUB_ENV"
+          echo "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1:log_path=$PWD/build/sanitizer-logs/ubsan" >> "$GITHUB_ENV"
       - name: Dependencies
         run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xauth
       - name: Configure and build
@@ -454,7 +567,17 @@ jobs:
             VehicleTests AdvancedRenderUnitTests EnvironmentalAudioTests \
             AdvancedRenderImages IKTests JoltBarrierTests --parallel 2
       - name: Import corpus and image regressions
-        run: xvfb-run -a ctest --test-dir build/sanitize -L "render3d|physics3d|animation3d|audio" --output-on-failure --no-tests=error
+        run: >
+          xvfb-run -a ctest --test-dir build/sanitize
+          -L "render3d|physics3d|animation3d|audio" --output-on-failure --no-tests=error
+          --output-junit "$PWD/build/evidence/render3d-sanitize.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label render3d-sanitize --build-dir build/sanitize
+          --junit build/evidence/render3d-sanitize.xml --min-tests 6
+          --sanitizer-logs build/sanitizer-logs
+          --json build/evidence/render3d-sanitize.json
       - name: Evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -462,6 +585,8 @@ jobs:
           name: render3d-sanitizer-evidence
           path: |
             build/sanitize/Testing/Temporary/*
+            build/evidence/*
+            build/sanitizer-logs/*
             build/cube-*-actual.ppm
             build/texture-actual.ppm
             build/animation3d-*.ppm
@@ -493,3 +618,92 @@ jobs:
           name: world-streaming-soak
           path: build/evidence/world-*.log
           if-no-files-found: error
+
+  fedora:
+    # ENG-P0-001/006 (F09, issue #18): a clean Fedora image without
+    # libstdc++-static must build and test every ordinary configuration; the
+    # static-runtime packaging option must fail at configure there and work
+    # once the archive is installed.
+    name: fedora 43 (clean, no static runtime archive)
+    runs-on: ubuntu-24.04
+    container: fedora:43
+    timeout-minutes: 30
+    steps:
+      - name: Dependencies (deliberately without libstdc++-static)
+        run: |
+          dnf install -y --setopt=install_weak_deps=False cmake gcc-c++ ninja-build \
+            glfw-devel mesa-libGL-devel python3 binutils git tar
+          if rpm -q libstdc++-static; then echo "archive must be absent"; exit 1; fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Default Release build and unit tests (twice)
+        run: |
+          git config --global --add safe.directory "$PWD"
+          mkdir -p build/evidence
+          cmake --preset release -G Ninja -DENGINE_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset release --parallel 2
+          ctest --preset ci-release --no-tests=error --repeat until-fail:2 \
+            --output-junit "$PWD/build/evidence/fedora-release.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label fedora43-release --build-dir build/release
+          --junit build/evidence/fedora-release.xml --min-tests 6
+          --json build/evidence/fedora-release.json
+      - name: Static runtime without the archive fails at configure
+        run: |
+          if cmake --preset package -G Ninja > build/evidence/fedora-package-missing.log 2>&1; then
+            echo "configure unexpectedly succeeded"; exit 1
+          fi
+          grep -q "libstdc++-static" build/evidence/fedora-package-missing.log
+      - name: Static runtime with the archive
+        run: |
+          dnf install -y libstdc++-static
+          cmake --preset package -G Ninja -DENGINE_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset package --parallel 2 --target Platformer2D
+          python3 scripts/package_platformer.py --build-dir build/package --runtime static
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evidence-fedora43
+          path: build/evidence/*
+          if-no-files-found: ignore
+          retention-days: 14
+
+  designated-graphics:
+    # ENG-P0-006: real-GPU graphics on an owner-designated runner. Runs only
+    # when the repository variable ENGINE_GL_RUNNER names its labels (JSON, for
+    # example ["self-hosted","linux","gl"]), and never for pull requests from
+    # forks, so unreviewed code cannot reach a trusted machine. The host must
+    # provide the build dependencies and a display.
+    name: graphics (designated GL host)
+    if: >
+      vars.ENGINE_GL_RUNNER != '' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ${{ fromJSON(vars.ENGINE_GL_RUNNER || '["ubuntu-24.04"]') }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Configure and build
+        run: |
+          cmake --preset release -DENGINE_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset release --parallel 4
+      - name: Graphics tests on the physical driver (must run, never skip)
+        run: >
+          ctest --test-dir build/release -L graphics --output-on-failure --no-tests=error
+          --output-junit "$PWD/build/evidence/designated-graphics.xml"
+      - name: Publish configuration, SHA and test counts
+        if: always()
+        run: >
+          python3 scripts/ci_summary.py --label designated-graphics --build-dir build/release
+          --junit build/evidence/designated-graphics.xml --min-tests 5 --no-skips
+          --json build/evidence/designated-graphics.json
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evidence-designated-graphics
+          path: build/evidence/*
+          if-no-files-found: ignore
+          retention-days: 30
