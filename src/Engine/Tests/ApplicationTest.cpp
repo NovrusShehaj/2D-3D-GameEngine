@@ -521,7 +521,10 @@ ENGINE_TEST(application, derived_members_outlive_nothing_they_depend_on) {
         }
     };
     struct Owner : App {
-        explicit Owner(int *observed) { witness.owner = this, witness.observed = observed; }
+        explicit Owner(int *observed) {
+            witness.owner = this;
+            witness.observed = observed;
+        }
         Witness witness;
     };
     for (int stage = 0; stage <= 4; ++stage) {
