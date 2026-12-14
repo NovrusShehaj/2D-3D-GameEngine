@@ -85,8 +85,11 @@ archive it builds a static-runtime package. The CI `fedora` job repeats this.
 
 ## Not covered here
 
-- Hosted CI on the candidate (needs the branch pushed; Windows and macOS builds
-  were red on `main` and are fixed but unverified), two green hosted runs.
+- Hosted CI on the candidate: the branch is pushed (PR #19), but run
+  49332973500 (2026-12-14) was refused for billing before any job started, so
+  the Windows and macOS build fixes are unverified and the two green hosted
+  runs are still needed (`ci-status.log`, with the earlier run on `main` for
+  comparison).
 - Physical GPU, audio device, controller, DPI and focus walkthroughs on real
   hardware; the reference-machine frame budget (A10, owner-named machine).
 - Independent execution of the tutorial (A13).
