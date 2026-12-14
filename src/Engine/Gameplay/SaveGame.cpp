@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <initializer_list>
 #include <iomanip>
 #include <locale>
 #include <sstream>
@@ -150,33 +151,209 @@ bool SyncFile(std::FILE *file) noexcept {
 #endif
 }
 
-void SyncDirectory(const std::filesystem::path &directory) noexcept {
+// ENG-P0-002: directory sync errors are reported, not ignored. On Windows the
+// rename itself is the durability boundary (no directory handle to flush).
+bool SyncDirectory(const std::filesystem::path &directory, std::string &error) noexcept {
 #if !defined(_WIN32)
     const std::string native = directory.empty() ? std::string(".") : directory.string();
     const int descriptor = ::open(native.c_str(), O_RDONLY);
-    if (descriptor >= 0) {
-        (void)::fsync(descriptor);
-        (void)::close(descriptor);
+    if (descriptor < 0) {
+        error = "could not open directory " + native + " to sync it";
+        return false;
+    }
+    const bool synced = ::fsync(descriptor) == 0;
+    (void)::close(descriptor);
+    if (!synced) {
+        error = "could not sync directory " + native;
+        return false;
     }
 #else
     (void)directory;
+    (void)error;
 #endif
+    return true;
 }
 
-bool InjectFailure(GameplayDetail::AtomicWriteStage stage, const std::filesystem::path &temp,
-                   std::string &error) noexcept {
-    if (GameplayDetail::atomicWriteFailureHook == nullptr) {
+// Asks the test seam whether to fail at `stage`. Production never installs it.
+bool Injected(GameplayDetail::AtomicWriteStage stage, bool &simulateCrash) noexcept {
+    simulateCrash = false;
+    return GameplayDetail::atomicWriteFailureHook != nullptr &&
+           GameplayDetail::atomicWriteFailureHook(stage, simulateCrash);
+}
+
+void RemoveQuietly(const std::filesystem::path &path) noexcept {
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
+}
+
+// Creates/truncates `target`, writes every byte, flushes and syncs it, then
+// reads it back and compares. Removes the partial file on any failure.
+bool WriteSyncedFile(const std::filesystem::path &target, std::string_view bytes,
+                     std::string &error) {
+    bool simulateCrash = false;
+    const bool shortWrite =
+        Injected(GameplayDetail::AtomicWriteStage::TempShortWrite, simulateCrash);
+#if defined(_WIN32)
+    std::FILE *file = _wfopen(target.c_str(), L"wb");
+#else
+    std::FILE *file = std::fopen(target.c_str(), "wb");
+#endif
+    if (file == nullptr) {
+        error = "could not open " + target.string() + " for writing";
+        return false;
+    }
+    // A disk-full injection writes half of the data, like a real ENOSPC would.
+    const std::size_t count = shortWrite ? bytes.size() / 2 : bytes.size();
+    const bool written =
+        (count == 0 || std::fwrite(bytes.data(), 1, count, file) == count) && !shortWrite;
+    const bool synced = written && SyncFile(file);
+    const bool closed = std::fclose(file) == 0;
+    if (!written || !synced || !closed) {
+        if (!simulateCrash) {
+            RemoveQuietly(target);
+        }
+        error = shortWrite ? "could not write " + target.string() + ": no space left (injected)"
+                           : "could not write " + target.string();
+        return false;
+    }
+    std::string check;
+    std::string readError;
+    if (!ReadFile(target, check, readError) || check != bytes) {
+        RemoveQuietly(target);
+        error = "verification of " + target.string() + " failed after writing";
+        return false;
+    }
+    return true;
+}
+
+// What to do with an existing primary before it is replaced.
+enum class PrimaryPolicy {
+    Rotate, // the primary is a good generation: keep it as the new backup
+    Keep,   // the primary is not a good generation: leave the existing backup alone
+    Refuse  // the primary must not be replaced at all (e.g. written by a newer version)
+};
+
+struct AtomicWriteOptions {
+    // Validates the bytes about to be committed (already read back from disk).
+    bool (*verify)(std::string_view bytes, std::string &error) = nullptr;
+    // Classifies the current primary's bytes. Null rotates any readable primary.
+    PrimaryPolicy (*classify)(std::string_view bytes, std::string &reason) = nullptr;
+};
+
+// ENG-P0-002 transactional replace:
+//   1. read and classify the current primary (refuse before touching disk);
+//   2. write <path>.tmp, sync, read back and verify it;
+//   3. when the primary is a good generation, stage it in <path>.bak.tmp, sync,
+//      and rename it over <path>.bak, so the backup only ever changes to a
+//      complete, validated generation;
+//   4. rename <path>.tmp over <path> and sync the directory.
+// A failure or crash after any step leaves the previous primary or backup
+// readable; an unvalidated primary never replaces the backup.
+bool ReplaceFile(const std::filesystem::path &path, std::string_view bytes,
+                 const AtomicWriteOptions &options, std::string &error) {
+    error.clear();
+    if (path.empty() || !path.has_filename()) {
+        error = "save path has no file name";
+        return false;
+    }
+    std::error_code code;
+    const std::filesystem::path directory = path.parent_path();
+    if (!directory.empty()) {
+        std::filesystem::create_directories(directory, code);
+        if (code) {
+            error = "could not create " + directory.string() + ": " + code.message();
+            return false;
+        }
+    }
+
+    PrimaryPolicy policy = PrimaryPolicy::Keep;
+    std::string primaryBytes;
+    if (std::filesystem::exists(path, code)) {
+        std::string readError;
+        if (ReadFile(path, primaryBytes, readError)) {
+            std::string reason;
+            policy = options.classify != nullptr ? options.classify(primaryBytes, reason)
+                                                 : PrimaryPolicy::Rotate;
+            if (policy == PrimaryPolicy::Refuse) {
+                error = "refusing to replace " + path.string() + ": " + reason;
+                return false;
+            }
+            if (policy == PrimaryPolicy::Keep) {
+                Log::Warning("[save] ", path.string(), " is not a valid generation (", reason,
+                             "); the existing backup is kept");
+            }
+        } else {
+            Log::Warning("[save] could not read ", path.string(), " (", readError,
+                         "); the existing backup is kept");
+        }
+    }
+
+    const std::filesystem::path temp = WithSuffix(path, ".tmp");
+    if (!WriteSyncedFile(temp, bytes, error)) {
+        return false;
+    }
+    if (options.verify != nullptr && !options.verify(bytes, error)) {
+        RemoveQuietly(temp);
         return false;
     }
     bool simulateCrash = false;
-    if (!GameplayDetail::atomicWriteFailureHook(stage, simulateCrash)) {
+    const auto fail = [&](const char *message,
+                          std::initializer_list<std::filesystem::path> staged) {
+        if (!simulateCrash) {
+            for (const auto &file : staged) {
+                RemoveQuietly(file);
+            }
+        }
+        error = message;
+        return false;
+    };
+    if (Injected(GameplayDetail::AtomicWriteStage::TempWritten, simulateCrash)) {
+        return fail("injected write failure before rename", {temp});
+    }
+
+    if (policy == PrimaryPolicy::Rotate) {
+        const std::filesystem::path backup = WithSuffix(path, ".bak");
+        const std::filesystem::path stagedBackup = WithSuffix(path, ".bak.tmp");
+        std::string backupError;
+        if (!WriteSyncedFile(stagedBackup, primaryBytes, backupError)) {
+            // The primary is still intact; a stale backup only reduces recovery.
+            Log::Warning("[save] could not stage a backup of ", path.string(), ": ", backupError);
+        } else {
+            if (Injected(GameplayDetail::AtomicWriteStage::BackupStaged, simulateCrash)) {
+                return fail("injected write failure before rename", {temp, stagedBackup});
+            }
+            std::filesystem::rename(stagedBackup, backup, code);
+            if (code) {
+                Log::Warning("[save] could not commit the backup of ", path.string(), ": ",
+                             code.message());
+                RemoveQuietly(stagedBackup);
+                code.clear();
+            } else if (!SyncDirectory(directory, backupError)) {
+                Log::Warning("[save] ", backupError, " after committing the backup");
+            }
+        }
+    }
+    if (Injected(GameplayDetail::AtomicWriteStage::BackupWritten, simulateCrash)) {
+        return fail("injected write failure before rename", {temp});
+    }
+
+    std::filesystem::rename(temp, path, code);
+    if (code) {
+        error = "could not replace " + path.string() + ": " + code.message();
+        RemoveQuietly(temp);
         return false;
     }
-    if (!simulateCrash) {
-        std::error_code ignored;
-        std::filesystem::remove(temp, ignored);
+    if (Injected(GameplayDetail::AtomicWriteStage::DirectorySync, simulateCrash)) {
+        error = path.string() + " was replaced but the directory sync failed (injected); "
+                                "the new data may not survive a power loss";
+        return false;
     }
-    error = "injected write failure before rename";
+    std::string syncError;
+    if (!SyncDirectory(directory, syncError)) {
+        error = path.string() + " was replaced but " + syncError +
+                "; the new data may not survive a power loss";
+        return false;
+    }
     return true;
 }
 
@@ -409,7 +586,33 @@ SaveStatus SaveFile::Parse(std::string_view text, SaveData &out, std::string &er
 }
 
 bool SaveFile::Write(const std::filesystem::path &path, const SaveData &data, std::string &error) {
-    return WriteFileAtomic(path, Serialize(data), error);
+    // ENG-P0-002: only a primary that parses as a supported save may become the
+    // backup; a corrupt primary leaves the (possibly only good) backup alone,
+    // and a primary written by a newer version is never replaced.
+    AtomicWriteOptions options;
+    options.verify = [](std::string_view bytes, std::string &verifyError) {
+        SaveData check;
+        if (Parse(bytes, check, verifyError) != SaveStatus::Ok) {
+            verifyError = "the written save does not parse back: " + verifyError;
+            return false;
+        }
+        return true;
+    };
+    options.classify = [](std::string_view bytes, std::string &reason) {
+        SaveData existing;
+        switch (Parse(bytes, existing, reason)) {
+        case SaveStatus::Ok:
+            return PrimaryPolicy::Rotate;
+        case SaveStatus::VersionTooNew:
+            return PrimaryPolicy::Refuse;
+        case SaveStatus::NotFound:
+        case SaveStatus::Corrupt:
+        case SaveStatus::IoError:
+            break;
+        }
+        return PrimaryPolicy::Keep;
+    };
+    return ReplaceFile(path, Serialize(data), options, error);
 }
 
 SaveReadResult SaveFile::Read(const std::filesystem::path &path, SaveData &out) {
@@ -453,7 +656,7 @@ SaveReadResult SaveFile::Read(const std::filesystem::path &path, SaveData &out) 
 bool SaveFile::Delete(const std::filesystem::path &path, std::string &error) {
     error.clear();
     bool ok = true;
-    for (const char *suffix : {"", ".bak", ".tmp"}) {
+    for (const char *suffix : {"", ".bak", ".tmp", ".bak.tmp"}) {
         std::error_code code;
         std::filesystem::remove(WithSuffix(path, suffix), code);
         if (code) {
@@ -487,69 +690,9 @@ bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &
 
 bool WriteFileAtomic(const std::filesystem::path &path, std::string_view bytes,
                      std::string &error) {
-    error.clear();
-    if (path.empty() || !path.has_filename()) {
-        error = "save path has no file name";
-        return false;
-    }
-    std::error_code code;
-    const std::filesystem::path directory = path.parent_path();
-    if (!directory.empty()) {
-        std::filesystem::create_directories(directory, code);
-        if (code) {
-            error = "could not create " + directory.string() + ": " + code.message();
-            return false;
-        }
-    }
-
-    const std::filesystem::path temp = WithSuffix(path, ".tmp");
-    {
-#if defined(_WIN32)
-        std::FILE *file = _wfopen(temp.c_str(), L"wb");
-#else
-        std::FILE *file = std::fopen(temp.c_str(), "wb");
-#endif
-        if (file == nullptr) {
-            error = "could not open " + temp.string() + " for writing";
-            return false;
-        }
-        const bool written =
-            bytes.empty() || std::fwrite(bytes.data(), 1, bytes.size(), file) == bytes.size();
-        const bool synced = written && SyncFile(file);
-        const bool closed = std::fclose(file) == 0;
-        if (!written || !synced || !closed) {
-            std::filesystem::remove(temp, code);
-            error = "could not write " + temp.string();
-            return false;
-        }
-    }
-    if (InjectFailure(GameplayDetail::AtomicWriteStage::TempWritten, temp, error)) {
-        return false;
-    }
-
-    if (std::filesystem::exists(path, code)) {
-        std::filesystem::copy_file(path, WithSuffix(path, ".bak"),
-                                   std::filesystem::copy_options::overwrite_existing, code);
-        if (code) {
-            // The primary is still intact; a missing backup only reduces recovery.
-            Log::Warning("[save] could not refresh backup for ", path.string(), ": ",
-                         code.message());
-            code.clear();
-        }
-    }
-    if (InjectFailure(GameplayDetail::AtomicWriteStage::BackupWritten, temp, error)) {
-        return false;
-    }
-
-    std::filesystem::rename(temp, path, code);
-    if (code) {
-        error = "could not replace " + path.string() + ": " + code.message();
-        std::error_code ignored;
-        std::filesystem::remove(temp, ignored);
-        return false;
-    }
-    SyncDirectory(directory);
-    return true;
+    // Generic callers (bindings, recordings) have no format validator: any
+    // readable primary is staged as the backup, never copied in place.
+    return ReplaceFile(path, bytes, AtomicWriteOptions{}, error);
 }
 
 std::filesystem::path DefaultSaveDirectory(std::string_view application) {

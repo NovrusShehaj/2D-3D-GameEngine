@@ -19,9 +19,12 @@ bool InitMemoryForTesting(LinearAllocator *linear, PoolAllocator *pool);
 void SetBackingFailureCountdown(int count) noexcept;
 void ResetBackingFailureCountdown() noexcept;
 
-// P12: fail the next WriteFileAtomic at a stage before the final rename.
-// stage 0 = after the temp file is written, 1 = after the backup copy.
-// crash=true leaves the temp file behind as if the process died. One-shot.
+// P12/ENG-P0-002: fail the next WriteFileAtomic or SaveFile::Write at a stage
+// (Engine::GameplayDetail::AtomicWriteStage): 0 = after the temp file is
+// written and verified, 1 = after the backup step, 2 = after the backup is
+// staged but before it is committed, 3 = the temp write runs out of space,
+// 4 = the directory sync after the final rename fails. crash=true leaves any
+// staged file behind as if the process died. One-shot.
 void FailNextAtomicWrite(int stage, bool crash) noexcept;
 void ResetAtomicWriteFailure() noexcept;
 
