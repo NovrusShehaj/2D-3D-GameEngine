@@ -1,10 +1,18 @@
 // SceneSerializer.hpp
 //
 // P09: versioned, deterministic JSON scene format. Version 1 remains the 2D
-// format; version 2 adds 3D transforms/parent links. Both are readable; newer versions fail clearly
-// and are never silently downgraded.
-// Load validates the document before modifying the scene, so a document
-// validation failure leaves the caller's existing entities and components untouched.
+// format; version 2 adds 3D transforms/parent links. Both are readable; newer
+// versions fail clearly and are never silently downgraded.
+//
+// ENG-P0-004 (F03): Load is transactional. The document is decoded and
+// validated into staged storage first: `entities` must be an array of objects,
+// every entity (including one with no components) is created, only the known
+// component keys and fields are accepted, numbers must be finite and
+// representable (integers for layer/order), and absent fields keep their
+// defaults. Only when the whole document is valid are the staged entities and
+// components exchanged into `scene`; its systems and event subscriptions are
+// kept. On any failure `scene` is left exactly as it was and `error` names the
+// first offending path.
 #pragma once
 
 #include "Engine/Scene/Scene.hpp"

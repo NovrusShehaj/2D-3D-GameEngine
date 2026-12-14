@@ -2,6 +2,8 @@
 // P09: entity lifetime, component removal, and ordered system execution.
 #include "Engine/Scene/Scene.hpp"
 
+#include <utility>
+
 namespace Engine::Scene {
 
 Entity Scene::CreateEntity() {
@@ -122,6 +124,19 @@ void Scene::Update(float deltaTime) {
     for (System &system : m_UpdateSystems) {
         system(*this, deltaTime);
     }
+}
+
+void Scene::TakeContents(Scene &staged) noexcept {
+    m_Entities.swap(staged.m_Entities);
+    m_Free.swap(staged.m_Free);
+    std::swap(m_AliveCount, staged.m_AliveCount);
+    m_Transforms3D.Swap(staged.m_Transforms3D);
+    m_Hierarchies.Swap(staged.m_Hierarchies);
+    m_Transforms.Swap(staged.m_Transforms);
+    m_Sprites.Swap(staged.m_Sprites);
+    m_Tilemaps.Swap(staged.m_Tilemaps);
+    m_Cameras.Swap(staged.m_Cameras);
+    m_Tags.Swap(staged.m_Tags);
 }
 
 void Scene::Clear() noexcept {

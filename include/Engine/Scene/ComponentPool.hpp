@@ -105,6 +105,11 @@ template <typename T> class ComponentPool {
     }
 
     std::size_t Size() const noexcept { return m_Dense.size(); }
+    void Swap(ComponentPool &other) noexcept {
+        m_Dense.swap(other.m_Dense);
+        m_Entities.swap(other.m_Entities);
+        m_Sparse.swap(other.m_Sparse);
+    }
     void Clear() noexcept {
         m_Dense.clear();
         m_Entities.clear();

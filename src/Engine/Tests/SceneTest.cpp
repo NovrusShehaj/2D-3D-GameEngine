@@ -7,9 +7,11 @@
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "TestFramework.hpp"
 
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -283,3 +285,150 @@ ENGINE_TEST(scene, serializer_rejects_malformed_entity_arrays) {
     TestSerializerRejectsMalformedEntities();
 }
 ENGINE_TEST(scene, manager_transition_has_no_leaks) { TestSceneManagerTransition(); }
+
+// ---------------------------------------------------------------------------
+// ENG-P0-004 (F03): transactional scene decode
+// ---------------------------------------------------------------------------
+
+namespace {
+
+std::string SaveOrEmpty(const Scene &scene) {
+    std::string json;
+    std::string error;
+    return SceneSerializer::Save(scene, json, error) ? json : std::string();
+}
+
+// Pattern: 'e' = empty entity, 't' = entity with a tag (its index as name).
+void Build(Scene &scene, const std::string &pattern) {
+    for (std::size_t i = 0; i < pattern.size(); ++i) {
+        const Entity entity = scene.CreateEntity();
+        if (pattern[i] == 't') {
+            scene.Add(entity, Tag{std::to_string(i)});
+        }
+    }
+}
+
+} // namespace
+
+ENGINE_TEST(scene, serializer_round_trips_empty_entities_exactly) {
+    for (const std::string pattern : {"", "e", "te", "et", "eete", "tetetee", "etttte"}) {
+        Scene original;
+        Build(original, pattern);
+        const std::string saved = SaveOrEmpty(original);
+        REQUIRE(!saved.empty());
+        Scene loaded;
+        std::string error;
+        REQUIRE(SceneSerializer::Load(saved, loaded, error));
+        CHECK(loaded.GetEntityCount() == pattern.size());
+        const auto entities = loaded.GetEntities();
+        REQUIRE(entities.size() == pattern.size());
+        for (std::size_t i = 0; i < pattern.size(); ++i) {
+            const Tag *tag = loaded.Get<Tag>(entities[i]);
+            CHECK((tag != nullptr) == (pattern[i] == 't'));
+            CHECK(tag == nullptr || tag->name == std::to_string(i));
+        }
+        CHECK(SaveOrEmpty(loaded) == saved);
+    }
+
+    Scene many;
+    for (int i = 0; i < 1000; ++i) {
+        many.CreateEntity();
+    }
+    const std::string saved = SaveOrEmpty(many);
+    Scene loaded;
+    std::string error;
+    REQUIRE(SceneSerializer::Load(saved, loaded, error));
+    CHECK(loaded.GetEntityCount() == 1000);
+    CHECK(SaveOrEmpty(loaded) == saved);
+}
+
+ENGINE_TEST(scene, serializer_failed_load_preserves_scene_systems_and_handlers) {
+    Scene scene;
+    MakeScene(scene);
+    int systemRuns = 0;
+    int events = 0;
+    scene.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { ++systemRuns; });
+    scene.GetEvents().Subscribe<int>([&](const int &) { ++events; });
+    const std::string before = SaveOrEmpty(scene);
+    REQUIRE(!before.empty());
+
+    const std::string head = R"({"format":"GameEngine.Scene","version":1,)";
+    const struct {
+        std::string json;
+        const char *expect;
+    } cases[] = {
+        {head + R"("entities":false})", "entities"},
+        {head + R"("entities":{}})", "entities"},
+        {head + R"("entities":"none"})", "entities"},
+        {R"({"format":"GameEngine.Scene","version":1})", "entities"},
+        {head + R"("entities":[{}, 1]})", "entities.1"},
+        {head + R"("entities":[{"widget":{}}]})", "widget"},
+        {head + R"("entities":[{"tag":{"name":7}}]})", "entities.0.tag.name"},
+        {head + R"("entities":[{"tag":"hero"}]})", "entities.0.tag"},
+        {head + R"("entities":[{"transform":{"x":"1"}}]})", "entities.0.transform.x"},
+        {head + R"("entities":[{"transform":{"x":1e39}}]})", "entities.0.transform.x"},
+        {head + R"("entities":[{"sprite":{"layer":1.5}}]})", "entities.0.sprite.layer"},
+        {head + R"("entities":[{"sprite":{"order":1e10}}]})", "entities.0.sprite.order"},
+        {head + R"("entities":[{"camera":{"primary":1}}]})", "entities.0.camera.primary"},
+        {head + R"("entities":[{"camera":{"zoom":null}}]})", "entities.0.camera.zoom"},
+        {head + R"("entities":[], "extra":1})", "extra"},
+        {head + R"("entities":[]} trailing)", "trailing"},
+        {head + R"("entities":[], "entities":[]})", "duplicate"},
+        {R"({"format":"GameEngine.Scene","version":3,"entities":[]})", "newer"},
+        {R"({"format":"GameEngine.Scene","version":1.5,"entities":[]})", "version"},
+        {R"({"format":"GameEngine.Scene","version":"1","entities":[]})", "version"},
+        {R"({"format":"GameEngine.Other","version":1,"entities":[]})", "format"},
+        {R"([1,2,3])", "object"},
+    };
+    for (const auto &item : cases) {
+        std::string error;
+        CHECK(!SceneSerializer::Load(item.json, scene, error));
+        CHECK(error.find(item.expect) != std::string::npos);
+        if (error.find(item.expect) == std::string::npos) {
+            std::cerr << "  unexpected error for " << item.json << ": " << error << '\n';
+        }
+        CHECK(SaveOrEmpty(scene) == before);
+    }
+    scene.Update(0.1f);
+    CHECK(systemRuns == 1);
+    CHECK(scene.GetEvents().Publish(1) && events == 1);
+
+    // A successful load replaces entities and components but keeps systems and handlers.
+    std::string error;
+    REQUIRE(SceneSerializer::Load(head + R"("entities":[{}]})", scene, error));
+    CHECK(scene.GetEntityCount() == 1);
+    scene.Update(0.1f);
+    CHECK(systemRuns == 2);
+    CHECK(scene.GetEvents().Publish(1) && events == 2);
+}
+
+ENGINE_TEST(scene, manager_failed_transition_keeps_the_active_scene) {
+    const auto directory =
+        std::filesystem::temp_directory_path() /
+        ("engine-scene-transition-" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directories(directory);
+    REQUIRE(WriteFile(directory / "good.json",
+                      R"({"format":"GameEngine.Scene","version":1,"entities":[{},{}]})"));
+    REQUIRE(WriteFile(directory / "bad.json",
+                      R"({"format":"GameEngine.Scene","version":1,"entities":false})"));
+    {
+        Engine::Assets::AssetManager assets(nullptr, directory);
+        Engine::Scene::SceneManager manager;
+        std::string error;
+        REQUIRE(manager.Load(assets, "good.json", error));
+        Scene *active = manager.GetActive();
+        REQUIRE(active != nullptr);
+        int runs = 0;
+        active->AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &, float) { ++runs; });
+        CHECK(!manager.Transition(assets, "bad.json", error));
+        CHECK(!error.empty());
+        CHECK(!manager.Transition(assets, "missing.json", error));
+        CHECK(manager.GetActive() == active);
+        CHECK(manager.GetEntityCount() == 2);
+        active->FixedUpdate(0.1f);
+        CHECK(runs == 1);
+        CHECK(assets.GetLiveAssetCount() == 0);
+    }
+    std::filesystem::remove_all(directory);
+}

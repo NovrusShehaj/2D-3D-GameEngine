@@ -18,6 +18,8 @@
 
 namespace Engine::Scene {
 
+class SceneSerializer;
+
 class Scene {
   public:
     using System = std::function<void(Scene &, float)>;
@@ -76,6 +78,13 @@ class Scene {
     void Clear() noexcept;
 
   private:
+    friend class SceneSerializer;
+
+    // ENG-P0-004: commit point for a fully validated staged scene. Exchanges
+    // entities and components with `staged`; systems and event subscriptions
+    // stay with their scene. Cannot fail.
+    void TakeContents(Scene &staged) noexcept;
+
     struct EntityRecord {
         std::uint32_t generation = 1;
         bool alive = false;
