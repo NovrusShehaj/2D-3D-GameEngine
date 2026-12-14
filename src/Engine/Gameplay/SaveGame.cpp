@@ -512,7 +512,8 @@ SaveStatus SaveFile::Parse(std::string_view text, SaveData &out, std::string &er
         return SaveStatus::Corrupt;
     }
     const double version = document.GetNumber("version", -1.0);
-    if (!(version >= 1.0) || std::floor(version) != version) {
+    if (document.GetKind("version") != Assets::JsonAsset::Kind::Number || !(version >= 1.0) ||
+        std::floor(version) != version) {
         error = "save has a missing or invalid version";
         return SaveStatus::Corrupt;
     }
@@ -522,59 +523,65 @@ SaveStatus SaveFile::Parse(std::string_view text, SaveData &out, std::string &er
         return SaveStatus::VersionTooNew;
     }
 
+    // ENG-P0-003: kinds are checked, never inferred from fallbacks.
+    if (!document.IsArray("fields")) {
+        error = "save fields are malformed";
+        return SaveStatus::Corrupt;
+    }
+    if (document.GetKind("checksum") != Assets::JsonAsset::Kind::String) {
+        error = "save has no checksum";
+        return SaveStatus::Corrupt;
+    }
     SaveData parsed;
     const std::size_t count = document.GetArraySize("fields");
     for (std::size_t i = 0; i < count; ++i) {
         const std::string base = "fields." + std::to_string(i);
-        const std::string key = document.GetString(base + ".key");
         SaveData::Type type = SaveData::Type::Int;
-        if (!ValidKey(key) || !ParseType(document.GetString(base + ".type"), type)) {
+        if (!document.IsObject(base) ||
+            document.GetKind(base + ".key") != Assets::JsonAsset::Kind::String ||
+            !ValidKey(document.GetString(base + ".key")) ||
+            !ParseType(document.GetString(base + ".type"), type)) {
             error = "save field " + std::to_string(i) + " has an invalid key or type";
             return SaveStatus::Corrupt;
         }
+        const std::string key = document.GetString(base + ".key");
         if (parsed.Has(key)) {
             error = "save field '" + key + "' appears twice";
             return SaveStatus::Corrupt;
         }
         const std::string valuePath = base + ".value";
+        const Assets::JsonAsset::Kind kind = document.GetKind(valuePath);
         bool ok = false;
         switch (type) {
         case SaveData::Type::Int: {
-            const std::string encoded = document.GetString(valuePath, "\x01");
+            const std::string encoded = document.GetString(valuePath);
             std::int64_t value = 0;
             const auto result =
                 std::from_chars(encoded.data(), encoded.data() + encoded.size(), value);
-            ok = result.ec == std::errc() && result.ptr == encoded.data() + encoded.size() &&
+            ok = kind == Assets::JsonAsset::Kind::String && result.ec == std::errc() &&
+                 result.ptr == encoded.data() + encoded.size() &&
                  std::to_string(value) == encoded && parsed.SetInt(key, value);
             break;
         }
         case SaveData::Type::Number: {
-            const double value = document.GetNumber(valuePath, std::nan(""));
-            ok = std::isfinite(value) && parsed.SetNumber(key, value);
+            const double value = document.GetNumber(valuePath);
+            ok = kind == Assets::JsonAsset::Kind::Number && std::isfinite(value) &&
+                 parsed.SetNumber(key, value);
             break;
         }
-        case SaveData::Type::Bool: {
-            const bool a = document.GetBool(valuePath, false);
-            const bool b = document.GetBool(valuePath, true);
-            ok = a == b && parsed.SetBool(key, a);
+        case SaveData::Type::Bool:
+            ok = kind == Assets::JsonAsset::Kind::Bool &&
+                 parsed.SetBool(key, document.GetBool(valuePath));
             break;
-        }
-        case SaveData::Type::String: {
-            // Two different fallbacks agree only when the value is a real string.
-            const std::string a = document.GetString(valuePath, "\x01");
-            const std::string b = document.GetString(valuePath, "\x02");
-            ok = a == b && parsed.SetString(key, a);
+        case SaveData::Type::String:
+            ok = kind == Assets::JsonAsset::Kind::String &&
+                 parsed.SetString(key, document.GetString(valuePath));
             break;
-        }
         }
         if (!ok) {
             error = "save field '" + key + "' has a value of the wrong type";
             return SaveStatus::Corrupt;
         }
-    }
-    if (count == 0 && document.Has("fields.0")) {
-        error = "save fields are malformed";
-        return SaveStatus::Corrupt;
     }
     const std::string checksum = document.GetString("checksum");
     if (checksum != Hex64(Checksum(parsed))) {

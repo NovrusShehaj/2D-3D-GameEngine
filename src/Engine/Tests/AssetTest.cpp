@@ -8,9 +8,12 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <vector>
 
 namespace {
 class TempDirectory {
@@ -221,3 +224,132 @@ ENGINE_TEST(assets, texture_placeholder_without_renderer) {
     TestTexturePlaceholderWithoutRenderer();
 }
 ENGINE_TEST(assets, shutdown_invalidates_handles) { TestShutdownInvalidatesHandles(); }
+
+// ---------------------------------------------------------------------------
+// ENG-P0-003: typed, bounded JSON (F03/F08)
+// ---------------------------------------------------------------------------
+
+namespace {
+using Engine::Assets::JsonAsset;
+
+bool Parses(std::string_view text, const JsonAsset::Limits &limits = {}) {
+    JsonAsset document;
+    std::string error;
+    const bool ok = document.Parse(text, error, limits);
+    return ok && error.empty() && document.IsValid();
+}
+
+std::string Nested(std::size_t depth) { return std::string(depth, '[') + std::string(depth, ']'); }
+} // namespace
+
+ENGINE_TEST(assets, json_preserves_kinds_counts_and_empty_containers) {
+    JsonAsset document;
+    std::string error;
+    REQUIRE(document.Parse(R"({"a":[],"b":{},"c":false,"d":null,"e":[1,null,3],
+        "f":{"x.y":1,"z\\":2,"":3},"o":{"0":7},"s":"text"})",
+                           error));
+    CHECK(document.Has("a") && document.IsArray("a") && document.GetArraySize("a") == 0);
+    CHECK(document.Has("b") && document.IsObject("b") && document.GetObjectSize("b") == 0);
+    CHECK(document.GetKind("c") == JsonAsset::Kind::Bool && document.GetArraySize("c") == 0);
+    CHECK(document.Has("d") && document.GetKind("d") == JsonAsset::Kind::Null);
+    CHECK(document.GetArraySize("e") == 3);
+    CHECK(document.GetKind("e.1") == JsonAsset::Kind::Null);
+    CHECK(document.GetNumber("e.2") == 3.0);
+    CHECK(document.GetKind("missing") == JsonAsset::Kind::Missing && !document.Has("missing"));
+    CHECK(document.GetKind("") == JsonAsset::Kind::Object && document.GetObjectSize("") == 8);
+    // An object with numeric keys is not an array.
+    CHECK(document.GetArraySize("o") == 0 && document.GetNumber("o.0") == 7.0);
+    // Wrong-kind reads fall back instead of converting.
+    CHECK(document.GetNumber("s", -1.0) == -1.0 && document.GetString("e.0", "x") == "x");
+    CHECK(!document.GetBool("c", true));
+}
+
+ENGINE_TEST(assets, json_paths_escape_keys_and_reject_bad_indices) {
+    JsonAsset document;
+    std::string error;
+    REQUIRE(document.Parse(R"({"f":{"x.y":1,"z\\":2,"":3,"x":{"y":4}},"e":[10,11]})", error));
+    CHECK(document.GetNumber("f.x\\.y") == 1.0);
+    CHECK(document.GetNumber("f.x.y") == 4.0);
+    CHECK(document.GetNumber("f." + JsonAsset::EscapeKey("z\\")) == 2.0);
+    CHECK(JsonAsset::EscapeKey("a.b\\c") == "a\\.b\\\\c");
+    CHECK(document.GetNumber("f.") == 3.0); // the empty key
+    CHECK(document.GetKeys("f") == std::vector<std::string>({"", "x", "x.y", "z\\"}));
+    CHECK(document.GetNumber("e.1") == 11.0);
+    for (const char *bad : {"e.01", "e.2", "e.-1", "e.+1", "e.1x", "e.", "e.18446744073709551617",
+                            "e.99999999999999999999999", "f.x\\"}) {
+        CHECK(!document.Has(bad));
+    }
+}
+
+ENGINE_TEST(assets, json_rejects_duplicates_trailing_content_and_overflow) {
+    CHECK(!Parses(R"({"a":1,"a":2})"));
+    CHECK(!Parses(R"({"a":1,"a":2})"));
+    CHECK(!Parses(R"({"x":{"a":[],"a":{}}})"));
+    CHECK(Parses(R"({"a":1,"A":2})"));
+    CHECK(!Parses("{} x"));
+    CHECK(!Parses("[1] [2]"));
+    CHECK(!Parses(std::string_view("{}\0", 3)));
+    CHECK(Parses("  {}  \n\t"));
+    CHECK(!Parses(""));
+    CHECK(!Parses("   "));
+    CHECK(!Parses("1e999"));
+    CHECK(!Parses("[-1e999]"));
+    CHECK(Parses("[1e308, -1e308, 0, -0.5]"));
+
+    // A failed parse leaves the asset invalid and empty, even after a success.
+    JsonAsset document;
+    std::string error;
+    REQUIRE(document.Parse(R"({"keep":1})", error));
+    CHECK(!document.Parse(R"({"keep":1,"keep":2})", error));
+    CHECK(error.find("duplicate") != std::string::npos);
+    CHECK(error.find("line 1") != std::string::npos);
+    CHECK(!document.IsValid() && !document.Has("") && !document.Has("keep"));
+}
+
+ENGINE_TEST(assets, json_limits_hold_at_the_boundary) {
+    // Depth: 128 nested containers are accepted, 129 are not.
+    CHECK(Parses(Nested(128)));
+    CHECK(!Parses(Nested(129)));
+    JsonAsset document;
+    std::string error;
+    CHECK(!document.Parse(Nested(129), error) && error.find("depth") != std::string::npos);
+
+    // Nodes: [1,2,3,4] is five values including the root.
+    JsonAsset::Limits nodes;
+    nodes.maxNodes = 5;
+    CHECK(Parses("[1,2,3,4]", nodes));
+    CHECK(!Parses("[1,2,3,4,5]", nodes));
+    CHECK(!document.Parse("[1,2,3,4,5]", error, nodes) &&
+          error.find("node budget") != std::string::npos);
+
+    // Decoded bytes: a long string is charged against the budget.
+    JsonAsset::Limits bytes;
+    bytes.maxDecodedBytes = 4096;
+    CHECK(Parses("[\"" + std::string(100, 'a') + "\"]", bytes));
+    CHECK(!Parses("[\"" + std::string(5000, 'a') + "\"]", bytes));
+    CHECK(!document.Parse("[\"" + std::string(5000, 'a') + "\"]", error, bytes) &&
+          error.find("decoded budget") != std::string::npos);
+}
+
+ENGINE_TEST(assets, json_all_bundled_fixtures_parse_strictly) {
+    std::size_t parsed = 0;
+    for (const char *root : {"tests/assets", "samples"}) {
+        for (const auto &entry : std::filesystem::recursive_directory_iterator(root)) {
+            if (!entry.is_regular_file() || entry.path().extension() != ".json") {
+                continue;
+            }
+            std::ifstream input(entry.path(), std::ios::binary);
+            const std::string text((std::istreambuf_iterator<char>(input)),
+                                   std::istreambuf_iterator<char>());
+            JsonAsset document;
+            std::string error;
+            const bool ok = document.Parse(text, error);
+            if (!ok) {
+                std::cerr << "  fixture " << entry.path() << ": " << error << '\n';
+            }
+            CHECK(ok);
+            ++parsed;
+        }
+    }
+    CHECK(parsed >= 4);
+}
