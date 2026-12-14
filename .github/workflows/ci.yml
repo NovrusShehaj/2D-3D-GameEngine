@@ -264,8 +264,12 @@ jobs:
           xvfb-run -a -s "-screen 0 1920x1080x24" build/release/Platformer2D --demo
           --exit-on-victory --check-resources --null-audio --uncapped --size 1920x1080
           --perf-csv build/evidence/platformer-perf.csv
-      - name: Package and verify from a fresh directory
-        run: xvfb-run -a python3 scripts/package_sample.py --sample platformer --build-dir build/release --verify
+      - name: Package (static C++ runtime) and verify from a fresh directory
+        run: |
+          cmake --preset package -DENGINE_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset package --parallel 2 --target Platformer2D
+          xvfb-run -a python3 scripts/package_sample.py --sample platformer --build-dir build/package \
+            --runtime static --verify
       - name: Upload package and evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

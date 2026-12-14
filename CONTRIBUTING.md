@@ -16,10 +16,11 @@ rewrites.
 
 ## Build, test, and format
 
-Requirements: CMake 3.21+, a C++17 compiler, GLFW 3.3+, GLM, OpenGL
-development files, and clang-format 18. See
-[development](docs/development.md) for platform and non-standard-prefix
-commands.
+Requirements: CMake 3.21+, a C++17 compiler, GLFW 3.3+, OpenGL development
+files, and clang-format 18 (GLM is no longer a dependency). The static C++
+runtime archive (Fedora: `libstdc++-static`) is needed only for the `package`
+preset. See [development](docs/development.md) for platform and
+non-standard-prefix commands.
 
 ```sh
 cmake --preset debug

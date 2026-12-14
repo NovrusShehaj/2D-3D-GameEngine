@@ -152,13 +152,75 @@ def ldd(binary):
     return entries
 
 
-def stage(sample, build_dir, out_dir):
+def configured_runtime(build_dir):
+    """'static' or 'system' from the build's CMake cache, or None without one."""
+    cache = build_dir / "CMakeCache.txt"
+    if not cache.is_file():
+        return None
+    for line in cache.read_text(errors="replace").splitlines():
+        if line.startswith("ENGINE_STATIC_CXX_RUNTIME:"):
+            value = line.split("=", 1)[1].strip().upper()
+            return "static" if value in ("ON", "1", "TRUE", "YES", "Y") else "system"
+    return "system"
+
+
+def linked_runtime(binary):
+    """What the executable actually links: 'system' if libstdc++ is a dependency."""
+    if platform.system() != "Linux":
+        return None
+    names = [name for name, _, _ in ldd(binary)]
+    return "system" if any(name.startswith("libstdc++") for name in names) else "static"
+
+
+def required_glibcxx(binary):
+    """Highest GLIBCXX symbol version the executable needs (Linux, best effort)."""
+    try:
+        result = subprocess.run(["objdump", "-T", str(binary)], capture_output=True, text=True,
+                                check=False)
+    except OSError:
+        return None
+    versions = re.findall(r"GLIBCXX_([0-9]+(?:\.[0-9]+)*)", result.stdout)
+    if not versions:
+        return None
+    return "GLIBCXX_" + max(versions, key=lambda v: tuple(int(p) for p in v.split(".")))
+
+
+def resolve_runtime(requested, build_dir, binary):
+    configured = configured_runtime(build_dir)
+    if requested == "build":
+        if configured is None:
+            raise SystemExit(f"{build_dir} has no CMakeCache.txt; pass --runtime static|system")
+        expected = configured
+    else:
+        expected = requested
+        if configured is not None and configured != expected:
+            raise SystemExit(
+                f"--runtime {expected} requested, but {build_dir} was configured with "
+                f"ENGINE_STATIC_CXX_RUNTIME={'ON' if configured == 'static' else 'OFF'}; "
+                "use the `package` preset for a static runtime")
+    if expected == "static" and platform.system() != "Linux":
+        raise SystemExit("--runtime static is a Linux GCC/Clang packaging option")
+    actual = linked_runtime(binary)
+    if actual is not None and actual != expected:
+        raise SystemExit(f"{binary} links the C++ runtime as '{actual}', but '{expected}' "
+                         "was declared; reconfigure and rebuild before packaging")
+    return expected
+
+
+def stage(sample, build_dir, out_dir, runtime_request="build"):
     name = f"{sample['package']}-{version()}-{platform_tag()}"
     target = out_dir / name
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
     binary = executable(sample, build_dir)
+    runtime = resolve_runtime(runtime_request, build_dir, binary)
+    if runtime == "static":
+        runtime_note = "C++ runtime: static (libstdc++/libgcc are linked into the executable).\n"
+    else:
+        needed = required_glibcxx(binary) if platform.system() == "Linux" else None
+        runtime_note = ("C++ runtime: system (the target's libstdc++ is used" +
+                        (f"; it must provide {needed} or newer" if needed else "") + ").\n")
     shutil.copy2(binary, target / binary.name)
     if platform.system() == "Linux" and shutil.which("strip"):
         # Jolt's own build adds -g; ship without DWARF but keep the symbol
@@ -194,7 +256,8 @@ def stage(sample, build_dir, out_dir):
     (target / "README.txt").write_text(
         sample["readme"].format(exe=binary.name) +
         "Licensed under the MIT License (LICENSE). Third-party notices: THIRD_PARTY.md and\n"
-        "licenses/.\n" + (f"Bundled libraries in lib/: {', '.join(bundled)}\n" if bundled else ""))
+        "licenses/.\n" + runtime_note +
+        (f"Bundled libraries in lib/: {', '.join(bundled)}\n" if bundled else ""))
     if platform.system() == "Windows":
         archive = out_dir / f"{name}.zip"
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
@@ -206,7 +269,7 @@ def stage(sample, build_dir, out_dir):
             output.add(target, arcname=name)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (out_dir / f"{archive.name}.sha256").write_text(f"{digest}  {archive.name}\n")
-    print(f"packaged {archive} sha256={digest} bundled={bundled or 'none'}")
+    print(f"packaged {archive} sha256={digest} runtime={runtime} bundled={bundled or 'none'}")
     return archive, name
 
 
@@ -284,10 +347,13 @@ def main():
     parser.add_argument("--build-dir", required=True, type=pathlib.Path)
     parser.add_argument("--out", type=pathlib.Path, default=ROOT / "build" / "package")
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--runtime", choices=("build", "static", "system"), default="build",
+                        help="C++ runtime linkage to package and verify (default: the build's "
+                             "ENGINE_STATIC_CXX_RUNTIME setting)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     sample = SAMPLES[args.sample]
-    archive, name = stage(sample, args.build_dir.resolve(), args.out.resolve())
+    archive, name = stage(sample, args.build_dir.resolve(), args.out.resolve(), args.runtime)
     if args.verify:
         sys.exit(verify(sample, archive, name))
 
