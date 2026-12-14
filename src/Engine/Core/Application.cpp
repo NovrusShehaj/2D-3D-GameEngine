@@ -36,14 +36,18 @@ Application::Application(const Config &config) : m_Config(config), m_Window() {
 
     // P04: reject timing configurations that would divide by zero or produce
     // an unbounded catch-up loop.
-    const bool invalidTiming = !std::isfinite(m_Config.fixedUpdateRate) ||
-                               !(m_Config.fixedUpdateRate > 0.0) || m_Config.maxCatchUpSteps == 0 ||
-                               (m_Config.frameLimiter && (!std::isfinite(m_Config.frameLimitRate) ||
-                                                          !(m_Config.frameLimitRate > 0.0)));
+    // ENG-P1-008 (F12): also bound impractical finite values (a 1e-300 Hz step
+    // never ticks; a 1e9 Hz step can never keep up).
+    const auto rateOk = [](double rate) {
+        return std::isfinite(rate) && rate >= kMinRate && rate <= kMaxRate;
+    };
+    const bool invalidTiming = !rateOk(m_Config.fixedUpdateRate) || m_Config.maxCatchUpSteps == 0 ||
+                               m_Config.maxCatchUpSteps > kMaxCatchUpLimit ||
+                               (m_Config.frameLimiter && !rateOk(m_Config.frameLimitRate));
     if (invalidTiming) {
         s_ActiveApplication = nullptr;
-        throw std::invalid_argument(
-            "Config timing requires finite positive rates and maxCatchUpSteps >= 1");
+        throw std::invalid_argument("Config timing requires rates in [1, 10000] Hz and "
+                                    "maxCatchUpSteps in [1, 1000]");
     }
 
     try {
@@ -110,6 +114,9 @@ void Application::FrameLoop() {
     const double fixedDelta = 1.0 / m_Config.fixedUpdateRate;
     double accumulator = 0.0;
     m_LastFrameTime = m_Window.GetTime();
+    // ENG-P1-008: false right after an idle wait, so the edges the wait
+    // delivered are not cleared before the next active frame consumes them.
+    bool beginInputFrame = true;
 
     while (!m_ShouldStop && !m_Window.ShouldClose()) {
         const auto frameStart = std::chrono::steady_clock::now();
@@ -133,7 +140,10 @@ void Application::FrameLoop() {
         m_LastDeltaTime = deltaTime;
 
         // INPUT-001 frame contract: BeginFrame -> PollEvents -> Update.
-        m_InputSystem->BeginFrame();
+        if (beginInputFrame) {
+            m_InputSystem->BeginFrame();
+        }
+        beginInputFrame = true;
         m_Window.PollEvents();
         m_InputSystem->Update();
 
@@ -151,21 +161,19 @@ void Application::FrameLoop() {
         // TIME-001/P04: pause and minimized frames wait for events instead of
         // spinning. Discard the waited time so it cannot become simulation
         // time on the next active frame.
-        if (m_Config.pauseWhenUnfocused && !m_Window.IsFocused()) {
+        const bool paused = m_Config.pauseWhenUnfocused && !m_Window.IsFocused();
+        if (paused || m_Window.GetFramebufferWidth() == 0 || m_Window.GetFramebufferHeight() == 0) {
+            // Callbacks fired by this wait land in the input system after its
+            // Update; keep them for the next frame instead of clearing them.
             m_Window.WaitEventsTimeout(kIdleWaitSeconds);
             m_LastFrameTime = m_Window.GetTime();
-            continue;
-        }
-
-        const std::size_t fbWidth = m_Window.GetFramebufferWidth();
-        const std::size_t fbHeight = m_Window.GetFramebufferHeight();
-        if (fbWidth == 0 || fbHeight == 0) {
-            m_Window.WaitEventsTimeout(kIdleWaitSeconds);
-            m_LastFrameTime = m_Window.GetTime();
+            beginInputFrame = false;
+            ++m_Timing.idleWaits;
             continue;
         }
 
         // P12: per-frame input processing before this frame's fixed ticks.
+        ++m_Timing.activeFrames;
         ProcessInput(deltaTime);
         if (m_ShouldStop) {
             break;
@@ -176,14 +184,28 @@ void Application::FrameLoop() {
         accumulator += static_cast<double>(deltaTime);
         const double maxAccumulated = fixedDelta * static_cast<double>(m_Config.maxCatchUpSteps);
         if (accumulator > maxAccumulated) {
+            const double dropped = accumulator - maxAccumulated;
+            m_Timing.droppedSeconds += dropped;
+            m_Timing.droppedSteps +=
+                static_cast<std::uint64_t>(std::floor(dropped / fixedDelta + kTickTolerance));
             accumulator = maxAccumulated;
         }
-        while (accumulator >= fixedDelta) {
+        // ENG-P1-008 (F12): one floor per frame instead of repeated subtraction,
+        // so 3 * (1/60) never rounds down to 2 steps.
+        std::size_t due =
+            static_cast<std::size_t>(std::floor(accumulator / fixedDelta + kTickTolerance));
+        if (due > m_Config.maxCatchUpSteps) {
+            due = m_Config.maxCatchUpSteps;
+        }
+        std::size_t ran = 0;
+        while (ran < due && !m_ShouldStop) {
             FixedUpdate(static_cast<float>(fixedDelta));
-            accumulator -= fixedDelta;
-            if (m_ShouldStop) {
-                break;
-            }
+            ++ran;
+            ++m_Timing.fixedSteps;
+        }
+        accumulator -= static_cast<double>(ran) * fixedDelta;
+        if (accumulator < 0.0) {
+            accumulator = 0.0; // within the tolerated remainder of a boundary
         }
         if (m_ShouldStop) {
             break;
