@@ -1,6 +1,7 @@
 GameEngine.ActionRecording 1
 meta source PlatformerPlaythrough --record (scripted autopilot)
 meta hash 97471a34fb57eaac
+meta simulation 2
 meta ticks 3125
 meta coins 30
 meta deaths 1
