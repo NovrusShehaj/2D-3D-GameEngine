@@ -27,10 +27,22 @@
 //  * Deltas are finite and nonnegative and capped at kMaxDeltaTime (0.25 s).
 //  * FixedUpdate(fixedDt) runs from an accumulator at fixedUpdateRate (default
 //    60 Hz). At most maxCatchUpSteps steps run per frame; excess time is
-//    dropped. Update(dt) remains the variable-step hook.
-//    GetInterpolationAlpha() returns the accumulator remainder in [0, 1).
+//    dropped and reported by GetFrameTiming(). Update(dt) remains the
+//    variable-step hook. GetInterpolationAlpha() returns the accumulator
+//    remainder in [0, 1).
+//  * ENG-P1-008 (F12): the due step count is computed once per frame as
+//    floor(accumulator / fixedDt + kTickTolerance) and subtracted in one step,
+//    so accumulated floating error never defers a tick at an exact boundary
+//    (frames of exactly fixedDt always run one step). kTickTolerance (1e-6 of
+//    a step) is the tolerated remainder: time within it of a boundary counts
+//    as reaching the boundary.
+//  * Timing parameters are bounded: fixedUpdateRate and frameLimitRate in
+//    [1, 10000] Hz, maxCatchUpSteps in [1, 1000].
 //  * Minimized or unfocused-paused frames wait for events instead of spinning.
-//    With vsync disabled, frameLimiter can pace active frames.
+//    ENG-P1-008 (F12): input edges delivered while waiting are kept and seen
+//    by the next active frame's ProcessInput exactly once (the frame after a
+//    wait does not clear them). With vsync disabled, frameLimiter can pace
+//    active frames.
 //
 // Platform contract (PLAT-001/P05):
 //  * The public API contains no platform or graphics headers. Window owns the
@@ -41,6 +53,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -64,16 +77,30 @@ struct Config {
     bool pauseWhenUnfocused = false;
     MemoryConfig memory;
 
-    // P04 timing. Rates must be finite and > 0; maxCatchUpSteps must be >= 1.
+    // P04/ENG-P1-008 timing. Rates must be finite and in [1, 10000] Hz;
+    // maxCatchUpSteps must be in [1, 1000].
     double fixedUpdateRate = 60.0;
     std::size_t maxCatchUpSteps = 8;
     bool frameLimiter = false;
     double frameLimitRate = 60.0;
 };
 
+// ENG-P1-008: per-run timing telemetry.
+struct FrameTiming {
+    std::uint64_t fixedSteps = 0;   // FixedUpdate calls
+    std::uint64_t droppedSteps = 0; // whole steps discarded by the catch-up cap
+    double droppedSeconds = 0.0;    // simulation time discarded by the cap
+    std::uint64_t idleWaits = 0;    // paused/minimized frames that waited
+    std::uint64_t activeFrames = 0; // frames that ran ProcessInput
+};
+
 class Application {
   public:
     static constexpr float kMaxDeltaTime = 0.25f;
+    static constexpr double kTickTolerance = 1.0e-6;
+    static constexpr double kMinRate = 1.0;
+    static constexpr double kMaxRate = 10000.0;
+    static constexpr std::size_t kMaxCatchUpLimit = 1000;
 
     explicit Application(const Config &config);
     virtual ~Application();
@@ -106,6 +133,7 @@ class Application {
     double GetTime() const noexcept;
     float GetDeltaTime() const noexcept { return m_LastDeltaTime; }
     float GetInterpolationAlpha() const noexcept { return m_InterpolationAlpha; }
+    const FrameTiming &GetFrameTiming() const noexcept { return m_Timing; }
 
     std::size_t GetWidth() const noexcept { return m_Window.GetWidth(); }
     std::size_t GetHeight() const noexcept { return m_Window.GetHeight(); }
@@ -143,6 +171,7 @@ class Application {
     float m_LastDeltaTime = 0.0f;
     float m_InterpolationAlpha = 0.0f;
     double m_LastFrameTime = 0.0;
+    FrameTiming m_Timing;
 };
 
 } // namespace Engine
