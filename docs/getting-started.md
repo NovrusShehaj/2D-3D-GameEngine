@@ -21,6 +21,14 @@ Fedora:
 sudo dnf install -y cmake gcc-c++ glfw-devel mesa-libGL-devel
 ```
 
+These packages are enough for every build and test preset. Only the optional
+self-contained Linux package (step 4, `package` preset) also needs the static
+C++ runtime archive, which Fedora ships separately:
+
+```sh
+sudo dnf install -y libstdc++-static   # only for the `package` preset
+```
+
 Arch Linux:
 
 ```sh
@@ -83,11 +91,24 @@ step; its finished program is `./build/debug/TutorialPlatformer`.
 
 ## 4. Package the game
 
+On Linux with GCC or Clang, the `package` preset links the C++ runtime
+statically into the game so the folder runs on other distributions:
+
 ```sh
-cmake --preset release
-cmake --build --preset release --parallel
-python3 scripts/package_platformer.py --build-dir build/release --verify
+cmake --preset package
+cmake --build --preset package --parallel
+python3 scripts/package_platformer.py --build-dir build/package --verify
 ```
+
+`ENGINE_STATIC_CXX_RUNTIME=ON` (set by that preset) is checked at configure
+time with a test link; if the static archive is missing, configuration stops
+and names the package to install (Fedora: `libstdc++-static`). Every other
+preset leaves it `OFF` and uses the system C++ runtime, so ordinary builds never
+need the archive. To package such a build anyway, say so explicitly:
+`python3 scripts/package_platformer.py --build-dir build/release --runtime system`;
+the package README then records the minimum `GLIBCXX` version it needs. The
+script always checks the executable's real linkage and refuses a mismatch.
+On Windows and macOS use `--build-dir build/release` (the option does not apply).
 
 This writes `build/package/LumenLeap-<version>-<platform>.tar.gz` (a `.zip` on
 Windows) with a SHA-256 file. The package is a folder containing the

@@ -23,6 +23,14 @@
             "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
         },
         {
+            "name": "package",
+            "inherits": "base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "ENGINE_STATIC_CXX_RUNTIME": "ON"
+            }
+        },
+        {
             "name": "sanitize",
             "inherits": "base",
             "cacheVariables": {
@@ -65,6 +73,7 @@
     "buildPresets": [
         { "name": "debug", "configurePreset": "debug" },
         { "name": "release", "configurePreset": "release" },
+        { "name": "package", "configurePreset": "package" },
         { "name": "sanitize", "configurePreset": "sanitize" },
         { "name": "no-tests", "configurePreset": "no-tests" },
         { "name": "clang-debug", "configurePreset": "clang-debug" },

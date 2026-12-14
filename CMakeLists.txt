@@ -27,6 +27,12 @@ if(ENGINE_ENABLE_TSAN AND ENGINE_ENABLE_SANITIZERS)
     message(FATAL_ERROR "TSan and ASan require separate builds")
 endif()
 option(ENGINE_ENABLE_INSTALL     "Generate install/export rules"           ON)
+# ENG-P0-001 (F09, #18): linking the GCC C++ runtime statically into the
+# shipped sample is a packaging choice, not a build requirement. It needs the
+# static runtime archive (Fedora/RHEL: the libstdc++-static package), so it is
+# off by default and probed at configure time when requested.
+option(ENGINE_STATIC_CXX_RUNTIME
+    "Link libstdc++/libgcc statically into Platformer2D for relocatable Linux packages" OFF)
 
 # REL-001: static-library distribution only. Shared builds are intentionally
 # unsupported until symbol export policies exist; fail fast instead.
@@ -35,6 +41,48 @@ if(BUILD_SHARED_LIBS)
         "GameEngine 0.1.0 supports static linking only. Shared-library builds "
         "require a symbol export policy that does not exist yet. "
         "Re-configure with -DBUILD_SHARED_LIBS=OFF.")
+endif()
+
+if(ENGINE_STATIC_CXX_RUNTIME)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+        message(FATAL_ERROR
+            "ENGINE_STATIC_CXX_RUNTIME=ON is supported only for Linux GCC/Clang builds "
+            "(compiler: ${CMAKE_CXX_COMPILER_ID}, system: ${CMAKE_SYSTEM_NAME}). "
+            "Re-configure with -DENGINE_STATIC_CXX_RUNTIME=OFF.")
+    endif()
+    if(ENGINE_ENABLE_SANITIZERS OR ENGINE_ENABLE_TSAN)
+        message(FATAL_ERROR
+            "ENGINE_STATIC_CXX_RUNTIME=ON is a packaging option and cannot be combined with "
+            "sanitizers, which require the shared C++ runtime.")
+    endif()
+    # Re-probe on every configure so installing the archive is picked up.
+    include(CheckCXXSourceCompiles)
+    unset(ENGINE_HAVE_STATIC_CXX_RUNTIME CACHE)
+    set(CMAKE_REQUIRED_LINK_OPTIONS -static-libstdc++ -static-libgcc)
+    set(CMAKE_REQUIRED_QUIET ON)
+    check_cxx_source_compiles([=[
+        #include <stdexcept>
+        #include <string>
+        int main(int argc, char **) {
+            try { if (argc > 99) throw std::runtime_error(std::string("x")); }
+            catch (const std::exception &) { return 1; }
+            return 0;
+        }
+    ]=] ENGINE_HAVE_STATIC_CXX_RUNTIME)
+    unset(CMAKE_REQUIRED_LINK_OPTIONS)
+    unset(CMAKE_REQUIRED_QUIET)
+    if(NOT ENGINE_HAVE_STATIC_CXX_RUNTIME)
+        message(FATAL_ERROR
+            "ENGINE_STATIC_CXX_RUNTIME=ON, but a test program could not be linked with "
+            "-static-libstdc++ -static-libgcc: the static C++ runtime archive (libstdc++.a) "
+            "is missing for ${CMAKE_CXX_COMPILER}.\n"
+            "  Fedora/RHEL/CentOS: sudo dnf install libstdc++-static\n"
+            "  Debian/Ubuntu: install the g++/libstdc++-dev package matching the compiler\n"
+            "  Arch: the gcc package provides it\n"
+            "Or re-configure with -DENGINE_STATIC_CXX_RUNTIME=OFF (the default) to link the "
+            "system C++ runtime; see docs/getting-started.md.")
+    endif()
+    message(STATUS "Platformer2D links the C++ runtime statically (ENGINE_STATIC_CXX_RUNTIME)")
 endif()
 
 # ---------------------------------------------------------------------------
@@ -390,15 +438,15 @@ if(ENGINE_BUILD_SANDBOX)
     target_link_libraries(Platformer2D PRIVATE PlatformerCore)
     engine_apply_warnings(Platformer2D)
     engine_apply_sanitizers(Platformer2D)
-    # P13 packaging: the game folder must run on other Linux machines, so the
-    # C++ runtime is linked statically (not with sanitizers) and non-system
-    # shared libraries are looked up in <exe>/lib (see scripts/package_platformer.py).
+    # P13 packaging: non-system shared libraries are looked up in <exe>/lib
+    # (see scripts/package_platformer.py). ENG-P0-001: the C++ runtime is
+    # linked statically only when ENGINE_STATIC_CXX_RUNTIME is ON (the
+    # `package` preset), after the configure-time link probe above.
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set_target_properties(Platformer2D PROPERTIES BUILD_RPATH "$ORIGIN/lib")
-        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT ENGINE_ENABLE_SANITIZERS
-           AND NOT ENGINE_ENABLE_TSAN)
-            target_link_options(Platformer2D PRIVATE -static-libstdc++ -static-libgcc)
-        endif()
+    endif()
+    if(ENGINE_STATIC_CXX_RUNTIME)
+        target_link_options(Platformer2D PRIVATE -static-libstdc++ -static-libgcc)
     endif()
     # Development builds resolve content exactly like a package: <exe>/assets.
     # A separate always-run target keeps the copy current even when the

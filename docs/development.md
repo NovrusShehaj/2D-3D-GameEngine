@@ -16,6 +16,18 @@ On Fedora:
 sudo dnf install -y glfw-devel mesa-libGL-devel clang-tools-extra
 ```
 
+### Static C++ runtime (packaging only)
+
+`ENGINE_STATIC_CXX_RUNTIME` (default `OFF`; `ON` in the `package` preset) links
+`libstdc++`/`libgcc` statically into `Platformer2D` for a relocatable Linux
+package. It is supported only for Linux GCC/Clang builds without sanitizers,
+and configure runs a test link first: without the static archive it fails with
+the package to install (Fedora/RHEL: `sudo dnf install libstdc++-static`;
+Debian/Ubuntu ship it with `g++`). Debug, Release, sanitizer and consumer builds
+never need it (issue #18). `scripts/package_platformer.py --runtime
+build|static|system` states the linkage being packaged and verifies it with
+`ldd`.
+
 From the repository root, using the presets (no extra flags when dependencies are installed system-wide):
 
 ```sh
