@@ -1,0 +1,61 @@
+Internal ctest changing into directory: $WORK/clang-sanitize
+Test project $WORK/clang-sanitize
+      Start  1: engine-tests
+    Test  #1: engine-tests .....................   Passed    0.77 sec
+      Start  1: engine-tests
+ 1/11 Test  #1: engine-tests .....................   Passed    0.79 sec
+      Start  2: graphics-window-lifecycle
+    Test  #2: graphics-window-lifecycle ........   Passed   30.32 sec
+      Start  2: graphics-window-lifecycle
+ 2/11 Test  #2: graphics-window-lifecycle ........   Passed   30.34 sec
+      Start  3: engine-assertion-failure
+    Test  #3: engine-assertion-failure .........   Passed    0.05 sec
+      Start  3: engine-assertion-failure
+ 3/11 Test  #3: engine-assertion-failure .........   Passed    0.03 sec
+      Start  4: render-core
+    Test  #4: render-core ......................   Passed    0.34 sec
+      Start  4: render-core
+ 4/11 Test  #4: render-core ......................   Passed    0.29 sec
+      Start  5: render2d-core
+    Test  #5: render2d-core ....................   Passed    0.24 sec
+      Start  5: render2d-core
+ 5/11 Test  #5: render2d-core ....................   Passed    0.26 sec
+      Start  6: physics2d
+    Test  #6: physics2d ........................   Passed   11.99 sec
+      Start  6: physics2d
+ 6/11 Test  #6: physics2d ........................   Passed   11.90 sec
+      Start  7: audio
+    Test  #7: audio ............................   Passed    0.34 sec
+      Start  7: audio
+ 7/11 Test  #7: audio ............................   Passed    0.37 sec
+      Start  8: platformer-playthrough
+    Test  #8: platformer-playthrough ...........   Passed   41.67 sec
+      Start  8: platformer-playthrough
+ 8/11 Test  #8: platformer-playthrough ...........   Passed   41.40 sec
+      Start  9: tutorial-snippets
+    Test  #9: tutorial-snippets ................   Passed    0.10 sec
+      Start  9: tutorial-snippets
+ 9/11 Test  #9: tutorial-snippets ................   Passed    0.04 sec
+      Start 10: tutorial-platformer-smoke
+    Test #10: tutorial-platformer-smoke ........   Passed    0.47 sec
+      Start 10: tutorial-platformer-smoke
+10/11 Test #10: tutorial-platformer-smoke ........   Passed    0.39 sec
+      Start 11: platformer-replay-graphics
+    Test #11: platformer-replay-graphics .......   Passed   52.35 sec
+      Start 11: platformer-replay-graphics
+11/11 Test #11: platformer-replay-graphics .......   Passed   52.39 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Label Time Summary:
+audio         =   0.37 sec*proc (1 test)
+docs          =   0.04 sec*proc (1 test)
+graphics      =  83.67 sec*proc (5 tests)
+physics2d     =  11.90 sec*proc (1 test)
+platformer    =  94.18 sec*proc (3 tests)
+render        =   0.29 sec*proc (1 test)
+render2d      =   0.26 sec*proc (1 test)
+unit          =  54.53 sec*proc (6 tests)
+
+Total Test time (real) = 276.86 sec
+exit=0

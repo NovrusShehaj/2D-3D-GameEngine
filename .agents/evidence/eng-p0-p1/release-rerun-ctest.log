@@ -1,0 +1,61 @@
+Internal ctest changing into directory: $WORK/release
+Test project $WORK/release
+      Start  1: engine-tests
+    Test  #1: engine-tests .....................   Passed    0.07 sec
+      Start  1: engine-tests
+ 1/11 Test  #1: engine-tests .....................   Passed    0.07 sec
+      Start  2: graphics-window-lifecycle
+    Test  #2: graphics-window-lifecycle ........   Passed   19.86 sec
+      Start  2: graphics-window-lifecycle
+ 2/11 Test  #2: graphics-window-lifecycle ........   Passed   20.20 sec
+      Start  3: engine-assertion-failure
+    Test  #3: engine-assertion-failure .........   Passed    0.22 sec
+      Start  3: engine-assertion-failure
+ 3/11 Test  #3: engine-assertion-failure .........   Passed    0.14 sec
+      Start  4: render-core
+    Test  #4: render-core ......................   Passed    0.11 sec
+      Start  4: render-core
+ 4/11 Test  #4: render-core ......................   Passed    0.17 sec
+      Start  5: render2d-core
+    Test  #5: render2d-core ....................   Passed    0.16 sec
+      Start  5: render2d-core
+ 5/11 Test  #5: render2d-core ....................   Passed    0.16 sec
+      Start  6: physics2d
+    Test  #6: physics2d ........................   Passed    0.25 sec
+      Start  6: physics2d
+ 6/11 Test  #6: physics2d ........................   Passed    0.24 sec
+      Start  7: audio
+    Test  #7: audio ............................   Passed    0.06 sec
+      Start  7: audio
+ 7/11 Test  #7: audio ............................   Passed    0.05 sec
+      Start  8: platformer-playthrough
+    Test  #8: platformer-playthrough ...........   Passed    1.80 sec
+      Start  8: platformer-playthrough
+ 8/11 Test  #8: platformer-playthrough ...........   Passed    1.88 sec
+      Start  9: tutorial-snippets
+    Test  #9: tutorial-snippets ................   Passed    0.08 sec
+      Start  9: tutorial-snippets
+ 9/11 Test  #9: tutorial-snippets ................   Passed    0.04 sec
+      Start 10: tutorial-platformer-smoke
+    Test #10: tutorial-platformer-smoke ........   Passed    0.18 sec
+      Start 10: tutorial-platformer-smoke
+10/11 Test #10: tutorial-platformer-smoke ........   Passed    0.21 sec
+      Start 11: platformer-replay-graphics
+    Test #11: platformer-replay-graphics .......   Passed   52.20 sec
+      Start 11: platformer-replay-graphics
+11/11 Test #11: platformer-replay-graphics .......   Passed   52.21 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Label Time Summary:
+audio         =   0.05 sec*proc (1 test)
+docs          =   0.04 sec*proc (1 test)
+graphics      =  72.94 sec*proc (5 tests)
+physics2d     =   0.24 sec*proc (1 test)
+platformer    =  54.29 sec*proc (3 tests)
+render        =   0.17 sec*proc (1 test)
+render2d      =   0.16 sec*proc (1 test)
+unit          =   2.42 sec*proc (6 tests)
+
+Total Test time (real) = 150.37 sec
+exit=0

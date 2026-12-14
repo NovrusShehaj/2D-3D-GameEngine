@@ -1,5 +1,12 @@
 # 2D/3D Game Engine — Production Readiness Master Roadmap
 
+> **Superseded for planning (2026-12-14).** The current audit and engineering
+> roadmap is [`ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md`](ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md);
+> its milestone 1 (Phase 0–1 stabilization and a 2D Gate A candidate) is
+> recorded in [`../docs/release.md`](../docs/release.md) with evidence in
+> [`evidence/eng-p0-p1/`](evidence/eng-p0-p1/README.md). This document is kept
+> as the P00–P25 history; its status lines predate #11/#14 merging.
+
 | | |
 | --- | --- |
 | Audit date | 2026-11-15 |

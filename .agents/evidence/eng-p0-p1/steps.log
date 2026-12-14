@@ -1,0 +1,24 @@
+2026-12-14T10:24:57Z configure debug
+2026-12-14T10:24:58Z build debug
+2026-12-14T10:25:07Z test debug
+2026-12-14T10:27:59Z configure release
+2026-12-14T10:28:00Z build release
+2026-12-14T10:28:30Z test release
+2026-12-14T10:30:29Z configure sanitize
+2026-12-14T10:30:30Z build sanitize
+2026-12-14T10:30:58Z test sanitize
+2026-12-14T10:35:15Z configure clang-debug
+2026-12-14T10:35:17Z build clang-debug
+2026-12-14T10:35:25Z test clang-debug
+2026-12-14T10:38:15Z configure clang-sanitize
+2026-12-14T10:38:16Z build clang-sanitize
+2026-12-14T10:38:31Z test clang-sanitize
+2026-12-14T10:43:11Z negative controls
+2026-12-14T10:43:11Z benchmarks
+2026-12-14T10:43:12Z install and relocated consumer
+2026-12-14T10:43:13Z source archive
+2026-12-14T10:43:43Z tsan audio
+2026-12-14T10:43:51Z package preset
+2026-12-14T10:45:10Z format and workflow lint
+2026-12-14T10:45:11Z simulated soak 30 min
+2026-12-14T10:45:17Z done

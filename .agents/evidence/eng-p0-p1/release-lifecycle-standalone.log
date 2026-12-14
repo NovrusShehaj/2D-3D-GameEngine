@@ -1,0 +1,6 @@
+== standalone run 1 of the d320fd6 Release GraphicsLifecycleTest under xvfb-run: exit 0
+lifecycle_cycles=100 gpu_cycles=100 completed=7 injected=93 live_gl_objects=0 orphaned_misuse=1 context=opengl
+== standalone run 2 of the d320fd6 Release GraphicsLifecycleTest under xvfb-run: exit 0
+lifecycle_cycles=100 gpu_cycles=100 completed=7 injected=93 live_gl_objects=0 orphaned_misuse=1 context=opengl
+== standalone run 3 of the d320fd6 Release GraphicsLifecycleTest under xvfb-run: exit 0
+lifecycle_cycles=100 gpu_cycles=100 completed=7 injected=93 live_gl_objects=0 orphaned_misuse=1 context=opengl

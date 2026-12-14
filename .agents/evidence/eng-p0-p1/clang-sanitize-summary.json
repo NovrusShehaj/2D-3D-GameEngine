@@ -1,0 +1,28 @@
+{
+  "label": "local-clang-sanitize",
+  "sha": "unknown",
+  "host": "Linux 7.3.6-100.fc43.x86_64 x86_64",
+  "runner": "local",
+  "configuration": {
+    "CMAKE_BUILD_TYPE": "Debug",
+    "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+    "ENGINE_BUILD_BENCHMARKS": "OFF",
+    "ENGINE_ENABLE_SANITIZERS": "ON",
+    "ENGINE_ENABLE_TSAN": "OFF",
+    "ENGINE_STATIC_CXX_RUNTIME": "OFF",
+    "ENGINE_WARNINGS_AS_ERRORS": "ON",
+    "CMAKE_GENERATOR": "Ninja",
+    "compiler --version": "clang version 21.1.8 (Fedora 21.1.8-6.fc43)"
+  },
+  "counts": {
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "total": 11
+  },
+  "skipped": [],
+  "failed": [],
+  "sanitizer_logs": [],
+  "result": "pass",
+  "problems": []
+}
