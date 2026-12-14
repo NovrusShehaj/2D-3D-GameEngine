@@ -161,6 +161,11 @@ bool Shader::Create(std::string_view vertexSource, std::string_view fragmentSour
         Log::Error("[render] shader creation failed: ", m_Error);
         return false;
     }
+    if (!Detail::IsContextLive()) {
+        m_Error = "shader creation requires a live GL context";
+        Log::Error("[render] ", m_Error);
+        return false;
+    }
 
     Detail::ClearGlErrors();
     std::string vertexError;
@@ -218,7 +223,11 @@ bool Shader::Create(std::string_view vertexSource, std::string_view fragmentSour
 
 void Shader::Destroy() noexcept {
     if (m_Program != 0) {
-        glDeleteProgram(m_Program);
+        if (Detail::IsContextLive()) {
+            glDeleteProgram(m_Program);
+        } else {
+            Detail::NoteOrphanedRelease();
+        }
         m_Program = 0;
         Detail::RemoveResource(Detail::ResourceKind::Program);
     }

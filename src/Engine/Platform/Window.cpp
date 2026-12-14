@@ -2,6 +2,7 @@
 // P05: GLFW and the GL loader are confined to the platform implementation.
 #include "Engine/Platform/Window.hpp"
 
+#include "../Render/GlUtil.hpp"
 #include "Engine/Core/Log.hpp"
 
 #include <glad/gl.h>
@@ -35,6 +36,10 @@ void GLAPIENTRY GlDebugCallback(GLenum, GLenum type, GLuint id, GLenum severity,
         Log::Debug("[gl] id ", id, " type ", type, ": ", text);
     }
 }
+
+// ENG-P1-007 (F10): one window (and so one GLFW instance and one GL context)
+// per process. A second live Window used to call glfwTerminate under the first.
+const Window *s_LeaseHolder = nullptr;
 
 } // namespace
 
@@ -139,11 +144,19 @@ bool Window::Create(const WindowConfig &config) {
         return false;
     }
 
+    if (s_LeaseHolder != nullptr) {
+        Log::Error("Another Window is already live; the engine supports one window and GL "
+                   "context per process");
+        return false;
+    }
+
     m_Impl = std::make_unique<Impl>();
+    s_LeaseHolder = this;
     glfwSetErrorCallback(GlfwErrorCallback);
     if (glfwInit() != GLFW_TRUE) {
         Log::Error("Failed to initialize GLFW");
         m_Impl.reset();
+        s_LeaseHolder = nullptr;
         return false;
     }
     m_Impl->glfwInitialized = true;
@@ -202,6 +215,7 @@ bool Window::Create(const WindowConfig &config) {
             return false;
         }
         m_HasGLContext = true;
+        Render::Detail::SetContextLive(true);
 
         if (GLAD_GL_KHR_debug != 0 && glad_glDebugMessageCallback != nullptr) {
             glEnable(GL_DEBUG_OUTPUT);
@@ -228,6 +242,10 @@ void Window::Destroy() noexcept {
     if (!m_Impl) {
         return;
     }
+    if (m_HasGLContext) {
+        // GL objects still alive after this point are orphaned, never deleted.
+        Render::Detail::SetContextLive(false);
+    }
     if (m_Impl->handle != nullptr) {
         glfwSetWindowSizeCallback(m_Impl->handle, nullptr);
         glfwSetFramebufferSizeCallback(m_Impl->handle, nullptr);
@@ -245,6 +263,9 @@ void Window::Destroy() noexcept {
     // Keep the last logical/framebuffer dimensions and content scale available
     // to callers after teardown (the old Application getters did the same).
     m_HasGLContext = false;
+    if (s_LeaseHolder == this) {
+        s_LeaseHolder = nullptr;
+    }
 }
 
 bool Window::IsValid() const noexcept { return m_Impl != nullptr && m_Impl->handle != nullptr; }

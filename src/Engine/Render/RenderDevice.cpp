@@ -59,17 +59,26 @@ RenderDevice::RenderDevice(Window &window) : m_Window(&window) {
 RenderDevice::~RenderDevice() {
     if (m_VertexArray != 0) {
         GLuint handle = m_VertexArray;
-        glDeleteVertexArrays(1, &handle);
+        // ENG-P1-007 (F10): never call GL once the context is gone.
+        if (Detail::IsContextLive()) {
+            glDeleteVertexArrays(1, &handle);
+        } else {
+            Detail::NoteOrphanedRelease();
+        }
         m_VertexArray = 0;
         Detail::RemoveResource(Detail::ResourceKind::VertexArray);
     }
 }
 
 bool RenderDevice::IsValid() const noexcept {
-    return m_VertexArray != 0 && m_Window != nullptr && m_Window->HasOpenGLContext();
+    return m_VertexArray != 0 && m_Window != nullptr && m_Window->HasOpenGLContext() &&
+           Detail::IsContextLive();
 }
 
 std::string RenderDevice::GetRendererInfo() const {
+    if (!Detail::IsContextLive()) {
+        return "unavailable";
+    }
     const GLubyte *renderer = glGetString(GL_RENDERER);
     const GLubyte *version = glGetString(GL_VERSION);
     if (renderer == nullptr) {
@@ -311,6 +320,10 @@ void RenderDevice::ResetCounters() noexcept {
 
 std::uint64_t RenderDevice::GetLiveResourceCount() noexcept {
     return Detail::GetLiveResourceCount();
+}
+
+std::uint64_t RenderDevice::GetOrphanedReleaseCount() noexcept {
+    return Detail::GetOrphanedReleaseCount();
 }
 
 } // namespace Engine::Render

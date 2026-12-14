@@ -268,22 +268,91 @@ ENGINE_TEST(application, frame_limiter_runs_without_changing_fixed_steps) {
 ENGINE_TEST(application, hooks_and_single_owner) {
     for (int stage = 0; stage <= 4; ++stage) {
         Fake::Reset();
-        App app;
-        app.stage = stage;
-        REQUIRE_THROWS_AS(App{}, std::logic_error);
-        if (stage) {
-            REQUIRE_THROWS_AS(app.Run(), std::runtime_error);
-        } else {
-            app.Run();
+        {
+            App app;
+            app.stage = stage;
+            REQUIRE_THROWS_AS(App{}, std::logic_error);
+            if (stage) {
+                REQUIRE_THROWS_AS(app.Run(), std::runtime_error);
+            } else {
+                app.Run();
+            }
+            CHECK(app.shutdowns == (stage == 1 ? 0 : 1));
+            // ENG-P1-007: Run ends input borrows; the window and memory service
+            // live until the application itself is destroyed.
+            CHECK(Fake::liveWindows == 1);
+            CHECK(Fake::terminateCount == 0);
+            CHECK(Engine::Memory::IsInitialized());
+            REQUIRE_THROWS_AS(app.Run(), std::logic_error);
+            REQUIRE_THROWS_AS(app.GetInputSystem(), std::logic_error);
         }
-        CHECK(app.shutdowns == (stage == 1 ? 0 : 1));
         CHECK(Fake::liveWindows == 0);
         CHECK(Fake::attachedAtDestroy == 0);
         CHECK(Fake::terminateCount == 1);
         CHECK(!Engine::Memory::IsInitialized());
-        REQUIRE_THROWS_AS(app.Run(), std::logic_error);
-        REQUIRE_THROWS_AS(app.GetInputSystem(), std::logic_error);
     }
+}
+
+// ENG-P1-007 (F10): a derived application's members are destroyed while the
+// window and memory service still exist, whichever hook threw, so RAII GPU
+// objects and pool allocations are released while their owners are alive.
+ENGINE_TEST(application, derived_members_outlive_nothing_they_depend_on) {
+    struct Witness {
+        const Engine::Application *owner = nullptr;
+        int *observed = nullptr;
+        ~Witness() {
+            if (owner != nullptr && owner->GetWindow().IsValid() &&
+                Engine::Memory::IsInitialized()) {
+                ++*observed;
+            }
+        }
+    };
+    struct Owner : App {
+        explicit Owner(int *observed) { witness.owner = this, witness.observed = observed; }
+        Witness witness;
+    };
+    for (int stage = 0; stage <= 4; ++stage) {
+        Fake::Reset();
+        int observed = 0;
+        {
+            Owner app(&observed);
+            app.stage = stage;
+            try {
+                app.Run();
+            } catch (const std::runtime_error &) {
+            }
+        }
+        CHECK(observed == 1);
+        CHECK(Fake::liveWindows == 0);
+        CHECK(!Engine::Memory::IsInitialized());
+    }
+    // An application destroyed without Run releases everything too.
+    Fake::Reset();
+    int observed = 0;
+    { Owner app(&observed); }
+    CHECK(observed == 1 && Fake::liveWindows == 0);
+}
+
+// ENG-P1-007: one window per process. A second Window cannot be created while
+// the application's window is live, and the first window is unaffected.
+ENGINE_TEST(application, a_second_window_is_rejected) {
+    Fake::Reset();
+    {
+        App app;
+        Engine::Window second;
+        Engine::WindowConfig config;
+        CHECK(!second.Create(config));
+        CHECK(!second.IsValid());
+        CHECK(app.GetWindow().IsValid());
+        CHECK(Fake::liveWindows == 1 && Fake::terminateCount == 0);
+    }
+    CHECK(Fake::liveWindows == 0 && Fake::terminateCount == 1);
+    // Once the first window is gone, a new one can be created.
+    Engine::Window later;
+    Engine::WindowConfig config;
+    CHECK(later.Create(config));
+    later.Destroy();
+    CHECK(Fake::liveWindows == 0);
 }
 ENGINE_TEST(application, acquisition_failures) {
     Fake::Reset();

@@ -47,6 +47,10 @@ bool Framebuffer::Create(int width, int height) {
         Log::Error("[render] framebuffer requires positive dimensions");
         return false;
     }
+    if (!Detail::IsContextLive()) {
+        Log::Error("[render] framebuffer creation requires a live GL context");
+        return false;
+    }
 
     Detail::ClearGlErrors();
     glGenFramebuffers(1, &m_Framebuffer);
@@ -95,21 +99,31 @@ bool Framebuffer::Create(int width, int height) {
 }
 
 void Framebuffer::Destroy() noexcept {
+    const bool live = Detail::IsContextLive();
+    if (!live && (m_DepthBuffer != 0 || m_ColorTexture != 0 || m_Framebuffer != 0)) {
+        Detail::NoteOrphanedRelease();
+    }
     if (m_DepthBuffer != 0) {
         GLuint handle = m_DepthBuffer;
-        glDeleteRenderbuffers(1, &handle);
+        if (live) {
+            glDeleteRenderbuffers(1, &handle);
+        }
         m_DepthBuffer = 0;
         Detail::RemoveResource(Detail::ResourceKind::Renderbuffer);
     }
     if (m_ColorTexture != 0) {
         GLuint handle = m_ColorTexture;
-        glDeleteTextures(1, &handle);
+        if (live) {
+            glDeleteTextures(1, &handle);
+        }
         m_ColorTexture = 0;
         Detail::RemoveResource(Detail::ResourceKind::Texture);
     }
     if (m_Framebuffer != 0) {
         GLuint handle = m_Framebuffer;
-        glDeleteFramebuffers(1, &handle);
+        if (live) {
+            glDeleteFramebuffers(1, &handle);
+        }
         m_Framebuffer = 0;
         Detail::RemoveResource(Detail::ResourceKind::Framebuffer);
     }
@@ -118,15 +132,19 @@ void Framebuffer::Destroy() noexcept {
 }
 
 void Framebuffer::Bind() const noexcept {
-    if (m_Framebuffer != 0) {
+    if (m_Framebuffer != 0 && Detail::IsContextLive()) {
         glBindFramebuffer(GL_FRAMEBUFFER, m_Framebuffer);
     }
 }
 
-void Framebuffer::Unbind() noexcept { glBindFramebuffer(GL_FRAMEBUFFER, 0); }
+void Framebuffer::Unbind() noexcept {
+    if (Detail::IsContextLive()) {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    }
+}
 
 bool Framebuffer::ReadPixels(std::vector<unsigned char> &rgba) const {
-    if (m_Framebuffer == 0 || m_Width <= 0 || m_Height <= 0) {
+    if (m_Framebuffer == 0 || m_Width <= 0 || m_Height <= 0 || !Detail::IsContextLive()) {
         return false;
     }
 
