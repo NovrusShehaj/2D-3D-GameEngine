@@ -314,6 +314,7 @@ if(ENGINE_BUILD_TESTS)
         src/Engine/Tests/TestMain.cpp
         src/Engine/Tests/AssetTest.cpp
         src/Engine/Tests/SceneTest.cpp
+        src/Engine/Tests/CameraTest.cpp
         src/Engine/Tests/GameplayTest.cpp
         src/Engine/Tests/IntegrationTest.cpp
         src/Engine/Tests/LinearAllocatorTest.cpp
