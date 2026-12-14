@@ -1,0 +1,40 @@
+exit=0
+Trying to pull docker.io/library/fedora:43...
+Getting image source signatures
+Copying blob sha256:0b29077730bf5134be742300ba4bda52ae71f657ecbb4ee5674800f82e22ae1a
+Copying config sha256:3866f820f6902a7a20fdcc8ec6ecae8f75bd0fd5b526c08cd05b67cde458a046
+Writing manifest to image destination
+== packages
+gcc-c++-15.3.1-1.fc43.x86_64
+glfw-devel-3.4-5.fc43.x86_64
+cmake-3.31.11-1.fc43.x86_64
+package libstdc++-static is not installed
+== default release build without libstdc++-static
+configure=0
+build=0
+[146/149] Linking CXX executable Platformer2D
+[147/149] Linking CXX executable Sandbox
+[148/149] Linking CXX executable PhysicsAudio2D
+platformer    =   2.94 sec*proc (1 test)
+unit          =   3.91 sec*proc (6 tests)
+
+Total Test time (real) =   3.92 sec
+	libstdc++.so.6 => /lib64/libstdc++.so.6 (0x00007f805cf2e000)
+== explicit static runtime without the archive (must fail at configure)
+configure=1
+  ENGINE_STATIC_CXX_RUNTIME=ON, but a test program could not be linked with
+  -static-libstdc++ -static-libgcc: the static C++ runtime archive
+  (libstdc++.a) is missing for /usr/sbin/c++.
+
+    Fedora/RHEL/CentOS: sudo dnf install libstdc++-static
+== install libstdc++-static, retry
+libstdc++-static-15.3.1-1.fc43.x86_64
+configure=0
+build=0
+static runtime: no libstdc++ dependency
+packaged /tmp/pkg/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=2521e7f6a9aeee4c047985834acd9e778dcc34eeff80ada2487b23cef5636505 runtime=static bundled=['libglfw.so.3']
+--runtime static requested, but /work/build/release was configured with ENGINE_STATIC_CXX_RUNTIME=OFF; use the `package` preset for a static runtime
+packaged /tmp/pkg2/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=ab9be16d4435b1a5f44ebf868a81c9d60cd651040d37e657695bf86eed5fb1ed runtime=system bundled=['libglfw.so.3']
+C++ runtime: system (the target's libstdc++ is used; it must provide GLIBCXX_3.4.32 or newer).
+
+[exited with code 0]

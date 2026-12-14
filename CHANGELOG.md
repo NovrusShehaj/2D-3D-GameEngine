@@ -11,6 +11,98 @@ in this file claims that a release has been published.
 
 ## [Unreleased]
 
+### Stabilization milestone (ENG-P0/P1, Gate A candidate)
+
+Implements Phase 0–1 of
+[`.agents/ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md`](.agents/ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md)
+plus the asset-generation (ENG-P2-001) and GL-state (ENG-P3-001) work that
+milestone requires. Every audit probe (F01–F07, F06b) now reports the fixed
+value and is covered by a regression test.
+
+#### Fixed
+
+- Saves (F01): a corrupt primary is never copied over the last good backup;
+  backups rotate only validated generations through a synced staging file;
+  newer-version primaries are refused; sync errors are reported; the temp file
+  is read back and verified. A 240-case fault matrix always leaves a readable
+  generation.
+- JSON (F03/F08): documents are a typed tree with exact container sizes;
+  duplicate keys, trailing content, out-of-range numbers, and input beyond the
+  depth (128), node (524,288) or decoded-byte (64 MiB) limits are rejected.
+- Scenes (F03): `SceneSerializer::Load` decodes into staged storage and
+  commits only on success; empty entities round-trip; malformed shapes leave
+  the scene, its systems and handlers untouched.
+- Entities (F02): handles carry a per-scene, per-`Clear()` world id; foreign
+  and cleared handles are rejected; wrapped generations retire their slot;
+  allocation failures never publish partial state.
+- Dispatch (F04): systems added or cleared during dispatch apply next tick;
+  re-entrant dispatch throws; event handlers keep identity (mutable state
+  persists), may unsubscribe themselves or others, and nested publishes are
+  bounded.
+- Physics2D (F05): contact snaps round outward, so fractional landings never
+  report initial penetration; one-way colliders block only top-face entries
+  (corner ties land).
+- Animation (F06): state machine copies and moves own their clips with the
+  cursor preserved; large steps keep the loop phase; the loop counter
+  saturates.
+- Assets (F06b): generations survive `Shutdown`, handles are owner-checked,
+  wrapped slots retire, and cached loads never read or decode again.
+- Camera2D (F07): world/screen mapping includes zoom, the truncated viewport
+  size and the true top edge (≤0.5 px from the projection).
+- Content (F08): Tiled maps, binding files and file reads are validated and
+  bounded before use (single embedded tileset, GID range and flip flags,
+  exact data sizes, kind-checked bindings, 64 MiB/8 MiB read caps).
+- Context ownership (F10): the window, GL context and memory service are
+  released after the derived application's members; no GL call is made
+  without a live context; one window per process.
+- GL state (F10): uploads no longer touch VAO state; stale vertex attributes
+  are disabled; bindings are restored; failed creates keep the previous object.
+- Timing and input (F11/F12): due steps are computed without drift at exact
+  boundaries; input edges delivered during paused/minimized waits reach one
+  tick; rates and catch-up are bounded; dropped time is reported.
+- Lumen Leap (F11): focus pauses are recorded and replay identically; a
+  buffered or same-tick tap jumps lower than a hold; continuing a later level
+  keeps the full coin denominator.
+- Packaging (F17): Lumen Leap archives are byte-reproducible (fixed metadata,
+  sorted members) and carry a per-file `MANIFEST.sha256` that `--verify` checks.
+- Builds (F09, #18, F15): the static C++ runtime is an explicit, probed
+  packaging option, so clean Fedora builds no longer need `libstdc++-static`;
+  the MSVC and AppleClang `-Werror` builds that failed on `main` are fixed.
+
+#### Added
+
+- `Assets::CheckedReader` and `CheckedMultiply` (`Engine/Assets/CheckedValue.hpp`).
+- `JsonAsset::GetKind/IsArray/IsObject/GetObjectSize/GetKeys/EscapeKey` and
+  `Parse` limits; `AssetManager::GetSourceReadCount/GetOwnerId`;
+  `RenderDevice::GetOrphanedReleaseCount/GetEnabledAttributeMask`;
+  `Application::GetFrameTiming` and `FrameTiming`; `Scene::GetWorldId`,
+  `GetSystemCount`; `EventBus::GetSubscriptionCount`.
+- `ENGINE_STATIC_CXX_RUNTIME` option and `package` preset;
+  `package_platformer.py --runtime`.
+- `scripts/ci_summary.py` CI gate; Fedora 43 container job; optional
+  designated-GPU job; `docs/integration.md` stack manifest.
+
+#### Changed (migration notes)
+
+- `Scene::Entity` (12 bytes, adds `world`) and `AssetHandle` (adds the owner
+  id) changed layout: rebuild every static consumer.
+- `Application::Run` no longer destroys the window or shuts the memory service
+  down; the destructor does, after the derived class's members. Code that
+  expected the window gone right after `Run()` must destroy the application.
+- A second live `Window` is rejected.
+- `SceneSerializer::Load` keeps systems and event subscriptions on success and
+  leaves the scene untouched on failure (it used to clear it). Unknown keys
+  and wrong kinds are now errors.
+- `TiledLoader::Load` leaves `out` unchanged on failure and rejects maps
+  outside the documented subset; `ActionMap::LoadBindings` rejects malformed
+  shapes it used to read as empty lists.
+- `Config` rates must be in [1, 10000] Hz and `maxCatchUpSteps` in [1, 1000].
+- Buffer/texture/shader/framebuffer `Create` keeps the previous object when it
+  fails (it used to destroy it first).
+- `Platformer2D` links the system C++ runtime unless built with the `package`
+  preset. Lumen Leap recordings carry `meta simulation 2`; `demo.rec`'s hash is
+  `97471a34fb57eaac`.
+
 ### Added
 
 - P23: Jolt wheeled vehicles behind `Physics3D::World` (axles, suspension,

@@ -1,0 +1,6 @@
+commit e8050e7 binary $WORK_FINAL/package/Platformer2D (package preset, static runtime)
+start 2026-12-14T11:03:39Z
+frames=107515 ticks=1750 coins=17 deaths=1 levels=1 restarts=34 victory=1 hash=306627c556befb80
+resources assets=0 voices=0 gpu=0 memory_backings=0 gpu_after_exit=0 orphaned_gpu=0
+exit code not captured (the background shell was zsh, which has no bash PIPESTATUS); no "FAIL" line was printed and --check-resources prints one on any leak
+end 2026-12-14T11:33:42Z

@@ -1,0 +1,17 @@
+commit d320fd67a5e91dc3ecb49de8e747ef84b3609fcb (release build, GCC 15.3.1)
+== probe
+alias=0 live=0
+bad scene accepted=0 count=1
+11 recovery=1 write=0 recoverable=1
+[probe exit 0]
+== more
+dx=20
+clip alias=0
+frame=1
+old alias=0
+round=1 count=1
+[more exit 0]
+== cam
+640 360
+calls=2
+[cam exit 0]

@@ -1,0 +1,107 @@
+-- Install configuration: "Release"
+-- Installing: $WORK/stage/lib64/libEngine.a
+-- Installing: $WORK/stage/include/Engine
+-- Installing: $WORK/stage/include/Engine/UI
+-- Installing: $WORK/stage/include/Engine/UI/UIRenderer.hpp
+-- Installing: $WORK/stage/include/Engine/UI/Canvas.hpp
+-- Installing: $WORK/stage/include/Engine/Scene
+-- Installing: $WORK/stage/include/Engine/Scene/SceneSerializer.hpp
+-- Installing: $WORK/stage/include/Engine/Scene/SceneManager.hpp
+-- Installing: $WORK/stage/include/Engine/Scene/Scene.hpp
+-- Installing: $WORK/stage/include/Engine/Scene/EventBus.hpp
+-- Installing: $WORK/stage/include/Engine/Scene/Entity.hpp
+-- Installing: $WORK/stage/include/Engine/Scene/Components.hpp
+-- Installing: $WORK/stage/include/Engine/Scene/ComponentPool.hpp
+-- Installing: $WORK/stage/include/Engine/Render2D
+-- Installing: $WORK/stage/include/Engine/Render2D/Tilemap.hpp
+-- Installing: $WORK/stage/include/Engine/Render2D/TiledMap.hpp
+-- Installing: $WORK/stage/include/Engine/Render2D/TextureAtlas.hpp
+-- Installing: $WORK/stage/include/Engine/Render2D/TextRenderer.hpp
+-- Installing: $WORK/stage/include/Engine/Render2D/SpriteBatch.hpp
+-- Installing: $WORK/stage/include/Engine/Render2D/ParticleEmitter.hpp
+-- Installing: $WORK/stage/include/Engine/Render2D/DebugDraw.hpp
+-- Installing: $WORK/stage/include/Engine/Render2D/Camera2D.hpp
+-- Installing: $WORK/stage/include/Engine/Render
+-- Installing: $WORK/stage/include/Engine/Render/VertexBuffer.hpp
+-- Installing: $WORK/stage/include/Engine/Render/Texture2D.hpp
+-- Installing: $WORK/stage/include/Engine/Render/Shader.hpp
+-- Installing: $WORK/stage/include/Engine/Render/RenderTypes.hpp
+-- Installing: $WORK/stage/include/Engine/Render/RenderDevice.hpp
+-- Installing: $WORK/stage/include/Engine/Render/IndexBuffer.hpp
+-- Installing: $WORK/stage/include/Engine/Render/Framebuffer.hpp
+-- Installing: $WORK/stage/include/Engine/Platform
+-- Installing: $WORK/stage/include/Engine/Platform/Window.hpp
+-- Installing: $WORK/stage/include/Engine/Physics2D
+-- Installing: $WORK/stage/include/Engine/Physics2D/World.hpp
+-- Installing: $WORK/stage/include/Engine/Memory
+-- Installing: $WORK/stage/include/Engine/Memory/PoolAllocator.hpp
+-- Installing: $WORK/stage/include/Engine/Memory/Memory.hpp
+-- Installing: $WORK/stage/include/Engine/Memory/LinearAllocator.hpp
+-- Installing: $WORK/stage/include/Engine/Memory/Allocator.hpp
+-- Installing: $WORK/stage/include/Engine/Math
+-- Installing: $WORK/stage/include/Engine/Math/Vec2.hpp
+-- Installing: $WORK/stage/include/Engine/Math/Rect.hpp
+-- Installing: $WORK/stage/include/Engine/Math/Mat4.hpp
+-- Installing: $WORK/stage/include/Engine/Input
+-- Installing: $WORK/stage/include/Engine/Input/Mouse.hpp
+-- Installing: $WORK/stage/include/Engine/Input/Keyboard.hpp
+-- Installing: $WORK/stage/include/Engine/Input/InputSystem.hpp
+-- Installing: $WORK/stage/include/Engine/Input/InputNames.hpp
+-- Installing: $WORK/stage/include/Engine/Input/InputCodes.hpp
+-- Installing: $WORK/stage/include/Engine/Input/Gamepad.hpp
+-- Installing: $WORK/stage/include/Engine/Input/ActionRecording.hpp
+-- Installing: $WORK/stage/include/Engine/Input/ActionMap.hpp
+-- Installing: $WORK/stage/include/Engine/Gameplay
+-- Installing: $WORK/stage/include/Engine/Gameplay/SaveGame.hpp
+-- Installing: $WORK/stage/include/Engine/Gameplay/GameStateStack.hpp
+-- Installing: $WORK/stage/include/Engine/Gameplay/CharacterController.hpp
+-- Installing: $WORK/stage/include/Engine/Gameplay/CameraFollow.hpp
+-- Installing: $WORK/stage/include/Engine/Core
+-- Installing: $WORK/stage/include/Engine/Core/Log.hpp
+-- Installing: $WORK/stage/include/Engine/Core/Application.hpp
+-- Installing: $WORK/stage/include/Engine/Audio
+-- Installing: $WORK/stage/include/Engine/Audio/AudioSystem.hpp
+-- Installing: $WORK/stage/include/Engine/Assets
+-- Installing: $WORK/stage/include/Engine/Assets/JsonAsset.hpp
+-- Installing: $WORK/stage/include/Engine/Assets/CheckedValue.hpp
+-- Installing: $WORK/stage/include/Engine/Assets/AssetTypes.hpp
+-- Installing: $WORK/stage/include/Engine/Assets/AssetManager.hpp
+-- Installing: $WORK/stage/include/Engine/Assets/AssetHandle.hpp
+-- Installing: $WORK/stage/include/Engine/Assets/Asset.hpp
+-- Installing: $WORK/stage/include/Engine/Animation
+-- Installing: $WORK/stage/include/Engine/Animation/SpriteAnimation.hpp
+-- Installing: $WORK/stage/lib64/cmake/GameEngine/EngineTargets.cmake
+-- Installing: $WORK/stage/lib64/cmake/GameEngine/EngineTargets-release.cmake
+-- Installing: $WORK/stage/lib64/cmake/GameEngine/GameEngineConfig.cmake
+-- Installing: $WORK/stage/lib64/cmake/GameEngine/GameEngineConfigVersion.cmake
+-- Installing: $WORK/stage/share/doc/GameEngine/LICENSE
+-- Installing: $WORK/stage/share/doc/GameEngine/THIRD_PARTY.md
+-- Installing: $WORK/stage/share/doc/GameEngine/CHANGELOG.md
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/glad/LICENSE
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/glad/README.md
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/stb/LICENSE
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/stb/README.md
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/picojson/LICENSE
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/picojson/README.md
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/font8x8/LICENSE
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/font8x8/README.md
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/miniaudio/LICENSE
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/miniaudio/README.md
+-- Installing: $WORK/stage/share/doc/GameEngine/third_party/miniaudio/stb_vorbis.c
+-- Installed-header seam check passed (55 headers, no test-only symbols).
+-- The CXX compiler identification is GNU 15.3.1
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenGL: /usr/lib64/libOpenGL.so
+-- Configuring done (0.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: $WORK/consumer
+[1/2] Building CXX object CMakeFiles/consumer.dir/main.cpp.o
+[2/2] Linking CXX executable consumer
+exit=0
