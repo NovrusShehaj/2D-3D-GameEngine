@@ -327,6 +327,8 @@ if(ENGINE_BUILD_TESTS)
     # with LIBGL_ALWAYS_SOFTWARE=1; a machine without a display skips (77).
     add_executable(RenderTests tests/render/RenderTests.cpp)
     target_link_libraries(RenderTests PRIVATE Engine)
+    # ENG-P3-001: the state-hygiene checks query GL directly (test-only).
+    target_include_directories(RenderTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
     engine_apply_warnings(RenderTests)
     engine_apply_sanitizers(RenderTests)
 

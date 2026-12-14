@@ -65,8 +65,10 @@ Texture2D &Texture2D::operator=(Texture2D &&other) noexcept {
     return *this;
 }
 
+// ENG-P3-001: creation and sampler changes restore the texture bound to the
+// active unit and the unpack alignment, so they never disturb a draw's
+// bindings. A failed Create keeps the previous texture.
 bool Texture2D::Create(const TextureDesc &desc) {
-    Destroy();
     GLenum external = 0;
     GLenum internal = 0;
     if (desc.width <= 0 || desc.height <= 0 || !ToGlFormat(desc.format, external, internal)) {
@@ -87,6 +89,10 @@ bool Texture2D::Create(const TextureDesc &desc) {
     }
     Detail::AddResource(Detail::ResourceKind::Texture);
 
+    GLint previousTexture = 0;
+    GLint previousAlignment = 4;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &previousAlignment);
     glBindTexture(GL_TEXTURE_2D, handle);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, ToGlFilter(desc.filter));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, ToGlFilter(desc.filter));
@@ -95,12 +101,15 @@ bool Texture2D::Create(const TextureDesc &desc) {
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     glTexImage2D(GL_TEXTURE_2D, 0, static_cast<GLint>(internal), desc.width, desc.height, 0,
                  external, GL_UNSIGNED_BYTE, desc.pixels);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, previousAlignment);
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
     if (Detail::CheckGlError("texture upload")) {
         glDeleteTextures(1, &handle);
         Detail::RemoveResource(Detail::ResourceKind::Texture);
         return false;
     }
 
+    Destroy();
     m_Handle = handle;
     m_Width = desc.width;
     m_Height = desc.height;
@@ -130,9 +139,12 @@ void Texture2D::SetFilter(TextureFilter filter) noexcept {
         return;
     }
     m_Filter = filter;
+    GLint previous = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
     glBindTexture(GL_TEXTURE_2D, m_Handle);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, ToGlFilter(filter));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, ToGlFilter(filter));
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previous));
 }
 
 void Texture2D::SetWrap(TextureWrap wrap) noexcept {
@@ -140,9 +152,12 @@ void Texture2D::SetWrap(TextureWrap wrap) noexcept {
         return;
     }
     m_Wrap = wrap;
+    GLint previous = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
     glBindTexture(GL_TEXTURE_2D, m_Handle);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, ToGlWrap(wrap));
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, ToGlWrap(wrap));
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previous));
 }
 
 } // namespace Engine::Render

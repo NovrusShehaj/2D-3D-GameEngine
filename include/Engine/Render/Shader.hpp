@@ -2,7 +2,8 @@
 //
 // P06: RAII GLSL program. Compilation/link failures are reported through the
 // logger with source-line context and remain inspectable through GetError().
-// A failed Create() leaves the object invalid; it never throws.
+// A failed Create() never throws and keeps the previous program, if any
+// (ENG-P3-001); a shader that never compiled stays invalid.
 #pragma once
 
 #include <cstdint>

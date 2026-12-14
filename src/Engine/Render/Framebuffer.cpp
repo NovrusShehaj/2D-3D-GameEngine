@@ -41,8 +41,11 @@ Framebuffer &Framebuffer::operator=(Framebuffer &&other) noexcept {
     return *this;
 }
 
+// ENG-P3-001: the new attachments are built aside and adopted only when the
+// framebuffer is complete, so a failed resize keeps the previous target. The
+// framebuffer, texture and renderbuffer bindings in effect before the call are
+// restored afterwards.
 bool Framebuffer::Create(int width, int height) {
-    Destroy();
     if (width <= 0 || height <= 0) {
         Log::Error("[render] framebuffer requires positive dimensions");
         return false;
@@ -53,46 +56,71 @@ bool Framebuffer::Create(int width, int height) {
     }
 
     Detail::ClearGlErrors();
-    glGenFramebuffers(1, &m_Framebuffer);
-    if (m_Framebuffer != 0) {
-        Detail::AddResource(Detail::ResourceKind::Framebuffer);
-    }
-    glGenTextures(1, &m_ColorTexture);
-    if (m_ColorTexture != 0) {
-        Detail::AddResource(Detail::ResourceKind::Texture);
-    }
-    glGenRenderbuffers(1, &m_DepthBuffer);
-    if (m_DepthBuffer != 0) {
-        Detail::AddResource(Detail::ResourceKind::Renderbuffer);
-    }
-    if (m_Framebuffer == 0 || m_ColorTexture == 0 || m_DepthBuffer == 0) {
+    GLint previousDraw = 0;
+    GLint previousRead = 0;
+    GLint previousTexture = 0;
+    GLint previousRenderbuffer = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDraw);
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+    glGetIntegerv(GL_RENDERBUFFER_BINDING, &previousRenderbuffer);
+
+    GLuint framebuffer = 0;
+    GLuint color = 0;
+    GLuint depth = 0;
+    glGenFramebuffers(1, &framebuffer);
+    glGenTextures(1, &color);
+    glGenRenderbuffers(1, &depth);
+    const auto release = [&]() {
+        if (depth != 0) {
+            glDeleteRenderbuffers(1, &depth);
+        }
+        if (color != 0) {
+            glDeleteTextures(1, &color);
+        }
+        if (framebuffer != 0) {
+            glDeleteFramebuffers(1, &framebuffer);
+        }
+    };
+    const auto restore = [&]() {
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDraw));
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
+        glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
+        glBindRenderbuffer(GL_RENDERBUFFER, static_cast<GLuint>(previousRenderbuffer));
+    };
+    if (framebuffer == 0 || color == 0 || depth == 0) {
         Log::Error("[render] framebuffer attachment allocation failed");
-        Destroy();
+        release();
         return false;
     }
 
-    glBindFramebuffer(GL_FRAMEBUFFER, m_Framebuffer);
-
-    glBindTexture(GL_TEXTURE_2D, m_ColorTexture);
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+    glBindTexture(GL_TEXTURE_2D, color);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_ColorTexture, 0);
-
-    glBindRenderbuffer(GL_RENDERBUFFER, m_DepthBuffer);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, color, 0);
+    glBindRenderbuffer(GL_RENDERBUFFER, depth);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_DepthBuffer);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth);
 
     const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    restore();
     if (status != GL_FRAMEBUFFER_COMPLETE || Detail::CheckGlError("framebuffer create")) {
         Log::Error("[render] framebuffer incomplete: status ", static_cast<unsigned int>(status));
-        Destroy();
+        release();
         return false;
     }
 
+    Destroy();
+    m_Framebuffer = framebuffer;
+    m_ColorTexture = color;
+    m_DepthBuffer = depth;
+    Detail::AddResource(Detail::ResourceKind::Framebuffer);
+    Detail::AddResource(Detail::ResourceKind::Texture);
+    Detail::AddResource(Detail::ResourceKind::Renderbuffer);
     m_Width = width;
     m_Height = height;
     return true;
@@ -151,11 +179,18 @@ bool Framebuffer::ReadPixels(std::vector<unsigned char> &rgba) const {
     const std::size_t bytes =
         static_cast<std::size_t>(m_Width) * static_cast<std::size_t>(m_Height) * 4u;
     std::vector<unsigned char> pixels(bytes);
-    glBindFramebuffer(GL_FRAMEBUFFER, m_Framebuffer);
+    // ENG-P3-001: read through the read binding only and restore it, so the
+    // caller's draw target is untouched.
+    GLint previousRead = 0;
+    GLint previousAlignment = 4;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousRead);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &previousAlignment);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, m_Framebuffer);
     glReadBuffer(GL_COLOR_ATTACHMENT0);
     glPixelStorei(GL_PACK_ALIGNMENT, 1);
     glReadPixels(0, 0, m_Width, m_Height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glPixelStorei(GL_PACK_ALIGNMENT, previousAlignment);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousRead));
     if (Detail::CheckGlError("framebuffer readback")) {
         return false;
     }

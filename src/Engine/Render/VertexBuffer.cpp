@@ -36,8 +36,10 @@ VertexBuffer &VertexBuffer::operator=(VertexBuffer &&other) noexcept {
     return *this;
 }
 
+// ENG-P3-001: uploads go through GL_COPY_WRITE_BUFFER (not vertex-array
+// state) and restore its previous binding; a failed Create keeps the previous
+// buffer, which is released only once the replacement exists.
 bool VertexBuffer::Create(const void *data, std::size_t size, BufferUsage usage) {
-    Destroy();
     if (data == nullptr || size == 0) {
         Log::Error("[render] vertex buffer requires non-null data and a positive size");
         return false;
@@ -56,14 +58,18 @@ bool VertexBuffer::Create(const void *data, std::size_t size, BufferUsage usage)
     }
     Detail::AddResource(Detail::ResourceKind::Buffer);
 
-    glBindBuffer(GL_ARRAY_BUFFER, handle);
-    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(size), data, ToGlUsage(usage));
+    GLint previous = 0;
+    glGetIntegerv(GL_COPY_WRITE_BUFFER, &previous); // the binding (3.1+ query name)
+    glBindBuffer(GL_COPY_WRITE_BUFFER, handle);
+    glBufferData(GL_COPY_WRITE_BUFFER, static_cast<GLsizeiptr>(size), data, ToGlUsage(usage));
+    glBindBuffer(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(previous));
     if (Detail::CheckGlError("vertex buffer upload")) {
         glDeleteBuffers(1, &handle);
         Detail::RemoveResource(Detail::ResourceKind::Buffer);
         return false;
     }
 
+    Destroy();
     m_Handle = handle;
     m_Size = size;
     return true;
@@ -80,9 +86,12 @@ bool VertexBuffer::Update(const void *data, std::size_t size, std::size_t offset
         return false;
     }
     Detail::ClearGlErrors();
-    glBindBuffer(GL_ARRAY_BUFFER, m_Handle);
-    glBufferSubData(GL_ARRAY_BUFFER, static_cast<GLintptr>(offset), static_cast<GLsizeiptr>(size),
-                    data);
+    GLint previous = 0;
+    glGetIntegerv(GL_COPY_WRITE_BUFFER, &previous); // the binding (3.1+ query name)
+    glBindBuffer(GL_COPY_WRITE_BUFFER, m_Handle);
+    glBufferSubData(GL_COPY_WRITE_BUFFER, static_cast<GLintptr>(offset),
+                    static_cast<GLsizeiptr>(size), data);
+    glBindBuffer(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(previous));
     return !Detail::CheckGlError("vertex buffer update");
 }
 
