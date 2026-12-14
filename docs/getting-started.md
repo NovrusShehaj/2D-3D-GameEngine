@@ -158,16 +158,21 @@ version it needs. The script always checks the executable's real linkage and
 refuses a mismatch. On Windows and macOS use `--build-dir build/release` (the
 option does not apply).
 
-This writes `build/package/LumenLeap-<version>-<platform>.tar.gz` and
-`build/package/LanternYard-<version>-<platform>.tar.gz` (`.zip` on Windows),
-each with a SHA-256 file. (`scripts/package_platformer.py` remains as an alias
-for the first command.) The package is a folder containing the
-executable, its `assets/` content, the licence, and third-party notices; the
-game reads content from the folder next to the executable, so it runs from any
-working directory. `--verify` unpacks the archive into a fresh temporary
-directory and plays the bundled demo to victory from an unrelated working
-directory (OpenWorld: 1,800 autopilot frames with the streaming budgets enforced),
-failing on leaked resources, missing files, unresolved libraries,
+This writes `build/package/LumenLeap-<version>-<platform>.tar.gz`,
+`build/package/LanternYard-<version>-<platform>.tar.gz` and
+`build/package/OpenWorld-<version>-<platform>.tar.gz` (`.zip` on Windows), each
+with a SHA-256 file and a per-file manifest. Archives are reproducible:
+packaging the same build twice produces identical bytes (fixed timestamps,
+owners and modes; `SOURCE_DATE_EPOCH` overrides the timestamp), and
+`MANIFEST.sha256` inside the package lists every file's hash.
+(`scripts/package_platformer.py` remains as an alias for the first command.)
+The package is a folder containing the executable, its `assets/` content, the
+licence, and third-party notices; the game reads content from the folder next
+to the executable, so it runs from any working directory. `--verify` unpacks
+the archive into a fresh temporary directory and plays the bundled demo to
+victory from an unrelated working directory (OpenWorld: 1,800 autopilot frames
+with resource checks), failing on leaked resources, missing files, unresolved
+libraries,
 development files, or developer-UI (ImGui) code in the package. Package from a
 build without `ENGINE_BUILD_DEVUI` (the `release` preset).
 
