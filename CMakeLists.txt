@@ -93,6 +93,12 @@ endif()
 # ---------------------------------------------------------------------------
 find_package(Threads REQUIRED)
 find_package(OpenGL REQUIRED)
+# ENG-P0-006: macOS marks the system OpenGL headers deprecated; GLFW's header
+# (used by the fake platform in tests) includes them. The engine loads GL
+# through glad, so the deprecation notice is not actionable here.
+if(APPLE)
+    add_compile_definitions(GL_SILENCE_DEPRECATION)
+endif()
 find_package(glfw3 3.3 REQUIRED)
 if(WIN32)
     # A GLFW DLL package (vcpkg x64-windows) exports GLFW_DLL, which declares
@@ -203,6 +209,10 @@ function(engine_apply_warnings target)
         endif()
     elseif(MSVC)
         target_compile_options(${target} PRIVATE /W4)
+        # ENG-P0-006: the CRT deprecates portable calls (getenv, _wfopen, ...)
+        # in favour of MSVC-only *_s variants (C4996). They are used single-
+        # threaded and immediately here, so the portable forms are kept.
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
         if(ENGINE_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)
         endif()
