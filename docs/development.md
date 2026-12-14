@@ -264,16 +264,34 @@ ctest --preset ci-graphics --no-tests=error       # graphics label; use a displa
 
 Warnings: GCC/Clang Wall, Wextra, Wpedantic, Wconversion, Wsign-conversion, Wshadow; opt-in ENGINE_WARNINGS_AS_ERRORS affects authored targets only. Format policy is clang-format 18 with `.clang-format`; see [Formatting](#formatting). The CI format job runs the pinned gate once, separately from the build matrix.
 
-CI defines six job families:
+CI defines these job families:
 
-- `linux (Debug|Release|Sanitize)`: GCC with `ENGINE_WARNINGS_AS_ERRORS=ON`, the unit suite, and the negative runner controls. Release also runs five benchmarks, installs and relocates the package consumer, runs the installed-header seam check, builds and tests the source archive, and uploads the benchmark CSVs as the `foundation-benchmark-csv` artifact.
+- `linux (Debug|Release|Sanitize)`: GCC with `ENGINE_WARNINGS_AS_ERRORS=ON`, the unit suite run twice, and the negative runner controls. Release also runs five benchmarks, installs and relocates the package consumer, runs the installed-header seam check, builds and tests the source archive, and uploads the benchmark CSVs as the `foundation-benchmark-csv` artifact.
 - `clang (Debug|Sanitize)`: the same unit suite with Clang and `-Werror`.
 - `windows (MSVC Debug)`: vcpkg GLFW, CMake/Visual Studio Debug, and the unit label.
 - `macos (AppleClang Debug)`: Homebrew GLFW, CMake Debug, and the unit label.
 - `format`: one dedicated clang-format 18 gate.
-- `graphics`: the real-platform lifecycle test, the software-rendered triangle/textured-quad image tests, the 2D sprite/tilemap/text/reference-image tests, and the 120-frame Sandbox smoke plus screenshot under Xvfb. `LIBGL_ALWAYS_SOFTWARE=1` selects Mesa llvmpipe.
+- `graphics`: the real-platform lifecycle test (including the GPU-ownership cycles), the software-rendered image and GL-state tests, the 2D sprite/tilemap/text/reference-image tests, and the 120-frame Sandbox smoke plus screenshot under Xvfb. `LIBGL_ALWAYS_SOFTWARE=1` selects Mesa llvmpipe.
+- `platformer slice`: the recorded playthrough, real-binary replay, tutorial checks, a 30-minute simulated soak, a frame-time capture, and a static-runtime package verified from a fresh directory.
+- `audio (ThreadSanitizer)`: the audio tests under TSan.
+- `fedora 43 (clean, no static runtime archive)`: issue #18 as a regression. A clean `fedora:43` container without `libstdc++-static` builds and tests Release with `-Werror`; the `package` preset must fail at configure there and succeed after the archive is installed.
+- `graphics (designated GL host)`: optional, see below.
 
-CI runs on every pull request and on pushes to `main`. Activation requires a working Actions billing/plan for this private repository (Q2); the workflow itself does not weaken any P00 check. Local evidence is retained under `.agents/evidence/`. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
+### CI gates
+
+ENG-P0-006: every job writes JUnit (`ctest --output-junit`) and runs `scripts/ci_summary.py`, which publishes the job label, commit SHA, host, configuration from `CMakeCache.txt` (compiler, build type, sanitizer/static-runtime/warning options) and the actual passed/failed/skipped/total counts to the job summary and a JSON evidence artifact. It fails the job on any failed test, on fewer tests than the job's minimum (an empty selection), on any skipped test in the `graphics`, `platformer` and designated jobs (required graphics must really run), and on any non-empty ASan/UBSan/LSan/TSan log (sanitizer jobs set `log_path` and upload the logs). Unit suites run twice in each job (`--repeat until-fail:2`). Locally:
+
+```sh
+ctest --test-dir build/debug -L unit --output-junit "$PWD/build/debug/unit.xml"
+python3 scripts/ci_summary.py --label local-debug --build-dir build/debug \
+  --junit build/debug/unit.xml --min-tests 6
+```
+
+A Gate A candidate needs two complete green runs of this workflow on the same commit (the `workflow_dispatch` trigger can start the second), plus the per-OS checks the CI cannot provide (physical GPU, audio device, controller).
+
+Runner trust: every job above uses GitHub-hosted runners. A real-GPU host can be designated by setting the repository variable `ENGINE_GL_RUNNER` to its runner labels as JSON (for example `["self-hosted","linux","gl"]`); the `designated-graphics` job then runs the graphics label there and requires zero skips. That job never runs for pull requests from forks, so unreviewed code cannot reach the trusted machine; keep "Require approval for all outside collaborators" enabled for workflows as well.
+
+CI runs on every pull request, on pushes to `main`, and on manual dispatch. Activation requires a working Actions billing/plan for this private repository (Q2, still an owner decision; runs were refused for billing through PR #14); the workflow itself does not weaken any check. Local evidence is retained under `.agents/evidence/`. CI dependency installation occurs only on disposable GitHub runners and containers. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
 
 Once activated, `main` is protected with a pull request requirement, strict required checks for the jobs above, and no force pushes or deletions. This is a single-maintainer project (Q8), so the human-review requirement uses the roadmap's documented substitute: a self-review against the PR checklist with a 24-hour cooling period, recorded in the PR. Add a second reviewer to the rule when one exists.
 
