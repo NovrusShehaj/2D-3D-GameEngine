@@ -42,6 +42,10 @@ bool VertexBuffer::Create(const void *data, std::size_t size, BufferUsage usage)
         Log::Error("[render] vertex buffer requires non-null data and a positive size");
         return false;
     }
+    if (!Detail::IsContextLive()) {
+        Log::Error("[render] vertex buffer creation requires a live GL context");
+        return false;
+    }
 
     Detail::ClearGlErrors();
     GLuint handle = 0;
@@ -71,6 +75,10 @@ bool VertexBuffer::Update(const void *data, std::size_t size, std::size_t offset
         Log::Error("[render] vertex buffer update rejected (invalid range)");
         return false;
     }
+    if (!Detail::IsContextLive()) {
+        Log::Error("[render] vertex buffer update requires a live GL context");
+        return false;
+    }
     Detail::ClearGlErrors();
     glBindBuffer(GL_ARRAY_BUFFER, m_Handle);
     glBufferSubData(GL_ARRAY_BUFFER, static_cast<GLintptr>(offset), static_cast<GLsizeiptr>(size),
@@ -81,7 +89,11 @@ bool VertexBuffer::Update(const void *data, std::size_t size, std::size_t offset
 void VertexBuffer::Destroy() noexcept {
     if (m_Handle != 0) {
         GLuint handle = m_Handle;
-        glDeleteBuffers(1, &handle);
+        if (Detail::IsContextLive()) {
+            glDeleteBuffers(1, &handle);
+        } else {
+            Detail::NoteOrphanedRelease();
+        }
         m_Handle = 0;
         Detail::RemoveResource(Detail::ResourceKind::Buffer);
     }

@@ -9,9 +9,14 @@
 //  * Construction is exception-safe: a failure at any acquisition point
 //    releases everything acquired before it and rethrows.
 //  * Run() executes Initialize -> loop(ProcessInput/FixedUpdate/Update/Render)
-//    -> Shutdown.
-//    Native resources are released by Run()'s exit path or, if Run() was never
-//    called, by the destructor. The destructor never calls user hooks.
+//    -> Shutdown. Input borrows end when Run() returns.
+//  * ENG-P1-007 (F10): the window, its GL context, and the Memory service are
+//    released by the destructor, never by Run(). C++ destroys the derived
+//    class's members before ~Application runs, so a derived application's
+//    RAII GPU objects and pool allocations are always released while the
+//    context and allocators exist, including when Initialize throws. The
+//    destructor never calls user hooks. One Window (and GL context) may be
+//    live per process; a second Window::Create fails.
 //  * User hook exceptions: Run() guarantees Shutdown() runs after Initialize
 //    succeeded, that native teardown always completes, and that the first
 //    exception is rethrown to the caller after cleanup.

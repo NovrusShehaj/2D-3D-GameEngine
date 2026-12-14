@@ -244,9 +244,12 @@ void Application::Run() {
         }
     }
 
+    // ENG-P1-007 (F10): input borrows end here, but the window, its GL context
+    // and the memory service stay alive until ~Application. Members of the
+    // derived class are destroyed before the base destructor runs, so their
+    // GPU objects and pool allocations are released while the context and
+    // allocators still exist, whether Run returned or Initialize threw.
     m_InputSystem.reset();
-    DestroyWindow();
-    ShutdownPlatform();
 
     if (pendingException != nullptr) {
         std::rethrow_exception(pendingException);

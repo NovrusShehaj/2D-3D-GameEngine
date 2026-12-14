@@ -52,7 +52,7 @@ public:
 int main() { Demo app; app.Run(); }
 ```
 
-One Application may be alive at a time. All engine/platform operations belong to the main thread. `Run()` is allowed once. Native resources are cleaned up on failure and on destruction without Run. `Shutdown()` runs only after Initialize returns successfully; derived resources should use RAII so a throwing Initialize is safe. Input/window borrows expire when Run finishes or the application is destroyed. See [public contracts](docs/development.md).
+One Application (and one window/GL context) may be alive at a time. All engine/platform operations belong to the main thread. `Run()` is allowed once. `Shutdown()` runs only after Initialize returns successfully; derived resources should use RAII so a throwing Initialize is safe. Input borrows expire when Run finishes; the window, GL context and memory service are released when the application is destroyed, after the derived class's members, so RAII GPU objects are always deleted while their context is live (a GPU object that outlives the window is never deleted with GL; `RenderDevice::GetOrphanedReleaseCount()` reports it). See [public contracts](docs/development.md).
 
 ## Diagnostics and memory
 

@@ -73,6 +73,10 @@ bool Texture2D::Create(const TextureDesc &desc) {
         Log::Error("[render] texture requires positive dimensions and a supported format");
         return false;
     }
+    if (!Detail::IsContextLive()) {
+        Log::Error("[render] texture creation requires a live GL context");
+        return false;
+    }
 
     Detail::ClearGlErrors();
     GLuint handle = 0;
@@ -109,7 +113,11 @@ bool Texture2D::Create(const TextureDesc &desc) {
 void Texture2D::Destroy() noexcept {
     if (m_Handle != 0) {
         GLuint handle = m_Handle;
-        glDeleteTextures(1, &handle);
+        if (Detail::IsContextLive()) {
+            glDeleteTextures(1, &handle);
+        } else {
+            Detail::NoteOrphanedRelease();
+        }
         m_Handle = 0;
         Detail::RemoveResource(Detail::ResourceKind::Texture);
     }
@@ -118,7 +126,7 @@ void Texture2D::Destroy() noexcept {
 }
 
 void Texture2D::SetFilter(TextureFilter filter) noexcept {
-    if (m_Handle == 0) {
+    if (m_Handle == 0 || !Detail::IsContextLive()) {
         return;
     }
     m_Filter = filter;
@@ -128,7 +136,7 @@ void Texture2D::SetFilter(TextureFilter filter) noexcept {
 }
 
 void Texture2D::SetWrap(TextureWrap wrap) noexcept {
-    if (m_Handle == 0) {
+    if (m_Handle == 0 || !Detail::IsContextLive()) {
         return;
     }
     m_Wrap = wrap;

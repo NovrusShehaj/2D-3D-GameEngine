@@ -44,6 +44,10 @@ bool IndexBuffer::Create(const std::uint32_t *indices, std::uint32_t count, Buff
         Log::Error("[render] index buffer requires non-null indices and a valid count");
         return false;
     }
+    if (!Detail::IsContextLive()) {
+        Log::Error("[render] index buffer creation requires a live GL context");
+        return false;
+    }
 
     Detail::ClearGlErrors();
     GLuint handle = 0;
@@ -75,6 +79,10 @@ bool IndexBuffer::Update(const std::uint32_t *indices, std::uint32_t count, std:
         Log::Error("[render] index buffer update rejected (invalid range)");
         return false;
     }
+    if (!Detail::IsContextLive()) {
+        Log::Error("[render] index buffer update requires a live GL context");
+        return false;
+    }
     Detail::ClearGlErrors();
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_Handle);
     const std::size_t byteOffset = static_cast<std::size_t>(offset) * sizeof(std::uint32_t);
@@ -87,7 +95,11 @@ bool IndexBuffer::Update(const std::uint32_t *indices, std::uint32_t count, std:
 void IndexBuffer::Destroy() noexcept {
     if (m_Handle != 0) {
         GLuint handle = m_Handle;
-        glDeleteBuffers(1, &handle);
+        if (Detail::IsContextLive()) {
+            glDeleteBuffers(1, &handle);
+        } else {
+            Detail::NoteOrphanedRelease();
+        }
         m_Handle = 0;
         Detail::RemoveResource(Detail::ResourceKind::Buffer);
     }
