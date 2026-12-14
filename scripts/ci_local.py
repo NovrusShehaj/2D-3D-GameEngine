@@ -12,9 +12,9 @@ Every job (and matrix entry) runs on a fresh clone of the commit under test:
   runner's preinstalled build tools; `container:` jobs use their own image.
   Both need a Linux host.
 * `runs-on: windows-*` jobs run directly on the host when it is Windows
-  (Visual Studio 2022, vcpkg with VCPKG_INSTALLATION_ROOT set, CMake,
-  PowerShell 7, Python 3 with PyYAML and git on PATH); elsewhere they are
-  reported as not run.
+  (Visual Studio 2022; vcpkg, CMake, PowerShell 7, git and Python 3 with
+  PyYAML on PATH; VCPKG_INSTALLATION_ROOT set to the vcpkg root); elsewhere
+  they are reported as not run.
 * The designated-GPU job runs directly on the host when
   `--var ENGINE_GL_RUNNER=...` is given (the host is then the designated
   graphics machine and needs the build dependencies and a display); without it
@@ -90,6 +90,7 @@ jobs:
           echo "CARRIED=$CARRIED JOB_LEVEL=$JOB_LEVEL MODE=${{ matrix.mode }}"
           test "$CARRIED" = from-env-file && test "$JOB_LEVEL" = yes
           test "${{ matrix.mode }}" = A && test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -d "$HOME" && test -w "$HOME"
       - name: matrix condition false
         if: matrix.mode == 'B'
         run: exit 1
@@ -246,9 +247,13 @@ class Container:
 
     def start(self, log):
         self.remove()
+        # GitHub mounts a writable /github/home (HOME) into container jobs.
+        home = self.temp.parent / "_github_home"
+        home.mkdir(exist_ok=True)
         subprocess.run([self.engine, "run", "-d", "--rm", "--name", self.name, "--pull=never",
                         "-v", f"{self.src}:{self.workspace}:Z", "-v", f"{self.temp}:{self.temp_path}:Z",
-                        "-w", self.workspace, self.image, "tail", "-f", "/dev/null"],
+                        "-v", f"{home}:/github/home:Z", "-w", self.workspace, self.image,
+                        "tail", "-f", "/dev/null"],
                        check=True, stdout=subprocess.DEVNULL, stderr=log)
 
     def env(self, base):
