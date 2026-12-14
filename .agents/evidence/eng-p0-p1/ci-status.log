@@ -1,0 +1,47 @@
+# Hosted CI status for the ENG-P0/P1 candidate (recorded 2026-12-14T16:21Z)
+# gh run view 49332973500 (pull_request, PR #19)
+head=834594ac3bcfccabfb5a85120166302010ef719e event=pull_request status=completed conclusion=failure created=2026-12-14T16:18:22Z
+
+# job, conclusion, started, completed, failed steps (none = no step ran)
+format | failure | 2026-12-14T16:18:22Z | 2026-12-14T16:18:32Z | none
+audio (ThreadSanitizer) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:32Z | none
+clang (Sanitize) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:26Z | none
+linux (Sanitize) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:27Z | none
+macos (AppleClang Debug) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:25Z | none
+graphics | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:27Z | none
+fedora 43 (clean, no static runtime archive) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:26Z | none
+linux (Release) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:27Z | none
+clang (Debug) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:32Z | none
+platformer slice (Release, Mesa) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:45Z | none
+linux (Debug) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:26Z | none
+windows (MSVC Debug) | failure | 2026-12-14T16:18:23Z | 2026-12-14T16:18:25Z | none
+graphics (designated GL host) | skipped | 2026-12-14T16:18:32Z | 2026-12-14T16:18:22Z | none
+
+# annotations per failed job
+format: failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+audio (ThreadSanitizer): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+clang (Sanitize): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+linux (Sanitize): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+macos (AppleClang Debug): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+macos (AppleClang Debug): notice: Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+graphics: failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+fedora 43 (clean, no static runtime archive): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+linux (Release): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+clang (Debug): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+platformer slice (Release, Mesa): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+linux (Debug): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+windows (MSVC Debug): failure: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+
+# previous hosted run on main for comparison: gh run view 48478424241
+head=163304710d8dd42333ab2dcee152388a58dbcdda conclusion=failure created=2026-12-10T05:17:37Z
+format | success
+clang (Debug) | success
+linux (Sanitize) | success
+platformer slice (Release, Mesa) | success
+windows (MSVC Debug) | failure
+audio (ThreadSanitizer) | success
+linux (Release) | success
+clang (Sanitize) | success
+graphics | success
+macos (AppleClang Debug) | failure
+linux (Debug) | success

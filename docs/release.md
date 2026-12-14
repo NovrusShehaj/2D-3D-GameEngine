@@ -52,7 +52,7 @@ SHA and the owner/human items below are done.
 
 | # | Status | Result on the candidate |
 | --- | --- | --- |
-| A1 | **Partly met** | GCC 15.3.1 and Clang 21.1.8 Debug/Release/ASan+UBSan build with `-Werror` and pass locally; a clean Fedora 43 container builds and tests without `libstdc++-static`. Hosted CI ran on `main` (Linux green; Windows MSVC and macOS AppleClang red at build); those build errors are fixed here but not yet re-run. |
+| A1 | **Partly met** | GCC 15.3.1 and Clang 21.1.8 Debug/Release/ASan+UBSan build with `-Werror` and pass locally; a clean Fedora 43 container builds and tests without `libstdc++-static`. Hosted CI ran once on `main` (2026-12-10: Linux green; Windows MSVC and macOS AppleClang red at build). Those build errors are fixed here but not yet re-run: the candidate's first hosted run (49332973500, 2026-12-14) was refused before any job started by the Actions billing/spending-limit block (B2). |
 | A2 | Met locally | 11/11 CTest registrations, each run twice, in every configuration; zero ASan/UBSan/LSan reports (leak detection on, no suppressions); audio tests clean under TSan (Clang runtime; this host lacks GCC's `libtsan`). |
 | A3 | Met locally | 2D image tests, GL-state hygiene and render-core tests pass on Mesa llvmpipe under Xvfb. |
 | A4 | Met locally | Physics regression scenes, the new contact/one-way/tap-height cases, and the recorded playthrough give identical results at 30/60/144/1000 rendered frames/s. |
@@ -107,8 +107,11 @@ is not passed. Status per item is in the roadmap's Release Gate A record
   `THIRD_PARTY.md`, and the dependency notices in every source and binary
   distribution. The owner still owns the final distribution review.
 - **CI:** the workflow must pass all jobs on the release commit, twice. Hosted
-  Actions do run (run 48478424241 on `main`, 2026-12-10: Linux jobs green,
-  Windows/macOS red at build, fixed on the ENG-P0/P1 candidate). Each job now
+  Actions ran once (run 48478424241 on `main`, 2026-12-10: Linux jobs green,
+  Windows/macOS red at build, fixed on the ENG-P0/P1 candidate), but the
+  candidate's first run (49332973500, 2026-12-14) was refused for billing
+  before any job started, so the owner must restore Actions billing or choose
+  another runner (Q2) before this gate can pass. Each job now
   publishes its configuration, SHA and real test counts and fails on skipped
   required tests or sanitizer logs ([CI gates](development.md#ci-gates)).
 - **Hardware:** manually check resize/high DPI, minimize/restore, focus, Unicode
