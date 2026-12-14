@@ -743,6 +743,169 @@ ENGINE_TEST(gameplay, interrupted_save_preserves_previous_file) {
     std::filesystem::remove_all(directory);
 }
 
+// ENG-P0-002 (F01): the audit's combined sequence. A corrupt primary is
+// recovered from the backup, then the next write is interrupted after the
+// backup step. The previous implementation copied the corrupt primary over the
+// only good backup and both generations became unreadable.
+ENGINE_TEST(gameplay, save_recovery_then_interrupted_write_keeps_a_generation) {
+    const auto directory = TempDirectory("f01");
+    const auto path = directory / "slot.json";
+    std::string error;
+    Gameplay::SaveData a;
+    a.SetInt("n", 1);
+    Gameplay::SaveData b;
+    b.SetInt("n", 2);
+    REQUIRE(Gameplay::SaveFile::Write(path, a, error));
+    REQUIRE(Gameplay::SaveFile::Write(path, b, error));
+    Spit(path, "broken");
+    Gameplay::SaveData recovered;
+    auto result = Gameplay::SaveFile::Read(path, recovered);
+    REQUIRE(result.Ok() && result.fromBackup && recovered == a);
+
+    for (const int stage : {0, 1, 2, 3, 4}) {
+        for (const bool crash : {false, true}) {
+            Engine::Testing::FailNextAtomicWrite(stage, crash);
+            const bool written = Gameplay::SaveFile::Write(path, recovered, error);
+            Engine::Testing::ResetAtomicWriteFailure();
+            // Stage 2 (backup staged) is reached only when the primary is a valid
+            // generation worth rotating; every other stage always fails the write.
+            CHECK(stage == 2 || !written);
+            Gameplay::SaveData reopened;
+            result = Gameplay::SaveFile::Read(path, reopened);
+            CHECK(result.Ok());
+            CHECK(reopened == a);
+        }
+    }
+    REQUIRE(Gameplay::SaveFile::Write(path, recovered, error));
+    Gameplay::SaveData reopened;
+    result = Gameplay::SaveFile::Read(path, reopened);
+    CHECK(result.Ok() && !result.fromBackup && reopened == a);
+    // The corrupt primary never became the backup: the backup still holds `a`.
+    CHECK(Gameplay::SaveFile::Read(directory / "slot.json.bak", reopened).Ok() && reopened == a);
+    std::filesystem::remove_all(directory);
+}
+
+// ENG-P0-002: every initial state (missing, valid, valid with backup, recovered
+// from backup, backup only, corrupt with no backup) crossed with every fault
+// stage, with and without a simulated crash, then a second faulted write after
+// the first fault. After each fault the slot is reopened: it must yield the
+// previous readable generation or the new one, and a later clean write must
+// succeed and read back exactly.
+ENGINE_TEST(gameplay, save_fault_matrix_always_leaves_a_valid_generation) {
+    enum class Initial { Missing, Valid, ValidWithBackup, Recovered, BackupOnly, CorruptOnly };
+    struct Fault {
+        int stage;
+        bool crash;
+    };
+    const Fault faults[] = {{-1, false}, {0, false}, {0, true},  {1, false}, {1, true},
+                            {2, false},  {2, true},  {3, false}, {3, true},  {4, false}};
+    const Fault followUps[] = {{-1, false}, {1, true}, {2, true}, {3, false}};
+    Gameplay::SaveData g0;
+    g0.SetInt("generation", 0);
+    Gameplay::SaveData g1;
+    g1.SetInt("generation", 1);
+    Gameplay::SaveData g2;
+    g2.SetInt("generation", 2);
+    g2.SetString("note", "new");
+    Gameplay::SaveData g3;
+    g3.SetInt("generation", 3);
+
+    int scenario = 0;
+    for (const Initial initial : {Initial::Missing, Initial::Valid, Initial::ValidWithBackup,
+                                  Initial::Recovered, Initial::BackupOnly, Initial::CorruptOnly}) {
+        for (const Fault &first : faults) {
+            for (const Fault &second : followUps) {
+                const auto directory =
+                    TempDirectory(("matrix" + std::to_string(scenario++)).c_str());
+                const auto path = directory / "slot.save";
+                std::string error;
+                switch (initial) {
+                case Initial::Missing:
+                    break;
+                case Initial::Valid:
+                    REQUIRE(Gameplay::SaveFile::Write(path, g1, error));
+                    break;
+                case Initial::ValidWithBackup:
+                    REQUIRE(Gameplay::SaveFile::Write(path, g0, error));
+                    REQUIRE(Gameplay::SaveFile::Write(path, g1, error));
+                    break;
+                case Initial::Recovered:
+                    REQUIRE(Gameplay::SaveFile::Write(path, g0, error));
+                    REQUIRE(Gameplay::SaveFile::Write(path, g1, error));
+                    Spit(path, Slurp(path).substr(0, 25));
+                    break;
+                case Initial::BackupOnly:
+                    REQUIRE(Gameplay::SaveFile::Write(path, g0, error));
+                    REQUIRE(Gameplay::SaveFile::Write(path, g1, error));
+                    std::filesystem::remove(path);
+                    break;
+                case Initial::CorruptOnly:
+                    Spit(path, "{\"format\":");
+                    break;
+                }
+                Gameplay::SaveData before;
+                const bool hadGeneration = Gameplay::SaveFile::Read(path, before).Ok();
+
+                for (const Fault &fault : {first, second}) {
+                    Gameplay::SaveData primary;
+                    std::string parseError;
+                    const bool rotates =
+                        std::filesystem::exists(path) &&
+                        Gameplay::SaveFile::Parse(Slurp(path), primary, parseError) ==
+                            Gameplay::SaveStatus::Ok;
+                    Engine::Testing::FailNextAtomicWrite(fault.stage, fault.crash);
+                    const bool written = Gameplay::SaveFile::Write(path, g2, error);
+                    Engine::Testing::ResetAtomicWriteFailure();
+                    // The backup-staging stage exists only when a valid primary rotates.
+                    const bool reached = fault.stage >= 0 && (fault.stage != 2 || rotates);
+                    CHECK(written == !reached);
+                    Gameplay::SaveData reopened;
+                    const auto result = Gameplay::SaveFile::Read(path, reopened);
+                    if (written || (reached && fault.stage == 4)) {
+                        // Stage 4 fails after the rename: the new data is in place.
+                        CHECK(result.Ok() && !result.fromBackup && reopened == g2);
+                    } else if (hadGeneration) {
+                        CHECK(result.Ok());
+                        CHECK(reopened == before || reopened == g2);
+                    }
+                    if (result.Ok()) {
+                        before = reopened;
+                    }
+                }
+                REQUIRE(Gameplay::SaveFile::Write(path, g3, error));
+                Gameplay::SaveData last;
+                const auto result = Gameplay::SaveFile::Read(path, last);
+                CHECK(result.Ok() && !result.fromBackup && last == g3);
+                std::filesystem::remove_all(directory);
+            }
+        }
+    }
+}
+
+// ENG-P0-002: a primary written by a newer version is never replaced, and the
+// refusal happens before any file is written.
+ENGINE_TEST(gameplay, save_refuses_to_replace_a_newer_primary) {
+    const auto directory = TempDirectory("newer");
+    const auto path = directory / "slot.save";
+    Gameplay::SaveData data;
+    data.SetInt("level", 1);
+    std::string newer = Gameplay::SaveFile::Serialize(data);
+    newer.replace(newer.find("\"version\": 1"), 12, "\"version\": 9");
+    Spit(path, newer);
+    std::string error;
+    CHECK(!Gameplay::SaveFile::Write(path, data, error));
+    CHECK(error.find("refusing") != std::string::npos);
+    CHECK(Slurp(path) == newer);
+    CHECK(!std::filesystem::exists(directory / "slot.save.tmp"));
+    CHECK(!std::filesystem::exists(directory / "slot.save.bak"));
+    // Generic atomic writes (bindings, recordings) have no format to check and
+    // still replace the file, keeping the previous bytes as the backup.
+    CHECK(Gameplay::WriteFileAtomic(path, "plain", error));
+    CHECK(Slurp(path) == "plain");
+    CHECK(Slurp(directory / "slot.save.bak") == newer);
+    std::filesystem::remove_all(directory);
+}
+
 ENGINE_TEST(gameplay, checkpoint_tracker_and_save_directory) {
     Gameplay::CheckpointTracker tracker;
     tracker.Reset({16, 32});
