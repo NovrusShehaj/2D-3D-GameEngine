@@ -3,6 +3,7 @@
 // counting, JSON/text loaders, placeholders, and shutdown.
 #include "Engine/Assets/AssetManager.hpp"
 #include "Engine/Audio/AudioSystem.hpp"
+#include "Engine/Render2D/TiledMap.hpp"
 #include "TestFramework.hpp"
 
 #include <chrono>
@@ -462,4 +463,144 @@ ENGINE_TEST(assets, a_playing_voice_outlives_its_released_asset) {
     audio.Mix(256);
     CHECK(audio.GetLiveVoiceCount() == 0);
     CHECK(manager.Release(other));
+}
+
+// ---------------------------------------------------------------------------
+// ENG-P0-005 (F08): validated Tiled maps
+// ---------------------------------------------------------------------------
+
+namespace {
+
+struct MapSpec {
+    std::string width = "3";
+    std::string height = "2";
+    std::string tileWidth = "16";
+    std::string tilesets = R"([{"firstgid":1,"image":"tiles.png","columns":2,"tilecount":4,
+                               "margin":0,"spacing":0,"tilewidth":16,"tileheight":16}])";
+    std::string data = "[0,1,2,3,4,0]";
+    std::string layerExtra;
+    std::string object = R"({"name":"spawn","type":"spawn","x":1.5,"y":2,"width":3,"height":4,
+                             "rotation":0})";
+    std::string mapExtra;
+
+    std::string Json() const {
+        return R"({"orientation":"orthogonal","infinite":false,"width":)" + width +
+               R"(,"height":)" + height + R"(,"tilewidth":)" + tileWidth +
+               R"(,"tileheight":16,"tilesets":)" + tilesets + mapExtra +
+               R"(,"layers":[{"name":"ground","type":"tilelayer","width":)" + width +
+               R"(,"height":)" + height + R"(,"data":)" + data + layerExtra +
+               R"(},{"name":"objects","type":"objectgroup","objects":[)" + object + "]}]}";
+    }
+};
+
+bool LoadMap(const std::string &json, Engine::Render2D::TiledMap &map, std::string &error) {
+    TempDirectory temporary;
+    if (!WriteFile(temporary.Get() / "map.json", json)) {
+        error = "could not write fixture";
+        return false;
+    }
+    Engine::Assets::AssetManager assets(nullptr, temporary.Get());
+    return Engine::Render2D::TiledLoader::Load(assets, "map.json", map, error);
+}
+
+} // namespace
+
+ENGINE_TEST(assets, tiled_maps_are_validated_before_use) {
+    Engine::Render2D::TiledMap map;
+    std::string error;
+    REQUIRE(LoadMap(MapSpec{}.Json(), map, error));
+    CHECK(map.width == 3 && map.height == 2 && map.layers.size() == 2);
+    CHECK(map.layers[0].data == std::vector<int>({0, 1, 2, 3, 4, 0}));
+    CHECK(map.layers[1].objects.size() == 1 && map.layers[1].objects[0].x == 1.5f);
+    const Engine::Render2D::TiledMap good = map;
+
+    struct Case {
+        const char *name;
+        MapSpec spec;
+        const char *expect;
+    };
+    std::vector<Case> cases;
+    const auto add = [&cases](const char *name, const char *expect, auto mutate) {
+        MapSpec spec;
+        mutate(spec);
+        cases.push_back({name, spec, expect});
+    };
+    add("fractional width", "width", [](MapSpec &m) { m.width = "2.5"; });
+    add("zero width", "width", [](MapSpec &m) { m.width = "0"; });
+    add("negative height", "height", [](MapSpec &m) { m.height = "-2"; });
+    add("oversized width", "width", [](MapSpec &m) { m.width = "20000"; });
+    add("huge width", "width", [](MapSpec &m) { m.width = "1e300"; });
+    add("tile product", "width * height", [](MapSpec &m) {
+        m.width = "16384";
+        m.height = "16384";
+    });
+    add("string width", "width", [](MapSpec &m) { m.width = "\"3\""; });
+    add("fractional tile size", "tilewidth", [](MapSpec &m) { m.tileWidth = "16.5"; });
+    add("extra tileset", "exactly one", [](MapSpec &m) {
+        m.tilesets = R"([{"firstgid":1,"image":"a.png","columns":2,"tilecount":4},
+                        {"firstgid":5,"image":"b.png","columns":2,"tilecount":4}])";
+    });
+    add("no tileset", "exactly one", [](MapSpec &m) { m.tilesets = "[]"; });
+    add("external tileset", "source",
+        [](MapSpec &m) { m.tilesets = R"([{"firstgid":1,"source":"tiles.tsx"}])"; });
+    add("tileset margin", "margin", [](MapSpec &m) {
+        m.tilesets = R"([{"firstgid":1,"image":"a.png","columns":2,"tilecount":4,"margin":1}])";
+    });
+    add("tileset spacing", "spacing", [](MapSpec &m) {
+        m.tilesets = R"([{"firstgid":1,"image":"a.png","columns":2,"tilecount":4,"spacing":2}])";
+    });
+    add("tileset tile size", "tilewidth", [](MapSpec &m) {
+        m.tilesets = R"([{"firstgid":1,"image":"a.png","columns":2,"tilecount":4,"tilewidth":32}])";
+    });
+    add("fractional columns", "columns", [](MapSpec &m) {
+        m.tilesets = R"([{"firstgid":1,"image":"a.png","columns":1.5,"tilecount":4}])";
+    });
+    add("flipped tile", "flags", [](MapSpec &m) { m.data = "[0,2147483649,2,3,4,0]"; });
+    add("tile past the set", "tile id", [](MapSpec &m) { m.data = "[0,1,2,3,99,0]"; });
+    add("negative tile", "data.0", [](MapSpec &m) { m.data = "[-1,1,2,3,4,0]"; });
+    add("fractional tile", "data.2", [](MapSpec &m) { m.data = "[0,1,2.5,3,4,0]"; });
+    add("short data", "exactly width * height", [](MapSpec &m) { m.data = "[0,1,2,3,4]"; });
+    add("long data", "exactly width * height", [](MapSpec &m) { m.data = "[0,1,2,3,4,0,0]"; });
+    add("encoded data", "encoded", [](MapSpec &m) {
+        m.data = "\"AAAA\"";
+        m.layerExtra = R"(,"encoding":"base64")";
+    });
+    add("infinite map", "infinite", [](MapSpec &m) { m.mapExtra = R"(,"chunked":1)"; });
+    add("rotated object", "rotation",
+        [](MapSpec &m) { m.object = R"({"name":"r","x":0,"y":0,"rotation":45})"; });
+    add("object without x", "objects.0.x", [](MapSpec &m) { m.object = R"({"y":1})"; });
+    add("negative object size", "width",
+        [](MapSpec &m) { m.object = R"({"x":0,"y":0,"width":-4})"; });
+    add("object not an object", "objects.0", [](MapSpec &m) { m.object = "7"; });
+
+    for (const Case &item : cases) {
+        std::string json = item.spec.Json();
+        if (std::string(item.name) == "infinite map") {
+            json.replace(json.find("\"infinite\":false"), 16, "\"infinite\":true");
+        }
+        Engine::Render2D::TiledMap target = good;
+        std::string failure;
+        const bool loaded = LoadMap(json, target, failure);
+        CHECK(!loaded);
+        const bool named = failure.find(item.expect) != std::string::npos &&
+                           failure.find("map.json") != std::string::npos;
+        CHECK(named);
+        if (loaded || !named) {
+            std::cerr << "  tiled case '" << item.name << "': " << failure << '\n';
+        }
+        // A rejected map never changes the caller's previous map.
+        CHECK(target.width == good.width && target.layers.size() == good.layers.size() &&
+              target.layers[0].data == good.layers[0].data);
+    }
+
+    // Every bundled map still loads under the strict rules.
+    Engine::Assets::AssetManager samples(nullptr, "samples/Platformer2D/assets");
+    for (const char *level : {"platformer/levels/level1.json", "platformer/levels/level2.json"}) {
+        Engine::Render2D::TiledMap loaded;
+        CHECK(Engine::Render2D::TiledLoader::Load(samples, level, loaded, error));
+        CHECK(loaded.layers.size() == 4);
+    }
+    Engine::Assets::AssetManager fixtures(nullptr, "tests/assets");
+    Engine::Render2D::TiledMap sample;
+    CHECK(Engine::Render2D::TiledLoader::Load(fixtures, "sample-map.json", sample, error));
 }

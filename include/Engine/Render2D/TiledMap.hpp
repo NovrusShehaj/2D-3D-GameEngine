@@ -2,6 +2,20 @@
 //
 // P08: Tiled JSON tile/object layers imported into engine data. External TSX
 // tilesets and compressed tile data are intentionally unsupported.
+//
+// ENG-P0-005 (F08) supported subset, validated before anything is returned:
+//  * orthogonal, finite maps; width/height 1-16384 tiles, at most 4,194,304
+//    tiles per layer; tile size 1-4096 px;
+//  * exactly one embedded tileset with an image, columns, tilecount, optional
+//    firstgid, zero margin/spacing, and (if given) the map's tile size;
+//  * tile layers the size of the map with plain-array data of exactly
+//    width * height GIDs, each 0 or inside the tileset's range; flip/rotation
+//    flag bits are rejected;
+//  * object layers of at most 65,536 objects with finite x/y, non-negative
+//    width/height, and no rotation. Other layer types are kept without data.
+// Every number is checked for kind, finiteness, integrality and range before
+// conversion. On failure Load returns false, names the file and the JSON path,
+// and leaves `out` unchanged.
 #pragma once
 
 #include "Engine/Assets/AssetManager.hpp"

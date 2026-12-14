@@ -37,6 +37,9 @@
 // (not the action set). LoadBindings is transactional: any invalid entry, an
 // unknown format, or a newer version leaves the map unchanged and reports why.
 // Unknown action names are skipped with a warning so old files keep loading.
+// ENG-P0-005: the file is bounded (64 KiB, 4 x kMaxActions actions, 16
+// bindings per action) and every value is kind-checked; a wrong shape such as
+// "bindings": false or a non-numeric scale is an error, never "no bindings".
 //
 // Main-thread only. Update() allocates only when a rebind capture completes.
 #pragma once
@@ -155,6 +158,9 @@ class ActionMap {
   public:
     static constexpr float kPressThreshold = 0.5f;
     static constexpr std::uint32_t kBindingFormatVersion = 1;
+    static constexpr std::size_t kMaxBindingFileBytes = 64u * 1024u;
+    static constexpr std::size_t kMaxBindingFileActions = 4u * ActionFrame::kMaxActions;
+    static constexpr std::size_t kMaxBindingsPerAction = 16;
 
     enum class RebindStatus { Idle, Listening, Captured, Cancelled };
 
