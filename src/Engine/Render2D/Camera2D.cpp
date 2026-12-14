@@ -8,7 +8,8 @@
 namespace Engine::Render2D {
 
 void Camera2D::SetVirtualResolution(float width, float height) noexcept {
-    if (width <= 0.0f || height <= 0.0f) {
+    // ENG-P1-006: NaN and infinity used to pass the `<= 0` test.
+    if (!std::isfinite(width) || !std::isfinite(height) || width <= 0.0f || height <= 0.0f) {
         return;
     }
     m_VirtualWidth = width;
@@ -60,25 +61,35 @@ Mat4 Camera2D::GetProjection() const noexcept {
                               m_Position.y + halfHeight, m_Position.y - halfHeight);
 }
 
+// ENG-P1-006 (F07): screen coordinates are framebuffer pixels with a top-left
+// origin. The projection maps the visible world rectangle (virtual size divided
+// by zoom) onto the GL viewport rectangle, whose origin is bottom-left and
+// whose size was truncated to whole pixels, so the exact per-axis scale is
+// viewport size * zoom / virtual size, and the viewport's top edge in screen
+// space is windowHeight - viewport.y - viewport.height.
 Vec2 Camera2D::ScreenToWorld(Vec2 screen) const noexcept {
     const Viewport viewport = ComputeViewport();
-    if (viewport.scale <= 0.0f) {
+    if (viewport.width <= 0 || viewport.height <= 0) {
         return m_Position;
     }
+    const float scaleX = static_cast<float>(viewport.width) * m_Zoom / m_VirtualWidth;
+    const float scaleY = static_cast<float>(viewport.height) * m_Zoom / m_VirtualHeight;
+    const float top = static_cast<float>(m_WindowHeight - viewport.y - viewport.height);
     const float halfWidth = m_VirtualWidth / (2.0f * m_Zoom);
     const float halfHeight = m_VirtualHeight / (2.0f * m_Zoom);
-    return {m_Position.x - halfWidth + (screen.x - static_cast<float>(viewport.x)) / viewport.scale,
-            m_Position.y - halfHeight +
-                (screen.y - static_cast<float>(viewport.y)) / viewport.scale};
+    return {m_Position.x - halfWidth + (screen.x - static_cast<float>(viewport.x)) / scaleX,
+            m_Position.y - halfHeight + (screen.y - top) / scaleY};
 }
 
 Vec2 Camera2D::WorldToScreen(Vec2 world) const noexcept {
     const Viewport viewport = ComputeViewport();
+    const float scaleX = static_cast<float>(viewport.width) * m_Zoom / m_VirtualWidth;
+    const float scaleY = static_cast<float>(viewport.height) * m_Zoom / m_VirtualHeight;
+    const float top = static_cast<float>(m_WindowHeight - viewport.y - viewport.height);
     const float halfWidth = m_VirtualWidth / (2.0f * m_Zoom);
     const float halfHeight = m_VirtualHeight / (2.0f * m_Zoom);
-    return {static_cast<float>(viewport.x) + (world.x - m_Position.x + halfWidth) * viewport.scale,
-            static_cast<float>(viewport.y) +
-                (world.y - m_Position.y + halfHeight) * viewport.scale};
+    return {static_cast<float>(viewport.x) + (world.x - m_Position.x + halfWidth) * scaleX,
+            top + (world.y - m_Position.y + halfHeight) * scaleY};
 }
 
 } // namespace Engine::Render2D

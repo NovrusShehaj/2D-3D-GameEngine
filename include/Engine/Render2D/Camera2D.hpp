@@ -24,6 +24,7 @@ class Camera2D {
   public:
     Camera2D() noexcept = default;
 
+    // Ignored unless both sizes are finite and positive.
     void SetVirtualResolution(float width, float height) noexcept;
     void SetWindowSize(int width, int height) noexcept;
     void SetPosition(Vec2 position) noexcept { m_Position = position; }
@@ -39,6 +40,10 @@ class Camera2D {
     Viewport ComputeViewport() const noexcept;
     Mat4 GetProjection() const noexcept;
 
+    // ENG-P1-006: screen positions are framebuffer pixels, origin top-left
+    // (as reported for the cursor). The mapping matches GetProjection() on the
+    // ComputeViewport() rectangle at any zoom, integer or fractional scale,
+    // and odd letterbox remainders. SetWindowSize takes framebuffer pixels.
     Vec2 ScreenToWorld(Vec2 screen) const noexcept;
     Vec2 WorldToScreen(Vec2 world) const noexcept;
 
