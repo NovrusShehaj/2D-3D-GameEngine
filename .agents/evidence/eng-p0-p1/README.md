@@ -89,7 +89,8 @@ archive it builds a static-runtime package. The CI `fedora` job repeats this.
   49332973500 (2026-12-14) was refused for billing before any job started, so
   the Windows and macOS build fixes are unverified and the two green hosted
   runs are still needed (`ci-status.log`, with the earlier run on `main` for
-  comparison).
+  comparison). The workflow's ten Linux jobs were run locally in containers
+  instead, twice, and pass ([`local-ci/`](local-ci/README.md)).
 - Physical GPU, audio device, controller, DPI and focus walkthroughs on real
   hardware; the reference-machine frame budget (A10, owner-named machine).
 - Independent execution of the tutorial (A13).

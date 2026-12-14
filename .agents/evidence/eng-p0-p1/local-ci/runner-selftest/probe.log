@@ -1,0 +1,22 @@
+# job: probe (A)
+# image: localhost/ci-local/ubuntu-24.04-runner:latest
+# commit: fc9ff6d48060317f77f88c74cce6f159e651f7c4
+# started: 2026-12-14T17:40:31Z
+##[group] 0 :: Runner image (ubuntu-24.04 stand-in) versions
+runner image: Ubuntu 24.04.5 LTS; gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0; cmake version 3.28.3; Python 3.12.3
+##[step] 0 success (0s) :: Runner image (ubuntu-24.04 stand-in) versions
+##[checkout] 1 :: Checkout (emulated: fresh clone of the commit)
+##[group] 2 :: set env
+##[step] 2 success (0s) :: set env
+##[group] 3 :: env visible
+CARRIED=from-env-file JOB_LEVEL=yes MODE=A
+##[step] 3 success (0s) :: env visible
+##[group] 4 :: default shell has no pipefail
+##[step] 4 success (0s) :: default shell has no pipefail
+##[group] 5 :: shell bash has pipefail
+##[step] 5 failure rc=1 (0s) :: shell bash has pipefail
+##[step] 6 skipped :: should not run
+##[group] 7 :: always runs
+ALWAYS-RAN
+##[step] 7 success (0s) :: always runs
+##[job] failed=1
