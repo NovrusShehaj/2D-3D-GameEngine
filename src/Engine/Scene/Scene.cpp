@@ -130,6 +130,13 @@ Mat4 Scene::GetWorldTransform(Entity entity) const {
     return world;
 }
 void Scene::AddSystem(SystemPhase phase, System system) {
+    if (!system) {
+        throw std::invalid_argument("scene system must be callable");
+    }
+    if (m_Dispatching) {
+        m_PendingSystems.emplace_back(phase, std::move(system));
+        return;
+    }
     if (phase == SystemPhase::FixedUpdate) {
         m_FixedSystems.push_back(std::move(system));
     } else {
@@ -138,21 +145,63 @@ void Scene::AddSystem(SystemPhase phase, System system) {
 }
 
 void Scene::ClearSystems() noexcept {
+    // Additions queued earlier in this dispatch are cleared with the lists.
+    m_PendingSystems.clear();
+    if (m_Dispatching) {
+        m_ClearSystemsPending = true;
+        return;
+    }
     m_FixedSystems.clear();
     m_UpdateSystems.clear();
 }
 
-void Scene::FixedUpdate(float deltaTime) {
-    for (System &system : m_FixedSystems) {
-        system(*this, deltaTime);
+void Scene::ApplyPendingSystems() {
+    if (m_ClearSystemsPending) {
+        m_FixedSystems.clear();
+        m_UpdateSystems.clear();
+        m_ClearSystemsPending = false;
     }
+    if (m_PendingSystems.empty()) {
+        return;
+    }
+    std::size_t fixed = 0;
+    for (const auto &pending : m_PendingSystems) {
+        fixed += pending.first == SystemPhase::FixedUpdate ? 1u : 0u;
+    }
+    // Reserve first: the moves below cannot fail, so no queued system is lost.
+    m_FixedSystems.reserve(m_FixedSystems.size() + fixed);
+    m_UpdateSystems.reserve(m_UpdateSystems.size() + (m_PendingSystems.size() - fixed));
+    for (auto &pending : m_PendingSystems) {
+        if (pending.first == SystemPhase::FixedUpdate) {
+            m_FixedSystems.push_back(std::move(pending.second));
+        } else {
+            m_UpdateSystems.push_back(std::move(pending.second));
+        }
+    }
+    m_PendingSystems.clear();
 }
 
-void Scene::Update(float deltaTime) {
-    for (System &system : m_UpdateSystems) {
-        system(*this, deltaTime);
+void Scene::Dispatch(std::vector<System> &systems, float deltaTime) {
+    if (m_Dispatching) {
+        throw std::logic_error("Scene::FixedUpdate/Update cannot be called from a scene system");
     }
+    m_Dispatching = true;
+    try {
+        for (System &system : systems) {
+            system(*this, deltaTime);
+        }
+    } catch (...) {
+        m_Dispatching = false;
+        ApplyPendingSystems();
+        throw;
+    }
+    m_Dispatching = false;
+    ApplyPendingSystems();
 }
+
+void Scene::FixedUpdate(float deltaTime) { Dispatch(m_FixedSystems, deltaTime); }
+
+void Scene::Update(float deltaTime) { Dispatch(m_UpdateSystems, deltaTime); }
 
 void Scene::TakeContents(Scene &staged) noexcept {
     m_Entities.swap(staged.m_Entities);

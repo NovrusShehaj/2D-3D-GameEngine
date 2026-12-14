@@ -554,3 +554,154 @@ ENGINE_TEST(scene, failed_allocation_leaves_scene_and_handles_intact) {
     }
     CHECK(scene.GetEntityCount() == 0);
 }
+
+// ---------------------------------------------------------------------------
+// ENG-P1-002 (F04): safe system and event dispatch
+// ---------------------------------------------------------------------------
+
+ENGINE_TEST(scene, systems_added_or_cleared_during_dispatch_apply_next_tick) {
+    Scene scene;
+    std::vector<int> order;
+    int added = 0;
+    scene.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &self, float) {
+        order.push_back(1);
+        if (added++ == 0) {
+            // Enough additions to force the system vector to reallocate.
+            for (int i = 0; i < 64; ++i) {
+                self.AddSystem(Scene::SystemPhase::FixedUpdate,
+                               [&order, i](Scene &, float) { order.push_back(100 + i); });
+            }
+            self.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { order.push_back(9); });
+        }
+    });
+    scene.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &, float) { order.push_back(2); });
+    scene.FixedUpdate(0.1f);
+    CHECK(order == std::vector<int>({1, 2})); // additions do not run this tick
+    CHECK(scene.GetSystemCount(Scene::SystemPhase::FixedUpdate) == 66);
+    CHECK(scene.GetSystemCount(Scene::SystemPhase::Update) == 1);
+    order.clear();
+    scene.FixedUpdate(0.1f);
+    REQUIRE(order.size() == 66);
+    CHECK(order[0] == 1 && order[1] == 2 && order[2] == 100 && order[65] == 163);
+    order.clear();
+    scene.Update(0.1f);
+    CHECK(order == std::vector<int>({9}));
+
+    // Clearing from inside a system: the rest of this dispatch still runs on
+    // the unchanged list; nothing runs on the next one.
+    Scene clearing;
+    int runs = 0;
+    clearing.AddSystem(Scene::SystemPhase::Update, [&](Scene &self, float) {
+        ++runs;
+        self.Clear();
+    });
+    clearing.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { ++runs; });
+    clearing.Update(0.1f);
+    CHECK(runs == 2);
+    CHECK(clearing.GetSystemCount(Scene::SystemPhase::Update) == 0);
+    clearing.Update(0.1f);
+    CHECK(runs == 2);
+
+    // Clear then add in one dispatch: only the later addition survives.
+    Scene replace;
+    replace.AddSystem(Scene::SystemPhase::Update, [&](Scene &self, float) {
+        self.ClearSystems();
+        self.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { runs += 10; });
+    });
+    replace.Update(0.1f);
+    CHECK(replace.GetSystemCount(Scene::SystemPhase::Update) == 1);
+    replace.Update(0.1f);
+    CHECK(runs == 12);
+    REQUIRE_THROWS_AS(replace.AddSystem(Scene::SystemPhase::Update, Scene::System{}),
+                      std::invalid_argument);
+}
+
+ENGINE_TEST(scene, throwing_and_reentrant_systems_leave_the_scene_usable) {
+    Scene scene;
+    int later = 0;
+    bool thrown = false;
+    scene.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &self, float) {
+        self.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &, float) { ++later; });
+        if (!thrown) {
+            thrown = true;
+            throw std::runtime_error("system failure");
+        }
+    });
+    REQUIRE_THROWS_AS(scene.FixedUpdate(0.1f), std::runtime_error);
+    CHECK(scene.GetSystemCount(Scene::SystemPhase::FixedUpdate) == 2);
+    scene.FixedUpdate(0.1f); // not stuck in "dispatching"
+    CHECK(later == 1);
+
+    Scene reentrant;
+    bool rejected = false;
+    reentrant.AddSystem(Scene::SystemPhase::Update, [&](Scene &self, float) {
+        try {
+            self.Update(0.1f);
+        } catch (const std::logic_error &) {
+            rejected = true;
+        }
+    });
+    reentrant.Update(0.1f);
+    CHECK(rejected);
+}
+
+ENGINE_TEST(scene, event_handlers_keep_identity_and_survive_mutation) {
+    Engine::Scene::EventBus bus;
+    // The audit's probe: a mutable handler's state persists between publishes.
+    int calls = 0;
+    bus.Subscribe<int>([i = 0, &calls](const int &) mutable { calls = ++i; });
+    CHECK(bus.Publish(1) && bus.Publish(1));
+    CHECK(calls == 2);
+
+    // Self-removal and removal of a handler that has not run yet.
+    int selfRuns = 0;
+    int victimRuns = 0;
+    Engine::Scene::EventBus::Subscription self = 0;
+    Engine::Scene::EventBus::Subscription victim = 0;
+    self = bus.Subscribe<float>([&](const float &) {
+        ++selfRuns;
+        CHECK(bus.Unsubscribe(self));
+        CHECK(bus.Unsubscribe(victim));
+    });
+    victim = bus.Subscribe<float>([&](const float &) { ++victimRuns; });
+    CHECK(bus.Publish(1.0f));
+    CHECK(selfRuns == 1 && victimRuns == 0);
+    CHECK(!bus.Publish(2.0f));
+    CHECK(selfRuns == 1);
+
+    // Nested publish, and a subscription added mid-publish runs next time.
+    struct Outer {};
+    struct Inner {};
+    int innerRuns = 0;
+    int lateRuns = 0;
+    bus.Subscribe<Outer>([&](const Outer &) {
+        CHECK(bus.Publish(Inner{}));
+        bus.Subscribe<Inner>([&](const Inner &) { ++lateRuns; });
+    });
+    bus.Subscribe<Inner>([&](const Inner &) { ++innerRuns; });
+    CHECK(bus.Publish(Outer{}));
+    CHECK(innerRuns == 1 && lateRuns == 0);
+    CHECK(bus.Publish(Inner{}));
+    CHECK(innerRuns == 2 && lateRuns == 1);
+
+    // Unbounded self-publishing stops at the depth limit instead of overflowing.
+    struct Echo {};
+    std::size_t echoes = 0;
+    bus.Subscribe<Echo>([&](const Echo &) {
+        ++echoes;
+        bus.Publish(Echo{});
+    });
+    bus.Publish(Echo{});
+    CHECK(echoes == Engine::Scene::EventBus::kMaxPublishDepth);
+
+    // Clear from inside a handler: later handlers are skipped, storage compacts.
+    Engine::Scene::EventBus clearing;
+    int afterClear = 0;
+    clearing.Subscribe<int>([&](const int &) { clearing.Clear(); });
+    clearing.Subscribe<int>([&](const int &) { ++afterClear; });
+    CHECK(clearing.Publish(1));
+    CHECK(afterClear == 0 && clearing.GetSubscriptionCount() == 0);
+    CHECK(!clearing.Publish(1));
+    REQUIRE_THROWS_AS(clearing.Subscribe<int>(std::function<void(const int &)>{}),
+                      std::invalid_argument);
+}

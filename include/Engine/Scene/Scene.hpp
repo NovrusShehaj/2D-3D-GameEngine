@@ -80,10 +80,20 @@ class Scene {
     // Reject stale parents/cycles. Removing a parent detaches its children.
     bool SetParent(Entity child, Entity parent);
     Mat4 GetWorldTransform(Entity entity) const;
+    // ENG-P1-002 (F04): systems run in insertion order. A system may add
+    // systems, clear them, or clear the scene while a phase is dispatching: the
+    // system lists are never modified mid-dispatch. Those edits are queued and
+    // applied when the dispatch returns (normally or by exception), so an
+    // added system first runs on the next dispatch and a cleared list stops
+    // running on the next dispatch. Calling FixedUpdate/Update from inside a
+    // system throws std::logic_error. AddSystem rejects an empty callable.
     void AddSystem(SystemPhase phase, System system);
     void ClearSystems() noexcept;
     void FixedUpdate(float deltaTime);
     void Update(float deltaTime);
+    std::size_t GetSystemCount(SystemPhase phase) const noexcept {
+        return phase == SystemPhase::FixedUpdate ? m_FixedSystems.size() : m_UpdateSystems.size();
+    }
 
     EventBus &GetEvents() noexcept { return m_Events; }
     const EventBus &GetEvents() const noexcept { return m_Events; }
@@ -146,8 +156,14 @@ class Scene {
     ComponentPool<Camera> m_Cameras;
     ComponentPool<Tag> m_Tags;
 
+    void Dispatch(std::vector<System> &systems, float deltaTime);
+    void ApplyPendingSystems();
+
     std::vector<System> m_FixedSystems;
     std::vector<System> m_UpdateSystems;
+    std::vector<std::pair<SystemPhase, System>> m_PendingSystems;
+    bool m_Dispatching = false;
+    bool m_ClearSystemsPending = false;
     EventBus m_Events;
 };
 
