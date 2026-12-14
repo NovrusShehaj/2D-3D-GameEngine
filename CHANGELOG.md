@@ -81,6 +81,11 @@ value and is covered by a regression test.
   `package_platformer.py --runtime`.
 - `scripts/ci_summary.py` CI gate; Fedora 43 container job; optional
   designated-GPU job; `docs/integration.md` stack manifest.
+- `scripts/ci_local.py` and `scripts/ci_local.Containerfile`: run the
+  workflow's jobs locally under GitHub's step rules (`--self-test` checks
+  them); the CI gate of record while hosted runners are unavailable.
+- ADR 0012: supported platforms, reference machines, CI capacity and save
+  compatibility.
 
 #### Changed (migration notes)
 
@@ -99,6 +104,8 @@ value and is covered by a regression test.
 - `Config` rates must be in [1, 10000] Hz and `maxCatchUpSteps` in [1, 1000].
 - Buffer/texture/shader/framebuffer `Create` keeps the previous object when it
   fails (it used to destroy it first).
+- macOS is unsupported for now (ADR 0012): the AppleClang CI job is removed
+  and no macOS package is produced. Supported platforms are Linux and Windows.
 - `Platformer2D` links the system C++ runtime unless built with the `package`
   preset. Lumen Leap recordings carry `meta simulation 2`; `demo.rec`'s hash is
   `97471a34fb57eaac`.

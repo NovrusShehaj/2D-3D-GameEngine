@@ -6,6 +6,9 @@ name: Foundation validation
 # (--repeat until-fail:2). All jobs use GitHub-hosted runners; the optional
 # designated GL host (repository variable ENGINE_GL_RUNNER) is never used for
 # pull requests from forks. See docs/development.md#ci-gates.
+# ADR 0012: macOS is unsupported (no macOS job). scripts/ci_local.py can run
+# these same jobs locally (Linux jobs in containers, the Windows job on the
+# Windows reference machine) for review and offline evidence.
 on:
   push:
     branches: [main]
@@ -211,42 +214,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: evidence-windows
-          path: build/evidence/*
-          if-no-files-found: ignore
-          retention-days: 14
-
-  macos:
-    name: macos (AppleClang Debug)
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Dependencies
-        run: brew install glfw
-      - name: Configure
-        run: |
-          cmake -S . -B build/macos \
-            -DCMAKE_BUILD_TYPE=Debug \
-            -DCMAKE_PREFIX_PATH="$(brew --prefix)" \
-            -DENGINE_WARNINGS_AS_ERRORS=ON
-      - name: Build
-        run: cmake --build build/macos --parallel 2
-      - name: Unit tests (twice)
-        run: |
-          mkdir -p build/evidence
-          ctest --test-dir build/macos -L unit --output-on-failure --no-tests=error \
-            --repeat until-fail:2 --output-junit "$PWD/build/evidence/macos-debug.xml"
-      - name: Publish configuration, SHA and test counts
-        if: always()
-        run: >
-          python3 scripts/ci_summary.py --label macos-appleclang-debug --build-dir build/macos
-          --junit build/evidence/macos-debug.xml --min-tests 6
-          --json build/evidence/macos-debug.json
-      - name: Upload evidence
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: evidence-macos
           path: build/evidence/*
           if-no-files-found: ignore
           retention-days: 14
