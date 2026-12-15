@@ -836,6 +836,35 @@ ENGINE_TEST(gameplay, save_round_trip_all_types) {
     CHECK(Gameplay::SaveFile::Serialize(parsed) == text); // canonical
 }
 
+ENGINE_TEST(gameplay, unicode_save_paths_and_diagnostics) {
+    const auto directory = TempDirectory("unicode");
+    const auto path = directory / std::filesystem::u8path(u8"\u6e2f \u00e9") /
+                      std::filesystem::u8path(u8"\u8239.save");
+    Gameplay::SaveData data;
+    std::string error;
+    REQUIRE(data.SetInt("credits", 41));
+    REQUIRE(Gameplay::SaveFile::Write(path, data, error));
+    REQUIRE(data.SetInt("credits", 42));
+    REQUIRE(Gameplay::SaveFile::Write(path, data, error));
+
+    Gameplay::SaveData loaded;
+    REQUIRE(Gameplay::SaveFile::Read(path, loaded).Ok());
+    CHECK(loaded.GetInt("credits") == 42);
+    auto backup = path;
+    backup += ".bak";
+    REQUIRE(Gameplay::SaveFile::Read(backup, loaded).Ok());
+    CHECK(loaded.GetInt("credits") == 41);
+
+    // A failed read must report the native path in UTF-8 even on a non-UTF-8 Windows host.
+    std::string bytes;
+    CHECK(!Gameplay::ReadFile(path, bytes, error, 1));
+    CHECK(error.find(path.u8string()) != std::string::npos);
+    CHECK(Gameplay::SaveFile::Delete(path, error));
+    CHECK(!std::filesystem::exists(path));
+    CHECK(!std::filesystem::exists(backup));
+    std::filesystem::remove_all(directory);
+}
+
 ENGINE_TEST(gameplay, save_corruption_and_versions_are_detected) {
     Gameplay::SaveData data;
     data.SetInt("level", 1);
