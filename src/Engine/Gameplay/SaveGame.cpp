@@ -199,7 +199,7 @@ bool WriteSyncedFile(const std::filesystem::path &target, std::string_view bytes
     std::FILE *file = std::fopen(target.c_str(), "wb");
 #endif
     if (file == nullptr) {
-        error = "could not open " + target.string() + " for writing";
+        error = "could not open " + target.u8string() + " for writing";
         return false;
     }
     // A disk-full injection writes half of the data, like a real ENOSPC would.
@@ -212,8 +212,8 @@ bool WriteSyncedFile(const std::filesystem::path &target, std::string_view bytes
         if (!simulateCrash) {
             RemoveQuietly(target);
         }
-        error = shortWrite ? "could not write " + target.string() + ": no space left (injected)"
-                           : "could not write " + target.string();
+        error = shortWrite ? "could not write " + target.u8string() + ": no space left (injected)"
+                           : "could not write " + target.u8string();
         return false;
     }
     // Read back exactly the bytes written (bounded by their own size, so the
@@ -222,7 +222,7 @@ bool WriteSyncedFile(const std::filesystem::path &target, std::string_view bytes
     std::string readError;
     if (!ReadFile(target, check, readError, bytes.size()) || check != bytes) {
         RemoveQuietly(target);
-        error = "verification of " + target.string() + " failed after writing";
+        error = "verification of " + target.u8string() + " failed after writing";
         return false;
     }
     return true;
@@ -263,7 +263,7 @@ bool ReplaceFile(const std::filesystem::path &path, std::string_view bytes,
     if (!directory.empty()) {
         std::filesystem::create_directories(directory, code);
         if (code) {
-            error = "could not create " + directory.string() + ": " + code.message();
+            error = "could not create " + directory.u8string() + ": " + code.message();
             return false;
         }
     }
@@ -277,15 +277,15 @@ bool ReplaceFile(const std::filesystem::path &path, std::string_view bytes,
             policy = options.classify != nullptr ? options.classify(primaryBytes, reason)
                                                  : PrimaryPolicy::Rotate;
             if (policy == PrimaryPolicy::Refuse) {
-                error = "refusing to replace " + path.string() + ": " + reason;
+                error = "refusing to replace " + path.u8string() + ": " + reason;
                 return false;
             }
             if (policy == PrimaryPolicy::Keep) {
-                Log::Warning("[save] ", path.string(), " is not a valid generation (", reason,
+                Log::Warning("[save] ", path.u8string(), " is not a valid generation (", reason,
                              "); the existing backup is kept");
             }
         } else {
-            Log::Warning("[save] could not read ", path.string(), " (", readError,
+            Log::Warning("[save] could not read ", path.u8string(), " (", readError,
                          "); the existing backup is kept");
         }
     }
@@ -319,14 +319,14 @@ bool ReplaceFile(const std::filesystem::path &path, std::string_view bytes,
         std::string backupError;
         if (!WriteSyncedFile(stagedBackup, primaryBytes, backupError)) {
             // The primary is still intact; a stale backup only reduces recovery.
-            Log::Warning("[save] could not stage a backup of ", path.string(), ": ", backupError);
+            Log::Warning("[save] could not stage a backup of ", path.u8string(), ": ", backupError);
         } else {
             if (Injected(GameplayDetail::AtomicWriteStage::BackupStaged, simulateCrash)) {
                 return fail("injected write failure before rename", {temp, stagedBackup});
             }
             std::filesystem::rename(stagedBackup, backup, code);
             if (code) {
-                Log::Warning("[save] could not commit the backup of ", path.string(), ": ",
+                Log::Warning("[save] could not commit the backup of ", path.u8string(), ": ",
                              code.message());
                 RemoveQuietly(stagedBackup);
                 code.clear();
@@ -341,18 +341,18 @@ bool ReplaceFile(const std::filesystem::path &path, std::string_view bytes,
 
     std::filesystem::rename(temp, path, code);
     if (code) {
-        error = "could not replace " + path.string() + ": " + code.message();
+        error = "could not replace " + path.u8string() + ": " + code.message();
         RemoveQuietly(temp);
         return false;
     }
     if (Injected(GameplayDetail::AtomicWriteStage::DirectorySync, simulateCrash)) {
-        error = path.string() + " was replaced but the directory sync failed (injected); "
+        error = path.u8string() + " was replaced but the directory sync failed (injected); "
                                 "the new data may not survive a power loss";
         return false;
     }
     std::string syncError;
     if (!SyncDirectory(directory, syncError)) {
-        error = path.string() + " was replaced but " + syncError +
+        error = path.u8string() + " was replaced but " + syncError +
                 "; the new data may not survive a power loss";
         return false;
     }
@@ -636,7 +636,7 @@ SaveReadResult SaveFile::Read(const std::filesystem::path &path, SaveData &out) 
         std::error_code exists;
         if (!std::filesystem::exists(candidate, exists)) {
             attempt.status = SaveStatus::NotFound;
-            attempt.error = "no save at " + candidate.string();
+            attempt.error = "no save at " + candidate.u8string();
             return false;
         }
         std::string text;
@@ -657,7 +657,7 @@ SaveReadResult SaveFile::Read(const std::filesystem::path &path, SaveData &out) 
     }
     SaveReadResult backup;
     if (tryRead(WithSuffix(path, ".bak"), backup)) {
-        Log::Warning("[save] ", path.string(), " is ", ToString(result.status),
+        Log::Warning("[save] ", path.u8string(), " is ", ToString(result.status),
                      "; recovered from backup");
         backup.fromBackup = true;
         backup.error = result.error;
@@ -674,7 +674,8 @@ bool SaveFile::Delete(const std::filesystem::path &path, std::string &error) {
         std::error_code code;
         std::filesystem::remove(WithSuffix(path, suffix), code);
         if (code) {
-            error = "could not remove " + WithSuffix(path, suffix).string() + ": " + code.message();
+            error = "could not remove " + WithSuffix(path, suffix).u8string() + ": " +
+                    code.message();
             ok = false;
         }
     }
@@ -691,12 +692,12 @@ bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &
     std::error_code code;
     const std::uintmax_t size = std::filesystem::file_size(path, code);
     if (!code && size > maxBytes) {
-        error = path.string() + " is larger than " + std::to_string(maxBytes) + " bytes";
+        error = path.u8string() + " is larger than " + std::to_string(maxBytes) + " bytes";
         return false;
     }
     std::ifstream input(path, std::ios::binary);
     if (!input) {
-        error = "could not open " + path.string();
+        error = "could not open " + path.u8string();
         return false;
     }
     // Read in bounded chunks so a file that grows while it is read (or whose
@@ -707,13 +708,13 @@ bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &
         input.read(chunk, sizeof(chunk));
         const auto count = static_cast<std::size_t>(input.gcount());
         if (count > maxBytes - buffer.size()) {
-            error = path.string() + " is larger than " + std::to_string(maxBytes) + " bytes";
+            error = path.u8string() + " is larger than " + std::to_string(maxBytes) + " bytes";
             return false;
         }
         buffer.append(chunk, count);
     }
     if (input.bad()) {
-        error = "could not read " + path.string();
+        error = "could not read " + path.u8string();
         return false;
     }
     out = std::move(buffer);
