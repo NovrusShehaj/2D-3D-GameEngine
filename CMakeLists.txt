@@ -141,6 +141,26 @@ endif()
 # ---------------------------------------------------------------------------
 # Helpers: warnings and sanitizers are opt-in and target-scoped (BUILD-001)
 # ---------------------------------------------------------------------------
+if(MSVC)
+    # Limit the CRT exception to sources using getenv or _wfopen on Windows.
+    # Keep deprecation diagnostics active in other targets and public headers.
+    set_property(SOURCE
+        src/Engine/Assets/AssetManager.cpp
+        src/Engine/Gameplay/SaveGame.cpp
+        src/Engine/Tests/SceneTest.cpp
+        tests/graphics/WindowLifecycle.cpp
+        tests/platformer/PlaythroughTest.cpp
+        tests/render/RenderTests.cpp
+        tests/render2d/Render2DTests.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
+endif()
+
+if(WIN32)
+    # AssetManager includes windows.h and calls numeric_limits<T>::max().
+    set_property(SOURCE src/Engine/Assets/AssetManager.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS NOMINMAX)
+endif()
+
 function(engine_apply_warnings target)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(${target} PRIVATE
@@ -150,10 +170,6 @@ function(engine_apply_warnings target)
         endif()
     elseif(MSVC)
         target_compile_options(${target} PRIVATE /W4)
-        # ENG-P0-006: the CRT deprecates portable calls (getenv, _wfopen, ...)
-        # in favour of MSVC-only *_s variants (C4996). They are used single-
-        # threaded and immediately here, so the portable forms are kept.
-        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
         if(ENGINE_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)
         endif()
