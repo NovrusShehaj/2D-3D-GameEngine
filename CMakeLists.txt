@@ -209,10 +209,6 @@ function(engine_apply_warnings target)
         endif()
     elseif(MSVC)
         target_compile_options(${target} PRIVATE /W4)
-        # ENG-P0-006: the CRT deprecates portable calls (getenv, _wfopen, ...)
-        # in favour of MSVC-only *_s variants (C4996). They are used single-
-        # threaded and immediately here, so the portable forms are kept.
-        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
         if(ENGINE_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)
         endif()
