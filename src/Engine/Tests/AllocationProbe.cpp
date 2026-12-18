@@ -2,6 +2,9 @@
 
 #include <cstdlib>
 #include <new>
+#if defined(_WIN32)
+#include <malloc.h>
+#endif
 
 namespace Probe {
 int failAfter = -1;
@@ -41,17 +44,30 @@ void *AcquireRawAligned(std::size_t size, std::size_t alignment) noexcept {
         alignment = sizeof(void *);
     }
     void *p = nullptr;
+#if defined(_WIN32)
+    // Windows has no posix_memalign; ReleaseAligned pairs this with
+    // _aligned_free, which std::free must not replace.
+    p = ::_aligned_malloc(size == 0 ? 1 : size, alignment);
+    if (p == nullptr) {
+        return nullptr;
+    }
+#else
     // posix_memalign storage is released with std::free, matching the
     // deallocation path below.
     if (::posix_memalign(&p, alignment, size == 0 ? 1 : size) != 0) {
         return nullptr;
     }
+#endif
     ++Probe::allocations;
     return p;
 }
 
 void ReleaseAligned(void *p, std::size_t /*size*/, std::size_t /*alignment*/) noexcept {
+#if defined(_WIN32)
+    ::_aligned_free(p);
+#else
     std::free(p);
+#endif
 }
 } // namespace
 

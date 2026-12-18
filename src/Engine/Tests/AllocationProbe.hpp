@@ -1,5 +1,16 @@
 #pragma once
 #include <cstddef>
+// MSVC's checked iterators (_ITERATOR_DEBUG_LEVEL, on in Debug builds) allocate
+// a proxy inside noexcept container constructors and moves, so an injected
+// failure there is std::terminate in the standard library, not a std::bad_alloc
+// the engine could roll back. Tests that fail every allocation in turn are
+// compiled out in that configuration only; MSVC Release, GCC and Clang run them.
+#if defined(_ITERATOR_DEBUG_LEVEL)
+#if _ITERATOR_DEBUG_LEVEL != 0
+#define ENGINE_STL_ALLOCATES_IN_NOEXCEPT 1
+#endif
+#endif
+
 namespace Probe {
 extern int failAfter;
 extern std::size_t allocations;

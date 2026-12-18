@@ -91,7 +91,8 @@ ENGINE_TEST(log, formatting_and_sink_reset_are_contained) {
 ENGINE_TEST(log, assert_and_verify_evaluation_rules) {
     LogGuard guard;
     ENGINE_ASSERT(true);
-    ENGINE_VERIFY(1 + 1 == 2);
+    const std::string text = "ok"; // Not a constant expression (MSVC C4127).
+    ENGINE_VERIFY(text.size() == 2);
 
     int assertSideEffects = 0;
     int verifySideEffects = 0;
