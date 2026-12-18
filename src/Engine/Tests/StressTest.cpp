@@ -23,7 +23,7 @@ std::uint64_t NextRandom(std::uint64_t &state) {
 } // namespace
 
 ENGINE_TEST(memory, stress_pool_randomized_reuse_invariants) {
-    Engine::PoolAllocator pool(64, 16, 64 * 1024);
+    Engine::PoolAllocator pool(64, alignof(std::max_align_t), 64 * 1024);
     const std::size_t capacity = pool.GetSlotCount();
     REQUIRE(capacity >= 1000);
 

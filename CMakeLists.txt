@@ -43,6 +43,20 @@ endif()
 find_package(Threads REQUIRED)
 find_package(OpenGL REQUIRED)
 find_package(glfw3 3.3 REQUIRED)
+if(WIN32)
+    # A GLFW DLL package (vcpkg x64-windows) exports GLFW_DLL, which declares
+    # every GLFW function dllimport. The tests' fake platform defines those
+    # functions itself, so that is C4273, and the engine's __imp_glfw*
+    # references then pull in the import library and clash with the fakes
+    # (LNK2005). GLFW exports functions only, so ordinary calls, resolved by
+    # the import library's thunks, are equivalent for the real executables.
+    get_target_property(engine_glfw_definitions glfw INTERFACE_COMPILE_DEFINITIONS)
+    if(engine_glfw_definitions)
+        list(REMOVE_ITEM engine_glfw_definitions GLFW_DLL)
+        set_target_properties(glfw PROPERTIES
+            INTERFACE_COMPILE_DEFINITIONS "${engine_glfw_definitions}")
+    endif()
+endif()
 
 # P05: vendored GL 3.3 core loader. It is a private implementation detail; no
 # glad/GLFW/GL header is exposed by the public engine headers.
