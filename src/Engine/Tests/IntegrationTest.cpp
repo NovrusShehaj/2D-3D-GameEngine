@@ -8,6 +8,7 @@
 
 #include "TestFramework.hpp"
 
+#include <cstddef>
 #include <new>
 #include <stdexcept>
 
@@ -80,7 +81,7 @@ ENGINE_TEST(memory, service_pool_backing_failure_rolls_back) {
     Engine::CountingLinearForTest::s_Alive = 0;
     bool threw = false;
     try {
-        Engine::PoolAllocator failing(64, 16, 32); // throws invalid_argument
+        Engine::PoolAllocator failing(64, alignof(std::max_align_t), 32); // throws invalid_argument
         (void)failing;
     } catch (const std::invalid_argument &) {
         threw = true;
@@ -96,8 +97,9 @@ ENGINE_TEST(memory, service_destruction_counts_exact) {
     // 100 full lifecycle cycles: resources created == destroyed (MEM-003).
     Engine::CountingLinearForTest::s_Alive = 0;
     for (int i = 0; i < 100; ++i) {
-        CHECK(Engine::Testing::InitMemoryForTesting(new Engine::CountingLinearForTest(4096),
-                                                    new Engine::PoolAllocator(64, 16, 4096)));
+        CHECK(Engine::Testing::InitMemoryForTesting(
+            new Engine::CountingLinearForTest(4096),
+            new Engine::PoolAllocator(64, alignof(std::max_align_t), 4096)));
         CHECK(Engine::CountingLinearForTest::s_Alive == 1);
         Engine::Memory::Shutdown();
         CHECK(Engine::CountingLinearForTest::s_Alive == 0);
@@ -115,7 +117,7 @@ ENGINE_TEST(memory, actual_second_backing_failure_is_transactional) {
     CHECK(Engine::Memory::GetLinearAllocator() == nullptr);
 }
 ENGINE_TEST(memory, steady_state_allocators_do_not_allocate_metadata) {
-    Engine::PoolAllocator pool(64, 16, 4096);
+    Engine::PoolAllocator pool(64, alignof(std::max_align_t), 4096);
     Engine::LinearAllocator linear(4096);
     const auto before = Probe::allocations;
     for (int i = 0; i < 1000; ++i) {

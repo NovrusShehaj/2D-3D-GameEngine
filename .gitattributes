@@ -1,0 +1,7 @@
+# Data files the engine and tests read or compare byte for byte keep LF on every
+# platform. Without this, Git for Windows (core.autocrlf=true) checks them out
+# with CRLF: the key script header no longer matches and the canonical scene
+# fixture differs from the serializer's output.
+*.json text eol=lf
+*.keys text eol=lf
+*.rec text eol=lf

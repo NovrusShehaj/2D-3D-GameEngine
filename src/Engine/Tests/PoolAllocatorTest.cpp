@@ -8,28 +8,34 @@
 
 #include "TestFramework.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <new>
 #include <stdexcept>
 #include <type_traits>
+
+namespace {
+// The pool's documented alignment limit: 16 on x86-64 Linux, 8 on MSVC x64.
+constexpr std::size_t kMaxAlign = alignof(std::max_align_t);
+} // namespace
 
 ENGINE_TEST(memory, pool_constructor_validates_stride_alignment) {
     // MEM-001: alignment must be a power of two <= max_align_t.
     REQUIRE_THROWS_AS(Engine::PoolAllocator(64, 0, 1024), std::invalid_argument);
     REQUIRE_THROWS_AS(Engine::PoolAllocator(64, 3, 1024), std::invalid_argument);
     // Over-aligned backing guarantee cannot be honored by malloc storage.
-    REQUIRE_THROWS_AS(Engine::PoolAllocator(64, 32, 4096), std::invalid_argument);
+    REQUIRE_THROWS_AS(Engine::PoolAllocator(64, kMaxAlign * 2, 4096), std::invalid_argument);
     REQUIRE_THROWS_AS(Engine::PoolAllocator(64, 64, 4096), std::invalid_argument);
 }
 
 ENGINE_TEST(memory, pool_constructor_rejects_capacity_below_one_slot) {
     // MEM-001: previously `numObjects - 1` underflowed here and wrote out of
     // bounds during construction.
-    REQUIRE_THROWS_AS(Engine::PoolAllocator(64, 16, 0), std::invalid_argument);
-    REQUIRE_THROWS_AS(Engine::PoolAllocator(64, 16, 32), std::invalid_argument);
-    REQUIRE_THROWS_AS(Engine::PoolAllocator(64, 16, 63), std::invalid_argument);
+    REQUIRE_THROWS_AS(Engine::PoolAllocator(64, kMaxAlign, 0), std::invalid_argument);
+    REQUIRE_THROWS_AS(Engine::PoolAllocator(64, kMaxAlign, 32), std::invalid_argument);
+    REQUIRE_THROWS_AS(Engine::PoolAllocator(64, kMaxAlign, 63), std::invalid_argument);
     // One slot fits.
-    Engine::PoolAllocator ok(64, 16, 64);
+    Engine::PoolAllocator ok(64, kMaxAlign, 64);
     CHECK(ok.GetSlotCount() == 1);
     void *slot = ok.Allocate();
     REQUIRE(slot != nullptr);
@@ -37,7 +43,7 @@ ENGINE_TEST(memory, pool_constructor_rejects_capacity_below_one_slot) {
 }
 
 ENGINE_TEST(memory, pool_stride_is_aligned_and_covers_size) {
-    Engine::PoolAllocator pool(64, alignof(std::max_align_t), 1024 * 64);
+    Engine::PoolAllocator pool(64, kMaxAlign, 1024 * 64);
     CHECK(pool.GetSlotStride() == 64);
     CHECK(pool.GetSlotCount() == (64 * 1024) / 64);
 
@@ -51,16 +57,16 @@ ENGINE_TEST(memory, pool_stride_is_aligned_and_covers_size) {
     CHECK(reinterpret_cast<std::uintptr_t>(s2) % 8 == 0);
     CHECK(reinterpret_cast<std::uintptr_t>(s2) - reinterpret_cast<std::uintptr_t>(s1) == 16);
 
-    Engine::PoolAllocator small(8, 16, 1024); // Size < alignment: stride 16.
-    CHECK(small.GetSlotStride() == 16);
+    Engine::PoolAllocator small(1, kMaxAlign, 1024); // Size < alignment: stride = alignment.
+    CHECK(small.GetSlotStride() == kMaxAlign);
     void *s3 = small.Allocate();
     REQUIRE(s3 != nullptr);
-    CHECK(reinterpret_cast<std::uintptr_t>(s3) % 16 == 0);
+    CHECK(reinterpret_cast<std::uintptr_t>(s3) % kMaxAlign == 0);
 }
 
 ENGINE_TEST(memory, pool_exhaustion_and_reuse) {
-    Engine::PoolAllocator pool(32, 16, 1024);
-    const std::size_t slots = 1024 / 32; // stride = max(32,8)->32, align 16 -> 32
+    Engine::PoolAllocator pool(32, kMaxAlign, 1024);
+    const std::size_t slots = 1024 / 32; // 32 is already a multiple of either alignment
     CHECK(pool.GetSlotCount() == slots);
 
     std::vector<void *> ptrs;
@@ -85,7 +91,7 @@ ENGINE_TEST(memory, pool_exhaustion_and_reuse) {
 }
 
 ENGINE_TEST(memory, pool_invalid_frees_are_noops) {
-    Engine::PoolAllocator pool(64, 16, 1024);
+    Engine::PoolAllocator pool(64, kMaxAlign, 1024);
     void *a = pool.Allocate();
     REQUIRE(a != nullptr);
 
@@ -111,7 +117,7 @@ ENGINE_TEST(memory, pool_invalid_frees_are_noops) {
 }
 
 ENGINE_TEST(memory, pool_clear_rebuilds_and_keeps_peak) {
-    Engine::PoolAllocator pool(64, 16, 1024);
+    Engine::PoolAllocator pool(64, kMaxAlign, 1024);
     for (int i = 0; i < 8; ++i) {
         REQUIRE(pool.Allocate() != nullptr);
     }
@@ -125,7 +131,7 @@ ENGINE_TEST(memory, pool_clear_rebuilds_and_keeps_peak) {
 }
 
 ENGINE_TEST(memory, pool_counters_survive_invalid_requests) {
-    Engine::PoolAllocator pool(64, 16, 1024);
+    Engine::PoolAllocator pool(64, kMaxAlign, 1024);
     CHECK(pool.Allocate(1000000, 4096) == nullptr);
     CHECK(pool.Allocate(0, 1) == nullptr);
     CHECK(pool.Allocate(1, 0) == nullptr);
@@ -146,7 +152,7 @@ ENGINE_TEST(memory, pool_bad_alloc_on_backing_failure) {
     bool thrown = false;
     try {
         Engine::Testing::SetBackingFailureCountdown(0);
-        Engine::PoolAllocator pool(64, 16, 1024);
+        Engine::PoolAllocator pool(64, kMaxAlign, 1024);
         (void)pool;
     } catch (const std::bad_alloc &) {
         thrown = true;
@@ -157,7 +163,7 @@ ENGINE_TEST(memory, pool_bad_alloc_on_backing_failure) {
 }
 
 ENGINE_TEST(memory, pool_odd_pointer_alignment_and_overflow) {
-    for (std::size_t alignment : {std::size_t(1), alignof(void *), alignof(std::max_align_t)}) {
+    for (std::size_t alignment : {std::size_t(1), alignof(void *), kMaxAlign}) {
         Engine::PoolAllocator pool(13, alignment, 128);
         while (void *p = pool.Allocate()) {
             CHECK(reinterpret_cast<std::uintptr_t>(p) % alignment == 0);

@@ -2,6 +2,7 @@
 // TEST-001: deterministic headless runner. Usage:
 //   EngineTests [--suite=NAME]... [--filter=SUBSTRING] [--list]
 // Exit code 0 iff all selected tests passed and at least one test ran.
+#include "CrtReports.hpp"
 #include "TestFramework.hpp"
 
 #include <algorithm>
@@ -26,6 +27,7 @@ std::size_t FailureCount() { return s_FailureCount; }
 } // namespace EngineTest
 
 int main(int argc, char **argv) {
+    EngineTest::SendCrtReportsToStderr();
     std::vector<std::string> suites;
     std::string filter;
     bool listOnly = false;

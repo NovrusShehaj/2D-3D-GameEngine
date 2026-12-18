@@ -456,6 +456,7 @@ ENGINE_TEST(scene, wrapped_generations_retire_their_slot) {
     }
 }
 
+#if !defined(ENGINE_STL_ALLOCATES_IN_NOEXCEPT)
 ENGINE_TEST(scene, failed_allocation_leaves_scene_and_handles_intact) {
     Scene scene;
     const Entity keeper = scene.CreateEntity();
@@ -496,6 +497,7 @@ ENGINE_TEST(scene, failed_allocation_leaves_scene_and_handles_intact) {
     }
     CHECK(scene.GetEntityCount() == 0);
 }
+#endif
 
 // ---------------------------------------------------------------------------
 // ENG-P1-002 (F04): safe system and event dispatch

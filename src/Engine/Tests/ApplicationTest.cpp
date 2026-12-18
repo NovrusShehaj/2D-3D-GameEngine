@@ -705,6 +705,7 @@ ENGINE_TEST(input, sparse_hotplug_failed_fetch_and_stable_borrow) {
 }
 
 #include "AllocationProbe.hpp"
+#if !defined(ENGINE_STL_ALLOCATES_IN_NOEXCEPT)
 ENGINE_TEST(application, every_cpp_allocation_failure_rolls_back) {
     bool reachedSuccess = false;
     for (int point = 0; point < 80; ++point) {
@@ -727,6 +728,7 @@ ENGINE_TEST(application, every_cpp_allocation_failure_rolls_back) {
     }
     CHECK(reachedSuccess);
 }
+#endif
 
 ENGINE_TEST(application, minimize_restore_and_backing_failures) {
     for (int point : {0, 1}) {
