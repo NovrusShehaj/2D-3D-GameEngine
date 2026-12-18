@@ -11,6 +11,20 @@ in this file claims that a release has been published.
 
 ## [Unreleased]
 
+### Windows build and tests (P01-T01)
+
+- The MSVC Debug and Release builds compile with `/W4 /WX`, and the unit suite
+  runs against the vcpkg GLFW DLL: the build drops GLFW's `dllimport`
+  declarations so the tests' fake platform can replace its functions.
+- Test data (`*.json`, `*.keys`, `*.rec`) is checked out with LF on every
+  platform (`.gitattributes`). Existing Windows clones must check those files
+  out again.
+- Test executables report aborts and debug CRT errors on stderr instead of in a
+  dialog that hangs unattended runs.
+- Two allocation-failure tests are compiled out only where MSVC's checked
+  iterators are on (Debug), because the standard library then allocates inside
+  `noexcept` functions. MSVC Release, GCC and Clang still run them.
+
 ### Stabilization milestone (ENG-P0/P1, Gate A candidate)
 
 Implements Phase 0–1 of
