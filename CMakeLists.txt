@@ -141,6 +141,12 @@ endif()
 # ---------------------------------------------------------------------------
 # Helpers: warnings and sanitizers are opt-in and target-scoped (BUILD-001)
 # ---------------------------------------------------------------------------
+if(WIN32)
+    # AssetManager includes windows.h and calls numeric_limits<T>::max().
+    set_property(SOURCE src/Engine/Assets/AssetManager.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS NOMINMAX)
+endif()
+
 function(engine_apply_warnings target)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(${target} PRIVATE
