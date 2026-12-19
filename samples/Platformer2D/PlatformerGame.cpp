@@ -367,7 +367,7 @@ void Game::Impl::LoadBindings() {
     std::string error;
     if (!Engine::Gameplay::ReadFile(BindingsPath(), contents, error) ||
         !actions.LoadBindings(contents, error)) {
-        Log::Warning("[platformer] ignoring ", BindingsPath().string(), ": ", error);
+        Log::Warning("[platformer] ignoring ", BindingsPath().u8string(), ": ", error);
         ApplyDefaultBindings();
     }
 }

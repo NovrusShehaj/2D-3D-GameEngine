@@ -14,6 +14,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -154,7 +155,7 @@ AssetManager::AssetManager(Render::RenderDevice *renderer, std::filesystem::path
     const std::filesystem::path canonical = std::filesystem::weakly_canonical(root, error);
     m_Impl->root = error ? AbsoluteNoThrow(root) : canonical;
     if (!IsDirectory(m_Impl->root)) {
-        Log::Warning("[assets] asset root does not exist: ", m_Impl->root.string());
+        Log::Warning("[assets] asset root does not exist: ", m_Impl->root.u8string());
     }
 }
 
@@ -171,13 +172,21 @@ Render::TextureFilter AssetManager::GetTextureFilter() const noexcept {
 }
 
 std::filesystem::path AssetManager::ResolveRoot() {
+    // P01-T01: on Windows, read the wide variable. The narrow copy is in the ANSI
+    // code page, which replaces characters outside it with '?'.
+#if defined(_WIN32)
+    const wchar_t *environment = _wgetenv(L"ENGINE_ASSET_ROOT");
+    const bool configuredRoot = environment != nullptr && environment[0] != L'\0';
+#else
     const char *environment = std::getenv("ENGINE_ASSET_ROOT");
-    if (environment != nullptr && environment[0] != '\0') {
+    const bool configuredRoot = environment != nullptr && environment[0] != '\0';
+#endif
+    if (configuredRoot) {
         const std::filesystem::path configured = AbsoluteNoThrow(environment);
         if (IsDirectory(configured)) {
             return configured;
         }
-        Log::Warning("[assets] ENGINE_ASSET_ROOT is not a directory: ", configured.string());
+        Log::Warning("[assets] ENGINE_ASSET_ROOT is not a directory: ", configured.u8string());
     }
 
     std::error_code error;
@@ -211,7 +220,15 @@ bool AssetManager::ResolvePath(std::string_view relativePath,
         return false;
     }
 
-    const std::filesystem::path relative{std::string(relativePath)};
+    // P01-T01: relative asset paths are UTF-8 (they come from JSON and source), so
+    // decode them as UTF-8, not in the Windows ANSI code page. On Windows, invalid
+    // UTF-8 is rejected like any other malformed path.
+    std::filesystem::path relative;
+    try {
+        relative = std::filesystem::u8path(std::string(relativePath));
+    } catch (const std::system_error &) {
+        return false;
+    }
     if (relative.is_absolute() || relative.has_root_name() || relative.has_root_directory()) {
         return false;
     }
@@ -253,7 +270,7 @@ std::string AssetManager::CacheKey(std::string_view relativePath) const {
     if (ResolvePath(relativePath, resolved)) {
         const std::filesystem::path relative = resolved.lexically_relative(m_Impl->root);
         if (!relative.empty()) {
-            return relative.generic_string();
+            return relative.generic_u8string();
         }
     }
     return std::string(relativePath);

@@ -865,6 +865,37 @@ ENGINE_TEST(gameplay, unicode_save_paths_and_diagnostics) {
     std::filesystem::remove_all(directory);
 }
 
+ENGINE_TEST(gameplay, default_save_directory_keeps_unicode_profiles) {
+#if defined(_WIN32)
+    // APPDATA is read as a wide string, so a profile outside the ANSI code page
+    // (a non-ASCII user name) keeps its real name instead of '?'.
+    wchar_t *previous = nullptr;
+    std::size_t length = 0;
+    REQUIRE(_wdupenv_s(&previous, &length, L"APPDATA") == 0);
+    const std::wstring saved = previous != nullptr ? previous : L"";
+    std::free(previous);
+    const std::wstring profile = L"C:\\Users\\\u6e2f\u00e9\\AppData\\Roaming";
+    REQUIRE(_wputenv_s(L"APPDATA", profile.c_str()) == 0);
+    const std::filesystem::path directory = Gameplay::DefaultSaveDirectory("My Game");
+    (void)_wputenv_s(L"APPDATA", saved.c_str()); // an empty value removes the variable
+    CHECK(directory == std::filesystem::path(profile) / "My Game");
+#elif !defined(__APPLE__)
+    // POSIX paths are bytes: a UTF-8 XDG_DATA_HOME is used unchanged.
+    const char *previous = std::getenv("XDG_DATA_HOME");
+    const std::string saved = previous != nullptr ? previous : "";
+    const bool hadPrevious = previous != nullptr;
+    const std::string root = "/tmp/engine-xdg-\xe6\xb8\xaf";
+    setenv("XDG_DATA_HOME", root.c_str(), 1);
+    const std::filesystem::path directory = Gameplay::DefaultSaveDirectory("My Game");
+    if (hadPrevious) {
+        setenv("XDG_DATA_HOME", saved.c_str(), 1);
+    } else {
+        unsetenv("XDG_DATA_HOME");
+    }
+    CHECK(directory == std::filesystem::u8path(root) / "My Game");
+#endif
+}
+
 ENGINE_TEST(gameplay, save_corruption_and_versions_are_detected) {
     Gameplay::SaveData data;
     data.SetInt("level", 1);

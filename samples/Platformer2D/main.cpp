@@ -33,8 +33,10 @@ struct Options {
     std::string record;
     long long frames = 0;
     double seconds = 0.0;
-    std::string saveDirectory;
-    std::string assetRoot;
+    // Paths stay paths: values built here (the replay save directory) must not be
+    // narrowed to the Windows ANSI code page.
+    std::filesystem::path saveDirectory;
+    std::filesystem::path assetRoot;
     double fps = 0.0;
     bool uncapped = false;
     std::string perfCsv;
@@ -361,19 +363,20 @@ int main(int argc, char **argv) {
 #endif
         Engine::ActionRecording replay;
         const Engine::ActionRecording *replayPointer = nullptr;
-        std::string replayPath = options.replay;
+        std::filesystem::path replayPath = options.replay;
         if (options.demo) {
             const auto root = options.assetRoot.empty()
                                   ? Engine::Assets::AssetManager::ResolveRoot()
-                                  : std::filesystem::path(options.assetRoot);
-            replayPath = (root / "platformer" / "demo.rec").string();
+                                  : options.assetRoot;
+            replayPath = root / "platformer" / "demo.rec";
         }
         if (!replayPath.empty()) {
             std::string text;
             std::string error;
             if (!Engine::Gameplay::ReadFile(replayPath, text, error) ||
                 !replay.Deserialize(text, error)) {
-                throw std::runtime_error("could not load replay " + replayPath + ": " + error);
+                throw std::runtime_error("could not load replay " + replayPath.u8string() + ": " +
+                                         error);
             }
             replayPointer = &replay;
         }
@@ -384,7 +387,7 @@ int main(int argc, char **argv) {
             const auto directory =
                 std::filesystem::temp_directory_path() /
                 ("lumen-leap-replay-" + std::to_string(Clock::now().time_since_epoch().count()));
-            effective.saveDirectory = directory.string();
+            effective.saveDirectory = directory;
         }
 
         bool victory = false;

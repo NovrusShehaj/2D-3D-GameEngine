@@ -10,6 +10,7 @@
 #include <exception>
 #include <filesystem>
 #include <string>
+#include <system_error>
 #include <utility>
 
 namespace Engine::Render2D {
@@ -131,9 +132,15 @@ bool DecodeMap(Assets::CheckedReader &read, std::string_view mapPath, TiledMap &
         }
     }
     map.tilesetRows = (tileCount + map.tilesetColumns - 1) / map.tilesetColumns;
-    map.tilesetImage =
-        (std::filesystem::path(std::string(mapPath)).parent_path() / map.tilesetImage)
-            .generic_string();
+    // P01-T01: the map path and the JSON image are UTF-8; join them as UTF-8 so the
+    // result round-trips on Windows whatever the ANSI code page.
+    try {
+        map.tilesetImage = (std::filesystem::u8path(std::string(mapPath)).parent_path() /
+                            std::filesystem::u8path(map.tilesetImage))
+                               .generic_u8string();
+    } catch (const std::system_error &) {
+        return read.Fail("tilesets.0.image", "a UTF-8 path");
+    }
     const std::int64_t lastGid = static_cast<std::int64_t>(map.firstGid) + tileCount - 1;
 
     std::size_t layerCount = 0;
