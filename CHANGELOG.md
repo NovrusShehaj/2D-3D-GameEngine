@@ -24,6 +24,13 @@ in this file claims that a release has been published.
 - Two allocation-failure tests are compiled out only where MSVC's checked
   iterators are on (Debug), because the standard library then allocates inside
   `noexcept` functions. MSVC Release, GCC and Clang still run them.
+- Paths keep their Unicode names on Windows whatever the ANSI code page. Save,
+  asset-root, bindings and replay diagnostics report paths in UTF-8 instead of
+  throwing; `DefaultSaveDirectory` and `ENGINE_ASSET_ROOT` read the wide
+  environment, so a non-ASCII user name no longer breaks saving; relative asset
+  paths and Tiled tileset paths are decoded and joined as UTF-8. On Windows, a
+  relative asset path that is not valid UTF-8 is now rejected instead of being
+  decoded in the ANSI code page. Linux behavior is unchanged.
 
 ### Stabilization milestone (ENG-P0/P1, Gate A candidate)
 

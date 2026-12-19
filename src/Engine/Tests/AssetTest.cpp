@@ -3,6 +3,7 @@
 // counting, JSON/text loaders, placeholders, and shutdown.
 #include "Engine/Assets/AssetManager.hpp"
 #include "Engine/Audio/AudioSystem.hpp"
+#include "Engine/Core/Log.hpp"
 #include "Engine/Render2D/TiledMap.hpp"
 #include "TestFramework.hpp"
 
@@ -660,4 +661,91 @@ ENGINE_TEST(assets, tiled_maps_are_validated_before_use) {
     Engine::Assets::AssetManager fixtures(nullptr, "tests/assets");
     Engine::Render2D::TiledMap sample;
     CHECK(Engine::Render2D::TiledLoader::Load(fixtures, "sample-map.json", sample, error));
+}
+
+// ---------------------------------------------------------------------------
+// P01-T01: asset paths are UTF-8 on every platform
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// U+6E2F, U+00E9 and U+8239 as UTF-8 bytes. On Windows, the first and last are
+// outside every single-byte ANSI code page.
+const std::string kHarbour = "\xe6\xb8\xaf";
+const std::string kAcute = "\xc3\xa9";
+const std::string kShip = "\xe8\x88\xb9";
+
+struct SinkGuard {
+    SinkGuard() = default;
+    SinkGuard(const SinkGuard &) = delete;
+    SinkGuard &operator=(const SinkGuard &) = delete;
+    ~SinkGuard() { Engine::Log::ResetSink(); }
+};
+
+} // namespace
+
+ENGINE_TEST(assets, utf8_paths_resolve_load_and_report) {
+    TempDirectory temporary;
+    const std::string folder = kHarbour + " " + kAcute;
+    const std::string file = kShip + ".txt";
+    const std::filesystem::path directory = temporary.Get() / std::filesystem::u8path(folder);
+    std::error_code error;
+    std::filesystem::create_directories(directory, error);
+    REQUIRE(!error);
+    REQUIRE(WriteFile(directory / std::filesystem::u8path(file), "unicode asset"));
+
+    // Windows used to decode the relative path in the ANSI code page, so the file
+    // was not found and its cache key was narrowed again.
+    Engine::Assets::AssetManager manager(nullptr, temporary.Get());
+    const std::string relative = folder + "/" + file;
+    std::filesystem::path resolved;
+    REQUIRE(manager.ResolvePath(relative, resolved));
+    CHECK(resolved.filename().u8string() == file);
+    auto first = manager.Load<Engine::Assets::TextAsset>(relative);
+    REQUIRE(first.IsValid());
+    REQUIRE(manager.Get(first) != nullptr);
+    CHECK(!manager.Get(first)->IsPlaceholder());
+    CHECK(manager.Get(first)->GetText() == "unicode asset");
+    auto second = manager.Load<Engine::Assets::TextAsset>(relative);
+    CHECK(first == second); // the UTF-8 cache key round-trips
+    CHECK(manager.GetLiveAssetCount() == 1);
+    CHECK(manager.Release(first));
+    CHECK(manager.Release(second));
+#if defined(_WIN32)
+    // Windows names are UTF-16, so bytes that are not UTF-8 cannot name a file.
+    CHECK(!manager.ResolvePath("bad\xff.txt", resolved));
+#endif
+
+    // A missing non-ASCII root is reported in UTF-8 (narrowing it threw on Windows).
+    std::vector<std::string> warnings;
+    SinkGuard guard;
+    Engine::Log::SetSink([&warnings](Engine::Log::Level level, std::string_view message) {
+        if (level == Engine::Log::Level::Warning) {
+            warnings.emplace_back(message);
+        }
+    });
+    Engine::Assets::AssetManager absent(nullptr,
+                                        temporary.Get() / std::filesystem::u8path(kHarbour + "-x"));
+    REQUIRE(warnings.size() == 1);
+    CHECK(warnings[0].find(absent.GetRoot().u8string()) != std::string::npos);
+}
+
+ENGINE_TEST(assets, tiled_tileset_paths_join_as_utf8) {
+    TempDirectory temporary;
+    const std::filesystem::path directory = temporary.Get() / std::filesystem::u8path(kHarbour);
+    std::error_code error;
+    std::filesystem::create_directories(directory, error);
+    REQUIRE(!error);
+    const std::string image = kShip + " " + kAcute + ".png";
+    MapSpec spec;
+    spec.tilesets = R"([{"firstgid":1,"image":")" + image +
+                    R"(","columns":2,"tilecount":4,"margin":0,"spacing":0,"tilewidth":16,)"
+                    R"("tileheight":16}])";
+    REQUIRE(WriteFile(directory / "map.json", spec.Json()));
+
+    Engine::Assets::AssetManager assets(nullptr, temporary.Get());
+    Engine::Render2D::TiledMap map;
+    std::string message;
+    REQUIRE(Engine::Render2D::TiledLoader::Load(assets, kHarbour + "/map.json", map, message));
+    CHECK(map.tilesetImage == kHarbour + "/" + image);
 }

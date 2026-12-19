@@ -347,7 +347,7 @@ bool ReplaceFile(const std::filesystem::path &path, std::string_view bytes,
     }
     if (Injected(GameplayDetail::AtomicWriteStage::DirectorySync, simulateCrash)) {
         error = path.u8string() + " was replaced but the directory sync failed (injected); "
-                                "the new data may not survive a power loss";
+                                  "the new data may not survive a power loss";
         return false;
     }
     std::string syncError;
@@ -674,8 +674,8 @@ bool SaveFile::Delete(const std::filesystem::path &path, std::string &error) {
         std::error_code code;
         std::filesystem::remove(WithSuffix(path, suffix), code);
         if (code) {
-            error = "could not remove " + WithSuffix(path, suffix).u8string() + ": " +
-                    code.message();
+            error =
+                "could not remove " + WithSuffix(path, suffix).u8string() + ": " + code.message();
             ok = false;
         }
     }
@@ -740,17 +740,21 @@ std::filesystem::path DefaultSaveDirectory(std::string_view application) {
     if (name.empty() || name == "." || name == "..") {
         name = "GameEngine";
     }
+#if defined(_WIN32)
+    // P01-T01: read the wide variable. The narrow copy is in the ANSI code page,
+    // which replaces characters outside it (for example in a non-ASCII user
+    // name) with '?', so the save directory could not be created.
+    const wchar_t *appData = _wgetenv(L"APPDATA");
+    if (appData != nullptr && appData[0] != L'\0') {
+        return std::filesystem::path(appData) / name;
+    }
+#else
     const auto environment = [](const char *variable) -> std::filesystem::path {
         const char *value = std::getenv(variable);
         return value != nullptr && value[0] != '\0' ? std::filesystem::path(value)
                                                     : std::filesystem::path();
     };
-#if defined(_WIN32)
-    const std::filesystem::path appData = environment("APPDATA");
-    if (!appData.empty()) {
-        return appData / name;
-    }
-#elif defined(__APPLE__)
+#if defined(__APPLE__)
     const std::filesystem::path home = environment("HOME");
     if (!home.empty()) {
         return home / "Library" / "Application Support" / name;
@@ -764,6 +768,7 @@ std::filesystem::path DefaultSaveDirectory(std::string_view application) {
     if (!home.empty()) {
         return home / ".local" / "share" / name;
     }
+#endif
 #endif
     std::error_code code;
     const std::filesystem::path working = std::filesystem::current_path(code);
