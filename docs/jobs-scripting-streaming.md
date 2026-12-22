@@ -159,9 +159,13 @@ Update takes up to eight StreamingVolumes with double global positions and
 load/unload radii. Volumes are XZ footprints over horizontal terrain cells.
 The unload radius must exceed the load radius; retained cells between them stop
 boundary thrashing. Desired cells are enumerated locally, distance-prioritized,
-reserved before dispatch, and limited by maxConcurrent/maxResidentCells. Failed
-cells are quarantined; GetLastError and failedCells expose the cause. Recreate
-an immutable archive/streamer after repairing failed cooked content.
+reserved before dispatch, and limited by maxConcurrent/maxResidentCells.
+Malformed cooked content is quarantined permanently (`quarantinedCells`, with
+the deprecated `failedCells` alias kept in sync) because an immutable archive
+cannot repair it; recreate the archive/streamer after fixing the asset.
+Backend upload and archive-read failures are transient: the cell is retried
+after a per-cell exponential backoff (100 ms, doubling, capped at 30 s) and is
+never blacklisted. `GetLastError` and the `failures` counter expose both kinds.
 
 Defaults: 128 MiB resident+reserved nominal asset payloads, 1 MiB per-cell decoded
 CPU/GPU limit, two concurrent jobs, 128 resident cells, one commit/512 KiB upload

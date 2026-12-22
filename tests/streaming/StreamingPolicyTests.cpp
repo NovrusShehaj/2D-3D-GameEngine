@@ -116,6 +116,9 @@ int main() {
             Need(live == 0, "starvation regression leaked resources");
         }
         {
+            // A backend exception is transient: the cell is retried after the
+            // bounded per-cell backoff, not permanently quarantined. The first
+            // failure is still contained and reported.
             auto failing = Backend(live);
             unsigned calls = 0;
             failing.upload = [&](CellKey, const auto &, Vec3) -> CellResource {
@@ -123,11 +126,24 @@ int main() {
                 throw std::runtime_error("intentional backend failure");
             };
             WorldStreamer streamer(archive, jobs, std::move(failing), Config());
-            Settle(streamer, jobs, {{{16, 0, 16}, 1, 40}});
-            Need(calls == 1 && streamer.GetTelemetry().failures == 1 &&
-                     streamer.GetTelemetry().failedCells == 1 &&
-                     streamer.GetLastError() == "intentional backend failure" && live == 0,
-                 "backend failure was not contained and quarantined");
+            const std::vector<StreamingVolume> retryVolume{{{16, 0, 16}, 1, 40}};
+            streamer.Update(retryVolume); // request; the decode runs off-thread
+            jobs.WaitIdle();
+            const auto first = streamer.Update(retryVolume); // upload attempt fails
+            Need(calls == 1 && first.failures == 1 && first.quarantinedCells == 0 &&
+                     first.failedCells == 0 && live == 0 &&
+                     streamer.GetLastError() == "intentional backend failure",
+                 "backend failure was not contained and reported as retryable");
+            // After the 100 ms first backoff expires, the same streamer retries
+            // the same cell; a transient failure must not become a blacklist.
+            std::this_thread::sleep_for(std::chrono::milliseconds(120));
+            streamer.Update(retryVolume);
+            jobs.WaitIdle();
+            streamer.Update(retryVolume);
+            Need(calls == 2 && streamer.GetTelemetry().failures == 2 &&
+                     streamer.GetTelemetry().quarantinedCells == 0 &&
+                     streamer.GetTelemetry().failedCells == 0,
+                 "transient backend failure became a permanent blacklist");
         }
         Assets::PackedArchive::CookGenerated(
             root / "bad.pack", {CellName({0, 0})},
@@ -144,7 +160,7 @@ int main() {
         jobs.Shutdown();
         std::filesystem::remove_all(root);
         std::cout << "streaming policy passed: small ceiling, hysteresis, owner confinement, "
-                     "cancellation/retry, backend failure, malformed quarantine; live=0\n";
+                     "cancellation/retry, transient backend retry, malformed quarantine; live=0\n";
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
