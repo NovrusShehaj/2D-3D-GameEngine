@@ -220,6 +220,14 @@ struct SandboxGame::Impl {
     AI::BehaviorTree tree;
     std::vector<Vec3> pois;
     std::map<AI::CarId, Physics3D::BodyId> proxies;
+    // Stable traffic-obstacle IDs. The player obstacle is updated each frame;
+    // nearby pedestrian obstacles are retained while the actor stays inside
+    // the road window and explicitly removed when it leaves.
+    AI::TrafficSystem::ObstacleId playerObstacle = 0;
+    bool hasPlayerObstacle = false;
+    AI::TrafficSystem::ObstacleId parkedObstacle = 0;
+    bool hasParkedObstacle = false;
+    std::vector<std::pair<std::size_t, AI::TrafficSystem::ObstacleId>> pedestrianObstacles;
     // Time and weather.
     float hours = 17.5f;
     Render3D::WeatherSystem weather;
@@ -540,24 +548,69 @@ struct SandboxGame::Impl {
         const auto player = PlayerGlobal();
         traffic->SetFocus(player);
         // Traffic yields to the player, except cars already crossing a junction
-        // (they may be the very car the player is waiting behind).
-        traffic->AddObstacle(player, mode == PlayerMode::Driving ? 1.6f : .7f,
-                             mode != PlayerMode::Driving);
-        // A parked car is an obstacle too: traffic must queue or pass, never
-        // drive through it (proxies would later spawn inside it).
-        if (mode == PlayerMode::OnFoot && vehicle)
-            traffic->AddObstacle(ToGlobal(physics->GetPose(vehicle).position), 1.4f);
-        std::vector<std::pair<float, Vec3>> walkers;
-        for (const auto &ped : pedestrians) {
-            const auto s = crowd->Get(ped.agent);
+        // (they may be the very car the player is waiting behind). Keep one
+        // stable obstacle and update its position instead of accumulating a
+        // new obstacle every frame.
+        if (!hasPlayerObstacle) {
+            playerObstacle = traffic->AddObstacle(
+                player, mode == PlayerMode::Driving ? 1.6f : .7f,
+                mode != PlayerMode::Driving);
+            hasPlayerObstacle = true;
+        } else {
+            traffic->UpdateObstacle(
+                playerObstacle, player, mode == PlayerMode::Driving ? 1.6f : .7f,
+                mode != PlayerMode::Driving);
+        }
+        // A parked car is a persistent obstacle too. Add it once; the car's
+        // pose does not change while the player is on foot, so traffic can
+        // queue or pass it without creating another obstacle each frame.
+        if (mode == PlayerMode::OnFoot && vehicle && !hasParkedObstacle) {
+            parkedObstacle = traffic->AddObstacle(
+                ToGlobal(physics->GetPose(vehicle).position), 1.4f);
+            hasParkedObstacle = true;
+        } else if (mode != PlayerMode::OnFoot && hasParkedObstacle) {
+            traffic->RemoveObstacle(parkedObstacle);
+            hasParkedObstacle = false;
+        }
+        std::vector<std::pair<float, std::size_t>> walkers;
+        for (std::size_t i = 0; i < pedestrians.size(); ++i) {
+            const auto s = crowd->Get(pedestrians[i].agent);
             const float d = std::hypot(s.position.x - player.x, s.position.z - player.z);
             if (d < 80 && layout.SurfaceAt(s.position.x, s.position.z) == World::Surface::Road)
-                walkers.push_back({d, s.position});
+                walkers.push_back({d, i});
         }
         std::sort(walkers.begin(), walkers.end(),
                   [](const auto &a, const auto &b) { return a.first < b.first; });
-        for (std::size_t i = 0; i < walkers.size() && i < 32; ++i)
-            traffic->AddObstacle(walkers[i].second, .6f);
+        if (walkers.size() > 32)
+            walkers.resize(32);
+
+        // Each nearby pedestrian owns one obstacle ID. Keep that ID while it
+        // stays relevant, update its moving position, and explicitly remove it
+        // when it leaves the window. This preserves persistent obstacle
+        // lifetime without creating duplicates for moving actors.
+        std::map<std::size_t, AI::TrafficSystem::ObstacleId> wanted;
+        for (const auto &walker : walkers)
+            wanted[walker.second] = 0;
+        for (auto it = pedestrianObstacles.begin(); it != pedestrianObstacles.end();) {
+            auto found = wanted.find(it->first);
+            if (found == wanted.end()) {
+                traffic->RemoveObstacle(it->second);
+                it = pedestrianObstacles.erase(it);
+            } else {
+                ++found->second;
+                ++it;
+            }
+        }
+        for (const auto &walker : walkers) {
+            auto &entry = wanted[walker.second];
+            const auto &ped = pedestrians[walker.second];
+            if (!entry) {
+                entry = traffic->AddObstacle(crowd->Get(ped.agent).position, .6f);
+                pedestrianObstacles.push_back({walker.second, entry});
+            } else {
+                traffic->UpdateObstacle(entry, crowd->Get(ped.agent).position, .6f);
+            }
+        }
         telemetry.traffic = traffic->Update(kDt);
         for (auto id : traffic->GetCars()) {
             const auto &car = traffic->Get(id);

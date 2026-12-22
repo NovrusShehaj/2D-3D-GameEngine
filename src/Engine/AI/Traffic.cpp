@@ -54,7 +54,8 @@ struct TrafficSystem::Impl {
         float radius;
         bool junctions;
     };
-    std::vector<Obstacle> obstacles;
+    std::map<TrafficSystem::ObstacleId, Obstacle> obstacles;
+    TrafficSystem::ObstacleId nextObstacleId = 1;
     Vec3 focus;
     std::uint32_t rng = 1;
     std::uint64_t next = 1, tick = 0;
@@ -161,7 +162,9 @@ struct TrafficSystem::Impl {
             }
         }
         const bool inJunction = network.lanes[car.lane].intersection >= 0;
-        for (const auto &[position, radius, junctions] : obstacles) {
+        for (const auto &[obstacleId, obstacle] : obstacles) {
+            const auto &[position, radius, junctions] = obstacle;
+            (void)obstacleId;
             if (inJunction && !junctions)
                 continue;
             const float halfWidth = radius + 1.2f;
@@ -256,12 +259,31 @@ void TrafficSystem::SetFocus(Vec3 focus) {
         throw std::invalid_argument("invalid traffic focus");
     m_Impl->focus = focus;
 }
-void TrafficSystem::AddObstacle(Vec3 position, float radius, bool stopsCarsInJunctions) {
+TrafficSystem::ObstacleId TrafficSystem::AddObstacle(Vec3 position, float radius,
+                                                     bool stopsCarsInJunctions) {
     if (!IsFinite(position) || !std::isfinite(radius) || radius <= 0 || radius > 50 ||
         m_Impl->obstacles.size() >= 64)
         throw std::invalid_argument("invalid traffic obstacle");
-    m_Impl->obstacles.push_back({position, radius, stopsCarsInJunctions});
+    TrafficSystem::ObstacleId id = m_Impl->nextObstacleId++;
+    if (id == 0)
+        id = m_Impl->nextObstacleId++; // ids are one-based so zero remains invalid
+    m_Impl->obstacles.emplace(id,
+                              Impl::Obstacle{position, radius, stopsCarsInJunctions});
+    return id;
 }
+void TrafficSystem::UpdateObstacle(TrafficSystem::ObstacleId id, Vec3 position, float radius,
+                                   bool stopsCarsInJunctions) {
+    auto it = m_Impl->obstacles.find(id);
+    if (!IsFinite(position) || !std::isfinite(radius) || radius <= 0 || radius > 50 ||
+        it == m_Impl->obstacles.end())
+        throw std::invalid_argument("invalid traffic obstacle");
+    it->second = Impl::Obstacle{position, radius, stopsCarsInJunctions};
+}
+bool TrafficSystem::RemoveObstacle(TrafficSystem::ObstacleId id) {
+    return m_Impl->obstacles.erase(id) != 0;
+}
+void TrafficSystem::ClearObstacles() noexcept { m_Impl->obstacles.clear(); }
+std::size_t TrafficSystem::GetObstacleCount() const noexcept { return m_Impl->obstacles.size(); }
 TrafficStatistics TrafficSystem::Update(float delta) {
     if (!std::isfinite(delta) || delta < 0 || delta > 1)
         throw std::invalid_argument("invalid traffic delta");
@@ -374,7 +396,6 @@ TrafficStatistics TrafficSystem::Update(float delta) {
             }
         }
     }
-    p.obstacles.clear();
     p.stats.milliseconds =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
     return p.stats;
