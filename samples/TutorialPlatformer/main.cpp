@@ -40,7 +40,8 @@ void BindDefaults(ActionMap &actions) {
 
 class MiniPlatformer final : public Application {
   public:
-    explicit MiniPlatformer(int frames) : Application(MakeConfig()), m_FrameLimit(frames) {
+    explicit MiniPlatformer(int frames)
+        : Application(MakeConfig(frames > 0)), m_FrameLimit(frames) {
         BindDefaults(m_Actions);
     }
 
@@ -148,11 +149,13 @@ class MiniPlatformer final : public Application {
     // snippet-end
 
   private:
-    static Config MakeConfig() {
+    static Config MakeConfig(bool smokeTest) {
         Config config;
         config.title = "Tutorial platformer";
         config.width = 960;
         config.height = 540;
+        // Smoke runs must not wait on vsync: a hidden window can be throttled.
+        config.vsync = !smokeTest;
         return config;
     }
 

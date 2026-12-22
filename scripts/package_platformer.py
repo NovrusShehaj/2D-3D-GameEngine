@@ -74,7 +74,8 @@ def ldd(binary):
     entries = []
     for line in result.stdout.splitlines():
         line = line.strip()
-        name = line.split()[0] if line else ""
+        # The dynamic loader is printed as a path (/lib64/ld-linux...): match its name.
+        name = os.path.basename(line.split()[0]) if line else ""
         path = None
         if "=>" in line:
             target = line.split("=>", 1)[1].strip().split(" (")[0]
@@ -101,8 +102,11 @@ def stage(build_dir, out_dir):
         source = ROOT / "third_party" / library / "LICENSE"
         if source.is_file():
             shutil.copy2(source, licenses / f"{library}-LICENSE")
-    for notice in (ROOT / "docs" / "dependency-notices").glob("*.txt"):
-        shutil.copy2(notice, licenses / notice.name)
+    # Notices for code linked into the game (GLM is no longer a dependency).
+    for notice in ("GLFW.txt", "Khronos.txt"):
+        source = ROOT / "docs" / "dependency-notices" / notice
+        if source.is_file():
+            shutil.copy2(source, licenses / notice)
     bundled = []
     for library, path, missing in ldd(binary):
         if missing:

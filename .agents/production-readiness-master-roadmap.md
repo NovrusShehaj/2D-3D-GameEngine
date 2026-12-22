@@ -113,26 +113,23 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > Native Wayland libdecor/GTK leaks were observed; full X11 sanitizer runs pass
 > with leak detection enabled. No suppression or physical audio check is claimed.
 
-> **Phase 12–13 status (2026-11-16): IN PROGRESS — not complete.** Work is on the
-> owner-requested combined branch `feat/production-readiness-p12-p13-gameplay-slice`
-> (stacked on the unmerged P10–P11 branch; **not yet published, no PR**).
-> Implemented and passing locally (GCC Debug, Linux, real Mesa/Intel GL): P12 action
-> maps (dead zones, rebinding, versioned binding files, latch, recordings), sprite
-> animation state machine, game-state stack, versioned/checksummed saves with atomic
-> write and interrupted-write recovery, checkpoints, camera follow, retained UI with
-> gamepad navigation, particles, and `Application::ProcessInput` (EngineTests 104/104).
-> P13 `samples/Platformer2D` ("Lumen Leap"): two Tiled-format levels, menu, pause,
-> checkpoints, save/continue, enemies, collectibles, music/effects, keyboard/gamepad
-> bindings; recorded-input playthrough through the fake platform passes with identical
-> hashes at 30/60/144/1000 fps; the real binary replays to victory with zero leaked
-> GPU/asset/voice/memory resources. Integration found and fixed engine defects: trigger
-> edge-touch crossings and seam ray misses (P10), linear-only texture loads and UV
-> bleed (P07/P08), missing `CharacterController::Launch` and action re-press edges.
-> **Not yet done:** tutorial/getting-started/API docs, release notes, ADR, CI and
-> packaging steps, clang-format pass, full GCC/Clang/sanitizer/TSan matrix, evidence
-> directory, package verification run, 30-minute soak evidence, publication/PR.
-> Gate A remains **not passed** (also blocked by hosted CI, Windows/macOS, reference
-> machine, and second-person doc review). No tag created.
+> **Phase 12–13 status (2026-11-16):** implementation and local automated
+> verification are complete on the owner-requested combined branch
+> `feat/production-readiness-p12-p13-gameplay-slice`, stacked on the unmerged
+> P10–P11 branch (published; [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) targets the P10–P11 branch; hosted run 43983804476: every job refused by Actions billing, B2). P12 delivers the gameplay framework (input
+> actions with rebinding and binding files, action latch/recordings, sprite
+> animation state machine, game-state stack, versioned checksummed saves with
+> atomic writes, checkpoints, camera follow, retained UI with gamepad navigation,
+> particles, `Application::ProcessInput`). P13 delivers `samples/Platformer2D`
+> ("Lumen Leap"), the recorded-input fake-platform playthrough, packaging with a
+> fresh-directory verification, the tutorial/getting-started/API docs, release
+> notes, and CI job definitions. Five GCC/Clang configurations plus audio TSan
+> pass locally; evidence: [P12–P13](evidence/p12-p13/README.md).
+> **P12 and P13 remain PARTIALLY COMPLETE** (hosted CI, Windows/macOS, review and
+> merge), and **Release Gate A is NOT PASSED**: see the §12.1 record. No tag was
+> created. Note: the P14–P17 branches were later built on this branch's
+> work-in-progress commit `c85deba` (plus formatting commit `7e82506`, cherry-
+> picked here as `cd7fd9e`); merge P10–P11 and P12–P13 before them.
 
 > **Phase 14–15 status (2026-11-16): implementation/local verification complete;
 > overall PARTIALLY COMPLETE.** Owner-requested combined branch
@@ -169,6 +166,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 
 | P10 | `feat/production-readiness-p10-p11-physics-audio` | [#11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11) | Published — implementation/local automated checks complete; **PARTIALLY COMPLETE** pending hosted baseline/OS checks/review/merge | — | 2026-11-16 |
 | P11 | `feat/production-readiness-p10-p11-physics-audio` | [#11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11) | Published — local decode/mixing/ASan/TSan complete; **PARTIALLY COMPLETE** pending per-OS audible/hosted checks/review/merge | — | 2026-11-16 |
+| P12 | `feat/production-readiness-p12-p13-gameplay-slice` | [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) | Published — implementation/local matrix complete; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-16 |
+| P13 | `feat/production-readiness-p12-p13-gameplay-slice` | [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) | Published — slice, playthrough, Linux package and docs complete locally; **PARTIALLY COMPLETE**; Gate A **NOT PASSED** (§12.1) | — | 2026-11-16 |
 
 | P14 | `feat/production-readiness-p14-p15-render3d-lighting` | [#12 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12) | Published — implementation/local verification complete; **PARTIALLY COMPLETE** pending Gate A, hosted OS/driver checks, review/merge | — | 2026-11-16 |
 | P15 | `feat/production-readiness-p14-p15-render3d-lighting` | [#12 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12) | Published — local images/culling/instancing/shadow bias/resource/timing checks pass; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
@@ -1263,6 +1262,31 @@ Evidence and remaining gates: [P10–P11](evidence/p10-p11/README.md).
 - **Acceptance:** all tests green; an interrupted save (simulated failure between write and rename) leaves the previous save intact.
 - **Delivery:** branch `feat/production-readiness-p12-gameplay2d`; expected split into `p12a-input-actions`, `p12b-animation-state`, `p12c-save-ui`, each published with its own PR.
 - **Risk/effort:** Large. Risk: scope creep — every item must be used by the P13 slice or be cut.
+- **Delivery (owner override):** combined branch `feat/production-readiness-p12-p13-gameplay-slice` with P13, published with [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) (stacked on #11); the p12a/b/c split is superseded for this execution.
+- **Status (2026-11-16):** **PARTIALLY COMPLETE** — every scope item is implemented, used by the P13 slice, and verified locally; hosted CI, review, and merge are open.
+
+#### P12 execution record
+
+| Scope item | Result |
+| --- | --- |
+| Input action maps | `ActionMap`: Button/Axis actions over keys, mouse buttons, gamepad buttons and axis halves; per-action dead zones with rescaling; values quantized to 1/127; taps and re-presses produce edges; runtime rebinding capture with cancel key and post-capture suppression; transactional `GameEngine.InputBindings` v1 files; `ActionLatch` (each edge to exactly one tick); `ActionRecording` (RLE, strict transactional parser); `InputNames`. |
+| Loop integration | `Application::ProcessInput(dt)` after input/window events and before the frame's fixed steps; skipped on paused/minimized frames. |
+| Sprite animation | `AnimationClip`, `SpriteAnimator` (rate-independent, bounded for large dt), `AnimationStateMachine` (float/bool params, triggers, any-state, wait-for-finish). |
+| Game-state stack | `GameStateStack` with deferred push/pop/replace/clear, pause/resume hooks, overlays, update blocking, reentrancy guard. |
+| Save/load, checkpoints | `SaveData`/`SaveFile` (`GameEngine.Save` v1, key-ordered, FNV-1a checksum, exact 64-bit ints, newer versions refused, `.bak` fallback); `WriteFileAtomic` (temp + fsync + backup + rename + directory fsync); `DefaultSaveDirectory`; `CheckpointTracker`. |
+| Camera follow | `CameraFollow`: dead zone, exponential smoothing, bounds clamp (centres small levels), eased transitions. |
+| UI | `UI::Canvas` (panels, labels, buttons, progress bars; spatial focus navigation with explicit overrides and wrap; pointer hover/click) and `UI::UIRenderer`. |
+| Particles | `Render2D::ParticleEmitter`: fixed capacity, seeded xorshift, burst/continuous emission, colour/size over life. |
+| Decisions | [ADR 0006](../docs/adr/0006-gameplay-framework.md). |
+
+| Acceptance check | Result | Evidence |
+| --- | --- | --- |
+| Unit tests for each system | pass: 19 `gameplay` cases (104 EngineTests cases in total) in five configurations | `evidence/p12-p13/*-ctest.log` |
+| Save corruption and version tests | pass: checksum/truncation/type/format/version cases; backup fallback; newer primary never replaced by an older backup | `GameplayTest.cpp` |
+| Rebinding round trip | pass: unit round trip plus Title → Controls → rebind → play → reload through the fake platform | `GameplayTest.cpp`, `PlaythroughTest.cpp` |
+| UI navigation through the fake platform | pass: keyboard, stick (dead zone), d-pad and A button drive focus and activation | `gameplay.ui_navigation_through_fake_platform` |
+| Interrupted save leaves the previous save intact | pass: failure after the temp write and a simulated crash after the backup copy both keep the previous file; stale temp ignored | `gameplay.interrupted_save_preserves_previous_file` |
+| Hosted CI / Windows / macOS | **not met** — Actions do not start (B2); no runner execution | `evidence/p12-p13/ci-status.log` |
 
 ### Phase 13 — 2D vertical slice, packaging, and Release Gate A
 
@@ -1273,6 +1297,21 @@ Evidence and remaining gates: [P10–P11](evidence/p10-p11/README.md).
 - **Verification / acceptance:** Gate A checklist in §12.1.
 - **Delivery:** branch `feat/production-readiness-p13-slice2d-gate-a`, published, one PR with a gameplay recording and the completed Gate A checklist.
 - **Risk/effort:** Large. Risk: integration reveals design faults late — mitigated by the early-slice rule in §13.4.
+- **Delivery (owner override):** same combined branch and [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) as P12; gameplay recording `evidence/p12-p13/lumen-leap-demo.mp4`; Gate A checklist in the PR and §12.1.
+- **Status (2026-11-16):** **PARTIALLY COMPLETE** — the slice, playthrough test, Linux package, documentation, and release notes are done and verified locally; Windows/macOS packages, hosted CI performance capture, the owner's version/tag decision, independent tutorial execution, and review/merge are open. **Release Gate A is NOT PASSED** (§12.1 record).
+
+#### P13 execution record
+
+| Scope item | Result |
+| --- | --- |
+| `samples/Platformer2D` | "Lumen Leap": two levels (160 and 180 tiles), title/controls/pause/level-clear/victory states, 3 checkpoints with save + continue, 11 stompable enemies, 55 ember coins, music + 7 effects, keyboard/gamepad with in-game rebinding, HUD, banner, parallax backdrop, particles, interpolated rendering. Game logic is the `PlatformerCore` library shared with the tests. |
+| Content | Generated by `samples/Platformer2D/tools/generate_assets.py` (original art/audio; validated layouts); levels are Tiled 1.10 JSON maps with embedded tilesets and object layers. **Disclosure:** authored as code, not edited in the Tiled GUI. |
+| Packaging | `scripts/package_platformer.py`: folder with executable, `assets/`, LICENSE, THIRD_PARTY.md, notices, README; tar.gz/zip + SHA-256; static C++ runtime and `$ORIGIN/lib` rpath on Linux; `--verify` runs the demo from a fresh directory. Linux only verified. |
+| Scripted playthrough | `PlatformerPlaythrough`: raw key events recorded by a scripted autopilot replay through the fake platform; every one of 3,125 ticks consumes exactly the recorded `ActionFrame`; both levels completed; hash `52398224607917ae`. |
+| Performance capture | `--perf-csv` frame CPU/interval capture; CI `platformer` job definition records it on llvmpipe; local baselines in evidence. No reference machine (Q9). |
+| Documentation | [getting started](../docs/getting-started.md), [API overview](../docs/api-overview.md), [tutorial](../docs/tutorial-platformer.md) (snippets checked against the compiled `samples/TutorialPlatformer`), header contracts, release notes in [release](../docs/release.md), CHANGELOG. |
+| Engine defects found and fixed | Physics2D edge-touch trigger events and seam ray misses; AssetManager linear-only textures (`SetTextureFilter`); nearest-texture atlas bleed (1/64-texel inset); missing `CharacterController::Launch`; ActionMap re-press edges; replay end-tick dependence on frame timing. Each has a regression test or image check. |
+| Version/tag | Not created: owner decision (`1.0.0-2d` vs `0.x`) is pending and tags are made only from `main` after the gates pass. |
 
 ---
 
@@ -1524,6 +1563,11 @@ Every phase (or approved sub-phase) is developed on its own branch, published to
 | P13 | `feat/production-readiness-p13-slice2d-gate-a` |
 | P14 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
 | P15 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
+
+| P12 | `feat/production-readiness-p12-p13-gameplay-slice` (owner combined-branch override) |
+| P13 | `feat/production-readiness-p12-p13-gameplay-slice` (owner combined-branch override) |
+| P14 | `feat/production-readiness-p14-render3d` |
+| P15 | `feat/production-readiness-p15-lighting` |
 | P16 | `feat/production-readiness-p16-physics3d` |
 | P17 | `feat/production-readiness-p17-animation3d` |
 | P18 | `feat/production-readiness-p18-slice3d-gate-b` |
@@ -1639,6 +1683,30 @@ Performance figures below are **proposed budgets, not measurements**. Each needs
 | A13 | Documentation | Getting-started guide and platformer tutorial executed verbatim by someone other than the author; public headers documented |
 | A14 | Legal | LICENSE present; third-party notices complete; secret scan clean |
 | A15 | Defects | No open P0/P1 defects against P00–P13 |
+
+#### Gate A record (2026-11-16, P12–P13 branch) — NOT PASSED
+
+Evidence: [`evidence/p12-p13/`](evidence/p12-p13/README.md). "Local" means Linux
+x86_64 on the audit workstation (GCC 16.2.1, Clang 23.1.3, Mesa on Intel UHD 620
+and llvmpipe).
+
+| # | Status | Result |
+| --- | --- | --- |
+| A1 | **Not met** | Linux GCC and Clang Debug/Release/Sanitize pass locally; Windows (MSVC) and macOS (AppleClang) jobs exist but have never run. |
+| A2 | Met locally | All CTest registrations pass in GCC Debug/Release/ASan+UBSan and Clang Debug/ASan+UBSan with zero sanitizer findings; audio TSan passes. Hosted CI not run. |
+| A3 | Met locally, not on CI | 2D image tests (incl. new UI/particle checks) pass on hardware Mesa and llvmpipe; the hosted software-renderer job has not run. |
+| A4 | Met locally | P10 regression scenes pass at 30/60/144/1000 FPS schedules; the slice's recording reproduces the same hash at 30/60/144/1000 FPS and in the real binary at uncapped rates. |
+| A5 | Met locally | After the scripted playthrough: 0 live GPU objects, assets, voices, entities (level unloaded), and allocator backings, in the fake-platform test and the real binary (also under ASan). |
+| A6 | Met locally | Scene round-trip/version (P09) and save round-trip/version/corruption/interrupted-write tests pass. |
+| A7 | Met locally | Engine malformed corpora (images, JSON, audio, saves, bindings, recordings) pass under ASan/UBSan; the game exits with a logged cause (no crash) on truncated levels, missing/corrupt textures, corrupt music, and truncated demos, and recovers from a corrupt save and invalid bindings. |
+| A8 | Met locally, not on CI | Recorded keyboard input through the fake platform completes both levels deterministically in every local configuration; CI has not executed. |
+| A9 | Met locally | 30 simulated minutes through the fake platform: 34 complete playthroughs, identical live asset/voice/entity/body counts at every loop start, the recorded hash on every loop, zero leaks at exit. Real-time run of the actual binary: 30 minutes wall-clock (23:55–00:25 UTC), real window/GL on Intel Mesa, 60 fps limiter, null audio: 106,294 frames, 34 complete playthroughs looped from the title, no crash, exit 0, and 0 live assets/voices/GPU objects/memory backings at exit (`soak-30min-realtime.log`; the final hash is of the unfinished 35th run). Per-loop counters are sampled only in the simulated soak. |
+| A10 | **Not met** | No owner-named reference machine (Q9). Local baseline only (Intel UHD 620 laptop, window size set by the tiling window manager, not exactly 1920x1080): vsync-off frame-interval p99 4.2 ms over five full playthroughs (max 25.8 ms), measured by the sample's frame-time capture; the engine has no built-in frame-statistics API yet (P19). |
+| A11 | **Partially met** | The Linux package runs from a fresh directory with no development files and reaches victory with zero leaks; Windows/macOS packages not built. |
+| A12 | Met locally | A forced assertion logs file:line and a stack trace, then aborts (`forced-fatal.log`). |
+| A13 | **Not met** | Getting-started guide and tutorial exist; the author ran their commands (using the documented `CMAKE_PREFIX_PATH` variant for this host's GLFW prefix); the tutorial's code is compiled and snippet-checked; public headers carry contract comments. Execution by someone other than the author is outstanding. |
+| A14 | Met for the source and Linux package | MIT LICENSE, THIRD_PARTY.md, and notices ship in the package; the history secret scan (P02) must be re-run before any tag. |
+| A15 | **Not met** | P05/P06 cross-platform and hosted criteria remain open; P10–P13 are unmerged. No known open functional defects in P12–P13 code. |
 
 ### 12.2 Release Gate B — Production-ready 3D foundation
 
@@ -1818,6 +1886,8 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 ### Recommended first implementation phase
 
 **Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 is now in progress on its existing branch. P14–P15 implementation/local verification is complete at the owner's explicit request in draft PR #12 on the separate combined branch; Gate A, hosted OS checks and predecessor review/merge remain open. Finish P12–P13/Gate A and prerequisite review before merging the 3D work or advancing release claims.
+
+**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 are now implemented and locally verified on `feat/production-readiness-p12-p13-gameplay-slice` (stacked on P10–P11; see the P12/P13 execution records and the §12.1 Gate A record). The next actions are not new features: resolve Q2 so hosted CI runs, merge P10–P11 and then P12–P13 before the P14–P17 branches that were built on P12–P13's work-in-progress commit, build the Windows/macOS packages, name a reference machine (Q9), and have someone other than the author run the tutorial. Do not treat the outstanding P10–P13 gates as passed.
 
 ### Rationale for the sequence
 

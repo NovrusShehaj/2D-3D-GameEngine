@@ -35,6 +35,39 @@ checklist, physical GPU/vsync pacing, image/asset tests on hosted CI, IME text
 input, remote CI execution, and the final binary-distribution review. Licensing and the history secret scan are
 resolved for the source candidate.
 
+## Release Gate A candidate (P12–P13) — NOT PASSED
+
+The 2D vertical slice exists and passes its local automated checks, but Gate A
+is not passed. Status per item is in the roadmap's Release Gate A record
+(`.agents/production-readiness-master-roadmap.md`, §12.1) with evidence in
+`.agents/evidence/p12-p13/`. Summary:
+
+- **Met locally (Linux x86_64, GCC and Clang):** automated tests including
+  sanitizers and audio TSan; 2D image tests on Mesa (real GPU and llvmpipe);
+  P10 regression scenes; zero live GPU objects, assets, voices, entities, and
+  allocator backings after the scripted playthrough; save round-trip, version,
+  corruption, and interrupted-write tests; malformed asset corpora; the
+  recorded-input playthrough through the fake platform and the real-binary
+  replay; a 30-minute simulated soak; forced-fatal diagnostics; packaging that
+  runs from a fresh directory on Linux; LICENSE and notices.
+- **Not met:** hosted CI (Actions do not start: billing), Windows and macOS
+  builds/packages, a named reference machine for the frame-time budget (Q9; only
+  local baselines are recorded), the tutorial executed by someone other than the
+  author, physical controller and audible checks, and review/merge.
+- **Version and tag:** none. The roadmap leaves `1.0.0-2d` vs `0.x` to the owner,
+  and tags are created only from `main` after every gate passes.
+
+### Lumen Leap release notes (candidate)
+
+- Two levels (Meadow Path, Brick Heights), 55 ember coins, 11 enemies,
+  3 checkpoints, title/controls/pause/level-clear/victory screens.
+- Keyboard and gamepad controls, rebindable in-game and saved per user.
+- Progress is saved at checkpoints and level ends (atomic writes with backup).
+- Known limitations: two levels only; no slopes, moving platforms, or
+  rigid-body props in the levels; UI has no text entry; content is generated
+  procedurally and authored in Tiled's JSON format but was not edited in the
+  Tiled GUI; the bundled demo recording was produced by a scripted autopilot.
+
 ## Unresolved release gates
 
 - **Licence:** selected as MIT (see [LICENSE](../LICENSE)). Keep `LICENSE`,

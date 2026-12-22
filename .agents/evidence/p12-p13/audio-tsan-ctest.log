@@ -1,0 +1,11 @@
+Test project <repo>/build/tsan
+    Start 7: audio
+1/1 Test #7: audio ............................   Passed    1.13 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+audio    =   1.13 sec*proc (1 test)
+unit     =   1.13 sec*proc (1 test)
+
+Total Test time (real) =   1.13 sec

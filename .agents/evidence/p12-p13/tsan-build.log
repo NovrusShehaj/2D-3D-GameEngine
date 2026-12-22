@@ -1,0 +1,56 @@
+[  0%] Building C object CMakeFiles/glad.dir/third_party/glad/src/gl.c.o
+[  8%] Built target glad
+[  5%] Building CXX object CMakeFiles/stb_image.dir/src/Engine/Assets/StbImageImpl.cpp.o
+[  8%] Built target stb_image
+[  8%] Building CXX object CMakeFiles/json_parser.dir/src/Engine/Assets/PicoJsonImpl.cpp.o
+[  8%] Built target json_parser
+[  5%] Building CXX object CMakeFiles/miniaudio.dir/src/Engine/Audio/MiniaudioImpl.cpp.o
+[  8%] Built target miniaudio
+[ 14%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CameraFollow.cpp.o
+[ 23%] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/UIRenderer.cpp.o
+[ 23%] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/Canvas.cpp.o
+[ 11%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CharacterController.cpp.o
+[ 17%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/GameStateStack.cpp.o
+[ 20%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Animation/SpriteAnimation.cpp.o
+[ 32%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputNames.cpp.o
+[ 26%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/ParticleEmitter.cpp.o
+[ 38%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/JsonAsset.cpp.o
+[ 11%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Physics2D/World.cpp.o
+[ 29%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionRecording.cpp.o
+[ 35%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Audio/AudioSystem.cpp.o
+[ 17%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/SaveGame.cpp.o
+[ 41%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[ 29%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionMap.cpp.o
+[ 47%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Camera2D.cpp.o
+[ 44%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Log.cpp.o
+[ 44%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Platform/Window.cpp.o
+[ 50%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/DebugDraw.cpp.o
+[ 52%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TextRenderer.cpp.o
+[ 58%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Framebuffer.cpp.o
+[ 38%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AssetManager.cpp.o
+[ 55%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Tilemap.cpp.o
+[ 70%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderCounters.cpp.o
+[ 55%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TiledLoader.cpp.o
+[ 50%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/SpriteBatch.cpp.o
+[ 67%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/GlUtil.cpp.o
+[ 70%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/IndexBuffer.cpp.o
+[ 61%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/Scene.cpp.o
+[ 64%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneManager.cpp.o
+[ 76%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderTypes.cpp.o
+[ 73%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderDevice.cpp.o
+[ 85%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+[ 79%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Texture2D.cpp.o
+[ 91%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[ 64%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneSerializer.cpp.o
+[ 82%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/VertexBuffer.cpp.o
+[ 76%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Shader.cpp.o
+[ 88%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+[ 82%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[ 88%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+[ 94%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[ 97%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+[ 97%] Linking CXX static library libEngine.a
+[ 97%] Built target Engine
+[ 97%] Building CXX object CMakeFiles/AudioTests.dir/tests/audio/AudioTests.cpp.o
+[100%] Linking CXX executable AudioTests
+[100%] Built target AudioTests

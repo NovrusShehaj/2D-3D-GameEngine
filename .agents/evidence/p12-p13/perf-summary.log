@@ -1,0 +1,25 @@
+== run 1: vsync off, uncapped, 1920x1080 requested
+perf frames=90002 cpu_p50_ms=0.127855 cpu_p99_ms=0.452726 interval_p50_ms=0.448724 interval_p99_ms=4.2577 interval_max_ms=12.9457
+frames=90002 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+== run 2: vsync off, uncapped, 1920x1080 requested
+perf frames=91082 cpu_p50_ms=0.131335 cpu_p99_ms=0.457779 interval_p50_ms=0.442491 interval_p99_ms=4.22491 interval_max_ms=13.8383
+frames=91082 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+== run 3: vsync off, uncapped, 1920x1080 requested
+perf frames=91263 cpu_p50_ms=0.128613 cpu_p99_ms=0.519885 interval_p50_ms=0.441835 interval_p99_ms=4.23031 interval_max_ms=25.8273
+frames=91263 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+== run 4: vsync off, uncapped, 1920x1080 requested
+perf frames=91555 cpu_p50_ms=0.129258 cpu_p99_ms=0.508788 interval_p50_ms=0.438274 interval_p99_ms=4.23487 interval_max_ms=17.3953
+frames=91555 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+== run 5: vsync off, uncapped, 1920x1080 requested
+perf frames=90313 cpu_p50_ms=0.133131 cpu_p99_ms=0.543021 interval_p50_ms=0.443631 interval_p99_ms=4.17458 interval_max_ms=17.2117
+frames=90313 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+== vsync on (default), 1920x1080 requested
+perf frames=3128 cpu_p50_ms=0.411061 cpu_p99_ms=0.72406 interval_p50_ms=16.6602 interval_p99_ms=17.2549 interval_max_ms=18.7089
+frames=3128 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+done
