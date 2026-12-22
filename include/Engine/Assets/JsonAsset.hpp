@@ -31,6 +31,9 @@ class JsonAsset final : public Asset {
 
     bool IsValid() const noexcept;
     bool Has(std::string_view path) const noexcept;
+    // True when path names a JSON array. An empty array is still an array, so
+    // this distinguishes "present but empty" from "not an array at all".
+    bool IsArray(std::string_view path) const noexcept;
     // Number of indexed elements at path (contiguous array keys flattened as
     // path.0, path.1, ...). Returns zero when absent/not an array.
     std::size_t GetArraySize(std::string_view path) const noexcept;

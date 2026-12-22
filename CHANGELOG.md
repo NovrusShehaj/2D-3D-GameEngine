@@ -195,6 +195,22 @@ in this file claims that a release has been published.
 
 ### Fixed
 
+- Assets: `JsonAsset::GetArraySize` derives an array's length from the node kind
+  recorded by the parser instead of counting flattened descendant keys. An array
+  whose elements carry no scalar of their own (for example `[{}, {}]`) previously
+  measured as zero, so `SceneSerializer::Load` reported success on a scene it
+  could not populate. A missing or non-array `entities` is now rejected; a
+  legitimately empty `entities` array still loads.
+- Assets: added `JsonAsset::IsArray`, which distinguishes a present-but-empty
+  array from a path that is not an array at all.
+- Physics2D: removing a body between `Move()` and `EndStep()` no longer
+  publishes an enter event naming a body that no longer exists; `Remove()` now
+  purges the id from pending trigger crossings.
+- Build: the installed-header seam check names symbols that actually exist. It
+  previously listed `InitForTesting` and `backingFailureCountdown`, neither of
+  which is a symbol in this tree, so it passed without being able to detect a
+  leak. It now fails when a listed symbol is absent from the source tree, or
+  when the installed tree contains no headers.
 - Physics2D: a body ending exactly on a trigger's edge no longer fires a
   trigger enter event; rays exactly on the seam between two colliders now hit.
 - Render2D: nearest-filtered sprites and tiles no longer sample neighbouring

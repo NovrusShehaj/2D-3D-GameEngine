@@ -202,6 +202,35 @@ void TestVersionRejection() {
     CHECK(scene.GetEntityCount() == 0);
 }
 
+// A malformed entities array must not be reported as a successful load. A
+// non-array or absent entities is a corrupt document: silently loading it would
+// replace the live scene with nothing. A legitimately empty array stays valid.
+void TestSerializerRejectsMalformedEntities() {
+    Scene scene;
+    std::string error;
+
+    // entities is an object, not an array: a shape mismatch.
+    CHECK(!SceneSerializer::Load(
+              R"({"format":"GameEngine.Scene","version":1,"entities": {"0": {}}})", scene, error));
+    CHECK(!error.empty());
+
+    // entities missing entirely is not a loadable scene either.
+    CHECK(!SceneSerializer::Load(
+              R"({"format":"GameEngine.Scene","version":1})", scene, error));
+    CHECK(!error.empty());
+
+    // entities is a scalar, not an array.
+    CHECK(!SceneSerializer::Load(
+              R"({"format":"GameEngine.Scene","version":1,"entities": 3})", scene, error));
+    CHECK(!error.empty());
+
+    // A genuinely empty scene is still legal, so the guard is not simply
+    // "zero entities is an error".
+    CHECK(SceneSerializer::Load(
+              R"({"format":"GameEngine.Scene","version":1,"entities": []})", scene, error));
+    CHECK(scene.GetEntityCount() == 0);
+}
+
 void TestSceneManagerTransition() {
     Engine::Assets::AssetManager assets(nullptr, AssetRoot());
     Engine::Scene::SceneManager manager;
@@ -224,4 +253,7 @@ ENGINE_TEST(scene, entity_lifetime_and_components) { TestEntityLifetimeAndCompon
 ENGINE_TEST(scene, iteration_systems_and_events) { TestIterationSystemsAndEvents(); }
 ENGINE_TEST(scene, serializer_round_trip_and_fixture) { TestSerializerRoundTrip(); }
 ENGINE_TEST(scene, serializer_version_rejection) { TestVersionRejection(); }
+ENGINE_TEST(scene, serializer_rejects_malformed_entity_arrays) {
+    TestSerializerRejectsMalformedEntities();
+}
 ENGINE_TEST(scene, manager_transition_has_no_leaks) { TestSceneManagerTransition(); }

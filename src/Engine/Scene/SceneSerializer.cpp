@@ -191,6 +191,14 @@ bool SceneSerializer::Load(std::string_view json, Scene &scene, std::string &err
     }
 
     scene.Clear();
+    // A missing or wrongly-typed entities array is a corrupt document, not an
+    // empty scene: silently loading it would replace the live scene with nothing.
+    // An empty array is legitimately loadable and stays valid.
+    if (!document.IsArray("entities")) {
+        return Fail(scene, error, document.Has("entities")
+                                      ? "entities is not an array"
+                                      : "scene has no entities array");
+    }
     const std::size_t entityCount = document.GetArraySize("entities");
     std::vector<Entity> loaded;
     for (std::size_t i = 0; i < entityCount; ++i)
