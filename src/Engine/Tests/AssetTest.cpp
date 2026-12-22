@@ -189,11 +189,16 @@ void TestJsonArrayShape() {
 
     // Empty array: no child exists, but the node is still recorded as an array.
     REQUIRE(document.Parse(R"({"items": []})", error));
+    CHECK(document.Has(""));
+    CHECK(document.Has("items"));
+    CHECK(document.IsArray("items"));
     CHECK(document.GetArraySize("items") == 0);
 
     // Array of empty objects: each element carries no scalar at all, so the old
     // flattened-key scan measured this as zero.
     REQUIRE(document.Parse(R"({"items": [{}, {}]})", error));
+    CHECK(document.Has("items.0"));
+    CHECK(document.Has("items.1"));
     CHECK(document.GetArraySize("items") == 2);
 
     // Mixed containers: every element occupies an index even when it contributes
@@ -207,8 +212,17 @@ void TestJsonArrayShape() {
     CHECK(document.GetArraySize("rows.0") == 2);
     CHECK(document.GetArraySize("rows.1") == 1);
 
-    // Non-array kinds report zero rather than a descendant count.
-    REQUIRE(document.Parse(R"({"obj": {"a": 1}, "num": 5})", error));
+    // Non-array kinds report zero rather than a descendant count. Containers
+    // are present even when they have no scalar leaf (Has asks node kinds).
+    REQUIRE(document.Parse(R"({"obj": {"a": 1}, "empty": {}, "num": 5})", error));
+    CHECK(document.Has("obj"));
+    CHECK(document.Has("obj.a"));
+    CHECK(document.Has("empty"));
+    CHECK(document.Has("num"));
+    CHECK(!document.Has("missing"));
+    CHECK(!document.IsArray("obj"));
+    CHECK(!document.IsArray("empty"));
+    CHECK(!document.IsArray("num"));
     CHECK(document.GetArraySize("obj") == 0);
     CHECK(document.GetArraySize("num") == 0);
     CHECK(document.GetArraySize("missing") == 0);

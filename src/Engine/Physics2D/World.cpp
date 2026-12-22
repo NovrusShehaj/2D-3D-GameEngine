@@ -118,8 +118,9 @@ bool World::Remove(BodyId id) {
     // EndStep() would otherwise still publish an enter event naming a body that no
     // longer exists, because EndStep() unions m_Crossings into the event set.
     // m_Pairs is deliberately left alone: EndStep() rebuilds it from live bodies
-    // every tick and its exit loop already skips pairs whose bodies are gone, so
-    // clearing it here would only suppress a legitimate exit for a survivor.
+    // every tick, and any previously published pair missing from that rebuild
+    // (including one whose body was just removed) emits one final exit so a
+    // survivor can clean up. Clearing it here would suppress that exit.
     for (auto crossing = m_Crossings.begin(); crossing != m_Crossings.end();) {
         if (crossing->first == id || crossing->second == id) {
             crossing = m_Crossings.erase(crossing);

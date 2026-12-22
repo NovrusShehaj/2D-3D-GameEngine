@@ -30,8 +30,7 @@ enum class JsonKind { Absent, Null, Bool, Number, String, Array, Object };
 // kinds receives the original kind of every node, including containers with no
 // scalar children, so an empty array or object stays distinguishable from a
 // path that was never present. This is what makes array length recoverable.
-bool ParseJson(std::string_view text, JsonMap &values,
-               std::map<std::string, JsonKind> &kinds, std::string &error,
-               std::size_t maxDecodedBytes = 64u * 1024u * 1024u);
+bool ParseJson(std::string_view text, JsonMap &values, std::map<std::string, JsonKind> &kinds,
+               std::string &error, std::size_t maxDecodedBytes = 64u * 1024u * 1024u);
 
 } // namespace Engine::Assets::Detail

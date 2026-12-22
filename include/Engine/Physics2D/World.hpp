@@ -11,12 +11,12 @@
 //    is. One-way colliders block only downward movement from above.
 //  * Filters are symmetric: two bodies interact when each one's layer matches
 //    the other's mask.
-//  * Every published trigger event names two bodies that still exist when
-//    EndStep() returns. Removing a body between Move() and EndStep() retires its
-//    pending crossings, so a body destroyed mid-tick is never named by an enter
-//    event for a crossing it never completed. A body removed while an overlap is
-//    still published does emit one final exit, so a surviving partner can still
-//    clean up.
+//  * New trigger enter events name two bodies that still exist when EndStep()
+//    returns. Removing a body between Move() and EndStep() retires its pending
+//    crossings, so a body destroyed mid-tick is never named by an enter event
+//    for a crossing it never completed. A body removed while an overlap is
+//    already published still emits one final exit naming it, so a surviving
+//    partner can clean up.
 //  * Move() rejects a body that starts overlapping a solid (std::logic_error)
 //    and movements over 10,000 units per call or outside +/-1,000,000
 //    (std::invalid_argument). Rays use half-open [min, max) bounds, so a ray on

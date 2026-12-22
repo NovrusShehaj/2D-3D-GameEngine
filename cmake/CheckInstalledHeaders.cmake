@@ -81,14 +81,18 @@ foreach(symbol IN LISTS forbidden_symbols)
     endif()
 endforeach()
 
-if(unverifiable AND NOT ALLOW_UNVERIFIABLE_SEAM_SYMBOLS)
-    string(REPLACE ", " names "${unverifiable}")
-    message(FATAL_ERROR
-        "Forbidden symbols [${names}] were not found anywhere in the source "
-        "tree, so this check could not possibly detect them. Either rename the "
-        "entry to a symbol that exists, or, once you have confirmed the symbol "
-        "is genuinely gone from the codebase, pass "
-        "-DALLOW_UNVERIFIABLE_SEAM_SYMBOLS=ON to retire the entry.")
+if(unverifiable)
+    string(REPLACE ";" ", " names "${unverifiable}")
+    if(ALLOW_UNVERIFIABLE_SEAM_SYMBOLS)
+        set(allowed_unverifiable "${names}")
+    else()
+        message(FATAL_ERROR
+            "Forbidden symbols [${names}] were not found anywhere in the source "
+            "tree, so this check could not possibly detect them. Either rename the "
+            "entry to a symbol that exists, or, once you have confirmed the symbol "
+            "is genuinely gone from the codebase, pass "
+            "-DALLOW_UNVERIFIABLE_SEAM_SYMBOLS=ON to retire the entry.")
+    endif()
 endif()
 
 # Scan the installed tree for any of the forbidden symbols.
@@ -111,6 +115,13 @@ if(found)
 endif()
 
 list(LENGTH forbidden_symbols forbidden_count)
-message(STATUS
-    "Installed-header seam check passed: ${header_count} headers scanned, "
-    "${forbidden_count} forbidden symbols verified present in source.")
+if(DEFINED allowed_unverifiable)
+    message(STATUS
+        "Installed-header seam check passed: ${header_count} headers scanned, "
+        "source self-check skipped for [${allowed_unverifiable}] by "
+        "ALLOW_UNVERIFIABLE_SEAM_SYMBOLS.")
+else()
+    message(STATUS
+        "Installed-header seam check passed: ${header_count} headers scanned, "
+        "${forbidden_count} forbidden symbols verified present in source.")
+endif()

@@ -199,10 +199,13 @@ in this file claims that a release has been published.
   recorded by the parser instead of counting flattened descendant keys. An array
   whose elements carry no scalar of their own (for example `[{}, {}]`) previously
   measured as zero, so `SceneSerializer::Load` reported success on a scene it
-  could not populate. A missing or non-array `entities` is now rejected; a
-  legitimately empty `entities` array still loads.
+  could not populate. A missing or non-array `entities` is now rejected without
+  modifying the caller's scene; a legitimately empty `entities` array still
+  loads.
 - Assets: added `JsonAsset::IsArray`, which distinguishes a present-but-empty
-  array from a path that is not an array at all.
+  array from a path that is not an array at all. `JsonAsset::Has` now asks the
+  recorded node kinds, so empty objects and arrays are present and a wrong-typed
+  `entities` object is diagnosed as not an array rather than missing.
 - Physics2D: removing a body between `Move()` and `EndStep()` no longer
   publishes an enter event naming a body that no longer exists; `Remove()` now
   purges the id from pending trigger crossings.

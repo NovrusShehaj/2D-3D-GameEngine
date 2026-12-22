@@ -72,17 +72,9 @@ bool JsonAsset::Has(std::string_view path) const noexcept {
     if (!m_Impl) {
         return false;
     }
-    const std::string key(path);
-    if (m_Impl->values.find(key) != m_Impl->values.end()) {
-        return true;
-    }
-    const std::string prefix = key + '.';
-    for (const auto &entry : m_Impl->values) {
-        if (entry.first.compare(0, prefix.size(), prefix) == 0) {
-            return true;
-        }
-    }
-    return false;
+    // Ask the recorded node kinds, not the flattened scalar map: an empty
+    // object or array has no scalar descendants but is still present.
+    return m_Impl->kinds.find(std::string(path)) != m_Impl->kinds.end();
 }
 
 bool JsonAsset::IsArray(std::string_view path) const noexcept {

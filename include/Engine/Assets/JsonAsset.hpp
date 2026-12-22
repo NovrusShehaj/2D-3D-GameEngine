@@ -30,6 +30,8 @@ class JsonAsset final : public Asset {
     std::size_t GetMemoryBytes() const noexcept;
 
     bool IsValid() const noexcept;
+    // True when any JSON value exists at path, including null and empty
+    // containers (an empty object or array has no scalar descendants).
     bool Has(std::string_view path) const noexcept;
     // True when path names a JSON array. An empty array is still an array, so
     // this distinguishes "present but empty" from "not an array at all".
