@@ -1,0 +1,4 @@
+[ RUN  ] soak for 30 simulated minutes
+  simulated_minutes=30 loops=95 frames=108000 wall_seconds=8.45226
+scene3d_playthrough=pass
+exit=0

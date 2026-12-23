@@ -15,6 +15,7 @@
 #include "Engine/Platform/Window.hpp"
 #include "Engine/Render/RenderDevice.hpp"
 #include "Engine/Render2D/Camera2D.hpp"
+#include "Engine/Render2D/DebugDraw.hpp"
 #include "Engine/Render2D/ParticleEmitter.hpp"
 #include "Engine/Render2D/SpriteBatch.hpp"
 #include "Engine/Render2D/TextRenderer.hpp"
@@ -244,6 +245,8 @@ struct Game::Impl {
     Render2D::Camera2D uiCamera;
     Assets::AssetHandle<Assets::TextureAsset> sprites;
     bool hasSprites = false;
+    Render2D::DebugDraw debugDraw; // created on first use (developer tools)
+    bool showColliders = false;
 
     std::unique_ptr<Level> level;
     std::vector<std::unique_ptr<Render2D::ParticleEmitter>> particles;
@@ -1153,6 +1156,9 @@ void Game::Impl::DrawLevel(float alpha) {
             emitter->Draw(batch, *texture);
         }
     }
+    if (showColliders && (debugDraw.IsValid() || debugDraw.Create())) {
+        lv.world.Draw(debugDraw, batch); // green solids, yellow triggers
+    }
     batch.End();
 }
 
@@ -1799,6 +1805,7 @@ ResourceReport Game::Shutdown() {
     }
     game.ui.Destroy();
     game.text.Destroy();
+    game.debugDraw.Destroy();
     game.batch.Destroy();
     game.ownedDevice.reset();
     game.device = nullptr;
@@ -1889,6 +1896,23 @@ ResourceReport Game::GetResources() const {
     report.liveRenderResources = Render::RenderDevice::GetLiveResourceCount();
     return report;
 }
+
+Render::RenderDevice *Game::GetDevice() noexcept { return m_Impl->device; }
+Assets::AssetManager *Game::GetAssets() noexcept { return m_Impl->assets.get(); }
+Scene::Scene *Game::GetScene() noexcept { return m_Impl->level ? &m_Impl->level->scene : nullptr; }
+
+std::vector<Assets::AssetHandle<Assets::TextureAsset>> Game::GetTextures() const {
+    std::vector<Assets::AssetHandle<Assets::TextureAsset>> textures;
+    if (m_Impl->hasSprites) {
+        textures.push_back(m_Impl->sprites);
+    }
+    if (m_Impl->level && m_Impl->level->hasTileset) {
+        textures.push_back(m_Impl->level->tileset);
+    }
+    return textures;
+}
+
+void Game::SetShowColliders(bool show) noexcept { m_Impl->showColliders = show; }
 
 bool Game::ReadFramebuffer(int width, int height, std::vector<unsigned char> &rgba) const {
     return m_Impl->device != nullptr && m_Impl->device->ReadPixels(0, 0, width, height, rgba);

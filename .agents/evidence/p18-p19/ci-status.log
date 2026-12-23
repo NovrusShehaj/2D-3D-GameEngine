@@ -1,0 +1,17 @@
+PR: https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15 (draft, base feat/production-readiness-p16-p17-physics-animation)
+Hosted run 44024337691 (pull_request, head 70fa7ef): https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/44024337691
+windows (MSVC Debug): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+devui (developer build, Mesa): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+macos (AppleClang Debug): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+linux (Debug): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+3D slice (Release, Mesa): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+linux (Sanitize): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:21Z
+format: failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+clang (Sanitize): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:21Z
+clang (Debug): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:21Z
+graphics: failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:21Z
+linux (Release): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+3D import and images (ASan+UBSan, Mesa): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+audio (ThreadSanitizer): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+platformer slice (Release, Mesa): failure, steps=0, 2026-11-17T05:28:17Z -> 2026-11-17T05:28:20Z
+annotation: The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings

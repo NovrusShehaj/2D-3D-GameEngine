@@ -37,6 +37,17 @@ struct WindowEvent;
 namespace Physics2D {
 class World;
 }
+namespace Render {
+class RenderDevice;
+}
+namespace Scene {
+class Scene;
+}
+namespace Assets {
+class AssetManager;
+class TextureAsset;
+template <typename T> class AssetHandle;
+} // namespace Assets
 } // namespace Engine
 
 namespace Platformer {
@@ -146,6 +157,14 @@ class Game {
     std::filesystem::path GetBindingsPath() const;
     ResourceReport GetResources() const;
     std::size_t GetLiveParticleCount() const;
+    // P19 developer-tool hooks (used by the optional DevUI build of the sample;
+    // they never change simulation results unless the scene is edited).
+    Engine::Render::RenderDevice *GetDevice() noexcept;
+    Engine::Assets::AssetManager *GetAssets() noexcept;
+    Engine::Scene::Scene *GetScene() noexcept; // current level, or null
+    std::vector<Engine::Assets::AssetHandle<Engine::Assets::TextureAsset>> GetTextures() const;
+    void SetShowColliders(bool show) noexcept;
+
     // Reads the default framebuffer (bottom-up RGBA8) after Render(); false
     // when rendering is disabled.
     bool ReadFramebuffer(int width, int height, std::vector<unsigned char> &rgba) const;

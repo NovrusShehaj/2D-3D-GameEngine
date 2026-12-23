@@ -13,6 +13,33 @@ in this file claims that a release has been published.
 
 ### Added
 
+- P18: `samples/Scene3D` is now "Lantern Yard", the 3D vertical slice: a
+  third-person skinned character (idle/walk/run state machine) in a lit,
+  shadowed courtyard with Jolt physics props, a kinematic gate opened by a
+  pressure-plate overlap trigger, lantern triggers with point lights and spatial
+  audio, a camera that turns (Q/E, right stick) and avoids walls, title/pause/
+  victory menus and HUD, and checksummed checkpoint saves. The level is scene
+  JSON (`Tag` + `Transform3D`). Bundled autopilot recording (`--demo`),
+  `--perf-csv` with GPU time/draw calls/triangles, screenshots, video and
+  resource checks. Game logic lives in the `Scene3DCore` library.
+- P18: `Scene3DPlaythrough` (key-script and replay playthroughs at
+  30/60/144/1000 FPS, continue-from-save, pause-menu save and quit, soak),
+  `scene3d-replay-graphics`, `tutorial-3d-smoke`; `docs/tutorial-3d.md` with
+  the compiled `samples/Tutorial3D` program (snippet-checked);
+  `scripts/package_sample.py` packages and verifies either slice.
+- P19: `Profiler` CPU scopes (`ENGINE_PROFILE_SCOPE`, Application loop
+  instrumented), `Log::History` console sink, `Log::ToString`/`WriteDefault`,
+  `Render::GpuTimer`, `AssetManager::Reload`/`GetSourceFile`, `HotReloader`,
+  `WatchShader`, `WatchScene`.
+- P19: optional `GameEngine::DevUI` target (`ENGINE_BUILD_DEVUI`, default OFF,
+  `devui` presets; Dear ImGui v1.91.9b pinned by commit and SHA-256): frame-time
+  graph, CPU scopes, GPU timers, draw calls, memory budgets, log console, scene
+  inspector with edit and save, hot-reload panel, collider/pause/step toggles.
+  Not installed; `scripts/check_no_imgui.py` verifies shipping artefacts.
+  Samples wire it through `samples/common/DevToolsHost.hpp` (F1, `--devui`).
+- P19 tests: profiler/log/hot-reload unit tests, `hot-reload-graphics`,
+  GPU timer render test, `devui-headless`, `devui-render`,
+  `devui-scene3d-inspector`. ADR 0007.
 - P16: pinned Jolt 5.6.0 behind Physics3D; rigid shapes/bodies, collision layers,
   constraints, CCD, queries, virtual capsule characters, fixed-step scene sync,
   interpolation and collider debug lines. Spatial miniaudio voices/listener.
@@ -165,6 +192,15 @@ in this file claims that a release has been published.
 
 ### Changed
 
+- P18: the P15 renderer demo formerly named `Scene3D` is now
+  `RenderShowcase3D` (same options); `Scene3D` is the vertical slice.
+  `scripts/package_platformer.py` is an alias for
+  `scripts/package_sample.py --sample platformer`; packages are stripped of
+  debug info and verified to contain no ImGui code.
+- P19: the fake test platform injects cursor, mouse-button and scroll events.
+
+- Engine and sample simulation code build with `-ffp-contract=off` on
+  GCC/Clang so recordings replay identically across compilers and targets.
 - README licensing and dependency-policy text now records the MIT grant and the
   hybrid acquisition policy instead of the previous blocked/no-grant state.
 - `docs/release.md` records the resolved licensing gate, the secret-scan status,

@@ -1,0 +1,8 @@
+debug build=0 warnings=0 ctest=0 100% tests passed out of 20
+release build=0 warnings=0 ctest=0 100% tests passed out of 20
+sanitize build=0 warnings=0 ctest=0 100% tests passed out of 20
+clang-debug build=0 warnings=0 ctest=0 100% tests passed out of 20
+clang-sanitize build=0 warnings=0 ctest=0 100% tests passed out of 20
+devui build=0 warnings=0 ctest=0 100% tests passed out of 23
+devui-sanitize build=0 warnings=0 ctest=0 100% tests passed out of 23
+devui-clang build=0 warnings=0 ctest=0 100% tests passed out of 23

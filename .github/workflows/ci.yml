@@ -259,7 +259,7 @@ jobs:
           --exit-on-victory --check-resources --null-audio --uncapped --size 1920x1080
           --perf-csv build/evidence/platformer-perf.csv
       - name: Package and verify from a fresh directory
-        run: xvfb-run -a python3 scripts/package_platformer.py --build-dir build/release --verify
+        run: xvfb-run -a python3 scripts/package_sample.py --sample platformer --build-dir build/release --verify
       - name: Upload package and evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -271,6 +271,84 @@ jobs:
             build/evidence/platformer-*
             build/release/Testing/Temporary/*
           if-no-files-found: error
+          retention-days: 14
+
+  scene3d:
+    name: 3D slice (Release, Mesa)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglfw3-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xauth
+      - name: Configure and build (shipping configuration, DevUI off)
+        run: |
+          cmake --preset release -DENGINE_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset release --parallel 2
+      - name: Shipping artefacts contain no developer-UI code
+        run: python3 scripts/check_no_imgui.py build/release/libEngine.a build/release/Scene3D build/release/Platformer2D
+      - name: Generated content is current
+        run: python3 samples/Scene3D/tools/generate_assets.py --check
+      - name: Playthrough, real-binary replay, tutorial
+        run: xvfb-run -a ctest --test-dir build/release -L "scene3d|docs" --output-on-failure --no-tests=error
+      - name: 30-minute simulated soak (fake platform)
+        shell: bash
+        run: |
+          mkdir -p build/evidence
+          build/release/Scene3DPlaythrough --soak-minutes 30 | tee build/evidence/scene3d-soak.log
+      - name: Frame-time capture (software renderer; not a reference machine)
+        run: >
+          xvfb-run -a -s "-screen 0 1920x1080x24" build/release/Scene3D --demo
+          --exit-on-victory --check-resources --null-audio --uncapped --size 1920x1080
+          --perf-csv build/evidence/scene3d-perf.csv
+      - name: Package and verify from a fresh directory
+        run: xvfb-run -a python3 scripts/package_sample.py --sample scene3d --build-dir build/release --verify
+      - name: Upload package and evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lantern-yard-linux
+          path: |
+            build/package/*.tar.gz
+            build/package/*.sha256
+            build/evidence/scene3d-*
+            build/release/Testing/Temporary/*
+          if-no-files-found: error
+          retention-days: 14
+
+  devui:
+    name: devui (developer build, Mesa)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libglfw3-dev libgl1-mesa-dev libgl1-mesa-dri xvfb xauth
+      - name: Configure (fetches the pinned Dear ImGui archive)
+        run: cmake --preset devui -DENGINE_WARNINGS_AS_ERRORS=ON
+      - name: Build
+        run: cmake --build --preset devui --parallel 2
+      - name: All tests including DevUI, hot reload and graphics
+        run: xvfb-run -a ctest --preset devui --no-tests=error
+      - name: ImGui stays out of the engine library (positive control on DevUI)
+        run: |
+          python3 scripts/check_no_imgui.py build/devui/libEngine.a
+          python3 scripts/check_no_imgui.py --expect-present build/devui/libDevUI.a
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evidence-devui
+          path: build/devui/Testing/Temporary/*
+          if-no-files-found: ignore
           retention-days: 14
 
   audio-tsan:

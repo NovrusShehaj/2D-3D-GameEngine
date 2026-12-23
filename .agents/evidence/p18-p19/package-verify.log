@@ -1,0 +1,14 @@
+## scene3d
+packaged <repo>/build/package/LanternYard-0.1.0-linux-x86_64.tar.gz sha256=33de0e515ec06132e0f46a46c326d7363cd2355ff7f1c957425788669f655b2d bundled=none
+ok   <tmp>/LanternYard-0.1.0-linux-x86_64/Scene3D: no ImGui symbols
+frames=673 ticks=1136 lanterns=3 gate=1 jumps=1 respawns=0 restarts=0 victory=1 hash=08988ac32c9ef09a
+resources assets=0 voices=0 gpu=0 memory_backings=0
+package verification passed
+exit=0
+## platformer
+packaged <repo>/build/package/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=920cf6cf172d23545a592e206cd266f6e5abe0f4a646a0b6abe7f9785927e5bb bundled=none
+ok   <tmp>/LumenLeap-0.1.0-linux-x86_64/Platformer2D: no ImGui symbols
+frames=67067 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+package verification passed
+exit=0

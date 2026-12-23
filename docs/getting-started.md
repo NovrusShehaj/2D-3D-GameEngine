@@ -46,9 +46,11 @@ pass. On a machine without a GPU, `LIBGL_ALWAYS_SOFTWARE=1` uses Mesa's software
 renderer (CI runs the graphics tests under Xvfb this way).
 
 Other presets: `release`, `sanitize` (ASan+UBSan), `clang-debug`,
-`clang-sanitize`. `ctest --preset ci-debug` runs only the headless tests.
+`clang-sanitize`, and `devui` (Debug plus the optional developer overlay; see
+[developer tools](devtools.md)). `ctest --preset ci-debug` runs only the
+headless tests.
 
-## 3. Play the vertical slice
+## 3. Play the 2D slice
 
 ```sh
 ./build/debug/Platformer2D
@@ -81,24 +83,58 @@ Saves and key bindings live in the per-user data directory
 The [tutorial](tutorial-platformer.md) builds a smaller platformer step by
 step; its finished program is `./build/debug/TutorialPlatformer`.
 
-## 4. Package the game
+## 4. Play the 3D slice
+
+```sh
+./build/debug/Scene3D
+```
+
+**Lantern Yard** is a third-person 3D slice: light three lanterns in a walled
+courtyard (one up a flight of steps, one behind a gate that opens when you push
+a crate onto a pressure plate), then reach the glowing exit. It uses glTF
+skinned animation, Jolt physics props and character control, cascaded shadows,
+point and spot lights, spatial audio, menus, a HUD and checkpoint saves.
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Move | WASD or arrows | Left stick |
+| Run | Shift | Right bumper |
+| Jump | Space | A |
+| Turn the camera | Q / E | Right stick |
+| Pause | Escape or P | Start |
+| Menu confirm / back | Enter / Escape | A / B |
+
+It accepts the same options as Lumen Leap (`--demo`, `--null-audio`,
+`--uncapped`, `--fps N`, `--save-dir DIR`, `--screenshots DIR N`, `--help`);
+`--perf-csv FILE` additionally records GPU time, draw calls and triangles per
+frame. Add `--exact-hash` to require the demo recording's owner-host hash.
+Saves live in `~/.local/share/LanternYard` on Linux.
+
+The [3D tutorial](tutorial-3d.md) builds a smaller third-person scene step by
+step; its finished program is `./build/debug/Tutorial3D`.
+
+## 5. Package the games
 
 ```sh
 cmake --preset release
 cmake --build --preset release --parallel
-python3 scripts/package_platformer.py --build-dir build/release --verify
+python3 scripts/package_sample.py --sample platformer --build-dir build/release --verify
+python3 scripts/package_sample.py --sample scene3d --build-dir build/release --verify
 ```
 
-This writes `build/package/LumenLeap-<version>-<platform>.tar.gz` (a `.zip` on
-Windows) with a SHA-256 file. The package is a folder containing the
+This writes `build/package/LumenLeap-<version>-<platform>.tar.gz` and
+`build/package/LanternYard-<version>-<platform>.tar.gz` (`.zip` on Windows),
+each with a SHA-256 file. (`scripts/package_platformer.py` remains as an alias
+for the first command.) The package is a folder containing the
 executable, its `assets/` content, the licence, and third-party notices; the
 game reads content from the folder next to the executable, so it runs from any
 working directory. `--verify` unpacks the archive into a fresh temporary
 directory and plays the bundled demo to victory from an unrelated working
-directory, failing on leaked resources, missing files, unresolved libraries, or
-development files in the package.
+directory, failing on leaked resources, missing files, unresolved libraries,
+development files, or developer-UI (ImGui) code in the package. Package from a
+build without `ENGINE_BUILD_DEVUI` (the `release` preset).
 
-## 5. Use the engine in your own project
+## 6. Use the engine in your own project
 
 Install the library and consume it with `find_package`:
 
@@ -111,7 +147,7 @@ find_package(GameEngine 0.1 REQUIRED)
 target_link_libraries(my_game PRIVATE GameEngine::Engine)
 ```
 
-Start from the [tutorial](tutorial-platformer.md) and the
-[API overview](api-overview.md). Contribution rules, the formatting gate, and
+Start from the [2D tutorial](tutorial-platformer.md) or the
+[3D tutorial](tutorial-3d.md) and the [API overview](api-overview.md). Contribution rules, the formatting gate, and
 the review process are in [CONTRIBUTING](../CONTRIBUTING.md) and
 [development](development.md).

@@ -119,7 +119,7 @@ ENGINE_TEST(memory, actual_second_backing_failure_is_transactional) {
 ENGINE_TEST(memory, steady_state_allocators_do_not_allocate_metadata) {
     Engine::PoolAllocator pool(64, alignof(std::max_align_t), 4096);
     Engine::LinearAllocator linear(4096);
-    const auto before = Probe::allocations;
+    const std::size_t before = Probe::allocations;
     for (int i = 0; i < 1000; ++i) {
         auto *p = pool.Allocate();
         pool.Deallocate(p);

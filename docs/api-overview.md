@@ -1,10 +1,11 @@
-# API overview (2D foundation)
+# API overview
 
 This page maps the public headers under `include/Engine/` to what they are for
 and the rules they share. Every header starts with a contract comment (ownership,
-threading, error behaviour); read that comment before using a class. For a
-guided introduction see the [tutorial](tutorial-platformer.md); for a complete
-game see `samples/Platformer2D`.
+threading, error behaviour); read that comment before using a class. For guided
+introductions see the [2D tutorial](tutorial-platformer.md) and the
+[3D tutorial](tutorial-3d.md); for complete games see `samples/Platformer2D`
+(Lumen Leap) and `samples/Scene3D` (Lantern Yard).
 
 ## Shared rules
 
@@ -21,6 +22,7 @@ game see `samples/Platformer2D`.
   Nothing throws across a platform/audio callback.
 - **Coordinates:** 2D world space is Y-down in world units (the samples use
   16-unit tiles). `Rect` is `{x, y, width, height}` with half-open containment.
+  3D space is Y-up in metres; `Quaternion` is `{x, y, z, w}`.
 - **Determinism:** fixed-step simulation code is built with
   `-ffp-contract=off` (GCC/Clang) so recordings replay identically across
   compilers and targets.
@@ -60,6 +62,26 @@ Typical loop: `ProcessInput` → `latch.Push(actions.Update(GetInputSystem()))`;
 | `Render2D/TextRenderer.hpp`, `DebugDraw.hpp` | Built-in 8x8 bitmap font; lines, rectangles, and text for debugging and simple UI. |
 | `Render2D/ParticleEmitter.hpp` | Fixed-capacity, seeded (deterministic) CPU particles drawn through `SpriteBatch`. |
 
+## 3D
+
+| Header | Purpose |
+| --- | --- |
+| `Render3D/Renderer3D.hpp`, `Model.hpp`, `Camera3D.hpp` | PBR forward renderer: cascaded directional and spot shadows, up to 8 point and 4 spot lights, image-based lighting (`SetEnvironment`), bloom, tone mapping, FXAA, frustum culling and instancing, GPU skinning. `Render` returns `FrameStatistics` (draws, triangles, culling, CPU and asynchronous GPU ms); `Present` copies to the window. `GltfLoader` fills CPU `ModelData` (meshes, materials, rig, clips); `Model` uploads it. Details: [3D rendering](render3d.md). |
+| `Physics3D/World.hpp` | Jolt-backed rigid bodies (box, sphere, capsule, cylinder, convex hull, static mesh), static/kinematic/dynamic motion, layers, constraints, `CharacterVirtual` controller (slopes, steps, jump, pushing), ray/shape casts and overlap queries, interpolation and Transform3D sync, debug lines. Details: [3D physics and animation](physics-animation3d.md). |
+| `Animation/SkeletalAnimation.hpp` | Rigs, clips, `Animator` (cross-fades, root motion), `SkeletalStateMachine` (parameter-driven transitions), pose blending for interpolation. |
+| `Audio/AudioSystem.hpp` | `PlaySpatial`/`SetSpatial`/`SetListener` for positional voices. |
+| `Scene/Components.hpp` | `Transform3D` and `Hierarchy` with `Scene::GetWorldTransform`; scene JSON v2. |
+
+## Developer tools
+
+| Header | Purpose |
+| --- | --- |
+| `Core/Profiler.hpp` | `ENGINE_PROFILE_SCOPE("Name")` CPU scopes; the application loop is instrumented. |
+| `Core/LogHistory.hpp` | Bounded, thread-safe in-memory log sink for consoles and tests. |
+| `Render/GpuTimer.hpp` | Asynchronous GPU timing of a frame or pass. |
+| `Assets/HotReload.hpp` | `AssetManager::Reload` in place plus a polling `HotReloader`, `WatchShader`, `WatchScene`. |
+| `DevUI/DevTools.hpp` | Optional Dear ImGui overlay (`-DENGINE_BUILD_DEVUI=ON`, not installed). See [developer tools](devtools.md). |
+
 ## Content
 
 | Header | Purpose |
@@ -84,9 +106,10 @@ Typical loop: `ProcessInput` → `latch.Push(actions.Update(GetInputSystem()))`;
 
 ## Testing your game
 
-- Link `src/Engine/Tests/FakePlatform.cpp` (as `PlatformerPlaythrough` does) to
-  run a real `Application` against a deterministic GLFW double and inject key
-  and gamepad events.
+- Link `src/Engine/Tests/FakePlatform.cpp` (as `PlatformerPlaythrough` and
+  `Scene3DPlaythrough` do) to run a real `Application` against a deterministic
+  GLFW double and inject key, mouse and gamepad events. Keep the game in a
+  library with a `render = false` option so the same code runs headless.
 - Record the `ActionFrame` consumed each tick with `ActionRecording`; replaying
   it reproduces the simulation regardless of frame rate.
 - Use the counters (`RenderDevice::GetLiveResourceCount`,
@@ -95,4 +118,7 @@ Typical loop: `ProcessInput` → `latch.Push(actions.Update(GetInputSystem()))`;
 
 Design decisions: [ADR 0001 entity model](adr/0001-entity-model.md),
 [ADR 0002 2D physics](adr/0002-physics2d.md), [ADR 0003 audio](adr/0003-audio.md),
-[ADR 0006 gameplay framework](adr/0006-gameplay-framework.md).
+[ADR 0004 3D rendering](adr/0004-render3d.md),
+[ADR 0005 3D physics and animation](adr/0005-physics-animation3d.md),
+[ADR 0006 gameplay framework](adr/0006-gameplay-framework.md),
+[ADR 0007 developer tools and the 3D slice](adr/0007-developer-tools.md).

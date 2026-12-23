@@ -60,6 +60,7 @@ packaging stability, not by convenience:
 | font8x8_basic | commit `8e279d2d864e79128e96188a6b9526cfa3fbfef9` | Public domain | Vendored under `third_party/font8x8/` | [`third_party/font8x8/README.md`](third_party/font8x8/README.md), [`third_party/font8x8/LICENSE`](third_party/font8x8/LICENSE) |
 | Khronos OpenGL headers | System version used by the platform | MIT | System development package | [`docs/dependency-notices/Khronos.txt`](docs/dependency-notices/Khronos.txt) |
 | OpenGL implementation | System driver / Mesa | Vendor or Mesa licence | System runtime and driver | Not bundled; retain the distributor's notices |
+| Dear ImGui (developer builds only) | v1.91.9b, commit `f5befd2d29e66809cd1110a152e375a7f1981f06` | MIT | Hash-verified FetchContent archive, only with `ENGINE_BUILD_DEVUI=ON` | [`third_party/imgui/README.md`](third_party/imgui/README.md), [`third_party/imgui/LICENSE.txt`](third_party/imgui/LICENSE.txt) |
 
 The source candidate contains the vendored glad, stb_image, picojson, and
 font8x8 sources and no dependency binaries. The engine is built as a static library and
@@ -148,3 +149,28 @@ Installed packages carry libJolt plus its notices. ADR 0005 records the allocato
 jobs and deterministic-build settings. Real physics tests and sanitizer builds
 exercise the library through the engine adapter. The animation fixture and its
 generator are engine-authored MIT content with no external motion/model assets.
+
+## P18 Lantern Yard content
+
+`samples/Scene3D/assets/scene3d/` is engine-authored MIT content produced by
+`samples/Scene3D/tools/generate_assets.py` (deterministic; `--check` detects
+drift): the level scene JSON and synthesized WAV audio. `models/humanoid.gltf`
+is a copy of the engine-authored P17 animation fixture
+(`scripts/generate_animation3d_fixture.py`). `demo.rec` was recorded by the
+`Scene3DPlaythrough --record` autopilot. No external assets are used. The
+Lantern Yard package carries the licences of the code linked into the game
+(glad, stb, picojson, font8x8, miniaudio, cgltf, Jolt) plus the GLFW and
+Khronos notices.
+
+## P19 developer tools (Dear ImGui)
+
+Dear ImGui v1.91.9b, commit `f5befd2d29e66809cd1110a152e375a7f1981f06`, MIT,
+archive SHA256 `85f4ce357df05bcc331b587f01976f47fb55f19fadf477a7907289686bc3f4c8`.
+`cmake/ImGuiDependency.cmake` fetches the unmodified archive only when
+`ENGINE_BUILD_DEVUI=ON` (default OFF); `third_party/imgui/` carries the licence,
+pin and offline instructions. Only the optional `GameEngine::DevUI` target links
+it. The engine library, the installed package and the sample packages contain
+no ImGui code (`scripts/check_no_imgui.py`, run by `scripts/package_sample.py
+--verify`), so shipping builds have no ImGui notice obligation. Developer builds
+that are redistributed must include `third_party/imgui/LICENSE.txt`. The
+bundled ProggyClean font is part of the upstream sources and licence.

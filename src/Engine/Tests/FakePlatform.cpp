@@ -75,6 +75,21 @@ void Resize(Engine::Window &window, int x, int y, int fx, int fy) {
     Resize(static_cast<GLFWwindow *>(window.GetNativeHandle()), x, y, fx, fy);
 }
 void Close(Engine::Window &window) { window.RequestClose(); }
+void Cursor(Engine::Window &window, double x, double y) {
+    auto *w = static_cast<GLFWwindow *>(window.GetNativeHandle());
+    if (w->pos)
+        w->pos(w, x, y);
+}
+void MouseButton(Engine::Window &window, int button, int action) {
+    auto *w = static_cast<GLFWwindow *>(window.GetNativeHandle());
+    if (w->button)
+        w->button(w, button, action, 0);
+}
+void Scroll(Engine::Window &window, double x, double y) {
+    auto *w = static_cast<GLFWwindow *>(window.GetNativeHandle());
+    if (w->scroll)
+        w->scroll(w, x, y);
+}
 void Hotplug(int id, int event) {
     if (joystick)
         joystick(id, event);

@@ -7,6 +7,7 @@
 #include "Engine/Core/Log.hpp"
 #include "Engine/Platform/Window.hpp"
 #include "Engine/Render/Framebuffer.hpp"
+#include "Engine/Render/GpuTimer.hpp"
 #include "Engine/Render/IndexBuffer.hpp"
 #include "Engine/Render/RenderDevice.hpp"
 #include "Engine/Render/Shader.hpp"
@@ -453,6 +454,38 @@ void TestStateAndCounters(Engine::Render::RenderDevice &device) {
 
 } // namespace
 
+// P19: asynchronous GPU frame timer used by the developer overlay.
+void TestGpuTimer(Engine::Render::RenderDevice &device) {
+    const auto before = Engine::Render::RenderDevice::GetLiveResourceCount();
+    {
+        Engine::Render::GpuTimer timer;
+        CHECK_RENDER(!timer.HasResult());
+        timer.Begin(); // invalid timer: no-op
+        timer.End();
+        CHECK_RENDER(timer.Create());
+        CHECK_RENDER(Engine::Render::RenderDevice::GetLiveResourceCount() ==
+                     before + 2 * Engine::Render::GpuTimer::kRing);
+        Engine::Render::Framebuffer target;
+        CHECK_RENDER(target.Create(32, 32));
+        std::vector<unsigned char> pixels;
+        for (int frame = 0; frame < 12 && !timer.HasResult(); ++frame) {
+            timer.Begin();
+            target.Bind();
+            device.SetViewport(0, 0, 32, 32);
+            device.Clear(Engine::Render::Color(0.2f, 0.3f, 0.4f, 1.0f));
+            Engine::Render::Framebuffer::Unbind();
+            timer.End();
+            CHECK_RENDER(target.ReadPixels(pixels)); // forces completion
+        }
+        timer.Begin();
+        timer.End();
+        CHECK_RENDER(timer.HasResult());
+        CHECK_RENDER(timer.GetMilliseconds() >= 0.0 && timer.GetMilliseconds() < 1000.0);
+        CHECK_RENDER(timer.GetResultFrame() >= 1);
+    }
+    CHECK_RENDER(Engine::Render::RenderDevice::GetLiveResourceCount() == before);
+}
+
 int main() {
     if (!HasDisplay()) {
         std::cerr << "SKIP: no DISPLAY or WAYLAND_DISPLAY; run under Xvfb in CI\n";
@@ -484,6 +517,7 @@ int main() {
         TestTexturedQuad(device);
         TestAssetTextureAndRender(device);
         TestStateAndCounters(device);
+        TestGpuTimer(device);
     }
 
     if (Engine::Render::RenderDevice::GetLiveResourceCount() != 0) {
