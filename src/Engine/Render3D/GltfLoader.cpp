@@ -4,6 +4,7 @@
 #include "Validation.hpp"
 #include "cgltf.h"
 #include <algorithm>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -90,6 +91,16 @@ bool Range(std::size_t offset, std::size_t count, std::size_t stride, std::size_
     return count > 0 && offset <= size && element <= size - offset && stride >= element &&
            (count - 1) <= (size - offset - element) / stride;
 }
+bool SparseIndexType(cgltf_component_type type) {
+    return type == cgltf_component_type_r_8u || type == cgltf_component_type_r_16u ||
+           type == cgltf_component_type_r_32u;
+}
+std::uint64_t ReadSparseIndex(const unsigned char *data, std::size_t size) {
+    std::uint64_t value = 0;
+    for (std::size_t i = 0; i < size; ++i)
+        value |= static_cast<std::uint64_t>(data[i]) << (i * 8);
+    return value;
+}
 void CheckAccessor(const cgltf_accessor &a) {
     const auto component = cgltf_component_size(a.component_type),
                element = cgltf_calc_size(a.type, a.component_type);
@@ -103,7 +114,8 @@ void CheckAccessor(const cgltf_accessor &a) {
     if (a.is_sparse) {
         const auto &sp = a.sparse;
         const auto ic = cgltf_component_size(sp.indices_component_type);
-        Require(sp.count <= a.count && sp.indices_buffer_view && sp.values_buffer_view && ic > 0,
+        Require(sp.count <= a.count && sp.indices_buffer_view && sp.values_buffer_view &&
+                    SparseIndexType(sp.indices_component_type) && ic > 0,
                 "invalid sparse accessor");
         Require(Range(sp.indices_byte_offset, sp.count, ic, ic, sp.indices_buffer_view->size) &&
                     Range(sp.values_byte_offset, sp.count, element, element,
@@ -112,6 +124,23 @@ void CheckAccessor(const cgltf_accessor &a) {
         Require((sp.indices_buffer_view->offset + sp.indices_byte_offset) % ic == 0 &&
                     (sp.values_buffer_view->offset + sp.values_byte_offset) % component == 0,
                 "invalid sparse alignment");
+        // cgltf_accessor_unpack_floats() trusts sparse index values and writes
+        // at element offsets without checking them; validate every index here
+        // before any unpack (glTF requires strictly increasing indices).
+        const auto *view_data = cgltf_buffer_view_data(sp.indices_buffer_view);
+        Require(view_data != nullptr, "invalid sparse indices");
+        const auto *index_data = view_data + sp.indices_byte_offset;
+        std::uint64_t previous = 0;
+        bool have_previous = false;
+        for (std::size_t i = 0; i < static_cast<std::size_t>(sp.count); ++i) {
+            const auto index = ReadSparseIndex(index_data + i * static_cast<std::size_t>(ic),
+                                               static_cast<std::size_t>(ic));
+            Require(index < a.count, "sparse index out of bounds");
+            Require(!have_previous || index > previous,
+                    "sparse indices must be strictly increasing");
+            previous = index;
+            have_previous = true;
+        }
     }
 }
 std::vector<float> Unpack(const cgltf_accessor &a) {

@@ -19,6 +19,8 @@ for name,mutate in [
 ]:
  d=copy.deepcopy(gltf);mutate(d);(mal/(name+'.gltf')).write_text(json.dumps(d))
 (mal/'empty.glb').write_bytes(b'');(mal/'junk.gltf').write_text('{not json}');
+for name,indices in [('sparse-index-range',b'\x03\x01\x02'),('sparse-index-order',b'\x00\x02\x01')]:
+ bad=copy.deepcopy(sparse);bad_data=indices+b'\x00'+binary;bad['buffers'][0]={'byteLength':len(bad_data),'uri':'data:application/octet-stream;base64,'+base64.b64encode(bad_data).decode()};(mal/(name+'.gltf')).write_text(json.dumps(bad))
 
 sparse_indices=copy.deepcopy(gltf)
 data=binary+bytes([0,1,2,0])+struct.pack('<3H',0,1,2)

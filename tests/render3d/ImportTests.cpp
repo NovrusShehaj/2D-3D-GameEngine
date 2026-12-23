@@ -99,6 +99,11 @@ void Imports() {
         CHECK3D(!ok);
         CHECK3D(!error.empty());
     }
+    for (const char *name :
+         {"malformed/sparse-index-range.gltf", "malformed/sparse-index-order.gltf"}) {
+        CHECK3D(!GltfLoader::Load(assets, name, model, error));
+        CHECK3D(error.find("sparse") != std::string::npos);
+    }
     // Deterministic GLB parser mutation corpus; valid mutations may import, but
     // every result must be contained and no sanitizer may report a finding.
     const auto root = std::filesystem::temp_directory_path() / "engine-gltf-corpus";
