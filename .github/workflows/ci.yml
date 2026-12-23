@@ -447,7 +447,8 @@ jobs:
           cmake --preset sanitize -DENGINE_WARNINGS_AS_ERRORS=ON
           cmake --build build/sanitize --target Render3DImportTests Render3DTests \
             Physics3DTests Animation3DTests Animation3DImages AudioTests \
-            JoltBarrierTests --parallel 2
+            VehicleTests AdvancedRenderUnitTests EnvironmentalAudioTests \
+            AdvancedRenderImages IKTests JoltBarrierTests --parallel 2
       - name: Import corpus and image regressions
         run: xvfb-run -a ctest --test-dir build/sanitize -L "render3d|physics3d|animation3d|audio" --output-on-failure --no-tests=error
       - name: Evidence
