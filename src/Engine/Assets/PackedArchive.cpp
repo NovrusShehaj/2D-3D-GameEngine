@@ -17,7 +17,7 @@ bool Name(const std::string &s) {
         s.find(':') != s.npos)
         return false;
     const std::filesystem::path p(s);
-    if (p.is_absolute() || p.filename().empty())
+    if (p.is_absolute() || p.has_root_name() || p.has_root_directory() || p.filename().empty())
         return false;
     for (const auto &part : p)
         if (part == ".." || part == "." || part.empty())
