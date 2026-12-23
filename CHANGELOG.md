@@ -45,6 +45,8 @@ in this file claims that a release has been published.
 - Jobs/async stress, Lua binding/malicious corpus, archive/cell malformed corpus,
   streaming lifecycle/policy/image/fly-through tests, real-hour soak CLI and CI
   dispatch job; whole-suite TSan CI including optional developer tools.
+- `scripts/local_sandbox_gate.py`: local Windows/Linux entry point for the
+  P23-P25 streaming/AI/OpenWorld tests with optional OpenWorld budget smoke.
 
 ### Fixed
 
