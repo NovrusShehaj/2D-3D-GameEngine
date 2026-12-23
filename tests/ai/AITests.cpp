@@ -275,7 +275,7 @@ TrafficNetwork Grid(int n, float spacing) {
             const auto d = Normalize(b - a);
             const Vec3 right{-d.z, 0, d.x};
             TrafficLane lane;
-            lane.points = {a + d * half + right * 2, b - d * half + right * 2};
+            lane.points = decltype(lane.points){a + d * half + right * 2, b - d * half + right * 2};
             lane.speedLimit = 13.9f;
             roads[{i, j}] = static_cast<std::uint32_t>(net.lanes.size());
             net.lanes.push_back(lane);
@@ -290,11 +290,11 @@ TrafficNetwork Grid(int n, float spacing) {
                 const auto p0 = net.lanes[in].points.back(), p1 = net.lanes[out].points.front();
                 const auto mid = (p0 + p1) * .5f;
                 const auto pull = (centre(i) - mid) * .35f;
-                c.points = {p0, mid + pull, p1};
+                c.points = decltype(c.points){p0, mid + pull, p1};
                 const auto din = Normalize(p0 - net.lanes[in].points.front()),
                            dout = Normalize(net.lanes[out].points.back() - p1);
                 c.speedLimit = Dot(din, dout) > .9f ? 10.0f : 6.0f;
-                c.next = {out};
+                c.next = decltype(c.next){out};
                 c.intersection = i;
                 net.lanes[in].next.push_back(static_cast<std::uint32_t>(net.lanes.size()));
                 net.lanes.push_back(c);

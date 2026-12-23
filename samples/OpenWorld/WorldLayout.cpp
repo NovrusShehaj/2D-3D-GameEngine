@@ -352,17 +352,18 @@ AI::TrafficNetwork Layout::Traffic() const {
                 AI::TrafficLane c;
                 if (from == to) { // turnaround loop around the end disc
                     const Vec3 side = p1 - p0;
-                    c.points = {p0, p0 + din * 10, p0 + din * 16 + side * .5f, p1 + din * 10, p1};
+                    c.points = decltype(c.points){p0, p0 + din * 10, p0 + din * 16 + side * .5f,
+                                                  p1 + din * 10, p1};
                 } else {
                     const Vec3 mid = (p0 + p1) * .5f;
-                    c.points = {p0, mid + (node.p - mid) * .35f, p1};
+                    c.points = decltype(c.points){p0, mid + (node.p - mid) * .35f, p1};
                 }
                 for (auto &p : c.points)
                     p.y = float(Height(p.x, p.z));
                 const Vec3 dout =
                     Normalize(net.lanes[out].points[1] - net.lanes[out].points.front());
                 c.speedLimit = Dot(Vec3{din.x, 0, din.z}, Vec3{dout.x, 0, dout.z}) > .9f ? 9 : 5.5f;
-                c.next = {out};
+                c.next = decltype(c.next){out};
                 c.intersection = node.id;
                 net.lanes[in].next.push_back(std::uint32_t(net.lanes.size()));
                 net.lanes.push_back(c);

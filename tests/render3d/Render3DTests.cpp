@@ -133,14 +133,14 @@ void Run(bool update) {
     CHECK3D(!renderer.ReadPixels().empty());
     // Texture origin and sRGB decode: a linear 0.216 sRGB texel, then ACES.
     ModelData textured;
-    textured.meshes = {Quad3D()};
+    textured.meshes = decltype(textured.meshes){Quad3D()};
     Material mat;
     mat.unlit = true;
     mat.textures[0].image = 0;
     mat.textures[0].magFilter = 9728;
     mat.textures[0].minFilter = 9728;
-    textured.materials = {mat};
-    textured.images = {
+    textured.materials = decltype(textured.materials){mat};
+    textured.images = decltype(textured.images){
         {2, 2, {128, 0, 0, 255, 0, 128, 0, 255, 0, 0, 128, 255, 128, 128, 128, 255}}};
     Model textureModel(textured);
     camera = Camera3D{};
@@ -171,8 +171,8 @@ void Run(bool update) {
         v.position = {v.position.x * 4, -0.02f, -v.position.y * 4};
         v.normal = {0, 1, 0};
     }
-    floorData.meshes = {floorMesh};
-    floorData.materials = {white.materials[0]};
+    floorData.meshes = decltype(floorData.meshes){floorMesh};
+    floorData.materials = decltype(floorData.materials){white.materials[0]};
     floorData.materials[0].doubleSided = true;
     Model floor(floorData);
     auto scene = box.Instances();
@@ -277,13 +277,13 @@ void Run(bool update) {
     CHECK3D(Difference(black, renderer.ReadPixels()) > 1);
     // Alpha mask rejection and back-to-front transparent ordering.
     ModelData alpha;
-    alpha.meshes = {Quad3D()};
+    alpha.meshes = decltype(alpha.meshes){Quad3D()};
     Material red;
     red.unlit = true;
     red.baseColor = {1, 0, 0, .5f};
     red.alphaMode = AlphaMode::Mask;
     red.alphaCutoff = .6f;
-    alpha.materials = {red};
+    alpha.materials = decltype(alpha.materials){red};
     Model masked(alpha);
     camera = Camera3D{};
     settings.skybox = false;

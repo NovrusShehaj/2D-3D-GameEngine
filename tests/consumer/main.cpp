@@ -54,8 +54,8 @@ int main() {
     // from the installed static library.
     Engine::Navigation::NavMesh nav;
     Engine::Navigation::TileGeometry ground;
-    ground.vertices = {{-4, 0, -4}, {36, 0, -4}, {36, 0, 36}, {-4, 0, 36}};
-    ground.indices = {0, 2, 1, 0, 3, 2};
+    ground.vertices = decltype(ground.vertices){{-4, 0, -4}, {36, 0, -4}, {36, 0, 36}, {-4, 0, 36}};
+    ground.indices = decltype(ground.indices){0, 2, 1, 0, 3, 2};
     const auto tile = Engine::Navigation::BuildTile(nav.GetConfig(), {0, 0}, ground);
     const bool added = tile.tile && nav.AddTile(tile.tile);
     const auto path = nav.FindPath({2, 0, 2}, {28, 0, 28});

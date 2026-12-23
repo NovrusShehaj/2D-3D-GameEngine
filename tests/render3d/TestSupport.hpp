@@ -28,7 +28,7 @@ inline Engine::Render3D::MeshData Quad3D() {
         v.normal = {0, 0, 1};
         q.bounds.Include(v.position);
     }
-    q.indices = {0, 1, 2, 0, 2, 3};
+    q.indices = decltype(q.indices){0, 1, 2, 0, 2, 3};
     return q;
 }
 inline void SavePPM(const std::string &path, int w, int h, const std::vector<unsigned char> &rgba) {
