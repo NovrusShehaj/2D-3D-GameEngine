@@ -1,0 +1,11 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/clang-sanitize
+    Start 24: scripting
+1/1 Test #24: scripting ........................   Passed    0.71 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+scripting    =   0.71 sec*proc (1 test)
+unit         =   0.71 sec*proc (1 test)
+
+Total Test time (real) =   0.72 sec

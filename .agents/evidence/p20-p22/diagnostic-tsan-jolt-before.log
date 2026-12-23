@@ -1,0 +1,168 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/tsan
+      Start  1: engine-tests
+ 1/27 Test  #1: engine-tests .....................   Passed    0.13 sec
+      Start  2: graphics-window-lifecycle
+ 2/27 Test  #2: graphics-window-lifecycle ........   Passed    9.16 sec
+      Start  3: engine-assertion-failure
+ 3/27 Test  #3: engine-assertion-failure .........   Passed    0.01 sec
+      Start  4: render-core
+ 4/27 Test  #4: render-core ......................   Passed    0.17 sec
+      Start  5: devui-headless
+ 5/27 Test  #5: devui-headless ...................   Passed    4.06 sec
+      Start  6: devui-scene3d-inspector
+ 6/27 Test  #6: devui-scene3d-inspector ..........   Passed    0.54 sec
+      Start  7: devui-render
+ 7/27 Test  #7: devui-render .....................   Passed    0.64 sec
+      Start  8: hot-reload-graphics
+ 8/27 Test  #8: hot-reload-graphics ..............   Passed    0.20 sec
+      Start  9: render2d-core
+ 9/27 Test  #9: render2d-core ....................   Passed    0.25 sec
+      Start 10: physics2d
+10/27 Test #10: physics2d ........................   Passed   17.01 sec
+      Start 11: audio
+11/27 Test #11: audio ............................   Passed    0.81 sec
+      Start 12: platformer-playthrough
+12/27 Test #12: platformer-playthrough ...........   Passed  106.03 sec
+      Start 13: tutorial-snippets
+13/27 Test #13: tutorial-snippets ................   Passed    0.03 sec
+      Start 14: tutorial-platformer-smoke
+14/27 Test #14: tutorial-platformer-smoke ........   Passed    0.66 sec
+      Start 15: tutorial-3d-smoke
+15/27 Test #15: tutorial-3d-smoke ................   Passed   44.39 sec
+      Start 16: platformer-replay-graphics
+16/27 Test #16: platformer-replay-graphics .......   Passed   52.58 sec
+      Start 17: scene3d-playthrough
+17/27 Test #17: scene3d-playthrough ..............***Failed   55.40 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=376821)
+  Write of size 4 at 0x7f48615bd1c0 by main thread:
+    #0 std::__atomic_base<unsigned int>::__atomic_base(unsigned int) /usr/include/c++/16/bits/atomic_base.h:375 (Scene3DPlaythrough+0xb172e) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #1 std::atomic<unsigned int>::atomic(unsigned int) /usr/include/c++/16/atomic:898 (Scene3DPlaythrough+0xae76b) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #2 JPH::PhysicsUpdateContext::Step::Step() /tmp/p16-jolt/Build/../Jolt/Physics/PhysicsUpdateContext.h:57 (Scene3DPlaythrough+0x4dfc08) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #3 JPH::Array<JPH::PhysicsUpdateContext::Step, JPH::STLTempAllocator<JPH::PhysicsUpdateContext::Step> >::resize(unsigned long) /tmp/p16-jolt/Build/../Jolt/Core/Array.h:204 (Scene3DPlaythrough+0x4dff87) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #4 JPH::PhysicsSystem::Update(float, int, JPH::TempAllocator*, JPH::JobSystem*) /tmp/p16-jolt/Jolt/Physics/PhysicsSystem.cpp:228 (Scene3DPlaythrough+0x4c32a6) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #5 Engine::Physics3D::World::Step() /home/nov/Github/2D-3D-GameEngine/src/Engine/Physics3D/World.cpp:504 (Scene3DPlaythrough+0xa4da2) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #6 Lantern::Game::Impl::SimulatePlay(float) /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:987 (Scene3DPlaythrough+0x5ea27) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #7 FixedUpdate /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1404 (Scene3DPlaythrough+0x65900) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #8 Engine::Gameplay::GameStateStack::FixedUpdate(float) /home/nov/Github/2D-3D-GameEngine/src/Engine/Gameplay/GameStateStack.cpp:109 (Scene3DPlaythrough+0x12759d) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #9 Lantern::Game::FixedUpdate(float) /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1548 (Scene3DPlaythrough+0x674be) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #10 FixedUpdate /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:133 (Scene3DPlaythrough+0x2f091) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #11 Engine::Application::FrameLoop() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:193 (Scene3DPlaythrough+0x188b0a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #12 Engine::Application::Run() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:249 (Scene3DPlaythrough+0x1890e4) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #13 CheckSoak /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:713 (Scene3DPlaythrough+0x37182) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #14 main /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:753 (Scene3DPlaythrough+0x37f37) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+
+  Previous atomic read of size 4 at 0x7f48615bd1c0 by thread T66:
+    #0 std::__atomic_base<unsigned int>::load(std::memory_order) const /usr/include/c++/16/bits/atomic_base.h:518 (Scene3DPlaythrough+0x3616ae) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #1 std::__atomic_base<unsigned int>::operator unsigned int() const /usr/include/c++/16/bits/atomic_base.h:378 (Scene3DPlaythrough+0x3616ae)
+    #2 JPH::PhysicsSystem::JobContactRemovedCallbacks(JPH::PhysicsUpdateContext::Step const*) /tmp/p16-jolt/Jolt/Physics/PhysicsSystem.cpp:2461 (Scene3DPlaythrough+0x4cfeff) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #3 operator() /tmp/p16-jolt/Jolt/Physics/PhysicsSystem.cpp:426 (Scene3DPlaythrough+0x4c2436) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #4 __invoke_impl<void, JPH::PhysicsSystem::Update(float, int, JPH::TempAllocator*, JPH::JobSystem*)::<lambda()>&> /usr/include/c++/16/bits/invoke.h:63 (Scene3DPlaythrough+0x4d956a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #5 __invoke_r<void, JPH::PhysicsSystem::Update(float, int, JPH::TempAllocator*, JPH::JobSystem*)::<lambda()>&> /usr/include/c++/16/bits/invoke.h:113 (Scene3DPlaythrough+0x4d6eac) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #6 _M_invoke /usr/include/c++/16/bits/std_function.h:295 (Scene3DPlaythrough+0x4d4776) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #7 std::function<void ()>::operator()() const /usr/include/c++/16/bits/std_function.h:581 (Scene3DPlaythrough+0x510fe) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #8 JPH::JobSystem::Job::Execute() /tmp/p16-jolt/Build/../Jolt/Core/JobSystem.h:245 (Scene3DPlaythrough+0x3605cb) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #9 JPH::JobSystemThreadPool::ThreadMain(int) /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:336 (Scene3DPlaythrough+0x35fad6) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #10 operator() /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:61 (Scene3DPlaythrough+0x35f0e4) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #11 __invoke_impl<void, JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > /usr/include/c++/16/bits/invoke.h:63 (Scene3DPlaythrough+0x36007a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #12 __invoke<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > /usr/include/c++/16/bits/invoke.h:98 (Scene3DPlaythrough+0x36000f) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #13 _M_invoke<0> /usr/include/c++/16/bits/std_thread.h:303 (Scene3DPlaythrough+0x35ff9f) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #14 operator() /usr/include/c++/16/bits/std_thread.h:310 (Scene3DPlaythrough+0x35ff63) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #15 _M_run /usr/include/c++/16/bits/std_thread.h:255 (Scene3DPlaythrough+0x35ff37) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #16 <null> <null> (libstdc++.so.6+0xea858) (BuildId: 5b8d3de442de987b24d0e3679533068f2ae62497)
+
+  Location is heap block of size 16777216 at 0x7f48615bc000 allocated by main thread:
+    #0 malloc <null> (libtsan.so.2+0x95039) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 AllocateImpl /tmp/p16-jolt/Jolt/Core/Memory.cpp:25 (Scene3DPlaythrough+0x366c0b) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #2 JPH::TempAllocatorImpl::TempAllocatorImpl(unsigned long) /tmp/p16-jolt/Jolt/Core/TempAllocator.h:45 (Scene3DPlaythrough+0xaf3c2) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #3 Engine::Physics3D::World::Impl::Impl(Engine::Physics3D::WorldConfig) /home/nov/Github/2D-3D-GameEngine/src/Engine/Physics3D/World.cpp:216 (Scene3DPlaythrough+0xb531d) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #4 std::__detail::_MakeUniq<Engine::Physics3D::World::Impl>::__single_object std::make_unique<Engine::Physics3D::World::Impl, Engine::Physics3D::WorldConfig&>(Engine::Physics3D::WorldConfig&) /usr/include/c++/16/bits/unique_ptr.h:1105 (Scene3DPlaythrough+0xba0a9) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #5 Engine::Physics3D::World::World(Engine::Physics3D::WorldConfig) /home/nov/Github/2D-3D-GameEngine/src/Engine/Physics3D/World.cpp:267 (Scene3DPlaythrough+0xa12cb) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #6 Level /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:443 (Scene3DPlaythrough+0x57e1a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #7 make_unique<Lantern::Level, Lantern::(anonymous namespace)::LevelLayout> /usr/include/c++/16/bits/unique_ptr.h:1105 (Scene3DPlaythrough+0x6a746) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #8 BuildLevel /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:696 (Scene3DPlaythrough+0x5a29a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #9 Lantern::Game::Impl::StartRun(Engine::Gameplay::SaveData const*) /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:830 (Scene3DPlaythrough+0x5bce3) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #10 OnEnter /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1396 (Scene3DPlaythrough+0x6574e) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #11 Engine::Gameplay::GameStateStack::ApplyPending() /home/nov/Github/2D-3D-GameEngine/src/Engine/Gameplay/GameStateStack.cpp:93 (Scene3DPlaythrough+0x127420) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #12 Engine::Gameplay::GameStateStack::FixedUpdate(float) /home/nov/Github/2D-3D-GameEngine/src/Engine/Gameplay/GameStateStack.cpp:114 (Scene3DPlaythrough+0x1275eb) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #13 Lantern::Game::FixedUpdate(float) /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1548 (Scene3DPlaythrough+0x674be) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #14 FixedUpdate /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:133 (Scene3DPlaythrough+0x2f091) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #15 Engine::Application::FrameLoop() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:193 (Scene3DPlaythrough+0x188b0a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #16 Engine::Application::Run() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:249 (Scene3DPlaythrough+0x1890e4) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #17 CheckSoak /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:713 (Scene3DPlaythrough+0x37182) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #18 main /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:753 (Scene3DPlaythrough+0x37f37) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+
+  Thread T66 'Worker 1' (tid=378556, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xea961) (BuildId: 5b8d3de442de987b24d0e3679533068f2ae62497)
+    #2 emplace_back<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > /tmp/p16-jolt/Build/../Jolt/Core/Array.h:379 (Scene3DPlaythrough+0x35fc2d) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #3 JPH::JobSystemThreadPool::StartThreads(int) /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:61 (Scene3DPlaythrough+0x35f293) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #4 JPH::JobSystemThreadPool::Init(unsigned int, unsigned int, int) /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:30 (Scene3DPlaythrough+0x35ef3f) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #5 JPH::JobSystemThreadPool::JobSystemThreadPool(unsigned int, unsigned int, int) /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:35 (Scene3DPlaythrough+0x35f077) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #6 Engine::Physics3D::World::Impl::Impl(Engine::Physics3D::WorldConfig) /home/nov/Github/2D-3D-GameEngine/src/Engine/Physics3D/World.cpp:216 (Scene3DPlaythrough+0xb534b) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #7 std::__detail::_MakeUniq<Engine::Physics3D::World::Impl>::__single_object std::make_unique<Engine::Physics3D::World::Impl, Engine::Physics3D::WorldConfig&>(Engine::Physics3D::WorldConfig&) /usr/include/c++/16/bits/unique_ptr.h:1105 (Scene3DPlaythrough+0xba0a9) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #8 Engine::Physics3D::World::World(Engine::Physics3D::WorldConfig) /home/nov/Github/2D-3D-GameEngine/src/Engine/Physics3D/World.cpp:267 (Scene3DPlaythrough+0xa12cb) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #9 Level /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:443 (Scene3DPlaythrough+0x57e1a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #10 make_unique<Lantern::Level, Lantern::(anonymous namespace)::LevelLayout> /usr/include/c++/16/bits/unique_ptr.h:1105 (Scene3DPlaythrough+0x6a746) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #11 BuildLevel /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:696 (Scene3DPlaythrough+0x5a29a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #12 Lantern::Game::Impl::StartRun(Engine::Gameplay::SaveData const*) /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:830 (Scene3DPlaythrough+0x5bce3) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #13 OnEnter /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1396 (Scene3DPlaythrough+0x6574e) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #14 Engine::Gameplay::GameStateStack::ApplyPending() /home/nov/Github/2D-3D-GameEngine/src/Engine/Gameplay/GameStateStack.cpp:93 (Scene3DPlaythrough+0x127420) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #15 Engine::Gameplay::GameStateStack::FixedUpdate(float) /home/nov/Github/2D-3D-GameEngine/src/Engine/Gameplay/GameStateStack.cpp:114 (Scene3DPlaythrough+0x1275eb) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #16 Lantern::Game::FixedUpdate(float) /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1548 (Scene3DPlaythrough+0x674be) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #17 FixedUpdate /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:133 (Scene3DPlaythrough+0x2f091) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #18 Engine::Application::FrameLoop() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:193 (Scene3DPlaythrough+0x188b0a) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #19 Engine::Application::Run() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:249 (Scene3DPlaythrough+0x1890e4) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #20 CheckSoak /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:713 (Scene3DPlaythrough+0x37182) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+    #21 main /home/nov/Github/2D-3D-GameEngine/tests/scene3d/PlaythroughTest.cpp:753 (Scene3DPlaythrough+0x37f37) (BuildId: 78a566253e9db904d86e58c8ff5bc11dce6be57a)
+
+SUMMARY: ThreadSanitizer: data race /tmp/p16-jolt/Build/../Jolt/Physics/PhysicsUpdateContext.h:57 in JPH::PhysicsUpdateContext::Step::Step()
+==================
+
+      Start 18: scene3d-replay-graphics
+18/27 Test #18: scene3d-replay-graphics ..........   Passed  231.00 sec
+      Start 19: animation3d-images
+19/27 Test #19: animation3d-images ...............   Passed    0.71 sec
+      Start 20: animation3d
+20/27 Test #20: animation3d ......................   Passed    0.04 sec
+      Start 21: physics3d
+21/27 Test #21: physics3d ........................   Passed    4.15 sec
+      Start 22: render3d-import
+22/27 Test #22: render3d-import ..................   Passed    1.77 sec
+      Start 23: render3d-images
+23/27 Test #23: render3d-images ..................   Passed    2.84 sec
+      Start 24: jobs-async
+24/27 Test #24: jobs-async .......................   Passed    0.31 sec
+      Start 25: world-streaming
+25/27 Test #25: world-streaming ..................   Passed    4.44 sec
+      Start 26: scripting
+26/27 Test #26: scripting ........................   Passed    0.51 sec
+      Start 27: streaming-images
+27/27 Test #27: streaming-images .................   Passed    0.38 sec
+
+96% tests passed, 1 tests failed out of 27
+
+Label Time Summary:
+animation3d    =   0.75 sec*proc (2 tests)
+audio          =   0.81 sec*proc (1 test)
+devui          =   5.24 sec*proc (3 tests)
+docs           =   0.03 sec*proc (1 test)
+graphics       = 342.98 sec*proc (12 tests)
+hotreload      =   0.20 sec*proc (1 test)
+jobs           =   0.69 sec*proc (2 tests)
+physics2d      =  17.01 sec*proc (1 test)
+physics3d      =   4.15 sec*proc (1 test)
+platformer     = 159.28 sec*proc (3 tests)
+render         =   0.17 sec*proc (1 test)
+render2d       =   0.25 sec*proc (1 test)
+render3d       =   4.61 sec*proc (2 tests)
+scene3d        = 331.33 sec*proc (4 tests)
+scripting      =   0.51 sec*proc (1 test)
+streaming      =   5.13 sec*proc (3 tests)
+unit           = 195.24 sec*proc (15 tests)
+
+Total Test time (real) = 538.23 sec
+
+The following tests FAILED:
+	 17 - scene3d-playthrough (Failed)                      scene3d unit
+Errors while running CTest

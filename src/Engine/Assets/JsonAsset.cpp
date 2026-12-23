@@ -29,19 +29,33 @@ JsonAsset &JsonAsset::operator=(JsonAsset &&other) noexcept {
     return *this;
 }
 
-bool JsonAsset::Parse(std::string_view text, std::string &error) {
+bool JsonAsset::Parse(std::string_view text, std::string &error, std::size_t maxDecodedBytes) {
     if (!m_Impl) {
         m_Impl = std::make_unique<Impl>();
     }
     m_Impl->values.clear();
     m_Impl->valid = false;
-    if (!Detail::ParseJson(text, m_Impl->values, error)) {
+    if (!Detail::ParseJson(text, m_Impl->values, error, maxDecodedBytes)) {
         m_Impl->values.clear();
+        return false;
+    }
+    if (GetMemoryBytes() > maxDecodedBytes) {
+        m_Impl->values.clear();
+        error = "JSON retained payload exceeds budget";
         return false;
     }
     m_Impl->valid = true;
     error.clear();
     return true;
+}
+
+std::size_t JsonAsset::GetMemoryBytes() const noexcept {
+    std::size_t bytes = sizeof(JsonAsset) + sizeof(Impl);
+    if (m_Impl)
+        for (const auto &[key, value] : m_Impl->values)
+            bytes += sizeof(Detail::JsonMap::value_type) + 4 * sizeof(void *) + key.capacity() + 1 +
+                     value.string.capacity() + 1;
+    return bytes;
 }
 
 bool JsonAsset::IsValid() const noexcept { return m_Impl != nullptr && m_Impl->valid; }

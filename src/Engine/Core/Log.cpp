@@ -2,8 +2,11 @@
 // P03: the only engine source that writes directly to stderr (the default sink).
 #include "Engine/Core/Log.hpp"
 
+#include <atomic>
 #include <cstdlib>
 #include <iostream>
+#include <memory>
+#include <mutex>
 
 #if (defined(__unix__) || defined(__APPLE__)) && __has_include(<execinfo.h>)
 #define ENGINE_HAS_BACKTRACE 1
@@ -16,13 +19,18 @@ namespace {
 
 // Function-local state avoids static-initialization-order issues if an
 // Application or logger user is constructed before main.
-Level &LevelState() noexcept {
-    static Level level = Level::Info;
+std::atomic<Level> &LevelState() noexcept {
+    static std::atomic<Level> level{Level::Info};
     return level;
 }
 
-Sink &SinkState() noexcept {
-    static Sink sink;
+std::recursive_mutex &SinkMutex() {
+    static std::recursive_mutex mutex;
+    return mutex;
+}
+
+std::shared_ptr<Sink> &SinkState() noexcept {
+    static std::shared_ptr<Sink> sink;
     return sink;
 }
 
@@ -46,6 +54,7 @@ const char *LevelName(Level level) noexcept {
 
 void DefaultSink(Level level, std::string_view message) noexcept {
     try {
+        std::lock_guard<std::recursive_mutex> lock(SinkMutex());
         std::cerr << '[' << LevelName(level) << "] " << message << '\n';
     } catch (...) {
         // stderr is best-effort; diagnostics never throw.
@@ -54,17 +63,18 @@ void DefaultSink(Level level, std::string_view message) noexcept {
 
 } // namespace
 
-void SetLevel(Level level) noexcept { LevelState() = level; }
+void SetLevel(Level level) noexcept { LevelState().store(level, std::memory_order_relaxed); }
 
-Level GetLevel() noexcept { return LevelState(); }
+Level GetLevel() noexcept { return LevelState().load(std::memory_order_relaxed); }
 
 bool ShouldLog(Level level) noexcept {
-    return static_cast<int>(level) >= static_cast<int>(LevelState());
+    return static_cast<int>(level) >= static_cast<int>(GetLevel());
 }
 
 void SetSink(Sink sink) noexcept {
     try {
-        SinkState() = std::move(sink);
+        std::lock_guard<std::recursive_mutex> lock(SinkMutex());
+        SinkState() = sink ? std::make_shared<Sink>(std::move(sink)) : std::shared_ptr<Sink>{};
     } catch (...) {
         // Keep the previous sink; a failed diagnostic setup must not throw.
     }
@@ -77,8 +87,11 @@ void Write(Level level, std::string_view message) noexcept {
         return;
     }
     try {
-        if (SinkState()) {
-            SinkState()(level, message);
+        std::lock_guard<std::recursive_mutex> lock(SinkMutex());
+        // Keep the callback alive if it replaces itself reentrantly.
+        const auto sink = SinkState();
+        if (sink) {
+            (*sink)(level, message);
         } else {
             DefaultSink(level, message);
         }

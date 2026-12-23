@@ -1,0 +1,77 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/clang-debug
+      Start  1: engine-tests
+ 1/27 Test  #1: engine-tests .....................   Passed    0.04 sec
+      Start  2: graphics-window-lifecycle
+ 2/27 Test  #2: graphics-window-lifecycle ........   Passed   12.58 sec
+      Start  3: engine-assertion-failure
+ 3/27 Test  #3: engine-assertion-failure .........   Passed    0.18 sec
+      Start  4: render-core
+ 4/27 Test  #4: render-core ......................   Passed    0.20 sec
+      Start  5: hot-reload-graphics
+ 5/27 Test  #5: hot-reload-graphics ..............   Passed    0.21 sec
+      Start  6: render2d-core
+ 6/27 Test  #6: render2d-core ....................   Passed    0.29 sec
+      Start  7: physics2d
+ 7/27 Test  #7: physics2d ........................   Passed    8.66 sec
+      Start  8: audio
+ 8/27 Test  #8: audio ............................   Passed    0.31 sec
+      Start  9: platformer-playthrough
+ 9/27 Test  #9: platformer-playthrough ...........   Passed   38.33 sec
+      Start 10: tutorial-snippets
+10/27 Test #10: tutorial-snippets ................   Passed    0.07 sec
+      Start 11: tutorial-platformer-smoke
+11/27 Test #11: tutorial-platformer-smoke ........   Passed    0.46 sec
+      Start 12: tutorial-3d-smoke
+12/27 Test #12: tutorial-3d-smoke ................   Passed   50.75 sec
+      Start 13: platformer-replay-graphics
+13/27 Test #13: platformer-replay-graphics .......   Passed   52.42 sec
+      Start 14: scene3d-playthrough
+14/27 Test #14: scene3d-playthrough ..............   Passed   17.89 sec
+      Start 15: scene3d-replay-graphics
+15/27 Test #15: scene3d-replay-graphics ..........   Passed  181.50 sec
+      Start 16: animation3d-images
+16/27 Test #16: animation3d-images ...............   Passed    0.75 sec
+      Start 17: animation3d
+17/27 Test #17: animation3d ......................   Passed    0.02 sec
+      Start 18: physics3d
+18/27 Test #18: physics3d ........................   Passed    1.36 sec
+      Start 19: render3d-import
+19/27 Test #19: render3d-import ..................   Passed    0.67 sec
+      Start 20: render3d-images
+20/27 Test #20: render3d-images ..................   Passed    1.80 sec
+      Start 21: jobs-async
+21/27 Test #21: jobs-async .......................   Passed    0.26 sec
+      Start 22: world-streaming
+22/27 Test #22: world-streaming ..................   Passed    3.96 sec
+      Start 23: streaming-policy
+23/27 Test #23: streaming-policy .................   Passed    0.02 sec
+      Start 24: scripting
+24/27 Test #24: scripting ........................   Passed    0.24 sec
+      Start 25: streaming-images
+25/27 Test #25: streaming-images .................   Passed    0.48 sec
+      Start 26: jolt-completion-barrier
+26/27 Test #26: jolt-completion-barrier ..........   Passed    1.28 sec
+      Start 27: streaming-flythrough
+27/27 Test #27: streaming-flythrough .............   Passed   58.25 sec
+
+100% tests passed out of 27
+
+Label Time Summary:
+animation3d    =   0.77 sec*proc (2 tests)
+audio          =   0.31 sec*proc (1 test)
+docs           =   0.07 sec*proc (1 test)
+graphics       = 359.68 sec*proc (12 tests)
+hotreload      =   0.21 sec*proc (1 test)
+jobs           =   2.02 sec*proc (3 tests)
+physics2d      =   8.66 sec*proc (1 test)
+physics3d      =   2.64 sec*proc (2 tests)
+platformer     =  91.20 sec*proc (3 tests)
+render         =   0.20 sec*proc (1 test)
+render2d       =   0.29 sec*proc (1 test)
+render3d       =   2.47 sec*proc (2 tests)
+scene3d        = 250.14 sec*proc (3 tests)
+scripting      =   0.24 sec*proc (1 test)
+streaming      =  62.98 sec*proc (5 tests)
+unit           =  73.30 sec*proc (15 tests)
+
+Total Test time (real) = 433.01 sec

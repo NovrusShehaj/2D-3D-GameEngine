@@ -21,3 +21,23 @@ stream/file deserializers. Malformed glTF is handled by the bounded cgltf path.
 This records the integration review, not a claim of a complete upstream security
 audit. Jolt source changes/upgrades require a pin/hash/notice update and real
 physics/sanitizer regressions.
+
+## P20 job-completion backport
+
+The physics archive remains pinned to 5.6.0. `compat/Jolt/Core/JobSystem.h`
+backports the job publication/lifetime fix from upstream v5.7.0 (Git blob
+`a89c5f716e8f29adba0f8d165fc90a8d280bebf1`): release/acquire when registering a
+barrier after a job completes, completion-state release/acquire, and destruction
+of captured job state before completion is published. The 5.6 solver is unchanged.
+A whole-suite TSan run exposed reuse of PhysicsUpdateContext::Step storage without
+a happens-before edge from an already-finished contact callback. This patch fixes
+the synchronization, rather than suppressing the report or disabling Jolt jobs.
+
+Provenance: https://github.com/jrouwe/JoltPhysics/blob/v5.7.0/Jolt/Core/JobSystem.h
+The minimal diff is `job-barrier-backport.patch`; the overlay checksum is in
+`compat/SHA256SUMS`. CMake checks the original header's SHA256 and puts the
+reviewed overlay first for Jolt and its private engine adapter. The caller's
+source tree is never modified. Source packages include the overlay; installed
+packages contain the already-compiled static library and these notices. Public
+consumers still require no Jolt headers. This is a documented local modification,
+not a claim that the compiled dependency is entirely upstream-unmodified.

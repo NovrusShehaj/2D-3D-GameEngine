@@ -24,6 +24,10 @@ class RenderDevice;
 }
 
 namespace Engine::Assets {
+class AsyncAssetLoader;
+namespace Detail {
+struct DecodedAsset;
+}
 
 class AssetManager {
   public:
@@ -51,8 +55,12 @@ class AssetManager {
 
     template <typename T> AssetHandle<T> Load(std::string_view relativePath) {
         static_assert(std::is_same_v<T, TextureAsset> || std::is_same_v<T, TextAsset> ||
-                          std::is_same_v<T, JsonAsset> || std::is_same_v<T, AudioAsset>,
+                          std::is_same_v<T, JsonAsset> || std::is_same_v<T, AudioAsset> ||
+                          std::is_same_v<T, ModelAsset>,
                       "unsupported asset type");
+        const auto cached = FindCached(relativePath, typeid(T));
+        if (cached.index != 0)
+            return AssetHandle<T>(cached.index, cached.generation);
         RawHandle raw;
         if constexpr (std::is_same_v<T, TextureAsset>) {
             raw = LoadTexture(relativePath);
@@ -60,6 +68,8 @@ class AssetManager {
             raw = LoadText(relativePath);
         } else if constexpr (std::is_same_v<T, AudioAsset>) {
             raw = LoadAudio(relativePath);
+        } else if constexpr (std::is_same_v<T, ModelAsset>) {
+            raw = LoadModel(relativePath);
         } else {
             raw = LoadJson(relativePath);
         }
@@ -117,12 +127,16 @@ class AssetManager {
     static std::filesystem::path ResolveRoot();
 
   private:
+    friend class AsyncAssetLoader;
     struct Impl;
     struct RawHandle {
         std::uint32_t index = 0;
         std::uint32_t generation = 0;
     };
 
+    RawHandle FindCached(std::string_view path, std::type_index type);
+    RawHandle CommitDecoded(std::string_view path, Detail::DecodedAsset decoded);
+    RawHandle LoadModel(std::string_view path);
     RawHandle LoadTexture(std::string_view relativePath);
     RawHandle LoadText(std::string_view relativePath);
     RawHandle LoadAudio(std::string_view relativePath);

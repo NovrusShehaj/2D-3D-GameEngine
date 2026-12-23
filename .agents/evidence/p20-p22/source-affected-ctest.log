@@ -1,0 +1,27 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/p20-source-validation/release
+    Start 21: jobs-async
+1/7 Test #21: jobs-async .......................   Passed    0.19 sec
+    Start 22: world-streaming
+2/7 Test #22: world-streaming ..................   Passed    3.12 sec
+    Start 23: streaming-policy
+3/7 Test #23: streaming-policy .................   Passed    0.01 sec
+    Start 24: scripting
+4/7 Test #24: scripting ........................   Passed    0.06 sec
+    Start 25: streaming-images
+5/7 Test #25: streaming-images .................   Passed    0.53 sec
+    Start 26: jolt-completion-barrier
+6/7 Test #26: jolt-completion-barrier ..........   Passed    1.14 sec
+    Start 27: streaming-flythrough
+7/7 Test #27: streaming-flythrough .............   Passed   52.84 sec
+
+100% tests passed out of 7
+
+Label Time Summary:
+graphics     =  53.37 sec*proc (2 tests)
+jobs         =   1.86 sec*proc (3 tests)
+physics3d    =   1.14 sec*proc (1 test)
+scripting    =   0.06 sec*proc (1 test)
+streaming    =  56.69 sec*proc (5 tests)
+unit         =   4.53 sec*proc (5 tests)
+
+Total Test time (real) =  57.90 sec

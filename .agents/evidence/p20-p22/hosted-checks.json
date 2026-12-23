@@ -1,0 +1,207 @@
+{
+  "sha": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+  "check_runs": [
+    {
+      "name": "world streaming (two-hour soak)",
+      "status": "completed",
+      "conclusion": "skipped",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:22Z",
+      "annotations": []
+    },
+    {
+      "name": "linux (Debug)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:26Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "linux (Sanitize)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:26Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "linux (Release)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:26Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "windows (MSVC Debug)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:26Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "3D import and images (ASan+UBSan, Mesa)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:25Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "clang (Sanitize)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:25Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "graphics",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:25Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "clang (Debug)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:26Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "macos (AppleClang Debug)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:25Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        },
+        {
+          "level": "notice",
+          "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+        }
+      ]
+    },
+    {
+      "name": "devui (developer build, Mesa)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:25Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "format",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:25Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "whole suite (ThreadSanitizer)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:25Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "3D slice (Release, Mesa)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:26Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "platformer slice (Release, Mesa)",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-11-17T08:27:23Z",
+      "completed_at": "2026-11-17T08:27:25Z",
+      "annotations": [
+        {
+          "level": "failure",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings"
+        }
+      ]
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-11-17T08:27:22Z",
+      "completed_at": "2026-11-17T08:27:23Z",
+      "annotations": []
+    }
+  ]
+}

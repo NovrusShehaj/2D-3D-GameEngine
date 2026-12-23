@@ -51,7 +51,9 @@ void Memory::ResetFrameArena() noexcept {
     }
 }
 
-std::size_t Memory::GetLiveBackingCount() noexcept { return MemoryDetail::liveBackings; }
+std::size_t Memory::GetLiveBackingCount() noexcept {
+    return MemoryDetail::liveBackings.load(std::memory_order_relaxed);
+}
 
 bool Memory::IsInitialized() noexcept { return s_Initialized; }
 } // namespace Engine

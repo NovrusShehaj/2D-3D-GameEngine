@@ -1,0 +1,6 @@
+#include "Engine/Physics3D/World.hpp"
+#include <deque>
+#include <iostream>
+int main(){Engine::Physics3D::World world;Engine::Physics3D::BodyDesc body;std::deque<Engine::Physics3D::BodyId> live;float origin=0;
+for(unsigned i=0;i<30000;++i){if(live.size()>=12){world.RemoveBody(live.front());live.pop_front();}float x=float(i)*32;if(x-origin>2048){world.Rebase({1024,0,0});origin+=1024;}body.pose.position={x-origin,0,64};live.push_back(world.AddBody(body));if(i%1000==0)std::cout<<i<<std::endl;}
+std::cout<<"churn passed\n";}

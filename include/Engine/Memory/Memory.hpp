@@ -14,7 +14,9 @@
 //    it at the start of every frame; allocations made during Initialize are
 //    therefore cleared before the first Update. Use the pool allocator or the
 //    heap for state that must outlive a frame.
-//  * Single-thread ownership: the service is not synchronized.
+//  * The global service and borrowed allocators stay on the main thread.
+//    Workers may own independent allocator instances; they must not borrow the
+//    frame arena or share an allocator without external synchronization.
 #pragma once
 
 #include "LinearAllocator.hpp"
@@ -47,7 +49,7 @@ class Memory {
     // preserved by LinearAllocator::Clear().
     static void ResetFrameArena() noexcept;
 
-    // Diagnostic count of live native backing allocations. Main-thread only.
+    // Atomic diagnostic count, including independent worker-owned allocators.
     static std::size_t GetLiveBackingCount() noexcept;
 
     static bool IsInitialized() noexcept;

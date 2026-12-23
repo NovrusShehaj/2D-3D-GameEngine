@@ -1,0 +1,4 @@
+decoded cpu_bytes=346876 gpu_bytes=231672
+paused streaming/rebase churn passed 30000 body loads without simulation steps
+archive mutations=91 rejected=90 truncations=91
+streaming passed frames=2385 loads=1808 max_resident=10 max_stream_ms=0.299875 actual_seconds=3.00148

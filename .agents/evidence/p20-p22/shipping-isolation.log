@@ -1,0 +1,5 @@
+ok   build/release/libEngine.a: no ImGui symbols
+ok   build/release/OpenWorld: no ImGui symbols
+ok   build/release/Scene3D: no ImGui symbols
+ok   build/release/Platformer2D: no ImGui symbols
+ok   build/devui/libDevUI.a: contains ImGui (control)

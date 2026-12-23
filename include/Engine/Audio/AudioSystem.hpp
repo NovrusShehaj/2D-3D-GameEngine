@@ -32,6 +32,7 @@ class AudioSystem {
     bool Stop(VoiceId voice);
     bool Pause(VoiceId voice, bool paused);
     bool IsPlaying(VoiceId voice) const;
+    bool HasVoice(VoiceId voice) const noexcept;
     void SetVolume(Bus bus, float volume);
     float GetVolume(Bus bus) const;
     void SetFocused(bool focused); // policy: pause all buses without advancing playheads

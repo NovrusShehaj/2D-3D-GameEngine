@@ -1,0 +1,177 @@
+[
+  {
+    "configuration": "debug",
+    "all_passed": true,
+    "tests": 27,
+    "seconds": 292.82,
+    "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "followup": {
+      "source_commit": "6db77ee",
+      "test": "scripting",
+      "all_passed": true,
+      "log": "final-scripting-debug.log"
+    }
+  },
+  {
+    "configuration": "release",
+    "all_passed": true,
+    "tests": 27,
+    "seconds": 174.39,
+    "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "followup": {
+      "source_commit": "6db77ee",
+      "test": "scripting",
+      "all_passed": true,
+      "log": "final-scripting-release.log"
+    }
+  },
+  {
+    "configuration": "sanitize",
+    "all_passed": true,
+    "tests": 27,
+    "seconds": 790.74,
+    "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "followup": {
+      "source_commit": "6db77ee",
+      "test": "scripting",
+      "all_passed": true,
+      "log": "final-scripting-sanitize.log"
+    }
+  },
+  {
+    "configuration": "clang-debug",
+    "all_passed": true,
+    "tests": 27,
+    "seconds": 433.01,
+    "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "followup": {
+      "source_commit": "6db77ee",
+      "test": "scripting",
+      "all_passed": true,
+      "log": "final-scripting-clang-debug.log"
+    }
+  },
+  {
+    "configuration": "clang-sanitize",
+    "all_passed": true,
+    "tests": 27,
+    "seconds": 698.32,
+    "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "followup": {
+      "source_commit": "6db77ee",
+      "test": "scripting",
+      "all_passed": true,
+      "log": "final-scripting-clang-sanitize.log"
+    }
+  },
+  {
+    "configuration": "devui",
+    "all_passed": true,
+    "tests": 30,
+    "seconds": 493.62,
+    "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "followup": {
+      "source_commit": "6db77ee",
+      "test": "scripting",
+      "all_passed": true,
+      "log": "final-scripting-devui.log"
+    }
+  },
+  {
+    "configuration": "devui-clang",
+    "all_passed": true,
+    "tests": 30,
+    "seconds": 262.52,
+    "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "followup": {
+      "source_commit": "6db77ee",
+      "test": "scripting",
+      "all_passed": true,
+      "log": "final-scripting-devui-clang.log"
+    }
+  },
+  {
+    "configuration": "devui-sanitize",
+    "all_passed": true,
+    "tests": 30,
+    "seconds": 566.87,
+    "source_commit": "4ed8d673b224febde6c33f8083a5c14abdd42065",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "followup": {
+      "source_commit": "6db77ee",
+      "test": "scripting",
+      "all_passed": true,
+      "log": "final-scripting-devui-sanitize.log"
+    }
+  },
+  {
+    "configuration": "tsan",
+    "all_passed": true,
+    "tests": 30,
+    "seconds": 545.47,
+    "source_commit": "6db77ee",
+    "environment": {
+      "LIBGL_ALWAYS_SOFTWARE": "1",
+      "LP_NUM_THREADS": "0",
+      "TSAN_OPTIONS": "halt_on_error=1",
+      "ASAN_OPTIONS": "detect_leaks=1",
+      "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+    },
+    "final_audio_cap_regression": "included in final full suite"
+  }
+]

@@ -270,3 +270,25 @@ Once activated, `main` is protected with a pull request requirement, strict requ
 `tests/consumer` supports `-DENGINE_SOURCE=<absolute source root>` for add_subdirectory and otherwise uses find_package(GameEngine). Configure an ordinary Release build, install with `cmake --install <build> --prefix <stage>`, relocate the stage, then set the relocated path in the consumer's CMAKE_PREFIX_PATH alongside its dependency prefix. Build and run `consumer`; no engine source path is allowed in exported usage requirements. Tests are excluded from installed headers.
 
 `python3 scripts/source_archive.py` creates `build/GameEngine-0.1.0-source.tar.gz` from explicit authored roots, including authored files regardless of Git tracking state, excluding .tools/build/.git/audit outputs and local private roots. This is a validation candidate, not an authorized or licensed release. The existing audit evidence is preserved locally. Use the script rather than ad-hoc file lists so removed paths cannot reappear in a candidate.
+
+## Worker and scripting contracts (P20–P22)
+
+[Jobs, scripting and world streaming](jobs-scripting-streaming.md) documents
+ownership, limits, cooking and the reference workload. Logger calls serialize;
+sinks must not block waiting on other logging jobs. Independent allocator
+instances can belong to workers; the global Memory service, frame arena, cache,
+Profiler and scene remain confined to the control thread. Never capture GPU/cache
+objects in decode jobs. A job must not wait for work in its own bounded pool.
+
+Run the whole TSan suite, including DevUI and a real context:
+
+```sh
+cmake -S . -B build/tsan -DCMAKE_BUILD_TYPE=Debug -DENGINE_ENABLE_TSAN=ON -DENGINE_BUILD_DEVUI=ON
+cmake --build build/tsan --parallel 2
+TSAN_OPTIONS=halt_on_error=1 LP_NUM_THREADS=0 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ctest --test-dir build/tsan --output-on-failure --no-tests=error
+```
+
+`LP_NUM_THREADS=0` isolates Mesa's uninstrumented raster queue; engine, Jolt and
+audio workers still run and no reports are suppressed. Keep a separate normal
+driver run for visual validation. The checked Jolt completion overlay is required
+for 5.6.0; do not remove it or suppress that race.

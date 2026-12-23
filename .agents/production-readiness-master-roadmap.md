@@ -189,6 +189,8 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > all 14 jobs refused by Actions billing before any step ran; no hosted pass is
 > claimed. No release tag is made.
 
+> **Phase 20–22 status (2026-11-17): implementation/local acceptance COMPLETE; overall PARTIALLY COMPLETE.** Owner-approved combined branch `feat/production-readiness-p20-p22-jobs-scripting-streaming` is published in [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16), stacked on P18–P19 (#15). P22 approval supplies P20's trigger; Q6 now approves Lua. The owner named this workstation and agreed **128 MiB nominal streamed CPU/GPU asset payloads** and **2 ms main-thread streaming work/frame**. Jobs, async decode/publication, Lua bindings/reload, cooking/archives, streaming volumes, terrain LOD/HLOD/collision and rebasing are implemented. All nine local configurations pass (27 tests, 30 with DevUI/TSan; 255 executions, no skips). Strict hardware-driver captures pass: async peak 1.05574 ms; streaming peak 0.928506 ms and 10,363,896 bytes over 1,201 frames. Installed/source packages pass. The corrected real two-hour soak passes (7,200.02 s / 54,142 loads), as does an additional ASan/UBSan hour (3,600.02 s / 27,072 loads), with zero final cells/reservations/bodies and no native leak findings. A final cached-audio cap fix passes eight focused configurations plus the repeated whole-suite TSan run. [Evidence](evidence/p20-p22/README.md). Gate B is **NOT PASSED**; this request authorizes implementation ahead of that prerequisite, not release or merge. Hosted CI, supported-OS acceptance and review/cooling remain open. See the P20–P22 execution records and ADRs 0008/0009.
+
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
@@ -216,6 +218,10 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P17 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — local pose/image/100-character acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
 | P18 | `feat/production-readiness-p18-p19-slice3d-devtools` | [#15 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15) | Published — Lantern Yard slice, playthrough/soak, Linux package, tutorial/docs complete locally; **PARTIALLY COMPLETE**; Gate B **NOT PASSED** (§12.2) | — | 2026-11-17 |
 | P19 | `feat/production-readiness-p18-p19-slice3d-devtools` | [#15 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/15) | Published — DevUI, profiler, GPU timer, hot reload complete; both variants green locally; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-17 |
+
+| P20 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` | [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16) | Published — implementation/local acceptance **COMPLETE**; overall **PARTIALLY COMPLETE** pending prerequisite/hosted/review gates | — | 2026-11-17 |
+| P21 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` | [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16) | Published — implementation/local acceptance **COMPLETE**; overall **PARTIALLY COMPLETE** pending prerequisite/hosted/review gates | — | 2026-11-17 |
+| P22 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` | [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16) | Published — implementation/local acceptance **COMPLETE**; overall **PARTIALLY COMPLETE** pending prerequisite/hosted/review gates | — | 2026-11-17 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance
@@ -568,7 +574,7 @@ Single thread. One `Application` and one `InputSystem` per process, enforced at 
 | 3D physics | (a) custom; (b) Jolt Physics; (c) Bullet; (d) PhysX | **(b) Jolt** | Writing a robust 3D rigid-body solver, CCD, and vehicle model is years of work and is not this project's differentiator. Jolt is MIT-licensed, actively maintained, deterministic-capable, and includes character and vehicle support. |
 | Audio | (a) custom mixer; (b) miniaudio; (c) OpenAL Soft; (d) FMOD/Wwise | **(b) miniaudio** | Single-file, permissive licence, cross-platform, includes decoding and a mixing graph. |
 | Level editing for Gate A | (a) custom editor; (b) import Tiled maps; (c) LDtk | **(b) Tiled JSON import**; custom editor deferred to P19 | An editor is a product in itself; Gate A needs levels, not an editor. |
-| Scripting | (a) none (C++ only); (b) Lua; (c) C# / other | **(a) through Gate B**; revisit at P21 (Q6) | No evidence yet that iteration speed in C++ is the bottleneck. |
+| Scripting | (a) none (C++ only); (b) Lua; (c) C# / other | **(b) Lua approved in P21 (Q6), 2026-11-17** | Actual LanternGame.cpp Release compile: median 4.473 s (compile only); staged Lua fixture reload 0.045205 ms. Workload/conditions are retained in P21 evidence. ADR 0009 records scope and limits. |
 
 ---
 
@@ -587,7 +593,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Crash diagnostics (stack trace on fatal error) | Basic fatal stack trace where `execinfo.h` exists; no crash dump (P03) | F | P03 |
 | Configurable memory budgets, frame arena | `MemoryConfig` sizes in `Application::Config`; linear frame arena cleared each frame (P03) | F | P03 |
 | Event/message dispatch (resize, focus, device) | Implemented for window resize/framebuffer/focus/close/content-scale through `OnWindowEvent()` (P05); device events remain polled | 2D | P05 verification |
-| Job system / multithreading | Absent | ADV | P20 |
+| Job system / multithreading | P20 bounded FIFO CPU pool, future errors/draining shutdown; scene/render remain confined | ADV | P20 |
 | Windows / macOS support | Platform abstraction and CI job definitions added (P05); jobs not executed | F for outside use | P05 verification |
 
 ### 6.2 2D rendering
@@ -612,7 +618,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Shadows, skybox/IBL, tone mapping, post-processing | P14–P15 implemented; local bias/image checks pass; hosted OS/driver checks open | 3D | P15 |
 | Frustum culling, draw-call and GPU timing | P15 implemented; culling/draw counts, instancing and asynchronous timing tested | 3D | P15 |
 | Reflections, clustered/deferred lighting, GI approximations | Absent | ADV | P24 |
-| LOD, occlusion, instancing at scale, terrain | Absent | ADV | P22 |
+| LOD, occlusion, instancing at scale, terrain | P22 generic LOD selection, terrain LOD/heightfields, one-level static HLOD; occlusion deferred to P24 | ADV | P22 |
 
 ### 6.4 Physics
 
@@ -642,8 +648,8 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Image, shader, font, audio, map loaders | PNG/JPEG, text/shader source, JSON, Tiled map, and built-in bitmap font (P08); WAV/OGG/MP3 added by P11 | 2D | P07, P08, P11 |
 | Model/material import | P14 static glTF/GLB meshes/materials/images/hierarchy implemented; subset/limits documented | 3D | P14 |
 | Hot reload | P19: `AssetManager::Reload` in place (text/JSON/texture/audio), polling `HotReloader`, `WatchShader`, `WatchScene`; GL round-trip and leak tests | OPT (high DX value) | P19 |
-| Offline cooking, packed archives | Absent | 3D / release | P13 (basic pack), P22 |
-| Async/background loading, streaming | Absent | ADV | P20, P22 |
+| Offline cooking, packed archives | P22 deterministic cooker, bounded versioned packed archives and generated terrain cells | 3D / release | P13 (basic pack), P22 |
+| Async/background loading, streaming | P20 CPU decode/owner GPU commits; P22 bounded cell streaming volumes, reservations and telemetry | ADV | P20, P22 |
 
 ### 6.7 Gameplay
 
@@ -655,7 +661,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Save/load, checkpoints | Absent | 2D | P12 |
 | Camera follow, bounds, transitions | Absent | 2D | P12 |
 | Event system for gameplay | Typed EventBus with safe dispatch/unsubscribe (P09) | 2D | P09 |
-| Scripting | Absent | OPT | P21 |
+| Scripting | P21 owner-approved capped Lua with scene/input/audio/physics/read bindings and staged reload | OPT | P21 |
 | AI navigation, behaviours | Absent | ADV | P23 |
 
 ### 6.8 Audio and UI
@@ -677,7 +683,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 
 ### 6.10 Advanced world systems
 
-World partitioning and streaming, LOD/HLOD, terrain, large entity counts, vehicles, traffic/crowd AI, day/night and weather: all absent; all **ADV**; phases P20, P22–P25.
+P20/P22 now implement CPU jobs, async assets, cell partition/streaming, LOD/HLOD, heightfield terrain and rebasing. Advanced entity counts, vehicles, traffic/crowd AI, day/night and weather remain absent (**ADV**, P23–P25). This baseline does not pass Gate C.
 
 ### 6.11 Quality and release infrastructure
 
@@ -730,7 +736,7 @@ Technical debt items are D1–D13 in §3.6. Phase 00 closed R1 and R16; Phase 02
 | **T2 Professional 2D platformer capability** | T1 plus developer tools, hot reload, particles, richer animation, optional rigid bodies | A full multi-level game by a team other than the engine author | P19, parts of P10/P12 follow-ups |
 | **T3 Production-ready 3D foundation** (Gate B) | Mesh/material/lighting/shadows, glTF import, 3D physics and character controller, skeletal animation, 3D audio, inspector | Representative interactive 3D scene | P14–P19 |
 | **T4 Advanced 3D sandbox capability** (Gate C) | Job system, async streaming, world partition, LOD/terrain, vehicles, navigation and AI, advanced lighting, large entity counts | Streaming open-world prototype | P20–P25 |
-| **T5 Long-term optional** | Scripting language, second graphics backend, networking, full level editor, console platforms | — | P21 and beyond; not scheduled |
+| **T5 Optional extensions** | P21 Lua now implemented; second graphics backend, networking, full level editor and console platforms remain future options | Lua binding/reload regression | P21 locally complete; beyond P21 not approved/scheduled |
 
 A T0 or T1 engine must not be described as GTA-scale capable. T4 is a multi-phase research-and-engineering programme whose feasibility depends on team size (Q7).
 
@@ -1577,22 +1583,41 @@ Evidence: [P18–P19](evidence/p18-p19/README.md).
 ### Phase 20 — Job system and asynchronous asset loading
 
 - **Objective:** remove main-thread stalls; prerequisite for streaming. **Priority:** P3. **Class:** advanced.
-- **Current evidence of need:** none yet — **do not start until profiling in P13/P18 shows main-thread load or simulation stalls**, or P22 is approved.
+- **Current evidence of need:** owner explicitly approved P22 on 2026-11-17, satisfying the alternative trigger. No measured pre-P20 simulation/load bottleneck is invented. Gate B remains open; the owner requested implementation ahead of that prerequisite.
 - **Scope:** work-stealing or simple pooled job system; async asset decode with main-thread GPU upload budget per frame; thread-safety audit of logger, asset cache, memory; TSan CI job for the whole suite.
 - **Excluded:** multithreaded rendering, parallel ECS scheduling.
 - **Dependencies:** Gate B.
 - **Verification:** TSan clean; stress tests with randomised load/unload; frame-time capture shows no load hitch above the agreed budget.
-- **Delivery:** branch `feat/production-readiness-p20-jobs-async`, published, one PR.
+- **Delivery (owner override):** combined branch `feat/production-readiness-p20-p22-jobs-scripting-streaming`, published, [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16).
 - **Risk/effort:** Large. Risk: data races — TSan is a hard gate.
+
+#### P20 execution record (2026-11-17): implementation/local acceptance COMPLETE; overall PARTIALLY COMPLETE
+
+- [x] Bounded pooled jobs, future exception propagation, queue rejection and draining shutdown. Jobs cannot block on their own pool.
+- [x] Async text/JSON/image/audio/model CPU decode; owner-only typed cache/GPU publication; cached-hit fast path, cancellation and reference transfer; count/byte/time admission and visible non-preemptible overruns.
+- [x] Thread-safety audit: atomic logger level and serialized persistent sink state; owner-confined cache/global frame arena/profiler; independently owned worker allocators with atomic backing count; thread-local image orientation; bounded JSON/model accounting. Cache generations survive shutdown/reuse.
+- [x] Randomized load/cancel/take/release stress, concurrent logging/allocators/image decode, malformed/deep JSON, cache generations and bounded shutdown tests.
+- [x] Whole-suite TSan CI job including real GL/DevUI/audio/Jolt. Local TSan exposed and fixed Jolt completion publication using the exact upstream backport; unpatched functional regression fails, patched regression and intentional-race detector control pass as expected. Mesa raster workers alone are isolated with `LP_NUM_THREADS=0`; no race suppressions or engine worker disablement.
+- [x] Final **30/30 whole-suite TSan** pass (DevUI/GL/audio/physics included), plus GCC/Clang Debug, Release, ASan/UBSan and DevUI matrix: **255 executions, no skips**. Strict hardware-driver async capture peaks at **1.05574 ms <=2 ms**, 11 publications, zero GPU objects. [Raw evidence](evidence/p20-p22/README.md).
+- [ ] Gate B, hosted execution and review/merge/cooling: open. ADR 0008 and docs/jobs-scripting-streaming.md define limits and ownership.
 
 ### Phase 21 — Scripting / gameplay extension (optional)
 
 - **Objective:** faster gameplay iteration without recompiling. **Priority:** P3. **Class:** optional. Proceed only on an owner decision (Q6) backed by evidence that C++ iteration time is a bottleneck.
-- **Scope (if approved):** ADR (Lua vs. alternatives), bindings for scene/input/audio/physics queries, sandboxing of file and OS access, error containment, hot reload.
+- **Scope (approved 2026-11-17, Q6):** ADR (Lua vs. alternatives), bindings for scene/input/audio/physics queries, sandboxing of file and OS access, error containment, hot reload.
 - **Dependencies:** P09; ideally P19.
 - **Verification:** binding tests; script error cannot crash the host; malicious-script corpus cannot escape the asset root.
-- **Delivery:** branch `feat/production-readiness-p21-scripting`, published, one PR.
+- **Delivery (owner override):** combined branch `feat/production-readiness-p20-p22-jobs-scripting-streaming`, published, [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16).
 - **Risk/effort:** Large.
+
+#### P21 execution record (2026-11-17): implementation/local acceptance COMPLETE; overall PARTIALLY COMPLETE
+
+- [x] Owner explicitly changed Q6 to Lua and requested iteration evidence. Actual C++ gameplay translation-unit compilation measured 4.376–4.623 s (three quieter Release runs, no link/restart time), with Lua source reload measured inside the host. Earlier 8.34–10.69 s compiler measurements under concurrent build load are retained as diagnostics. This is a concrete iteration cost, not a universal language speedup claim.
+- [x] ADR 0009 chooses private Lua 5.5.1 (MIT, official archive SHA256; unmodified vendored source), C++ VM unwinding, owner confinement and a restricted library whitelist.
+- [x] Scene/input/audio/3D physics-query/root-confined read bindings; memory/source/instruction/entity/voice caps, contained errors and staged hot reload. Failed reload preserves live state/resources; successful replacement releases owned entities/voices.
+- [x] Binding checks including explicit destroy/stop, malicious corpus (OS/file/package/load/loop/recursion/memory/path/symlink attempts), stale handles, failed reload and repeated-reload cleanup. The sandbox is a language/API boundary, not process isolation against unknown native VM flaws. Upstream semantic limitations are recorded in THIRD_PARTY.md.
+- [x] Final nine-configuration matrix passes. Cached-audio payload limits also hold after host-side source replacement: the new regression fails against the previous installed library, then passes in all eight GCC/Clang configurations and the final repeated 30-test whole-suite TSan run (`6db77ee`). Final source/relocated-consumer checks pass. Quiet Release gameplay compile: **4.376–4.623 s**, median **4.473 s**, source-only (three runs); in-host Lua reload **0.045205 ms**, **20 malicious cases rejected**, 208 successful loads/reloads, 14,546 retained VM bytes. These are different module workloads, not a universal language speedup. [Evidence](evidence/p20-p22/README.md).
+- [ ] Hosted CI, supported-OS acceptance and review/merge/cooling: open.
 
 ### Phase 22 — Large-world systems: streaming, LOD, terrain
 
@@ -1600,8 +1625,20 @@ Evidence: [P18–P19](evidence/p18-p19/README.md).
 - **Scope:** world partition into cells with streaming volumes and hysteresis; asset cooking and packed archives; mesh LOD and HLOD selection; heightfield terrain with LOD and physics collision; origin rebasing for large coordinates; streaming budgets and telemetry.
 - **Dependencies:** P20, Gate B.
 - **Verification:** automated fly-through with memory ceiling and hitch budget assertions; cell load/unload soak test (hours) with zero leak growth.
-- **Delivery:** branch family `feat/production-readiness-p22a-world-partition`, `p22b-lod`, `p22c-terrain`, each published with its own PR.
+- **Delivery (owner override):** combined branch `feat/production-readiness-p20-p22-jobs-scripting-streaming`, published, [#16 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/16); dependency and feature changes have separate reviewable commits.
 - **Risk/effort:** Very Large.
+
+#### P22 execution record (2026-11-17): implementation/local acceptance COMPLETE; overall PARTIALLY COMPLETE
+
+- [x] Deterministic versioned packed archives and cooker; bounded root-confined inputs, ranges/checksums and two-pass generated publication. `AssetCooker --terrain-grid` produces the own-authored reference world.
+- [x] Cell partition, up to eight XZ volumes, load/unload hysteresis, distance priority, cancellation, failed-cell quarantine, reservations and telemetry; owner backend publication/rebasing.
+- [x] Error-based mesh LOD and hysteresis, one-level static prop HLOD, terrain skirts, full-resolution Jolt heightfield collision, double global coordinates and origin rebasing. Generic arbitrary-mesh simplification/octrees are not implied by this selection baseline.
+- [x] Owner-agreed reference: this Intel i7-8665U/UHD 620 Linux workstation; **128 MiB nominal streamed CPU/GPU/physics payloads plus reservations**, **2 ms/frame main-thread streaming work**. Catalog/STL/driver/OS overhead and unrelated game memory are excluded from that payload ceiling; no total-RSS or hard-real-time promise is made.
+- [x] CPU geometry/collision/rebase and malformed archive/cell checks; small-ceiling/hysteresis/cancel/retry/throwing-backend/quarantine tests; actual async/GPU LOD/HLOD images and fly-through lifecycle checks, including failed initialization before context teardown.
+- [x] Initial long paused soaks exposed Jolt broadphase retired-node exhaustion. A fresh-symbol reproduction identified the out-of-nodes assertion; periodic maintenance fixes it. A 30,000-load paused regression passes. Failed runs are diagnostics, not two-hour passes.
+- [x] Corrected **real two-hour** load/unload/rebase soak from an immutable fingerprinted binary: **7,200.02 s, 355,366 updates, 54,142 loads, exit 0**. Additional **ASan/UBSan 3,600.02 s / 27,072 loads**, exit 0, no sanitizer/leak findings. Both assert zero final resident/pending cells, bytes/reservations and physics bodies; peak 11 cells / 5,519,716 nominal bytes. Monitored RSS plateaus at 42,147,840 bytes (last 60 samples identical); initial 557,056-byte allocator/page warmup is retained. CPU/Jolt soaks are separate from the real-GL fly-through. Stress timing maxima/overruns (25.2871 ms/176 Release; 11.4044 ms/211 ASan) are recorded transparently and are not the strict reference benchmark.
+- [x] Final Release hardware-driver strict-budget fly-through: **1,201 frames, 390 loads, two rebases**, all three terrain LODs plus near/HLOD; peak **0.928506 ms <=2 ms**, **10,363,896 bytes <=128 MiB**, zero bodies/GPU objects at shutdown. Recording and nine-configuration matrix pass ([evidence](evidence/p20-p22/README.md)). Timing overruns during concurrent sanitizer/compiler load remain visible in diagnostic soak logs; the agreed reference workload is measured separately.
+- [ ] Gate B, hosted execution, supported-OS acceptance and review/merge/cooling: open. No Gate C or release claim.
 
 ### Phase 23 — Vehicles, navigation, and AI
 
@@ -1697,9 +1734,9 @@ Every phase (or approved sub-phase) is developed on its own branch, published to
 | P17 | `feat/production-readiness-p16-p17-physics-animation` (owner combined-branch override) |
 | P18 | `feat/production-readiness-p18-p19-slice3d-devtools` (owner combined-branch override) |
 | P19 | `feat/production-readiness-p18-p19-slice3d-devtools` (owner combined-branch override) |
-| P20 | `feat/production-readiness-p20-jobs-async` |
-| P21 | `feat/production-readiness-p21-scripting` |
-| P22 | `feat/production-readiness-p22-world-streaming` |
+| P20 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` (owner combined-branch override) |
+| P21 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` (owner combined-branch override) |
+| P22 | `feat/production-readiness-p20-p22-jobs-scripting-streaming` (owner combined-branch override) |
 | P23 | `feat/production-readiness-p23-vehicles-ai` |
 | P24 | `feat/production-readiness-p24-advanced-rendering` |
 | P25 | `feat/production-readiness-p25-sandbox-gate-c` |
@@ -1881,7 +1918,7 @@ and llvmpipe).
 | C4 | Vehicles | Stability regression scenes pass (speed, jumps, slopes, collisions) |
 | C5 | Navigation and AI | Path correctness tests pass; agreed agent count sustained at target frame time |
 | C6 | Soak | Multi-hour traversal loop: no leak growth, no crash |
-| C7 | Performance | Budgets defined against a named machine and workload before P22 begins; none are proposed here because no evidence supports a number yet |
+| C7 | Performance | Owner agreed this workstation, 128 MiB streamed CPU/GPU payloads and 2 ms main-thread streaming work/frame before P22 implementation. These are P20/P22 workload limits; Gate C full-game/vehicle/AI budgets and acceptance remain open. |
 
 ---
 
@@ -1977,11 +2014,11 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 | Q3 | Dependency policy: vendoring, pinned `FetchContent`, or a package manager? | P02 | **Resolved in P02:** system packages for platform dependencies; vendored small libraries; `FetchContent` pinned to a full commit hash for larger libraries; no floating versions. |
 | Q4 | Target platforms: Linux only, or Linux + Windows + macOS? Any consoles or mobile? | P05 | Linux, Windows, macOS desktop |
 | Q5 | Which licence? (The old README said MIT; nothing was ever granted.) | P02 | **Resolved in P02:** MIT License, copyright (c) 2026 Novrus Shehaj. |
-| Q6 | Is a scripting language wanted? | P21 | No; C++ gameplay only |
+| Q6 | Is a scripting language wanted? | P21 | **Resolved 2026-11-17:** implement Lua and record actual iteration-time evidence (ADR 0009/P21). |
 | Q7 | Team size and weekly capacity? | Scheduling | No calendar estimates |
 | Q8 | Is there a second reviewer for PRs? | P01 | Documented self-review with cooling period |
-| Q9 | Reference machine(s) for performance budgets? | P13 | Budgets recorded as baselines only, not gates |
-| Q10 | Is Gate C a product requirement or an aspiration? | After Gate A | Aspiration; not scheduled |
+| Q9 | Reference machine(s) for performance budgets? | P13/P22 | **P20/P22 resolved 2026-11-17:** this i7-8665U/UHD 620 Linux workstation, 128 MiB streamed payloads and 2 ms main-thread streaming work/frame. Gate A/B frame-time decisions remain open; this does not pass their budgets. |
+| Q10 | Is Gate C a product requirement or an aspiration? | After Gate A | **P22 explicitly approved 2026-11-17.** P23–P25 and overall Gate C remain aspirations, not approved release scope. |
 | Q11 | Is the engine intended for the owner's own games, for outside developers, or as a learning project? | P02 | Outside-usable open-source engine |
 
 ### 15.2 Missing information and validation needed
@@ -2033,3 +2070,7 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 ### Rationale for the sequence
 
 The roadmap moves from *trust* (committed, tested, licensed) to *spine* (diagnostics, fixed step, portable platform) to *capability* (render → assets → 2D → scene → physics → audio → gameplay) to *proof* (Gate A), then repeats capability-and-proof for 3D, and only then considers large-world systems. Each step is the cheapest point at which to do that work and produces something demonstrable. Foundational defects are never deferred behind features, and advanced ambitions are never allowed to masquerade as foundation requirements.
+
+P20–P22 execution update (2026-11-17): implementation is now published in draft PR #16 on the dedicated combined branch. P20–P22 implementation/local acceptance is complete, including the real two-hour and ASan hour soaks, as recorded above. Prerequisite release gates, hosted CI and review are still open. The implementation request does not authorize merging or tagging ahead of those gates.
+
+Hosted P20–P22 [run 81](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/44046869193), implementation commit `4ed8d67`: all fourteen executable workflow jobs refused before starting due to account billing/spending limits; no steps/logs, no hosted engine-test pass. The dispatch-only two-hour job is skipped on PR events. Raw API annotations are retained in P20–P22 evidence.

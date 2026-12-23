@@ -1,0 +1,64 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/usr/lib/libthread_db.so.1".
+[New Thread 0x7ffff668b6c0 (LWP 402410) (id 2)]
+[New Thread 0x7ffff5e8a6c0 (LWP 402411) (id 3)]
+0
+1000
+2000
+3000
+4000
+5000
+6000
+7000
+8000
+9000
+10000
+11000
+12000
+13000
+14000
+15000
+16000
+
+Thread 1 "p22-churn-repro" received signal SIGTRAP, Trace/breakpoint trap.
+JPH::DummyTrace (inFMT=0x5555557f1800 "QuadTree: Out of nodes!") at /tmp/p16-jolt/Jolt/Core/IssueReporting.cpp:12
+12	};
+
+Thread 3 (Thread 0x7ffff5e8a6c0 (LWP 402411) "Worker 2"):
+#0  0x00007ffff78a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007ffff7894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007ffff78a0800 in ?? () from /usr/lib/libc.so.6
+#3  0x00005555555ac9d4 in JPH::Semaphore::Acquire (this=0x5555558fee00, inNumber=1) at /tmp/p16-jolt/Jolt/Core/Semaphore.cpp:104
+#4  0x00005555555a68e8 in JPH::JobSystemThreadPool::ThreadMain (this=0x5555558fcc40, inThreadIndex=1) at /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:320
+#5  0x00005555555a6132 in operator() (__closure=0x5555559001c8) at /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:61
+#6  0x00005555555a6d62 in std::__invoke_impl<void, JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> >(std::__invoke_other, struct {...} &&) (__f=...) at /usr/include/c++/16/bits/invoke.h:63
+#7  0x00005555555a6d25 in std::__invoke<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> >(struct {...} &&) (__fn=...) at /usr/include/c++/16/bits/invoke.h:98
+#8  0x00005555555a6ce0 in std::thread::_Invoker<std::tuple<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > >::_M_invoke<0>(std::_Index_tuple<0>) (this=0x5555559001c8) at /usr/include/c++/16/bits/std_thread.h:303
+#9  0x00005555555a6cb4 in std::thread::_Invoker<std::tuple<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > >::operator()(void) (this=0x5555559001c8) at /usr/include/c++/16/bits/std_thread.h:310
+#10 0x00005555555a6c98 in std::thread::_State_impl<std::thread::_Invoker<std::tuple<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > > >::_M_run(void) (this=0x5555559001c0) at /usr/include/c++/16/bits/std_thread.h:255
+#11 0x00007ffff7cea859 in ?? () from /usr/lib/libstdc++.so.6
+
+Thread 2 (Thread 0x7ffff668b6c0 (LWP 402410) "Worker 1"):
+#0  0x00007ffff78a08f2 in ?? () from /usr/lib/libc.so.6
+#1  0x00007ffff7894c79 in ?? () from /usr/lib/libc.so.6
+#2  0x00007ffff78a0800 in ?? () from /usr/lib/libc.so.6
+#3  0x00005555555ac9d4 in JPH::Semaphore::Acquire (this=0x5555558fee00, inNumber=1) at /tmp/p16-jolt/Jolt/Core/Semaphore.cpp:104
+#4  0x00005555555a68e8 in JPH::JobSystemThreadPool::ThreadMain (this=0x5555558fcc40, inThreadIndex=0) at /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:320
+#5  0x00005555555a6132 in operator() (__closure=0x555555900048) at /tmp/p16-jolt/Jolt/Core/JobSystemThreadPool.cpp:61
+#6  0x00005555555a6d62 in std::__invoke_impl<void, JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> >(std::__invoke_other, struct {...} &&) (__f=...) at /usr/include/c++/16/bits/invoke.h:63
+#7  0x00005555555a6d25 in std::__invoke<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> >(struct {...} &&) (__fn=...) at /usr/include/c++/16/bits/invoke.h:98
+#8  0x00005555555a6ce0 in std::thread::_Invoker<std::tuple<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > >::_M_invoke<0>(std::_Index_tuple<0>) (this=0x555555900048) at /usr/include/c++/16/bits/std_thread.h:303
+#9  0x00005555555a6cb4 in std::thread::_Invoker<std::tuple<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > >::operator()(void) (this=0x555555900048) at /usr/include/c++/16/bits/std_thread.h:310
+#10 0x00005555555a6c98 in std::thread::_State_impl<std::thread::_Invoker<std::tuple<JPH::JobSystemThreadPool::StartThreads(int)::<lambda()> > > >::_M_run(void) (this=0x555555900040) at /usr/include/c++/16/bits/std_thread.h:255
+#11 0x00007ffff7cea859 in ?? () from /usr/lib/libstdc++.so.6
+
+Thread 1 (Thread 0x7ffff7a45800 (LWP 402407) "p22-churn-repro"):
+#0  JPH::DummyTrace (inFMT=0x5555557f1800 "QuadTree: Out of nodes!") at /tmp/p16-jolt/Jolt/Core/IssueReporting.cpp:12
+#1  0x00005555557229bf in JPH::QuadTree::AllocateNode (this=0x55555591b480, inIsChanged=true) at /tmp/p16-jolt/Jolt/Physics/Collision/BroadPhase/QuadTree.cpp:231
+#2  0x0000555555722ea9 in JPH::QuadTree::TryCreateNewRoot (this=0x55555591b480, ioTracking=..., ioRootNodeIndex=std::atomic<unsigned int> = { 5631 }, inLeafID=..., inLeafBounds=..., inLeafNumBodies=1) at /tmp/p16-jolt/Jolt/Physics/Collision/BroadPhase/QuadTree.cpp:772
+#3  0x000055555571cf0f in JPH::QuadTree::AddBodiesFinalize (this=0x55555591b480, ioTracking=..., inNumberBodies=1, inState=...) at /tmp/p16-jolt/Jolt/Physics/Collision/BroadPhase/QuadTree.cpp:855
+#4  0x0000555555715b51 in JPH::BroadPhaseQuadTree::AddBodiesFinalize (this=0x555555900780, ioBodies=0x7fffffffbb3c, inNumber=1, inAddState=0x55555596d8a0) at /tmp/p16-jolt/Jolt/Physics/Collision/BroadPhase/BroadPhaseQuadTree.cpp:236
+#5  0x00005555555ad2e5 in JPH::BodyInterface::AddBody (this=0x5555558feff8, inBodyID=..., inActivationMode=JPH::EActivation::DontActivate) at /tmp/p16-jolt/Jolt/Physics/Body/BodyInterface.cpp:131
+#6  0x00005555555ad50e in JPH::BodyInterface::CreateAndAddBody (this=0x5555558feff8, inSettings=..., inActivationMode=JPH::EActivation::DontActivate) at /tmp/p16-jolt/Jolt/Physics/Body/BodyInterface.cpp:167
+#7  0x000055555557b305 in Engine::Physics3D::World::AddBody (this=0x7fffffffbda8, d=...) at /home/nov/Github/2D-3D-GameEngine/src/Engine/Physics3D/World.cpp:311
+#8  0x0000555555576941 in main () at /tmp/p22-churn-repro.cpp:5

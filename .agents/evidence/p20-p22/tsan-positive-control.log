@@ -1,0 +1,26 @@
+COMMAND: TSAN_OPTIONS=halt_on_error=1 /tmp/p20-tsan-positive
+==================
+WARNING: ThreadSanitizer: data race (pid=444467)
+  Write of size 4 at 0x55759d9fe09c by thread T1:
+    #0 operator() /tmp/p20-tsan-positive.cpp:3 (p20-tsan-positive+0x1274) (BuildId: 6a367295c53a68e89c0fa9c7eb4147009452a9a0)
+    #1 __invoke_impl<void, main()::<lambda()> > /usr/include/c++/16/bits/invoke.h:63 (p20-tsan-positive+0x1274)
+    #2 __invoke<main()::<lambda()> > /usr/include/c++/16/bits/invoke.h:98 (p20-tsan-positive+0x1274)
+    #3 _M_invoke<0> /usr/include/c++/16/bits/std_thread.h:303 (p20-tsan-positive+0x1274)
+    #4 operator() /usr/include/c++/16/bits/std_thread.h:310 (p20-tsan-positive+0x1274)
+    #5 _M_run /usr/include/c++/16/bits/std_thread.h:255 (p20-tsan-positive+0x1274)
+    #6 <null> <null> (libstdc++.so.6+0xea858) (BuildId: 5b8d3de442de987b24d0e3679533068f2ae62497)
+
+  Previous read of size 4 at 0x55759d9fe09c by main thread:
+    #0 main /tmp/p20-tsan-positive.cpp:3 (p20-tsan-positive+0x13c2) (BuildId: 6a367295c53a68e89c0fa9c7eb4147009452a9a0)
+
+  Location is global 'shared' of size 4 at 0x55759d9fe09c (p20-tsan-positive+0x409c)
+
+  Thread T1 (tid=444469, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xea961) (BuildId: 5b8d3de442de987b24d0e3679533068f2ae62497)
+    #2 <null> <null> (libc.so.6+0x27780) (BuildId: d320029ad1a23be2f4bce117fd321cbd23a2014b)
+
+SUMMARY: ThreadSanitizer: data race /tmp/p20-tsan-positive.cpp:3 in operator()
+==================
+
+EXIT: 66

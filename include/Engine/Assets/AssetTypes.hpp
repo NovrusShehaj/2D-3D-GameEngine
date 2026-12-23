@@ -13,7 +13,24 @@
 #include <string>
 #include <vector>
 
+namespace Engine::Render3D {
+class Model;
+struct ModelData;
+} // namespace Engine::Render3D
+
 namespace Engine::Assets {
+class AsyncAssetLoader;
+
+class ModelAsset final : public Asset {
+  public:
+    const std::shared_ptr<Render3D::Model> &GetModel() const { return m_Model; }
+    const std::shared_ptr<const Render3D::ModelData> &GetData() const { return m_Data; }
+
+  private:
+    friend class AssetManager;
+    std::shared_ptr<Render3D::Model> m_Model;
+    std::shared_ptr<const Render3D::ModelData> m_Data;
+};
 
 class TextureAsset final : public Asset {
   public:

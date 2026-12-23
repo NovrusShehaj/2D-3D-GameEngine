@@ -1,0 +1,31 @@
+{
+  "command": [
+    "/usr/bin/c++",
+    "-I/home/nov/Github/2D-3D-GameEngine/samples/Scene3D",
+    "-I/home/nov/Github/2D-3D-GameEngine/include",
+    "-O3",
+    "-DNDEBUG",
+    "-std=c++17",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wconversion",
+    "-Wsign-conversion",
+    "-Wshadow",
+    "-Werror",
+    "-ffp-contract=off",
+    "-c",
+    "/home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp",
+    "-o",
+    "/tmp/p21-gameplay-iteration.o"
+  ],
+  "compile_ms": [
+    4622.652512000059,
+    4376.398562002578,
+    4473.145513999043
+  ],
+  "median_compile_ms": 4473.145513999043,
+  "conditions": "GCC Release source-only LanternGame.cpp compile; excludes link, restart, asset loading and edit time. Warm filesystem; final build/test matrix finished; only two low-rate streaming soaks running in background. Lua fixture/source reload is a different module workload, not a universal language speedup comparison.",
+  "lua_test_output": "Lua sandbox passed malicious=20 reload_ms=0.045205 retained_vm_bytes=14546 reloads=208",
+  "lua_reload_ms": 0.045205
+}

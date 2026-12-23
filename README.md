@@ -1,6 +1,6 @@
 # GameEngine
 
-A C++17 **experimental engine foundation** with an engine-owned window/input layer, OpenGL 3.3 rendering, 2D sprites/tilemaps/text, kinematic 2D collision, miniaudio playback, typed assets, scene serialization and a gameplay framework (input actions with rebinding, animation state machines, state stack, saves, camera follow, UI, particles). `Platformer2D` ("Lumen Leap") is the two-level 2D vertical slice. The 3D path adds glTF models, metallic-roughness PBR, HDR tone mapping, directional/spot shadows, image-based lighting, post processing, culling, instancing, Jolt rigid bodies/characters and GPU skeletal animation. `PhysicsAnimation3D` demonstrates physics, animated characters and spatial audio; `RenderShowcase3D` demonstrates the renderer. `Scene3D` ("Lantern Yard") is the third-person 3D vertical slice: lights and shadows, physics props, an animated character, triggers, spatial audio, menus, a HUD and checkpoint saves. Developer tools: a CPU profiler, GPU timer, log history and asset/shader/scene hot reload in the engine, plus an optional Dear ImGui overlay (`-DENGINE_BUILD_DEVUI=ON`, excluded from shipping builds). The public API contains no platform or graphics headers. **Release Gates A and B have not passed.**
+A C++17 **experimental engine foundation** with an engine-owned window/input layer, OpenGL 3.3 rendering, 2D sprites/tilemaps/text, kinematic 2D collision, miniaudio playback, typed assets, scene serialization and a gameplay framework (input actions with rebinding, animation state machines, state stack, saves, camera follow, UI, particles). `Platformer2D` ("Lumen Leap") is the two-level 2D vertical slice. The 3D path adds glTF models, metallic-roughness PBR, HDR tone mapping, directional/spot shadows, image-based lighting, post processing, culling, instancing, Jolt rigid bodies/characters and GPU skeletal animation. `PhysicsAnimation3D` demonstrates physics, animated characters and spatial audio; `RenderShowcase3D` demonstrates the renderer. `Scene3D` ("Lantern Yard") is the third-person 3D vertical slice: lights and shadows, physics props, an animated character, triggers, spatial audio, menus, a HUD and checkpoint saves. Developer tools: a CPU profiler, GPU timer, log history and asset/shader/scene hot reload in the engine, plus an optional Dear ImGui overlay (`-DENGINE_BUILD_DEVUI=ON`, excluded from shipping builds). P20–P22 add a bounded job pool, asynchronous asset decoding with main-thread uploads, sandboxed Lua gameplay, packed archives, streamed terrain cells, LOD/HLOD and origin rebasing (`OpenWorld`). The public API contains no platform or graphics headers. **Release Gates A and B have not passed.**
 
 ## Status and dependencies
 
@@ -14,6 +14,7 @@ Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, and Op
 - [2D tutorial](docs/tutorial-platformer.md): a minimal platformer in about 150 lines.
 - [3D tutorial](docs/tutorial-3d.md): an animated third-person character, physics and a trigger in about 200 lines.
 - [Developer tools](docs/devtools.md): profiler, hot reload and the optional DevUI overlay.
+- [Jobs, Lua and world streaming](docs/jobs-scripting-streaming.md): API contracts, cooking, budgets and the OpenWorld sample.
 - [API overview](docs/api-overview.md): what each public header is for.
 
 ## Build, test, run
@@ -54,7 +55,7 @@ public:
 int main() { Demo app; app.Run(); }
 ```
 
-One Application may be alive at a time. All engine/platform operations belong to the main thread. `Run()` is allowed once. Native resources are cleaned up on failure and on destruction without Run. `Shutdown()` runs only after Initialize returns successfully; derived resources should use RAII so a throwing Initialize is safe. Input/window borrows expire when Run finishes or the application is destroyed. See [public contracts](docs/development.md).
+One Application may be alive at a time. Platform, scene, cache and GPU operations belong to the main thread. Jobs operate on private CPU data; logger operations and independent packed-archive reads support workers. `Run()` is allowed once. Native resources are cleaned up on failure and on destruction without Run. `Shutdown()` runs only after Initialize returns successfully; derived resources should use RAII so a throwing Initialize is safe. Input/window borrows expire when Run finishes or the application is destroyed. See [public contracts](docs/development.md).
 
 ## Diagnostics and memory
 
@@ -68,7 +69,7 @@ One Application may be alive at a time. All engine/platform operations belong to
 
 - `include/Engine`, `src/Engine`: application, platform, 2D/3D renderers, asset cache/loaders, scene/entity/serialization, input, memory, diagnostics, and separate test runner.
 - `docs/adr`: architecture decisions; see the P09 entity-model ADR.
-- `samples/Sandbox`: textured-quad sample; `samples/Platformer2D` and `samples/Scene3D`: the 2D and 3D vertical slices; `samples/TutorialPlatformer`, `samples/Tutorial3D`: tutorial programs; `samples/RenderShowcase3D`: imported models, lighting, shadows and post; `samples/common`: optional DevUI wiring; `benchmarks`: CPU measurement harness.
+- `samples/Sandbox`: textured-quad sample; `samples/Platformer2D` and `samples/Scene3D`: the 2D and 3D vertical slices; `samples/TutorialPlatformer`, `samples/Tutorial3D`: tutorial programs; `samples/RenderShowcase3D`: imported models, lighting, shadows and post; `samples/common`: optional DevUI wiring; `samples/OpenWorld`: streamed terrain/LOD/HLOD; `tools/AssetCooker`: offline packed-world generation; `benchmarks`: CPU measurement harness.
 - `tests/assets`: Tiled sample map, tileset, reference image, and versioned scene fixture.
 - `tests/render`, `tests/render2d`, `tests/render3d`, `tests/graphics`, `tests/consumer`, `cmake`: software-rendered image tests, real-context lifecycle, consumer validation, and install/export configuration.
 - `docs`, `.github/workflows`: development, performance, release, and CI guidance.

@@ -252,3 +252,22 @@ context destruction. Limits and examples: [physics/animation](physics-animation3
 Local automated evidence and a sample recording accompany the combined branch.
 They do not pass Gate A, approve the unmerged P14 dependency, substitute for
 supported-OS/physical audio checks, or complete review/merge. No tag is created.
+
+## P20–P22 implementation candidate — release gates remain open
+
+The owner approved Lua and the combined P20–P22 branch ahead of unresolved Gate B.
+These phases add jobs/async loading, optional sandboxed gameplay and a real
+streamed-terrain renderer with offline cooking, LOD/HLOD, collision and origin
+rebasing. Contracts and exact workload commands are in
+[jobs, scripting and streaming](jobs-scripting-streaming.md); local raw evidence
+and current verification/delivery status are in `.agents/evidence/p20-p22/` and the
+roadmap's phase execution records.
+
+The owner named this workstation, 128 MiB of streamed nominal CPU/GPU asset
+payloads, and 2 ms/frame of main-thread streaming work for this workload. This
+decision does not pass Gate A/B frame-time or supported-platform checks. Timing
+admission cannot preempt GL calls; actual overruns are always exposed. Do not
+interpret a logical payload ceiling as total process RSS or a universal frame
+latency guarantee. Upstream Lua numeric NaN/negative-zero limitations and the
+Jolt completion backport are recorded in THIRD_PARTY.md. No release tag is made
+until prerequisite gates, hosted CI and review/merge pass.

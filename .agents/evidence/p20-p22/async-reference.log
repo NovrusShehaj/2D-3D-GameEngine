@@ -1,0 +1,14 @@
+renderer=Mesa Intel(R) UHD Graphics 620 (WHL GT2) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+async_frame=0 main_thread_ms=1.05574 uploaded_bytes=4096 pending=10
+async_frame=1 main_thread_ms=0.133659 uploaded_bytes=2064 pending=9
+async_frame=2 main_thread_ms=0.026047 uploaded_bytes=0 pending=8
+async_frame=3 main_thread_ms=0.008157 uploaded_bytes=0 pending=7
+async_frame=4 main_thread_ms=0.007431 uploaded_bytes=0 pending=6
+async_frame=5 main_thread_ms=0.007369 uploaded_bytes=0 pending=5
+async_frame=6 main_thread_ms=0.007229 uploaded_bytes=0 pending=4
+async_frame=7 main_thread_ms=0.020736 uploaded_bytes=0 pending=3
+async_frame=8 main_thread_ms=0.025993 uploaded_bytes=0 pending=2
+async_frame=9 main_thread_ms=0.00821 uploaded_bytes=0 pending=1
+async_frame=10 main_thread_ms=0.008054 uploaded_bytes=0 pending=0
+async uploads=11 pump_frames=11 diagnostic_peak_ms=1.05574 planar_lod_error=0.000410156 terrain_triangles=640/64 prop_triangles=36/24
+streaming GPU resources=0

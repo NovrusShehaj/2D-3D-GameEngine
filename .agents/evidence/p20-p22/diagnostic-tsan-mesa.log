@@ -1,0 +1,239 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/tsan
+      Start  1: engine-tests
+ 1/23 Test  #1: engine-tests .....................   Passed    0.13 sec
+      Start  2: graphics-window-lifecycle
+ 2/23 Test  #2: graphics-window-lifecycle ........   Passed   11.22 sec
+      Start  3: engine-assertion-failure
+ 3/23 Test  #3: engine-assertion-failure .........   Passed    0.01 sec
+      Start  4: render-core
+ 4/23 Test  #4: render-core ......................   Passed    0.17 sec
+      Start  5: hot-reload-graphics
+ 5/23 Test  #5: hot-reload-graphics ..............   Passed    0.19 sec
+      Start  6: render2d-core
+ 6/23 Test  #6: render2d-core ....................   Passed    0.24 sec
+      Start  7: physics2d
+ 7/23 Test  #7: physics2d ........................   Passed   16.58 sec
+      Start  8: audio
+ 8/23 Test  #8: audio ............................   Passed    0.81 sec
+      Start  9: platformer-playthrough
+ 9/23 Test  #9: platformer-playthrough ...........   Passed   99.74 sec
+      Start 10: tutorial-snippets
+10/23 Test #10: tutorial-snippets ................   Passed    0.02 sec
+      Start 11: tutorial-platformer-smoke
+11/23 Test #11: tutorial-platformer-smoke ........   Passed    0.47 sec
+      Start 12: tutorial-3d-smoke
+12/23 Test #12: tutorial-3d-smoke ................***Failed    0.48 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=369336)
+  Write of size 1 at 0x722000000e90 by main thread (mutexes: write M0):
+    #0 pthread_mutex_destroy <null> (libtsan.so.2+0x5d558) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x972b50) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Tutorial3D+0xae190) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #3 std::__detail::_MakeUniq<Engine::Render3D::Renderer3D>::__single_object std::make_unique<Engine::Render3D::Renderer3D, int, int>(int&&, int&&) /usr/include/c++/16/bits/unique_ptr.h:1105 (Tutorial3D+0x41424) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #4 Initialize /home/nov/Github/2D-3D-GameEngine/samples/Tutorial3D/main.cpp:102 (Tutorial3D+0x38067) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #5 Engine::Application::Run() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:247 (Tutorial3D+0x12e17a) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #6 main /home/nov/Github/2D-3D-GameEngine/samples/Tutorial3D/main.cpp:253 (Tutorial3D+0x3ace3) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+
+  Previous atomic read of size 1 at 0x722000000e90 by thread T5:
+    #0 pthread_mutex_lock <null> (libtsan.so.2+0x60bb1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x6271ed) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is heap block of size 120 at 0x722000000e80 allocated by main thread:
+    #0 calloc <null> (libtsan.so.2+0x946a1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x972add) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Tutorial3D+0xae190) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #3 std::__detail::_MakeUniq<Engine::Render3D::Renderer3D>::__single_object std::make_unique<Engine::Render3D::Renderer3D, int, int>(int&&, int&&) /usr/include/c++/16/bits/unique_ptr.h:1105 (Tutorial3D+0x41424) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #4 Initialize /home/nov/Github/2D-3D-GameEngine/samples/Tutorial3D/main.cpp:102 (Tutorial3D+0x38067) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #5 Engine::Application::Run() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:247 (Tutorial3D+0x12e17a) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #6 main /home/nov/Github/2D-3D-GameEngine/samples/Tutorial3D/main.cpp:253 (Tutorial3D+0x3ace3) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+
+  Mutex M0 (0x72a4000008d8) created at:
+    #0 pthread_mutex_init <null> (libtsan.so.2+0x6003f) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x6271ca) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:91 (Tutorial3D+0x12d3d6) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #3 Engine::Application::Application(Engine::Config const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:57 (Tutorial3D+0x12cf11) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #4 Tutorial /home/nov/Github/2D-3D-GameEngine/samples/Tutorial3D/main.cpp:77 (Tutorial3D+0x375e1) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #5 main /home/nov/Github/2D-3D-GameEngine/samples/Tutorial3D/main.cpp:252 (Tutorial3D+0x3acd4) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+
+  Thread T5 'llvmpipe-4' (tid=369350, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:91 (Tutorial3D+0x12d3d6) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #3 Engine::Application::Application(Engine::Config const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:57 (Tutorial3D+0x12cf11) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #4 Tutorial /home/nov/Github/2D-3D-GameEngine/samples/Tutorial3D/main.cpp:77 (Tutorial3D+0x375e1) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+    #5 main /home/nov/Github/2D-3D-GameEngine/samples/Tutorial3D/main.cpp:252 (Tutorial3D+0x3acd4) (BuildId: bbe0f1a015a1b7d22e3d0942bb4e4376bd3dddc3)
+
+SUMMARY: ThreadSanitizer: data race (/usr/lib/libgallium-26.2.5-arch1.1.so+0x972b50) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c) 
+==================
+
+      Start 13: platformer-replay-graphics
+13/23 Test #13: platformer-replay-graphics .......   Passed   52.64 sec
+      Start 14: scene3d-playthrough
+14/23 Test #14: scene3d-playthrough ..............   Passed   53.97 sec
+      Start 15: scene3d-replay-graphics
+15/23 Test #15: scene3d-replay-graphics ..........***Failed    0.46 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=369864)
+  Write of size 1 at 0x722000000e90 by main thread (mutexes: write M0):
+    #0 pthread_mutex_destroy <null> (libtsan.so.2+0x5d558) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x972b50) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::SetEnvironment(int, std::vector<Engine::Vec3, std::allocator<Engine::Vec3> > const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:713 (Scene3D+0xf20fa) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #3 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Scene3D+0xf0c84) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #4 std::__detail::_MakeUniq<Engine::Render3D::Renderer3D>::__single_object std::make_unique<Engine::Render3D::Renderer3D, int, int>(int&&, int&&) /usr/include/c++/16/bits/unique_ptr.h:1105 (Scene3D+0x79840) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #5 Lantern::Game::Impl::CreateRenderResources() /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1110 (Scene3D+0x5a78f) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #6 Lantern::Game::Initialize(Engine::Window&) /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1503 (Scene3D+0x60f8e) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #7 Initialize /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/main.cpp:178 (Scene3D+0x3a67e) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #8 Engine::Application::Run() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:247 (Scene3D+0x186b90) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #9 main /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/main.cpp:490 (Scene3D+0x3d95a) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+
+  Previous atomic read of size 1 at 0x722000000e90 by thread T2:
+    #0 pthread_mutex_lock <null> (libtsan.so.2+0x60bb1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x6271ed) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is heap block of size 120 at 0x722000000e80 allocated by main thread:
+    #0 calloc <null> (libtsan.so.2+0x946a1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x972add) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Scene3D+0xf0c84) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #3 std::__detail::_MakeUniq<Engine::Render3D::Renderer3D>::__single_object std::make_unique<Engine::Render3D::Renderer3D, int, int>(int&&, int&&) /usr/include/c++/16/bits/unique_ptr.h:1105 (Scene3D+0x79840) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #4 Lantern::Game::Impl::CreateRenderResources() /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1110 (Scene3D+0x5a78f) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #5 Lantern::Game::Initialize(Engine::Window&) /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/LanternGame.cpp:1503 (Scene3D+0x60f8e) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #6 Initialize /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/main.cpp:178 (Scene3D+0x3a67e) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #7 Engine::Application::Run() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:247 (Scene3D+0x186b90) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #8 main /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/main.cpp:490 (Scene3D+0x3d95a) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+
+  Mutex M0 (0x72a4000008d8) created at:
+    #0 pthread_mutex_init <null> (libtsan.so.2+0x6003f) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x6271ca) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:91 (Scene3D+0x185dec) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #3 Engine::Application::Application(Engine::Config const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:57 (Scene3D+0x185927) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #4 LanternApp /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/main.cpp:171 (Scene3D+0x3a1ad) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #5 main /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/main.cpp:489 (Scene3D+0x3d94b) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+
+  Thread T2 'llvmpipe-1' (tid=369867, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:91 (Scene3D+0x185dec) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #3 Engine::Application::Application(Engine::Config const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Core/Application.cpp:57 (Scene3D+0x185927) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #4 LanternApp /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/main.cpp:171 (Scene3D+0x3a1ad) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+    #5 main /home/nov/Github/2D-3D-GameEngine/samples/Scene3D/main.cpp:489 (Scene3D+0x3d94b) (BuildId: 5606d8f48124d620c944f7a9836bcac12ef18e32)
+
+SUMMARY: ThreadSanitizer: data race (/usr/lib/libgallium-26.2.5-arch1.1.so+0x972b50) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c) 
+==================
+
+      Start 16: animation3d-images
+16/23 Test #16: animation3d-images ...............***Failed    0.34 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=369883)
+  Write of size 1 at 0x722000000e90 by main thread (mutexes: write M0):
+    #0 pthread_mutex_destroy <null> (libtsan.so.2+0x5d558) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x972b50) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::SetEnvironment(int, std::vector<Engine::Vec3, std::allocator<Engine::Vec3> > const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:713 (Animation3DImages+0xa950c) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+    #3 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Animation3DImages+0xa8096) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+    #4 Run() /home/nov/Github/2D-3D-GameEngine/tests/animation3d/Animation3DImages.cpp:26 (Animation3DImages+0x358c8) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+    #5 main /home/nov/Github/2D-3D-GameEngine/tests/animation3d/Animation3DImages.cpp:125 (Animation3DImages+0x37e7c) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+
+  Previous atomic read of size 1 at 0x722000000e90 by thread T6:
+    #0 pthread_mutex_lock <null> (libtsan.so.2+0x60bb1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x6271ed) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is heap block of size 120 at 0x722000000e80 allocated by main thread:
+    #0 calloc <null> (libtsan.so.2+0x946a1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x972add) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Animation3DImages+0xa8096) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+    #3 Run() /home/nov/Github/2D-3D-GameEngine/tests/animation3d/Animation3DImages.cpp:26 (Animation3DImages+0x358c8) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+    #4 main /home/nov/Github/2D-3D-GameEngine/tests/animation3d/Animation3DImages.cpp:125 (Animation3DImages+0x37e7c) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+
+  Mutex M0 (0x72a4000008d8) created at:
+    #0 pthread_mutex_init <null> (libtsan.so.2+0x6003f) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x6271ca) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main /home/nov/Github/2D-3D-GameEngine/tests/animation3d/Animation3DImages.cpp:122 (Animation3DImages+0x37e57) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+
+  Thread T6 'llvmpipe-5' (tid=369890, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main /home/nov/Github/2D-3D-GameEngine/tests/animation3d/Animation3DImages.cpp:122 (Animation3DImages+0x37e57) (BuildId: 21d5dc535ac6ad044bb8e32f08331bb529424dc9)
+
+SUMMARY: ThreadSanitizer: data race (/usr/lib/libgallium-26.2.5-arch1.1.so+0x972b50) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c) 
+==================
+
+      Start 17: animation3d
+17/23 Test #17: animation3d ......................   Passed    0.03 sec
+      Start 18: physics3d
+18/23 Test #18: physics3d ........................   Passed    3.81 sec
+      Start 19: render3d-import
+19/23 Test #19: render3d-import ..................   Passed    1.60 sec
+      Start 20: render3d-images
+20/23 Test #20: render3d-images ..................***Failed    0.25 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=369955)
+  Write of size 1 at 0x722000000e90 by main thread (mutexes: write M0):
+    #0 pthread_mutex_destroy <null> (libtsan.so.2+0x5d558) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x972b50) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::SetEnvironment(int, std::vector<Engine::Vec3, std::allocator<Engine::Vec3> > const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:723 (Render3DTests+0x6c204) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #3 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Render3DTests+0x6abca) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #4 Run /home/nov/Github/2D-3D-GameEngine/tests/render3d/Render3DTests.cpp:59 (Render3DTests+0x14e8d) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #5 main /home/nov/Github/2D-3D-GameEngine/tests/render3d/Render3DTests.cpp:366 (Render3DTests+0x1cf96) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+
+  Previous atomic read of size 1 at 0x722000000e90 by thread T4:
+    #0 pthread_mutex_lock <null> (libtsan.so.2+0x60bb1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x6271ed) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is heap block of size 120 at 0x722000000e80 allocated by main thread:
+    #0 calloc <null> (libtsan.so.2+0x946a1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x972add) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::SetEnvironment(int, std::vector<Engine::Vec3, std::allocator<Engine::Vec3> > const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:713 (Render3DTests+0x6c040) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #3 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Render3DTests+0x6abca) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #4 Run /home/nov/Github/2D-3D-GameEngine/tests/render3d/Render3DTests.cpp:59 (Render3DTests+0x14e8d) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #5 main /home/nov/Github/2D-3D-GameEngine/tests/render3d/Render3DTests.cpp:366 (Render3DTests+0x1cf96) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+
+  Mutex M0 (0x7efc0fb87fc0) created at:
+    #0 pthread_mutex_init <null> (libtsan.so.2+0x6003f) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x6271ca) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Render3D::Renderer3D::SetEnvironment(int, std::vector<Engine::Vec3, std::allocator<Engine::Vec3> > const&) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:713 (Render3DTests+0x6c040) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #3 Engine::Render3D::Renderer3D::Renderer3D(int, int) /home/nov/Github/2D-3D-GameEngine/src/Engine/Render3D/Renderer3D.cpp:628 (Render3DTests+0x6abca) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #4 Run /home/nov/Github/2D-3D-GameEngine/tests/render3d/Render3DTests.cpp:59 (Render3DTests+0x14e8d) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+    #5 main /home/nov/Github/2D-3D-GameEngine/tests/render3d/Render3DTests.cpp:366 (Render3DTests+0x1cf96) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+
+  Thread T4 'llvmpipe-3' (tid=369960, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main /home/nov/Github/2D-3D-GameEngine/tests/render3d/Render3DTests.cpp:363 (Render3DTests+0x1cf65) (BuildId: 7814d9d0e18ba372993bca6636e3039e5c5f3730)
+
+SUMMARY: ThreadSanitizer: data race (/usr/lib/libgallium-26.2.5-arch1.1.so+0x972b50) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c) 
+==================
+
+      Start 21: jobs-async
+21/23 Test #21: jobs-async .......................   Passed    0.29 sec
+      Start 22: world-streaming
+22/23 Test #22: world-streaming ..................   Passed    4.15 sec
+      Start 23: scripting
+23/23 Test #23: scripting ........................   Passed    0.44 sec
+
+83% tests passed, 4 tests failed out of 23
+
+Label Time Summary:
+animation3d    =   0.37 sec*proc (2 tests)
+audio          =   0.81 sec*proc (1 test)
+docs           =   0.02 sec*proc (1 test)
+graphics       =  66.46 sec*proc (10 tests)
+hotreload      =   0.19 sec*proc (1 test)
+jobs           =   0.29 sec*proc (1 test)
+physics2d      =  16.58 sec*proc (1 test)
+physics3d      =   3.81 sec*proc (1 test)
+platformer     = 152.85 sec*proc (3 tests)
+render         =   0.17 sec*proc (1 test)
+render2d       =   0.24 sec*proc (1 test)
+render3d       =   1.85 sec*proc (2 tests)
+scene3d        =  54.91 sec*proc (3 tests)
+scripting      =   0.44 sec*proc (1 test)
+streaming      =   4.44 sec*proc (2 tests)
+unit           = 181.58 sec*proc (13 tests)
+
+Total Test time (real) = 248.05 sec
+
+The following tests FAILED:
+	 12 - tutorial-3d-smoke (Failed)                        graphics scene3d
+	 15 - scene3d-replay-graphics (Failed)                  graphics scene3d
+	 16 - animation3d-images (Failed)                       animation3d graphics
+	 20 - render3d-images (Failed)                          graphics render3d
+Errors while running CTest

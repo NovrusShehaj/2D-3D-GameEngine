@@ -1,0 +1,84 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/devui-sanitize
+      Start  1: engine-tests
+ 1/30 Test  #1: engine-tests .....................   Passed    0.27 sec
+      Start  2: graphics-window-lifecycle
+ 2/30 Test  #2: graphics-window-lifecycle ........   Passed   14.63 sec
+      Start  3: engine-assertion-failure
+ 3/30 Test  #3: engine-assertion-failure .........   Passed    0.01 sec
+      Start  4: render-core
+ 4/30 Test  #4: render-core ......................   Passed    0.29 sec
+      Start  5: devui-headless
+ 5/30 Test  #5: devui-headless ...................   Passed    4.89 sec
+      Start  6: devui-scene3d-inspector
+ 6/30 Test  #6: devui-scene3d-inspector ..........   Passed    0.99 sec
+      Start  7: devui-render
+ 7/30 Test  #7: devui-render .....................   Passed    0.67 sec
+      Start  8: hot-reload-graphics
+ 8/30 Test  #8: hot-reload-graphics ..............   Passed    0.32 sec
+      Start  9: render2d-core
+ 9/30 Test  #9: render2d-core ....................   Passed    0.40 sec
+      Start 10: physics2d
+10/30 Test #10: physics2d ........................   Passed   45.27 sec
+      Start 11: audio
+11/30 Test #11: audio ............................   Passed    1.29 sec
+      Start 12: platformer-playthrough
+12/30 Test #12: platformer-playthrough ...........   Passed  193.68 sec
+      Start 13: tutorial-snippets
+13/30 Test #13: tutorial-snippets ................   Passed    0.07 sec
+      Start 14: tutorial-platformer-smoke
+14/30 Test #14: tutorial-platformer-smoke ........   Passed    0.77 sec
+      Start 15: tutorial-3d-smoke
+15/30 Test #15: tutorial-3d-smoke ................   Passed   15.61 sec
+      Start 16: platformer-replay-graphics
+16/30 Test #16: platformer-replay-graphics .......   Passed   53.66 sec
+      Start 17: scene3d-playthrough
+17/30 Test #17: scene3d-playthrough ..............   Passed   83.61 sec
+      Start 18: scene3d-replay-graphics
+18/30 Test #18: scene3d-replay-graphics ..........   Passed   57.64 sec
+      Start 19: animation3d-images
+19/30 Test #19: animation3d-images ...............   Passed    1.12 sec
+      Start 20: animation3d
+20/30 Test #20: animation3d ......................   Passed    0.11 sec
+      Start 21: physics3d
+21/30 Test #21: physics3d ........................   Passed    4.64 sec
+      Start 22: render3d-import
+22/30 Test #22: render3d-import ..................   Passed    2.31 sec
+      Start 23: render3d-images
+23/30 Test #23: render3d-images ..................   Passed    3.00 sec
+      Start 24: jobs-async
+24/30 Test #24: jobs-async .......................   Passed    0.62 sec
+      Start 25: world-streaming
+25/30 Test #25: world-streaming ..................   Passed    9.22 sec
+      Start 26: streaming-policy
+26/30 Test #26: streaming-policy .................   Passed    0.10 sec
+      Start 27: scripting
+27/30 Test #27: scripting ........................   Passed    1.26 sec
+      Start 28: streaming-images
+28/30 Test #28: streaming-images .................   Passed    0.63 sec
+      Start 29: jolt-completion-barrier
+29/30 Test #29: jolt-completion-barrier ..........   Passed    1.13 sec
+      Start 30: streaming-flythrough
+30/30 Test #30: streaming-flythrough .............   Passed   68.63 sec
+
+100% tests passed out of 30
+
+Label Time Summary:
+animation3d    =   1.23 sec*proc (2 tests)
+audio          =   1.29 sec*proc (1 test)
+devui          =   6.55 sec*proc (3 tests)
+docs           =   0.07 sec*proc (1 test)
+graphics       = 217.36 sec*proc (13 tests)
+hotreload      =   0.32 sec*proc (1 test)
+jobs           =   2.38 sec*proc (3 tests)
+physics2d      =  45.27 sec*proc (1 test)
+physics3d      =   5.77 sec*proc (2 tests)
+platformer     = 248.10 sec*proc (3 tests)
+render         =   0.29 sec*proc (1 test)
+render2d       =   0.40 sec*proc (1 test)
+render3d       =   5.31 sec*proc (2 tests)
+scene3d        = 157.85 sec*proc (4 tests)
+scripting      =   1.26 sec*proc (1 test)
+streaming      =  79.20 sec*proc (5 tests)
+unit           = 349.49 sec*proc (17 tests)
+
+Total Test time (real) = 566.87 sec

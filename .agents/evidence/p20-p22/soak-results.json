@@ -1,0 +1,30 @@
+{
+  "release": {
+    "frames": "355366",
+    "loads": "54142",
+    "max_resident": "11",
+    "max_stream_ms": "25.2871",
+    "actual_seconds": "7200.02",
+    "exit_code": 0,
+    "requested_real_seconds": 7200,
+    "post_loop_assertions": "residentCells=0, pendingCells=0, residentBytes=0, reservedBytes=0, physicsBodies=0; source assertions checked before successful exit"
+  },
+  "asan_ubsan": {
+    "frames": "174184",
+    "loads": "27072",
+    "max_resident": "11",
+    "max_stream_ms": "11.4044",
+    "actual_seconds": "3600.02",
+    "exit_code": 0,
+    "requested_real_seconds": 3600,
+    "post_loop_assertions": "residentCells=0, pendingCells=0, residentBytes=0, reservedBytes=0, physicsBodies=0; source assertions checked before successful exit"
+  },
+  "rss": {
+    "first_monitored_bytes": 41590784,
+    "last_monitored_bytes": 42147840,
+    "peak_monitored_bytes": 42147840,
+    "samples": 203,
+    "last_60_samples_identical": true,
+    "notes": "Monitoring began about 19 minutes into the Release soak; allocator/page warmup grew 557056 bytes, then plateaued. This is diagnostic process RSS, separate from nominal payload ceiling."
+  }
+}

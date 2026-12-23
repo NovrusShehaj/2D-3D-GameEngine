@@ -1,0 +1,217 @@
+COMMAND ['cmake', '--install', 'build/p20-source-validation/release', '--prefix', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage']
+-- Install configuration: "Release"
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/lib/libEngine.a
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/lib/libJolt.a
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Animation
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Animation/SkeletalAnimation.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Animation/SpriteAnimation.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets/Asset.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets/AssetHandle.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets/AssetManager.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets/AssetTypes.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets/AsyncAssetLoader.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets/HotReload.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets/JsonAsset.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Assets/PackedArchive.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Audio
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Audio/AudioSystem.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Core
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Core/Application.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Core/Log.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Core/LogHistory.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Core/Profiler.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Gameplay
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Gameplay/CameraFollow.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Gameplay/CharacterController.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Gameplay/GameStateStack.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Gameplay/SaveGame.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input/ActionMap.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input/ActionRecording.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input/Gamepad.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input/InputCodes.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input/InputNames.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input/InputSystem.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input/Keyboard.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Input/Mouse.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Jobs
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Jobs/JobSystem.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Math
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Math/DebugLine3D.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Math/Mat4.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Math/Math3D.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Math/Rect.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Math/Vec2.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Math/Vec3.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Memory
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Memory/Allocator.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Memory/LinearAllocator.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Memory/Memory.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Memory/PoolAllocator.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Physics2D
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Physics2D/World.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Physics3D
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Physics3D/World.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Platform
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Platform/Window.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render/Framebuffer.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render/GpuTimer.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render/IndexBuffer.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render/RenderDevice.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render/RenderTypes.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render/Shader.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render/Texture2D.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render/VertexBuffer.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D/Camera2D.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D/DebugDraw.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D/ParticleEmitter.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D/SpriteBatch.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D/TextRenderer.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D/TextureAtlas.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D/TiledMap.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render2D/Tilemap.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render3D
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render3D/Camera3D.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render3D/Model.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Render3D/Renderer3D.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scene
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scene/ComponentPool.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scene/Components.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scene/Entity.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scene/EventBus.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scene/Scene.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scene/SceneManager.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scene/SceneSerializer.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scripting
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/Scripting/LuaRuntime.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/UI
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/UI/Canvas.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/UI/UIRenderer.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/World
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/World/Terrain.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/include/Engine/World/WorldStreaming.hpp
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/lib/cmake/GameEngine/EngineTargets.cmake
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/lib/cmake/GameEngine/EngineTargets-release.cmake
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/lib/cmake/GameEngine/GameEngineConfig.cmake
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/lib/cmake/GameEngine/GameEngineConfigVersion.cmake
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/THIRD_PARTY.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/CHANGELOG.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/glad/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/glad/README.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/stb/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/stb/README.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/picojson/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/picojson/README.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/font8x8/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/font8x8/README.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/miniaudio/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/miniaudio/README.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/miniaudio/stb_vorbis.c
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/cgltf/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/cgltf/README.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/jolt/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/jolt/README.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/lua/LICENSE
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/lua/README.md
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/bin/AssetCooker
+-- Installing: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/stage/share/doc/GameEngine/third_party/jolt/job-barrier-backport.patch
+COMMAND ['cmake', '-S', 'tests/consumer', '-B', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/consumer', '-DCMAKE_BUILD_TYPE=Release', '-DCMAKE_PREFIX_PATH=/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated;/tmp/p10-deps']
+-- The CXX compiler identification is GNU 16.2.1
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenGL: /usr/lib/libOpenGL.so
+-- Configuring done (1.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/consumer
+COMMAND ['cmake', '--build', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/consumer', '--parallel', '2']
+[ 50%] Building CXX object CMakeFiles/consumer.dir/main.cpp.o
+[100%] Linking CXX executable consumer
+[100%] Built target consumer
+COMMAND ['/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/consumer/consumer']
+[warning] [assets] asset root does not exist: /home/nov/Github/2D-3D-GameEngine/assets
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/include', '-fsyntax-only', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/standalone.cpp']
+COMMAND ['/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/relocated/bin/AssetCooker', '--terrain-grid', '/home/nov/Github/2D-3D-GameEngine/build/p20-package-validation/installed-tool.pack', '4', '4']
+cooked cells=16 archive_bytes=20216
+PASS relocated consumer, standalone installed headers=72, private implementation seams absent, licences/backport retained, installed cooker works

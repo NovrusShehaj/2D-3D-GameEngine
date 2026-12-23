@@ -60,6 +60,7 @@ packaging stability, not by convenience:
 | font8x8_basic | commit `8e279d2d864e79128e96188a6b9526cfa3fbfef9` | Public domain | Vendored under `third_party/font8x8/` | [`third_party/font8x8/README.md`](third_party/font8x8/README.md), [`third_party/font8x8/LICENSE`](third_party/font8x8/LICENSE) |
 | Khronos OpenGL headers | System version used by the platform | MIT | System development package | [`docs/dependency-notices/Khronos.txt`](docs/dependency-notices/Khronos.txt) |
 | OpenGL implementation | System driver / Mesa | Vendor or Mesa licence | System runtime and driver | Not bundled; retain the distributor's notices |
+| Lua | 5.5.1, archive SHA256 `1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce` | MIT | Vendored unmodified source; private C++ VM | [`third_party/lua/README.md`](third_party/lua/README.md), [`third_party/lua/LICENSE`](third_party/lua/LICENSE) |
 | Dear ImGui (developer builds only) | v1.91.9b, commit `f5befd2d29e66809cd1110a152e375a7f1981f06` | MIT | Hash-verified FetchContent archive, only with `ENGINE_BUILD_DEVUI=ON` | [`third_party/imgui/README.md`](third_party/imgui/README.md), [`third_party/imgui/LICENSE.txt`](third_party/imgui/LICENSE.txt) |
 
 The source candidate contains the vendored glad, stb_image, picojson, and
@@ -144,7 +145,9 @@ responsible for the final distribution review.
 Jolt Physics 5.6.0, commit `e77f175595e64cb44218cc9d9d56fc365ad0e36a`, MIT.
 `cmake/JoltDependency.cmake` verifies the full-commit archive SHA256;
 `third_party/jolt/` carries its licence, pin and offline instructions. Jolt source
-is fetched unmodified at configure time (not embedded in the source archive).
+is fetched at configure time (not embedded in the source archive). P20 applies
+a documented upstream job-completion backport through a reviewed include overlay;
+the source tree and solver remain unchanged. See `third_party/jolt/README.md`.
 Installed packages carry libJolt plus its notices. ADR 0005 records the allocator,
 jobs and deterministic-build settings. Real physics tests and sanitizer builds
 exercise the library through the engine adapter. The animation fixture and its
@@ -174,3 +177,30 @@ no ImGui code (`scripts/check_no_imgui.py`, run by `scripts/package_sample.py
 --verify`), so shipping builds have no ImGui notice obligation. Developer builds
 that are redistributed must include `third_party/imgui/LICENSE.txt`. The
 bundled ProggyClean font is part of the upstream sources and licence.
+
+## P20–P22 dependencies and content
+
+Lua 5.5.1 is from the [official release archive](https://www.lua.org/ftp/)
+(published 2026-07-24); the archive checksum and unmodified source are recorded
+in `third_party/lua/`. MIT permits static distribution with its notice. The
+installed library contains the private VM; installed packages include its licence.
+The engine opens a restricted library subset, accepts text only, and applies
+memory/instruction caps; this is not process isolation against native VM bugs.
+
+Reviewed [upstream bug list](https://www.lua.org/bugs.html#5.5.1) on 2026-11-17:
+four listed 5.5.1 bugs concern GC parameter arithmetic, NaN numeric-for semantics,
+negative-zero folding, and coroutine-close diagnostics. Script-controlled GC and
+coroutines are absent from this sandbox. NaN-for/negative-zero semantics remain
+upstream limitations; no memory-safety fix is knowingly omitted from the exposed
+API based on that review. This is an integration/advisory check, not a complete
+security audit. Future upgrades must rerun the malicious corpus and sanitizers.
+
+P20 backports Jolt's already-completed-job barrier publication/capture-lifetime
+fix from v5.7.0; `third_party/jolt/` retains the exact minimal patch, upstream
+Git blob and checksums. TSan and a late-barrier regression exercise it with
+Jolt's worker pool enabled. No third-party source was patched silently.
+
+`tests/assets/scripts/controller.lua` and all terrain/house data produced by
+`tools/AssetCooker --terrain-grid` are engine-authored MIT content. No external
+terrain dataset, script library or world artwork is redistributed. Existing
+Khronos fixtures retain their original attribution.

@@ -15,6 +15,7 @@
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <Jolt/Physics/Collision/Shape/CylinderShape.h>
+#include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
@@ -72,7 +73,7 @@ std::shared_ptr<Runtime> Acquire() {
     return runtime;
 }
 JPH::RefConst<JPH::Shape> MakeShape(const Shape &s) {
-    if (static_cast<unsigned>(s.kind) > 5)
+    if (static_cast<unsigned>(s.kind) > 6)
         throw std::invalid_argument("invalid shape kind");
     if (!IsFinite(s.halfExtents) || !std::isfinite(s.radius) || !std::isfinite(s.halfHeight))
         throw std::invalid_argument("invalid shape");
@@ -110,6 +111,21 @@ JPH::RefConst<JPH::Shape> MakeShape(const Shape &s) {
         for (auto p : s.vertices)
             points.push_back(J(p));
         result = JPH::ConvexHullShapeSettings(points).Create();
+        break;
+    }
+    case Shape::Kind::HeightField: {
+        if (s.heightSamples < 5 || s.heightSamples > 1025 ||
+            s.heights.size() != std::size_t(s.heightSamples) * s.heightSamples ||
+            !std::isfinite(s.heightSpacing) || s.heightSpacing <= 0)
+            throw std::invalid_argument("invalid heightfield");
+        for (float h : s.heights)
+            if (!std::isfinite(h) || std::abs(h) > 100000)
+                throw std::invalid_argument("invalid height sample");
+        JPH::HeightFieldShapeSettings settings(s.heights.data(), JPH::Vec3::sZero(),
+                                               JPH::Vec3(s.heightSpacing, 1, s.heightSpacing),
+                                               s.heightSamples);
+        settings.mBitsPerSample = 16;
+        result = settings.Create();
         break;
     }
     case Shape::Kind::TriangleMesh: {
@@ -196,6 +212,16 @@ struct World::Impl {
     std::map<ConstraintId, Constraint> constraints;
     std::uint64_t next = 1;
     bool layersFrozen = false;
+    std::size_t broadPhaseChanges = 0;
+    void MaintainBroadPhase() {
+        // Jolt retires tree nodes during updates/optimization. Streaming while
+        // paused must also maintain the tree, even with few live bodies.
+        const auto interval = std::min<std::size_t>(256, config.maxBodies / 4);
+        if (++broadPhaseChanges >= interval) {
+            system.OptimizeBroadPhase();
+            broadPhaseChanges = 0;
+        }
+    }
     explicit Impl(WorldConfig c)
         : config(c), jobs(JPH::cMaxPhysicsJobs, JPH::cMaxPhysicsBarriers, c.workerThreads) {
         system.Init(c.maxBodies, 0, c.maxBodies * 4, c.maxBodies * 4, broad, broadFilter, pairs);
@@ -269,7 +295,8 @@ BodyId World::AddBody(const BodyDesc &d) {
         throw std::invalid_argument("invalid motion kind");
     if (d.layer >= 32 || !std::isfinite(d.mass) || d.mass <= 0 || !std::isfinite(d.friction) ||
         d.friction < 0 || !std::isfinite(d.restitution) || d.restitution < 0 || d.restitution > 1 ||
-        (d.shape.kind == Shape::Kind::TriangleMesh && d.motion != Motion::Static))
+        ((d.shape.kind == Shape::Kind::TriangleMesh || d.shape.kind == Shape::Kind::HeightField) &&
+         d.motion != Motion::Static))
         throw std::invalid_argument("invalid body");
     auto shape = MakeShape(d.shape);
     const auto motion = d.motion == Motion::Static
@@ -291,6 +318,7 @@ BodyId World::AddBody(const BodyDesc &d) {
         settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
         settings.mMassPropertiesOverride.mMass = d.mass;
     }
+    p.MaintainBroadPhase();
     auto id = p.system.GetBodyInterface().CreateAndAddBody(
         settings,
         d.motion == Motion::Static ? JPH::EActivation::DontActivate : JPH::EActivation::Activate);
@@ -359,6 +387,7 @@ void World::MoveKinematic(BodyId id, Pose target) {
 void World::Teleport(BodyId id, Pose target) {
     auto &p = Data();
     auto &b = p.Find(id);
+    p.MaintainBroadPhase();
     p.system.GetBodyInterface().SetPositionAndRotation(b.id, J(target.position), J(target.rotation),
                                                        JPH::EActivation::Activate);
     b.previous = b.current = target;
@@ -450,6 +479,7 @@ CharacterId World::AddCharacter(Pose pose, CharacterSettings s) {
     settings.mInnerBodyLayer = static_cast<JPH::ObjectLayer>(32 + s.layer);
     if (p.bodies.size() + p.characters.size() >= p.config.maxBodies)
         throw std::runtime_error("physics body capacity");
+    p.MaintainBroadPhase();
     const auto id = p.next++;
     auto object = JPH::Ref<JPH::CharacterVirtual>(
         new JPH::CharacterVirtual(&settings, J(pose.position), J(pose.rotation), id, &p.system));
@@ -485,6 +515,7 @@ void World::Step() {
         b.previous = b.current;
     }
     const auto result = p.system.Update(p.config.fixedDelta, 1, &p.temporary, &p.jobs);
+    p.broadPhaseChanges = 0;
     if (result != JPH::EPhysicsUpdateError::None)
         throw std::runtime_error("Jolt update capacity exceeded");
     for (auto &[id, b] : p.bodies) {
@@ -522,6 +553,34 @@ void World::Step() {
         c.current = {E(c.object->GetPosition()), E(c.object->GetRotation())};
     }
 }
+void World::Rebase(Vec3 offset) {
+    auto &p = Data();
+    const auto delta = J(offset);
+    auto &bi = p.system.GetBodyInterface();
+    for (auto &[id, b] : p.bodies) {
+        (void)id;
+        b.previous.position += -offset;
+        b.current.position += -offset;
+        p.MaintainBroadPhase();
+        bi.SetPosition(b.id, J(b.current.position), JPH::EActivation::DontActivate);
+    }
+    for (auto &[id, c] : p.characters) {
+        (void)id;
+        c.previous.position += -offset;
+        c.current.position += -offset;
+        p.MaintainBroadPhase();
+        c.object->SetPosition(J(c.current.position));
+    }
+    for (auto &[id, c] : p.characters) {
+        (void)id;
+        c.object->RefreshContacts(
+            p.system.GetDefaultBroadPhaseLayerFilter(
+                static_cast<JPH::ObjectLayer>(32 + c.settings.layer)),
+            p.system.GetDefaultLayerFilter(static_cast<JPH::ObjectLayer>(32 + c.settings.layer)),
+            {}, {}, p.temporary);
+    }
+    (void)delta;
+}
 Hit World::RayCast(Vec3 origin, Vec3 displacement, std::uint32_t mask, BodyId ignore) const {
     auto &p = Data();
     if (Length(displacement) < 1e-8f)
@@ -544,7 +603,7 @@ Hit World::RayCast(Vec3 origin, Vec3 displacement, std::uint32_t mask, BodyId ig
 Hit World::ShapeCast(const Shape &shape, Pose start, Vec3 displacement, std::uint32_t mask,
                      BodyId ignore) const {
     auto &p = Data();
-    if (shape.kind == Shape::Kind::TriangleMesh)
+    if (shape.kind == Shape::Kind::TriangleMesh || shape.kind == Shape::Kind::HeightField)
         throw std::invalid_argument("query shape must be convex");
     auto s = MakeShape(shape);
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> hits;
@@ -565,7 +624,7 @@ Hit World::ShapeCast(const Shape &shape, Pose start, Vec3 displacement, std::uin
 std::vector<BodyId> World::Overlap(const Shape &shape, Pose pose, std::uint32_t mask,
                                    BodyId ignore) const {
     auto &p = Data();
-    if (shape.kind == Shape::Kind::TriangleMesh)
+    if (shape.kind == Shape::Kind::TriangleMesh || shape.kind == Shape::Kind::HeightField)
         throw std::invalid_argument("query shape must be convex");
     auto s = MakeShape(shape);
     JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> hits;
