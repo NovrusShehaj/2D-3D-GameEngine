@@ -67,8 +67,9 @@ struct StreamingConfig {
 struct StreamingTelemetry {
     std::size_t residentCells = 0, pendingCells = 0, residentBytes = 0, reservedBytes = 0,
                 peakBytes = 0, uploadedBytes = 0;
-    // Quarantined cells are permanently invalid cooked data. A transient backend
-    // or archive-read failure is retried with backoff and is not counted here.
+    // Quarantined cells are permanently invalid cooked data or archive entries
+    // (missing, over the read budget, checksum mismatch). A transient backend
+    // upload or archive I/O failure is retried with backoff and not counted here.
     std::size_t quarantinedCells = 0;
     std::size_t failedCells = 0; // deprecated alias of quarantinedCells
     std::uint64_t loads = 0, unloads = 0, cancelled = 0, failures = 0, rebases = 0,

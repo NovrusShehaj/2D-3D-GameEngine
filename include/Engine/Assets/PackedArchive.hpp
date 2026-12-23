@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 namespace Engine::Assets {
@@ -13,6 +14,13 @@ struct CookInput {
 struct PackedEntry {
     std::string name;
     std::uint64_t offset = 0, size = 0, checksum = 0;
+};
+// Read() throws this when an entry is missing, exceeds the requested byte
+// budget or fails its checksum: content validation failures are permanent for
+// an immutable archive. File I/O failures remain plain std::runtime_error.
+class PackedArchiveContentError : public std::runtime_error {
+  public:
+    using std::runtime_error::runtime_error;
 };
 // Deterministic, versioned little-endian archive; names and ranges validated.
 // Each Read opens an independent stream, so immutable readers are thread-safe.

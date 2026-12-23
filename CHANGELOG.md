@@ -49,11 +49,13 @@ in this file claims that a release has been published.
 ### Fixed
 
 - P25: `WorldStreamer` no longer permanently blacklists a cell after a
-  transient failure. Backend upload and archive-read exceptions are retried
-  after a per-cell exponential backoff (100 ms, doubling, capped at 30 s); only
-  malformed or over-budget cooked content stays quarantined, since an immutable
-  archive cannot repair it. `StreamingTelemetry` adds `quarantinedCells`
-  and keeps `failedCells` as an alias of it.
+  transient failure. Backend upload and archive I/O exceptions are retried
+  after a per-cell exponential backoff (100 ms, doubling, capped at 30 s);
+  malformed or over-budget cooked content and archive entry validation
+  failures (missing entry, entry over the 64 KiB read budget, checksum
+  mismatch) stay quarantined, since an immutable archive cannot repair them.
+  `StreamingTelemetry` adds `quarantinedCells` and keeps `failedCells` as an
+  alias of it.
 - P25: `WorldStreamer` no longer starves when its wall-clock budget is spent on
   entry (one request, one ready upload and an urgent rebase still happen; the
   overrun is counted). DetourCrowd's proximity-grid hash no longer overflows

@@ -267,8 +267,7 @@ TrafficSystem::ObstacleId TrafficSystem::AddObstacle(Vec3 position, float radius
     TrafficSystem::ObstacleId id = m_Impl->nextObstacleId++;
     if (id == 0)
         id = m_Impl->nextObstacleId++; // ids are one-based so zero remains invalid
-    m_Impl->obstacles.emplace(id,
-                              Impl::Obstacle{position, radius, stopsCarsInJunctions});
+    m_Impl->obstacles.emplace(id, Impl::Obstacle{position, radius, stopsCarsInJunctions});
     return id;
 }
 void TrafficSystem::UpdateObstacle(TrafficSystem::ObstacleId id, Vec3 position, float radius,

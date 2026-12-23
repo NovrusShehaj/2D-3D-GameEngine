@@ -552,21 +552,20 @@ struct SandboxGame::Impl {
         // stable obstacle and update its position instead of accumulating a
         // new obstacle every frame.
         if (!hasPlayerObstacle) {
-            playerObstacle = traffic->AddObstacle(
-                player, mode == PlayerMode::Driving ? 1.6f : .7f,
-                mode != PlayerMode::Driving);
+            playerObstacle = traffic->AddObstacle(player, mode == PlayerMode::Driving ? 1.6f : .7f,
+                                                  mode != PlayerMode::Driving);
             hasPlayerObstacle = true;
         } else {
-            traffic->UpdateObstacle(
-                playerObstacle, player, mode == PlayerMode::Driving ? 1.6f : .7f,
-                mode != PlayerMode::Driving);
+            traffic->UpdateObstacle(playerObstacle, player,
+                                    mode == PlayerMode::Driving ? 1.6f : .7f,
+                                    mode != PlayerMode::Driving);
         }
         // A parked car is a persistent obstacle too. Add it once; the car's
         // pose does not change while the player is on foot, so traffic can
         // queue or pass it without creating another obstacle each frame.
         if (mode == PlayerMode::OnFoot && vehicle && !hasParkedObstacle) {
-            parkedObstacle = traffic->AddObstacle(
-                ToGlobal(physics->GetPose(vehicle).position), 1.4f);
+            parkedObstacle =
+                traffic->AddObstacle(ToGlobal(physics->GetPose(vehicle).position), 1.4f);
             hasParkedObstacle = true;
         } else if (mode != PlayerMode::OnFoot && hasParkedObstacle) {
             traffic->RemoveObstacle(parkedObstacle);
@@ -597,7 +596,7 @@ struct SandboxGame::Impl {
                 traffic->RemoveObstacle(it->second);
                 it = pedestrianObstacles.erase(it);
             } else {
-                ++found->second;
+                found->second = it->second;
                 ++it;
             }
         }

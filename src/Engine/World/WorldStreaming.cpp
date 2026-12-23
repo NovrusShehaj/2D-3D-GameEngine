@@ -6,6 +6,7 @@
 #include <future>
 #include <limits>
 #include <map>
+#include <new>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -37,9 +38,9 @@ struct WorldStreamer::Impl {
     struct Result {
         std::atomic<bool> cancelled{false};
         std::shared_ptr<CellPayload> payload;
-        // Worker-side classification. Archive reads can fail transiently when
-        // the process descriptor limit is exhausted; payload/budget failures
-        // are permanent for an immutable archive.
+        // Worker-side classification. Archive content validation and decoded
+        // payload/budget failures are permanent for an immutable archive;
+        // archive I/O and allocation failures remain retryable.
         std::atomic_bool decodeInvalid{false};
     };
     struct Pending {
@@ -57,10 +58,10 @@ struct WorldStreamer::Impl {
     StreamingConfig config;
     std::map<CellKey, Pending> pending;
     std::map<CellKey, Live> live;
-    // Permanent cooked-data failures remain quarantined. Backend/archive
-    // failures are retryable and use a bounded exponential backoff so a
-    // temporary resource shortage cannot delete a cell for the streamer's
-    // lifetime or turn into a per-frame hot loop.
+    // Permanent cooked-data or archive-validation failures remain quarantined.
+    // Transient backend/archive-I/O failures use a bounded per-cell exponential
+    // backoff so a temporary resource shortage cannot delete a cell for the
+    // streamer's lifetime or turn into a per-frame hot loop.
     std::set<CellKey> quarantined;
     struct TransientFailure {
         unsigned attempts = 0;
@@ -103,14 +104,15 @@ struct WorldStreamer::Impl {
         auto &failure = transientFailures[key];
         // Exponential backoff is per cell: 100 ms, 200 ms, 400 ms ... capped
         // at 30 seconds. Other cells remain eligible in the same frame.
-        const unsigned shift = std::min(failure.attempts, 8u);
+        const unsigned shift = std::min(failure.attempts, 9u);
         const auto delay = std::chrono::milliseconds(std::min<unsigned>(30000u, 100u << shift));
         failure.retryAfter = Clock::now() + delay;
         if (failure.attempts < 31u)
             ++failure.attempts;
         ++stats.failures;
         lastError = message;
-    }    bool Within(CellKey key, const std::vector<StreamingVolume> &volumes, bool unloading) const {
+    }
+    bool Within(CellKey key, const std::vector<StreamingVolume> &volumes, bool unloading) const {
         for (const auto &v : volumes)
             if (Distance(key, config.cellSize, v.center) <=
                 (unloading ? v.unloadRadius : v.loadRadius))
@@ -220,9 +222,9 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
             if (!payload)
                 erase = true;
         } catch (const std::exception &ex) {
-            // DecodeCell marks malformed or over-budget cooked data before
-            // rethrowing. Other worker exceptions (notably archive I/O and
-            // transient resource exhaustion) are retryable.
+            // The worker marks archive content validation and malformed or
+            // over-budget cooked data before rethrowing. Other worker exceptions
+            // (notably archive I/O and transient resource exhaustion) are retryable.
             if (e.result->decodeInvalid.load())
                 p.RecordPermanentFailure(i->first, ex.what());
             else
@@ -240,8 +242,6 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
             std::abs(double(payload->terrain.samples - 1) * payload->terrain.spacing -
                      p.config.cellSize) > 1e-4) {
             p.RecordPermanentFailure(i->first, "cell size or upload budget exceeded");
-
-
             i = p.pending.erase(i);
             continue;
         }
@@ -251,24 +251,31 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
             continue;
         }
         const auto key = i->first;
+        CellResource resource;
         try {
-            auto resource = p.backend.upload(key, payload, CellPosition(key).RelativeTo(p.origin));
-            const auto bytes = payload->cpuBytes + resource.bytes;
-            // Reservation includes both the decoded and upload-owned working set.
-            if (bytes > p.config.maxCellBytes ||
-                bytes > p.config.memoryCeiling - p.stats.residentBytes -
-                            (p.Reserved() - p.config.maxCellBytes * 2))
-                throw std::runtime_error("resident payload exceeds reservation");
-            p.live.emplace(key, Impl::Live{payload, std::move(resource), bytes});
-            p.stats.residentBytes += bytes;
-            ++p.stats.loads;
-            ++uploads;
-            p.stats.uploadedBytes += payload->gpuBytes;
+            resource = p.backend.upload(key, payload, CellPosition(key).RelativeTo(p.origin));
         } catch (const std::exception &ex) {
-            p.RecordTransientFailure(i->first, ex.what());
-
-
+            p.RecordTransientFailure(key, ex.what());
+            i = p.pending.erase(i);
+            continue;
         }
+        const auto bytes = payload->cpuBytes + resource.bytes;
+        // Reservation includes both the decoded and upload-owned working set. A
+        // backend that returns more than the configured budget is a permanent
+        // contract violation, not a transient upload failure.
+        if (bytes > p.config.maxCellBytes ||
+            bytes > p.config.memoryCeiling - p.stats.residentBytes -
+                        (p.Reserved() - p.config.maxCellBytes * 2)) {
+            p.RecordPermanentFailure(key, "resident payload exceeds reservation");
+            i = p.pending.erase(i);
+            continue;
+        }
+        p.live.emplace(key, Impl::Live{payload, std::move(resource), bytes});
+        p.transientFailures.erase(key);
+        p.stats.residentBytes += bytes;
+        ++p.stats.loads;
+        ++uploads;
+        p.stats.uploadedBytes += payload->gpuBytes;
         i = p.pending.erase(i);
     }
     // One timestamp for this Update: retry eligibility is decided per cell but
@@ -298,12 +305,20 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
             p.jobs.Submit([archive = p.archive, key, result, maxBytes = p.config.maxCellBytes] {
                 if (result->cancelled.load())
                     return;
-                auto bytes = archive->Read(CellName(key), 64u * 1024u);
+                std::vector<unsigned char> bytes;
+                try {
+                    bytes = archive->Read(CellName(key), 64u * 1024u);
+                } catch (const Assets::PackedArchiveContentError &) {
+                    result->decodeInvalid.store(true);
+                    throw;
+                }
                 std::shared_ptr<CellPayload> payload;
                 try {
                     payload = DecodeCell(bytes, maxBytes);
                     if (payload->cpuBytes + payload->gpuBytes > maxBytes)
                         throw std::runtime_error("decoded cell budget exceeded");
+                } catch (const std::bad_alloc &) {
+                    throw; // transient resource exhaustion, not malformed content
                 } catch (const std::exception &) {
                     result->decodeInvalid.store(true);
                     throw;
@@ -313,6 +328,13 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
             });
         p.pending.emplace(key, Impl::Pending{std::move(future), std::move(result)});
         ++requests;
+    }
+    // Drop retry history for cells that are no longer wanted, pending or live.
+    for (auto it = p.transientFailures.begin(); it != p.transientFailures.end();) {
+        if (!wanted.count(it->first) && !p.pending.count(it->first) && !p.live.count(it->first))
+            it = p.transientFailures.erase(it);
+        else
+            ++it;
     }
     p.stats.peakBytes = std::max(p.stats.peakBytes, p.stats.residentBytes + p.Reserved());
     p.stats.mainThreadMilliseconds = elapsed();

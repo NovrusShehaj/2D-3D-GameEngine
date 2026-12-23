@@ -157,10 +157,54 @@ int main() {
                      live == 0,
                  "malformed cell did not remain quarantined");
         }
+        {
+            // Archive content validation failures are permanent too: an entry
+            // over the 64 KiB read budget must be quarantined once, not retried.
+            Assets::PackedArchive::CookGenerated(
+                root / "oversized.pack", {CellName({0, 0})},
+                [](const std::string &) { return std::vector<unsigned char>(70u * 1024u, 0); });
+            auto oversized = std::make_shared<Assets::PackedArchive>(root / "oversized.pack");
+            WorldStreamer streamer(oversized, jobs, Backend(live), Config());
+            const std::vector<StreamingVolume> retryVolume{{{16, 0, 16}, 1, 40}};
+            Settle(streamer, jobs, retryVolume);
+            const auto first = streamer.GetTelemetry();
+            Need(first.failures == 1 && first.quarantinedCells == 1 && first.failedCells == 1 &&
+                     streamer.GetLastError() == "archive entry budget" && live == 0,
+                 "oversized archive entry was not quarantined as permanent content failure");
+            std::this_thread::sleep_for(std::chrono::milliseconds(150));
+            Settle(streamer, jobs, retryVolume);
+            Need(streamer.GetTelemetry().failures == 1 &&
+                     streamer.GetTelemetry().quarantinedCells == 1 && live == 0,
+                 "oversized archive entry was retried after quarantine");
+        }
+        {
+            // A backend returning more bytes than the configured reservation is
+            // a permanent contract violation, not a retryable upload exception.
+            auto oversizedUpload = Backend(live);
+            oversizedUpload.upload = [&live](CellKey, const auto &, Vec3) -> CellResource {
+                return CellResource{std::make_shared<Resource>(live), 4u * 1024u * 1024u};
+            };
+            WorldStreamer streamer(archive, jobs, std::move(oversizedUpload), Config());
+            const std::vector<StreamingVolume> retryVolume{{{16, 0, 16}, 1, 40}};
+            streamer.Update(retryVolume);
+            jobs.WaitIdle();
+            const auto stats = streamer.Update(retryVolume);
+            Need(stats.failures == 1 && stats.quarantinedCells == 1 && stats.failedCells == 1 &&
+                     live == 0 && streamer.GetLastError() == "resident payload exceeds reservation",
+                 "resident reservation overflow was not quarantined as permanent");
+            std::this_thread::sleep_for(std::chrono::milliseconds(150));
+            streamer.Update(retryVolume);
+            jobs.WaitIdle();
+            streamer.Update(retryVolume);
+            Need(streamer.GetTelemetry().failures == 1 &&
+                     streamer.GetTelemetry().quarantinedCells == 1 && live == 0,
+                 "resident reservation overflow was retried after quarantine");
+        }
         jobs.Shutdown();
         std::filesystem::remove_all(root);
         std::cout << "streaming policy passed: small ceiling, hysteresis, owner confinement, "
-                     "cancellation/retry, transient backend retry, malformed quarantine; live=0\n";
+                     "cancellation/retry, transient backend retry, archive/malformed quarantine; "
+                     "live=0\n";
         return 0;
     } catch (const std::exception &error) {
         std::cerr << error.what() << '\n';
