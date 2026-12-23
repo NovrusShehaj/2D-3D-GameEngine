@@ -1,0 +1,14 @@
+Test project /tmp/p14-source-check/build
+    Start 8: render3d-import
+1/2 Test #8: render3d-import ..................   Passed    0.22 sec
+    Start 9: render3d-images
+2/2 Test #9: render3d-images ..................   Passed    0.56 sec
+
+100% tests passed out of 2
+
+Label Time Summary:
+graphics    =   0.56 sec*proc (1 test)
+render3d    =   0.79 sec*proc (2 tests)
+unit        =   0.22 sec*proc (1 test)
+
+Total Test time (real) =   0.79 sec

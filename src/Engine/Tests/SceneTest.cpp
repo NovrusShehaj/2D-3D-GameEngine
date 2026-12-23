@@ -194,7 +194,7 @@ void TestSerializerRoundTrip() {
 void TestVersionRejection() {
     Scene scene;
     std::string error;
-    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":2,"entities":[]})",
+    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":3,"entities":[]})",
                                  scene, error));
     CHECK(error.find("version") != std::string::npos);
     CHECK(SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":1,"entities":[]})", scene,

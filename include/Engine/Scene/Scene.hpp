@@ -61,6 +61,9 @@ class Scene {
     // Returns a copy so callers may destroy entities while iterating it.
     template <typename T> std::vector<Entity> View() const { return Pool<T>().Entities(); }
 
+    // Reject stale parents/cycles. Removing a parent detaches its children.
+    bool SetParent(Entity child, Entity parent);
+    Mat4 GetWorldTransform(Entity entity) const;
     void AddSystem(SystemPhase phase, System system);
     void ClearSystems() noexcept;
     void FixedUpdate(float deltaTime);
@@ -81,7 +84,8 @@ class Scene {
     template <typename T> ComponentPool<T> &Pool() {
         static_assert(std::is_same_v<T, Transform2D> || std::is_same_v<T, Sprite> ||
                           std::is_same_v<T, TilemapRef> || std::is_same_v<T, Camera> ||
-                          std::is_same_v<T, Tag>,
+                          std::is_same_v<T, Tag> || std::is_same_v<T, Transform3D> ||
+                          std::is_same_v<T, Hierarchy>,
                       "unsupported scene component");
         if constexpr (std::is_same_v<T, Transform2D>) {
             return m_Transforms;
@@ -91,6 +95,10 @@ class Scene {
             return m_Tilemaps;
         } else if constexpr (std::is_same_v<T, Camera>) {
             return m_Cameras;
+        } else if constexpr (std::is_same_v<T, Transform3D>) {
+            return m_Transforms3D;
+        } else if constexpr (std::is_same_v<T, Hierarchy>) {
+            return m_Hierarchies;
         } else {
             return m_Tags;
         }
@@ -104,6 +112,8 @@ class Scene {
     std::vector<std::uint32_t> m_Free;
     std::size_t m_AliveCount = 0;
 
+    ComponentPool<Transform3D> m_Transforms3D;
+    ComponentPool<Hierarchy> m_Hierarchies;
     ComponentPool<Transform2D> m_Transforms;
     ComponentPool<Sprite> m_Sprites;
     ComponentPool<TilemapRef> m_Tilemaps;

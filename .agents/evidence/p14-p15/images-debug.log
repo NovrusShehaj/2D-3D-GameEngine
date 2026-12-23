@@ -1,0 +1,16 @@
+cube-metal mean absolute RGBA error=0.00209045
+cube-dielectric mean absolute RGBA error=0.00140381
+cube-mixed mean absolute RGBA error=0.0027771
+metal-rough-spheres mean absolute RGBA error=0
+culling submitted=3 visible=2 culled=1 draw_calls=1 instances=2
+texture samples 154,154,154
+directional delta=3.64827
+out-of-footprint acne pixels=0
+directional-shadow mean absolute RGBA error=0
+spot delta=0.299927
+spot shadow pixels=58
+spot-shadow mean absolute RGBA error=0
+point delta=18.003
+post-chain mean absolute RGBA error=0
+GPU resources before=0 after=0
+3D image failures=0

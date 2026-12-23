@@ -1,0 +1,37 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/sanitize
+      Start  1: engine-tests
+ 1/11 Test  #1: engine-tests .....................   Passed    0.13 sec
+      Start  2: graphics-window-lifecycle
+ 2/11 Test  #2: graphics-window-lifecycle ........   Passed    9.63 sec
+      Start  3: engine-assertion-failure
+ 3/11 Test  #3: engine-assertion-failure .........   Passed    0.02 sec
+      Start  4: render-core
+ 4/11 Test  #4: render-core ......................   Passed    0.32 sec
+      Start  5: render2d-core
+ 5/11 Test  #5: render2d-core ....................   Passed    0.44 sec
+      Start  6: physics2d
+ 6/11 Test  #6: physics2d ........................   Passed   38.80 sec
+      Start  7: audio
+ 7/11 Test  #7: audio ............................   Passed    1.08 sec
+      Start  8: platformer-playthrough
+ 8/11 Test  #8: platformer-playthrough ...........   Passed  122.72 sec
+      Start  9: platformer-replay-graphics
+ 9/11 Test  #9: platformer-replay-graphics .......   Passed   52.90 sec
+      Start 10: render3d-import
+10/11 Test #10: render3d-import ..................   Passed    1.73 sec
+      Start 11: render3d-images
+11/11 Test #11: render3d-images ..................   Passed    2.88 sec
+
+100% tests passed out of 11
+
+Label Time Summary:
+audio         =   1.08 sec*proc (1 test)
+graphics      =  66.17 sec*proc (5 tests)
+physics2d     =  38.80 sec*proc (1 test)
+platformer    = 175.62 sec*proc (2 tests)
+render        =   0.32 sec*proc (1 test)
+render2d      =   0.44 sec*proc (1 test)
+render3d      =   4.61 sec*proc (2 tests)
+unit          = 164.48 sec*proc (6 tests)
+
+Total Test time (real) = 230.66 sec

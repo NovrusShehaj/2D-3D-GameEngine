@@ -131,6 +131,24 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > work-in-progress commit `c85deba` (plus formatting commit `7e82506`, cherry-
 > picked here as `cd7fd9e`); merge P10–P11 and P12–P13 before them.
 
+> **Phase 14–15 status (2026-11-16): implementation/local verification complete;
+> overall PARTIALLY COMPLETE.** Owner-requested combined branch
+> `feat/production-readiness-p14-p15-render3d-lighting` is published with
+> [draft PR #12](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12).
+> It starts from the existing P12–P13 WIP snapshot `c85deba`; **Gate A remains
+> not passed**. Main-based PR ancestry includes earlier unmerged work; the
+> [scoped 3D comparison](https://github.com/NovrusShehaj/2D-3D-GameEngine/compare/c85deba...feat/production-readiness-p14-p15-render3d-lighting)
+> isolates the new work. The separate P12–P13 branch remains local.
+> Static glTF PBR, HDR, 3D scene hierarchy, cascaded/spot shadows, sky/IBL,
+> post effects, visibility/instancing and GPU statistics are implemented.
+> Five GCC/Clang configurations pass the full 11/11 tests and final 3/3
+> core/import/image rechecks; malformed imports are ASan/UBSan clean, GPU
+> counts return to zero. [Evidence/recording](evidence/p14-p15/README.md).
+> Gate A, hosted supported-OS/driver checks, review/cooling period and merge
+> remain open. Hosted [run 72](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43956483716)
+> reports all eleven jobs failed without returned steps/logs; see the evidence
+> audit. No release/production-ready claim or merge is made.
+
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
@@ -150,6 +168,9 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 | P11 | `feat/production-readiness-p10-p11-physics-audio` | [#11](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/11) | Published — local decode/mixing/ASan/TSan complete; **PARTIALLY COMPLETE** pending per-OS audible/hosted checks/review/merge | — | 2026-11-16 |
 | P12 | `feat/production-readiness-p12-p13-gameplay-slice` | [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) | Published — implementation/local matrix complete; **PARTIALLY COMPLETE** pending hosted CI/review/merge | — | 2026-11-16 |
 | P13 | `feat/production-readiness-p12-p13-gameplay-slice` | [#14](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/14) | Published — slice, playthrough, Linux package and docs complete locally; **PARTIALLY COMPLETE**; Gate A **NOT PASSED** (§12.1) | — | 2026-11-16 |
+
+| P14 | `feat/production-readiness-p14-p15-render3d-lighting` | [#12 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12) | Published — implementation/local verification complete; **PARTIALLY COMPLETE** pending Gate A, hosted OS/driver checks, review/merge | — | 2026-11-16 |
+| P15 | `feat/production-readiness-p14-p15-render3d-lighting` | [#12 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12) | Published — local images/culling/instancing/shadow bias/resource/timing checks pass; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance
@@ -538,11 +559,11 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
-| Mesh, depth, perspective camera, materials | Absent | 3D | P14 |
-| Model import (glTF 2.0) | Absent | 3D | P14 |
-| Direct lighting, PBR materials, sRGB/HDR pipeline | Absent | 3D | P14–P15 |
-| Shadows, skybox/IBL, tone mapping, post-processing | Absent | 3D | P15 |
-| Frustum culling, draw-call and GPU timing | Absent | 3D | P15 |
+| Mesh, depth, perspective camera, materials | P14 implemented and locally verified; hosted/Gate A acceptance open | 3D | P14 |
+| Model import (glTF 2.0) | P14 bounded static triangle glTF/GLB import; exact supported subset documented | 3D | P14 |
+| Direct lighting, PBR materials, sRGB/HDR pipeline | P14 GGX forward PBR and linear/HDR pipeline; independent CPU references pass | 3D | P14–P15 |
+| Shadows, skybox/IBL, tone mapping, post-processing | P14–P15 implemented; local bias/image checks pass; hosted OS/driver checks open | 3D | P15 |
+| Frustum culling, draw-call and GPU timing | P15 implemented; culling/draw counts, instancing and asynchronous timing tested | 3D | P15 |
 | Reflections, clustered/deferred lighting, GI approximations | Absent | ADV | P24 |
 | LOD, occlusion, instancing at scale, terrain | Absent | ADV | P22 |
 
@@ -572,7 +593,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | --- | --- | --- | --- |
 | Asset root / path resolution, typed handles, cache, lifetime | Implemented: root resolution, sanitisation, generational handles, refcount/unload, zero-live shutdown (P07) | F | P07 |
 | Image, shader, font, audio, map loaders | PNG/JPEG, text/shader source, JSON, Tiled map, and built-in bitmap font (P08); WAV/OGG/MP3 added by P11 | 2D | P07, P08, P11 |
-| Model/material import | Absent | 3D | P14 |
+| Model/material import | P14 static glTF/GLB meshes/materials/images/hierarchy implemented; subset/limits documented | 3D | P14 |
 | Hot reload | Absent | OPT (high DX value) | P19 |
 | Offline cooking, packed archives | Absent | 3D / release | P13 (basic pack), P22 |
 | Async/background loading, streaming | Absent | ADV | P20, P22 |
@@ -1302,8 +1323,41 @@ Evidence and remaining gates: [P10–P11](evidence/p10-p11/README.md).
 - **Dependencies:** Gate A (P13); P06, P07, P09.
 - **Verification:** image tests against reference renders of standard glTF sample models; import tests over valid and malformed files under ASan; GPU-resource leak counters.
 - **Acceptance:** reference scenes within tolerance; no sanitizer findings on the malformed corpus.
-- **Delivery:** branch `feat/production-readiness-p14-render3d`; expected split `p14a-mesh-camera`, `p14b-gltf`, `p14c-pbr`, each published with its own PR.
+- **Delivery (owner combined-branch override):** published `feat/production-readiness-p14-p15-render3d-lighting`, [draft PR #12](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12). The original P14/P15 branch/sub-PR split is superseded for this execution; dependency, formatting-only and implementation commits remain separated for review.
 - **Risk/effort:** Very Large.
+
+
+**Execution record (2026-11-16): implementation/local verification COMPLETE;
+overall PARTIALLY COMPLETE.** The owner requested proceeding with P14–P15;
+Gate A is explicitly still open, not waived or represented as passed.
+
+- [x] Engine-owned Vec3/quaternion/matrix math, perspective Camera3D and frustum;
+  GPU Mesh/Model, depth targets/state, glTF materials and active node transforms.
+- [x] Pinned MIT cgltf importer with asset-root/symlink confinement, bounded C
+  allocator/output, accessor alignment/range validation and contained file callbacks.
+  Tests cover GLB/external/data-URI buffers, PNG in external/data-URI/GLB sources,
+  sparse vertices/indices, hierarchy, malformed bounds/cycles/overflow/mutations.
+- [x] Metallic-roughness GGX direct PBR; directional/point lights, base/MR/normal/AO/
+  emissive maps, alpha modes and negative-scale winding; sRGB colour/linear data,
+  mipmaps, sampler state, optional clamped anisotropy; HDR RGBA16F and tone mapping.
+- [x] Transform3D/Hierarchy scene components, cycle-safe parenting and world matrices;
+  v2 scene serialization for 3D, readable and byte-compatible v1 2D output.
+- [x] Independent CPU ray-traced Khronos cube references for metal/dielectric/mixed
+  materials (mean RGBA errors <0.003/255), plus textured MetalRoughSpheres captures.
+  Full five-config matrix: 11/11 each; final focused checks: 3/3 each. Instrumented
+  importer/malformed corpus clean under GCC/Clang ASan+UBSan with leak detection.
+- [x] GPU counts return to zero; GL state restore, 59 independent public headers,
+  relocated installed consumer and extracted-source import/image tests (2/2).
+- [x] Usage/migration, licence attribution/checksums, ADR 0004, CHANGELOG, CI 3D
+  sanitizer path, sample and recording. Inherited formatting is isolated separately.
+- [ ] Gate A/P13 and predecessor review/merge; main-based draft currently includes
+  unmerged ancestry. Use the scoped comparison before prerequisites are resolved.
+- [ ] Hosted Linux/Windows/macOS compiler/driver execution and PR review/merge.
+
+Exact importer/renderer limits and explicit unsupported features are documented
+in [ADR 0004](../docs/adr/0004-render3d.md) and [3D usage](../docs/render3d.md).
+Static triangle meshes are supported; skinning/morph animation is deferred to P17.
+Evidence: [P14–P15](evidence/p14-p15/README.md). No new 3D physics/editor scope.
 
 ### Phase 15 — 3D lighting, shadows, post-processing, and visibility
 
@@ -1313,8 +1367,38 @@ Evidence and remaining gates: [P10–P11](evidence/p10-p11/README.md).
 - **Dependencies:** P14.
 - **Verification:** image tests; culling unit tests (known camera/volume cases); draw-call counts asserted for a culled scene.
 - **Acceptance:** tests green; shadow acne/peter-panning within documented bias settings on reference scenes.
-- **Delivery:** branch `feat/production-readiness-p15-lighting`, published; split if needed.
+- **Delivery (owner combined-branch override):** same published branch and draft PR #12 as P14, with `Scene3D` recording and scoped comparison from `c85deba`. No prerequisite branch publication or merge.
 - **Risk/effort:** Large.
+
+
+**Execution record (2026-11-16): implementation/local verification COMPLETE;
+overall PARTIALLY COMPLETE.**
+
+- [x] Three directional cascades (blended log/linear split distances, world-texel
+  snapping, bounded caster extrusion), up to four independently shadowed spots,
+  3x3 PCF and receiver-plane bias correction.
+- [x] Skybox and image-based ambient: six-face linear radiance input, diffuse
+  convolution, GGX roughness mips and split-sum BRDF LUT; environment changes are
+  tested separately from background rendering.
+- [x] HDR bright-pass/separable bloom, FXAA, exposure/tone mapping and lift/gamma/
+  gain/saturation grading, with independent output-changing toggle checks.
+- [x] Frustum AABB/sphere culling, conservative transformed bounds, static mesh
+  instancing and alpha sorting; asserted 3 submitted / 2 visible / 1 culled /
+  1 instanced draw for 2 instances (2 draws with instancing disabled).
+- [x] Four-slot nonblocking GPU timestamp ring; frame-correlated CPU/GPU statistics,
+  query resource accounting and clean teardown; integrated Scene3D sample.
+- [x] Reference scene biases: constant 0.0005, slope 0.002, 512px maps, far=30,
+  ten-unit caster extrusion and receiver-plane PCF allowance. Outside-footprint
+  acne: 0 pixels (limit 10 with 3-pixel PCF border); spotlight: 58 shadowed pixels
+  (minimum 20). Images reviewed; tolerances apply to the documented scenes/scales.
+- [x] Frozen image references and functional depth/alpha/sRGB/IBL/post/state checks
+  pass in all five local configurations; all GPU resources, including queries,
+  return to baseline. No sanitizer findings in final scope checks.
+- [ ] P14/Gate A prerequisites, hosted supported-platform image runs and review/merge.
+
+Evidence, software-renderer recording and exact commands:
+[P14–P15](evidence/p14-p15/README.md). [Reference provenance/tolerances](../tests/render3d/references/README.md).
+No occlusion culling, GI, SSR, deferred lighting or skeletal animation is added.
 
 ### Phase 16 — 3D physics integration
 
@@ -1475,6 +1559,11 @@ Every phase (or approved sub-phase) is developed on its own branch, published to
 | P09 | `feat/production-readiness-p09-scene` |
 | P10 | `feat/production-readiness-p10-p11-physics-audio` (owner combined-branch override) |
 | P11 | `feat/production-readiness-p10-p11-physics-audio` (owner combined-branch override) |
+| P12 | `feat/production-readiness-p12-gameplay2d` |
+| P13 | `feat/production-readiness-p13-slice2d-gate-a` |
+| P14 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
+| P15 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
+
 | P12 | `feat/production-readiness-p12-p13-gameplay-slice` (owner combined-branch override) |
 | P13 | `feat/production-readiness-p12-p13-gameplay-slice` (owner combined-branch override) |
 | P14 | `feat/production-readiness-p14-render3d` |
@@ -1795,6 +1884,8 @@ Gate C (§12.3) passes on a tagged commit, with budgets agreed before P22 starts
 - R6/R7 portability and API leakage — cost grows with every line written on top.
 
 ### Recommended first implementation phase
+
+**Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 is now in progress on its existing branch. P14–P15 implementation/local verification is complete at the owner's explicit request in draft PR #12 on the separate combined branch; Gate A, hosted OS checks and predecessor review/merge remain open. Finish P12–P13/Gate A and prerequisite review before merging the 3D work or advancing release claims.
 
 **Phase 09 — Scene, entities, and serialization**, on `feat/production-readiness-p09-scene` — **merged through PR #10 as `451aa73` and Linux-verified on 2026-11-16**; see §10.3's execution record and `.agents/evidence/p09/`. P00–P09 are merged. The in-house sparse-set scene, entity handles/components, ordered systems, event bus, transactional scene manager, and versioned JSON fixture are in place. P10–P11 implementation and local checks are now complete in published PR #11 on the combined owner-requested branch; hosted/per-OS audible checks and review/merge are still open. P12–P13 are now implemented and locally verified on `feat/production-readiness-p12-p13-gameplay-slice` (stacked on P10–P11; see the P12/P13 execution records and the §12.1 Gate A record). The next actions are not new features: resolve Q2 so hosted CI runs, merge P10–P11 and then P12–P13 before the P14–P17 branches that were built on P12–P13's work-in-progress commit, build the Windows/macOS packages, name a reference machine (Q9), and have someone other than the author run the tutorial. Do not treat the outstanding P10–P13 gates as passed.
 

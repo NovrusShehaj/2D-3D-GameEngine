@@ -12,7 +12,15 @@
 #pragma warning(push)
 #pragma warning(disable : 4309)
 #endif
+// The vendored table initializes `char` with values above 127 (MSVC C4838).
+#if defined(_MSC_VER)
+#pragma warning(push)
+#pragma warning(disable : 4838)
+#endif
 #include <font8x8_basic.h>
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
 #if defined(__GNUC__)
 #pragma GCC diagnostic pop
 #elif defined(_MSC_VER)

@@ -1,0 +1,3 @@
+frame=60 visible=2 culled=0 draws=2 shadow_draws=8 cpu_ms=48.4125 gpu_ms=51.0549 gpu_available=1
+frame=120 visible=2 culled=0 draws=2 shadow_draws=8 cpu_ms=47.0324 gpu_ms=47.4202 gpu_available=1
+frame=180 visible=2 culled=0 draws=2 shadow_draws=8 cpu_ms=47.3359 gpu_ms=49.3982 gpu_available=1

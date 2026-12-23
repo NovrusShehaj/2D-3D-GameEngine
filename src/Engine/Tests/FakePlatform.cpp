@@ -195,6 +195,8 @@ void FakeGlGetIntegerv(unsigned int, int *data) {
 }
 unsigned int FakeGlGetError() { return 0; }
 void FakeGlNoop() {}
+// Not named glViewport: the Windows GL header declares that one dllimport.
+void FakeGlViewport(int, int, int, int) { ++Fake::viewports; }
 } // namespace
 
 GLFWglproc glfwGetProcAddress(const char *name) {
@@ -211,9 +213,8 @@ GLFWglproc glfwGetProcAddress(const char *name) {
         return reinterpret_cast<GLFWglproc>(&FakeGlGetError);
     }
     if (std::strcmp(name, "glViewport") == 0) {
-        return reinterpret_cast<GLFWglproc>(&glViewport);
+        return reinterpret_cast<GLFWglproc>(&FakeGlViewport);
     }
     return reinterpret_cast<GLFWglproc>(&FakeGlNoop);
 }
-void glViewport(GLint, GLint, GLsizei, GLsizei) { ++Fake::viewports; }
 }

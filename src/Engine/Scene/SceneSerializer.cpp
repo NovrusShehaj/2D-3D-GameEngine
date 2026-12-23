@@ -4,6 +4,7 @@
 
 #include "Engine/Assets/JsonAsset.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <locale>
@@ -75,12 +76,13 @@ bool Fail(Scene &scene, std::string &error, std::string message) {
 } // namespace
 
 bool SceneSerializer::Save(const Scene &scene, std::string &json, std::string &error) {
-    (void)error;
+    error.clear();
     std::ostringstream output;
     output.imbue(std::locale::classic());
+    const bool has3D = !scene.View<Transform3D>().empty() || !scene.View<Hierarchy>().empty();
     output << "{\n"
            << "  \"format\": \"GameEngine.Scene\",\n"
-           << "  \"version\": 1,\n"
+           << "  \"version\": " << (has3D ? 2 : 1) << ",\n"
            << "  \"entities\": [";
 
     const std::vector<Entity> entities = scene.GetEntities();
@@ -90,6 +92,40 @@ bool SceneSerializer::Save(const Scene &scene, std::string &json, std::string &e
 
         if (const Tag *tag = scene.Get<Tag>(entity)) {
             fields.push_back("      \"tag\": {\"name\": \"" + Escape(tag->name) + "\"}");
+        }
+        if (const auto *t = scene.Get<Transform3D>(entity)) {
+            try {
+                (void)scene.GetWorldTransform(entity);
+            } catch (const std::exception &e) {
+                error = e.what();
+                return false;
+            }
+            const float v[] = {t->position.x, t->position.y, t->position.z, t->rotation.x,
+                               t->rotation.y, t->rotation.z, t->rotation.w, t->scale.x,
+                               t->scale.y,    t->scale.z};
+            std::string field = "      \"transform3D\": [";
+            for (std::size_t j = 0; j < 10; ++j)
+                field += (j ? ", " : "") + Number(v[j]);
+            fields.push_back(field + "]");
+        }
+        if (const auto *h = scene.Get<Hierarchy>(entity); h) {
+            try {
+                (void)scene.GetWorldTransform(entity);
+            } catch (const std::exception &e) {
+                error = e.what();
+                return false;
+            }
+            if (!h->parent.IsValid()) {
+                fields.push_back("      \"parent\": -1");
+            } else {
+                const auto it = std::find(entities.begin(), entities.end(), h->parent);
+                if (it == entities.end()) {
+                    error = "stale hierarchy parent";
+                    return false;
+                }
+                fields.push_back("      \"parent\": " +
+                                 std::to_string(std::distance(entities.begin(), it)));
+            }
         }
         if (const Transform2D *transform = scene.Get<Transform2D>(entity)) {
             fields.push_back("      \"transform\": {\"x\": " + Number(transform->position.x) +
@@ -145,21 +181,47 @@ bool SceneSerializer::Load(std::string_view json, Scene &scene, std::string &err
         return Fail(scene, error, "invalid scene format identifier");
     }
     const double version = document.GetNumber("version", 0.0);
-    if (version > 1.0) {
+    if (version > 2.0) {
         std::ostringstream message;
-        message << "unsupported newer scene version: " << version << " (current 1)";
+        message << "unsupported newer scene version: " << version << " (current 2)";
         return Fail(scene, error, message.str());
     }
-    if (version != 1.0) {
-        return Fail(scene, error, "unsupported scene version (current 1)");
+    if (version != 1.0 && version != 2.0) {
+        return Fail(scene, error, "unsupported scene version (current 2)");
     }
 
     scene.Clear();
     const std::size_t entityCount = document.GetArraySize("entities");
+    std::vector<Entity> loaded;
+    for (std::size_t i = 0; i < entityCount; ++i)
+        loaded.push_back(scene.CreateEntity());
     for (std::size_t i = 0; i < entityCount; ++i) {
         const std::string base = "entities." + std::to_string(i);
-        const Entity entity = scene.CreateEntity();
+        const Entity entity = loaded[i];
 
+        if (document.Has(base + ".transform3D")) {
+            if (version < 2 || document.GetArraySize(base + ".transform3D") != 10)
+                return Fail(scene, error, "invalid 3D transform");
+            float v[10];
+            for (std::size_t j = 0; j < 10; ++j)
+                v[j] = static_cast<float>(
+                    document.GetNumber(base + ".transform3D." + std::to_string(j)));
+            Transform3D t{{v[0], v[1], v[2]}, {v[3], v[4], v[5], v[6]}, {v[7], v[8], v[9]}};
+            try {
+                (void)t.LocalMatrix();
+            } catch (const std::exception &) {
+                return Fail(scene, error, "invalid 3D transform");
+            }
+            scene.Add(entity, t);
+        }
+        if (document.Has(base + ".parent")) {
+            const double parent = document.GetNumber(base + ".parent", -1);
+            if (version < 2 || !std::isfinite(parent) || parent < -1 ||
+                parent >= static_cast<double>(entityCount) || std::floor(parent) != parent ||
+                !scene.SetParent(entity, parent == -1 ? Entity{}
+                                                      : loaded[static_cast<std::size_t>(parent)]))
+                return Fail(scene, error, "invalid/cyclic hierarchy");
+        }
         if (document.Has(base + ".tag")) {
             Tag tag;
             tag.name = document.GetString(base + ".tag.name");

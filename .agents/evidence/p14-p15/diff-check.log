@@ -1,0 +1,5 @@
+PASS: authored diff check from c85deba, excluding third_party/**.
+Vendored cgltf.h retains one whitespace-only upstream line at 4385. Its bytes
+are unchanged from pinned commit 85cd62382dfea638278962690cf515023f33ed00 and
+match the recorded SHA-256. Imported licence whitespace was normalized.
+Command: git diff --check c85deba -- . ':!third_party/**'
