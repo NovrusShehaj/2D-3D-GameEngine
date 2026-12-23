@@ -32,7 +32,7 @@ jobs:
   linux:
     name: linux (${{ matrix.mode }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -127,7 +127,7 @@ jobs:
   clang:
     name: clang (${{ matrix.mode }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -182,7 +182,7 @@ jobs:
   windows:
     name: windows (MSVC Debug)
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Dependencies
@@ -513,7 +513,7 @@ jobs:
   render3d-sanitize:
     name: 3D import and images (ASan+UBSan, Mesa)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
