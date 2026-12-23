@@ -45,6 +45,7 @@ struct Options {
     std::string perfCsv;
     std::string video;
     bool exitOnVictory = false;
+    bool exactHash = false;
     bool checkResources = false;
     std::size_t width = 1280;
     std::size_t height = 720;
@@ -66,7 +67,8 @@ const char *const kUsage =
     "  --fps F                 cap rendering at F frames/s (vsync off)\n"
     "  --uncapped              vsync off, no frame cap\n"
     "  --perf-csv FILE         per-frame CPU/interval/GPU/draw-call CSV and a summary\n"
-    "  --exit-on-victory       quit 1 s after victory; with a replay, verify its hash\n"
+    "  --exit-on-victory       quit 1 s after victory; with a replay, verify victory\n"
+    "  --exact-hash            with a replay, also require the recorded owner-host hash\n"
     "  --video FILE.mp4        pipe rendered frames to ffmpeg (POSIX)\n"
     "  --check-resources       nonzero exit if GPU/assets/voices/memory leak\n"
     "  --save-dir DIR          save directory (default: per-user data)\n"
@@ -114,6 +116,8 @@ Options Parse(int argc, char **argv) {
             options.video = value(i, "--video");
         } else if (arg == "--exit-on-victory") {
             options.exitOnVictory = true;
+        } else if (arg == "--exact-hash") {
+            options.exactHash = true;
         } else if (arg == "--check-resources") {
             options.checkResources = true;
         } else if (arg == "--screenshots") {
@@ -509,7 +513,8 @@ int main(int argc, char **argv) {
             if (!victory) {
                 std::cerr << "FAIL: replay ended without victory\n";
                 status = 1;
-            } else if (!options.loop && !expected.empty() && expected != Lantern::HashToHex(hash)) {
+            } else if (!options.loop && options.exactHash && !expected.empty() &&
+                       expected != Lantern::HashToHex(hash)) {
                 std::cerr << "FAIL: replay hash " << Lantern::HashToHex(hash) << " != recorded "
                           << expected << '\n';
                 status = 1;

@@ -50,9 +50,12 @@ needs a 3D vertical slice (Gate B) whose level the inspector can edit and save
    created from the scene by the game, not serialized (P16 left physics
    authoring out of the scene format).
 8. **Determinism carries over from 2D.** The slice reads only consumed
-   `ActionFrame`s; Jolt is built cross-platform deterministic. One recording
-   reproduces the gameplay hash in the headless fake-platform test at 30, 60,
-   144 and 1000 FPS, in the real debug and release binaries, and in the package.
+   `ActionFrame`s; Jolt is built cross-platform deterministic. Within a
+   compiler/platform build, one recording reproduces the gameplay hash in the
+   headless fake-platform test at 30, 60, 144 and 1000 FPS, in the real debug
+   and release binaries, and in the package. Raw physics floats are not
+   guaranteed bit-identical across hosts, so CI checks replay self-consistency
+   and the recorded hash is owner-host evidence (`--exact-hash`).
 
 ## Consequences
 

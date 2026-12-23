@@ -6,6 +6,7 @@
 // inside a real Engine::Application whose GLFW calls are the test double.
 //
 //   Scene3DPlaythrough                     run every check (CTest)
+//   Scene3DPlaythrough --exact-hash        also compare the owner-host recorded metadata hash
 //   Scene3DPlaythrough --soak-minutes M    loop the replay for M simulated minutes
 //   Scene3DPlaythrough --record REC KEYS   regenerate the recording with the autopilot
 //
@@ -37,6 +38,10 @@
 namespace {
 
 int g_Failures = 0;
+// Raw Jolt/float state is not bit-identical across compilers/libm/CPUs, so the
+// recorded metadata hash is owner-host evidence by default; CI checks exact
+// replay self-consistency instead. Pass --exact-hash to require metadata too.
+bool g_ExactHash = false;
 
 #define EXPECT(condition)                                                                          \
     do {                                                                                           \
@@ -468,7 +473,9 @@ void ExpectRunMatches(const Lantern::Game &game, const Engine::ActionRecording &
     EXPECT(std::to_string(stats.jumps) == recording.GetMetadata("jumps"));
     EXPECT(std::to_string(stats.victoryTick) == recording.GetMetadata("victory_tick"));
     EXPECT(std::to_string(game.GetTick()) == recording.GetMetadata("ticks"));
-    EXPECT(Lantern::HashToHex(game.GetHash()) == recording.GetMetadata("hash"));
+    if (g_ExactHash) {
+        EXPECT(Lantern::HashToHex(game.GetHash()) == recording.GetMetadata("hash"));
+    }
 }
 
 void ExpectNoResources(const Harness &app) {
@@ -479,8 +486,9 @@ void ExpectNoResources(const Harness &app) {
 
 // Gate B: the raw key script drives keyboard events through the fake platform;
 // the game must consume exactly the recorded ActionFrame on every tick and end
-// in the recorded state (bit-identical physics, animation and gameplay hash).
-void CheckKeyScriptPlaythrough(const Fixture &fixture) {
+// in the recorded logical state. The returned hash is the reference for
+// replay self-consistency within this process/host.
+std::uint64_t CheckKeyScriptPlaythrough(const Fixture &fixture) {
     std::cout << "[ RUN  ] key-script playthrough through the fake platform\n";
     UseLockstepClock();
     const auto saves = FreshDirectory("keys");
@@ -488,6 +496,7 @@ void CheckKeyScriptPlaythrough(const Fixture &fixture) {
     options.exitAfterVictoryTicks = 60;
     std::uint64_t mismatches = 0;
     std::uint64_t firstMismatch = 0;
+    std::uint64_t resultHash = 0;
     std::set<std::string> states;
     std::set<std::string> animations;
     bool sawSave = false;
@@ -533,17 +542,19 @@ void CheckKeyScriptPlaythrough(const Fixture &fixture) {
         EXPECT(!std::filesystem::exists(app.game.GetSavePath())); // victory deletes the save
         EXPECT(app.game.GetStats().jumps >= 1);
         ExpectNoResources(app);
+        resultHash = app.game.GetHash();
         std::cout << "  ticks=" << app.game.GetTick() << " frames=" << app.frames
                   << " saves=" << app.game.GetStats().saves
-                  << " hash=" << Lantern::HashToHex(app.game.GetHash()) << '\n';
+                  << " hash=" << Lantern::HashToHex(resultHash) << '\n';
     }
     EXPECT(Engine::Memory::GetLiveBackingCount() == 0);
     std::filesystem::remove_all(saves);
+    return resultHash;
 }
 
 // The recording replayed per tick produces the identical simulation at 30, 60,
-// 144 and 1000 rendered frames per second.
-void CheckRenderRateIndependence(const Fixture &fixture) {
+// 144 and 1000 rendered frames per second, and matches the key-script run.
+void CheckRenderRateIndependence(const Fixture &fixture, std::uint64_t expectedHash) {
     for (const double fps : {30.0, 60.0, 144.0, 1000.0}) {
         std::cout << "[ RUN  ] direct replay at " << fps << " frames/s\n";
         Fake::Reset();
@@ -559,6 +570,7 @@ void CheckRenderRateIndependence(const Fixture &fixture) {
             app.Run();
             Fake::Reset();
             ExpectRunMatches(app.game, fixture.recording);
+            EXPECT(app.game.GetHash() == expectedHash);
             ExpectNoResources(app);
             std::cout << "  frames=" << app.frames << " ticks=" << app.game.GetTick()
                       << " hash=" << Lantern::HashToHex(app.game.GetHash()) << '\n';
@@ -719,8 +731,11 @@ void CheckSoak(const Fixture &fixture, double minutes) {
             EXPECT(samples[i].liveEntities == samples[0].liveEntities);
             EXPECT(samples[i].liveBodies == samples[0].liveBodies);
         }
-        for (const std::uint64_t hash : hashes) {
-            EXPECT(Lantern::HashToHex(hash) == fixture.recording.GetMetadata("hash"));
+        for (std::size_t i = 0; i < hashes.size(); ++i) {
+            if (i > 0)
+                EXPECT(hashes[i] == hashes[0]);
+            if (g_ExactHash)
+                EXPECT(Lantern::HashToHex(hashes[i]) == fixture.recording.GetMetadata("hash"));
         }
         ExpectNoResources(app);
         const double wall =
@@ -743,16 +758,23 @@ int main(int argc, char **argv) {
         if (!LoadFixture(fixture)) {
             return 1;
         }
-        if (argc == 3 && std::string(argv[1]) == "--soak-minutes") {
-            CheckSoak(fixture, std::stod(argv[2]));
-        } else if (argc == 1) {
-            CheckKeyScriptPlaythrough(fixture);
-            CheckRenderRateIndependence(fixture);
+        int firstArg = 1;
+        if (argc >= 2 && std::string(argv[1]) == "--exact-hash") {
+            g_ExactHash = true;
+            firstArg = 2;
+        }
+        const int remaining = argc - firstArg;
+        if (remaining == 2 && std::string(argv[firstArg]) == "--soak-minutes") {
+            CheckSoak(fixture, std::stod(argv[firstArg + 1]));
+        } else if (remaining == 0) {
+            const std::uint64_t referenceHash = CheckKeyScriptPlaythrough(fixture);
+            CheckRenderRateIndependence(fixture, referenceHash);
             CheckContinueFromSave(fixture);
             CheckSaveAndQuitMenu();
             CheckSoak(fixture, 3.0);
         } else {
-            std::cerr << "usage: Scene3DPlaythrough [--soak-minutes M | --record REC KEYS]\n";
+            std::cerr << "usage: Scene3DPlaythrough [--exact-hash] [--soak-minutes M | "
+                         "--record REC KEYS]\n";
             return 2;
         }
     } catch (const std::exception &exception) {

@@ -77,9 +77,10 @@ Gate B record (§12.2) with evidence in `.agents/evidence/p18-p19/`. Summary:
 - **Met locally (Linux x86_64, GCC and Clang, eight configurations):** 3D image,
   physics and animation tests; malformed glTF corpora under ASan/UBSan; the
   scripted key-script traversal and replays at 30/60/144/1000 FPS with one
-  hash; 30-minute simulated and real-time soaks without resource growth or
-  leaks; the inspector edits and saves the slice's level; Release builds and
-  packages contain no ImGui code; Linux package runs from a fresh directory.
+  hash per host build; 30-minute simulated and real-time soaks without resource
+  growth or leaks; the inspector edits and saves the slice's level; Release
+  builds and packages contain no ImGui code; Linux package runs from a fresh
+  directory.
 - **Not met:** Gate A (B1); a named reference machine and the 16.6 ms p99
   budget (B7; the local Intel UHD 620 measures about 30 ms p99, GPU-bound);
   Windows/macOS packages, hosted CI, independent tutorial execution, physical

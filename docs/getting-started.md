@@ -107,7 +107,8 @@ point and spot lights, spatial audio, menus, a HUD and checkpoint saves.
 It accepts the same options as Lumen Leap (`--demo`, `--null-audio`,
 `--uncapped`, `--fps N`, `--save-dir DIR`, `--screenshots DIR N`, `--help`);
 `--perf-csv FILE` additionally records GPU time, draw calls and triangles per
-frame. Saves live in `~/.local/share/LanternYard` on Linux.
+frame. Add `--exact-hash` to require the demo recording's owner-host hash.
+Saves live in `~/.local/share/LanternYard` on Linux.
 
 The [3D tutorial](tutorial-3d.md) builds a smaller third-person scene step by
 step; its finished program is `./build/debug/Tutorial3D`.

@@ -126,6 +126,9 @@ if(MSVC)
         tests/render/RenderTests.cpp
         tests/render2d/Render2DTests.cpp
         tests/render3d/Render3DTests.cpp
+        tests/devui/DevUIRenderTests.cpp
+        tests/hotreload/HotReloadGraphicsTests.cpp
+        tests/scene3d/PlaythroughTest.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
 endif()
 
@@ -504,7 +507,8 @@ if(ENGINE_BUILD_TESTS)
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 
         # Real window, GL context, Renderer3D and mixer replaying the bundled
-        # demo to victory with hash and resource checks.
+        # demo to victory with outcome and resource checks; --exact-hash opts
+        # into the owner-host recorded hash.
         add_test(NAME scene3d-replay-graphics
             COMMAND Scene3D --skip-without-display --demo --exit-on-victory
                     --check-resources --null-audio --uncapped --size 640x360)

@@ -347,7 +347,9 @@ int main(int argc, char **argv) {
 - **Lighting**: point lights for lit lanterns, a spot light over the exit, a
   procedural sky passed to `Renderer3D::SetEnvironment` for image-based light.
 - **Testing**: an autopilot records an `ActionRecording`; a headless test
-  replays it through the fake platform and checks the gameplay hash at 30, 60,
-  144 and 1000 rendered frames per second.
+  replays it through the fake platform and checks the logical outcome and
+  identical gameplay hashes at 30, 60, 144 and 1000 rendered frames per second.
+  Exact recorded hashes cover raw physics floats, so the metadata hash is
+  owner-host evidence checked only with `--exact-hash`.
 - **Developer tools**: configure with `-DENGINE_BUILD_DEVUI=ON` (or the `devui`
   preset) and press F1 in the game; see [developer tools](devtools.md).
