@@ -55,6 +55,39 @@ inline Mat4 Inverse(const Mat4 &m) {
             out.m[c * 4 + r] = static_cast<float>(a[r][c + 4]);
     return out;
 }
+// Hamilton product; unit quaternions compose rotations (a after b).
+inline Quaternion operator*(Quaternion a, Quaternion b) {
+    return {a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+            a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+            a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+            a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z};
+}
+inline Quaternion Conjugate(Quaternion q) { return {-q.x, -q.y, -q.z, q.w}; }
+inline Quaternion AxisAngle(Vec3 axis, float radians) {
+    const auto a = Normalize(axis);
+    const float s = std::sin(radians / 2);
+    return {a.x * s, a.y * s, a.z * s, std::cos(radians / 2)};
+}
+inline Vec3 Rotate(Quaternion q, Vec3 v) {
+    const Vec3 u{q.x, q.y, q.z};
+    const Vec3 t = Cross(u, v) * 2.0f;
+    return v + t * q.w + Cross(u, t);
+}
+// Shortest-arc rotation taking unit direction from onto unit direction to.
+inline Quaternion FromTo(Vec3 from, Vec3 to) {
+    const auto a = Normalize(from), b = Normalize(to);
+    const float d = Dot(a, b);
+    if (d < -0.999999f) {
+        auto axis = Cross(Vec3{1, 0, 0}, a);
+        if (Length(axis) < 1e-4f)
+            axis = Cross(Vec3{0, 1, 0}, a);
+        return AxisAngle(axis, 3.14159265f);
+    }
+    const auto c = Cross(a, b);
+    Quaternion q{c.x, c.y, c.z, 1 + d};
+    const float l = std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w);
+    return {q.x / l, q.y / l, q.z / l, q.w / l};
+}
 inline Mat4 TRS(Vec3 p, Quaternion q = {}, Vec3 s = {1, 1, 1}) {
     if (!IsFinite(p) || !IsFinite(s) || s.x == 0 || s.y == 0 || s.z == 0)
         throw std::invalid_argument("invalid TRS");

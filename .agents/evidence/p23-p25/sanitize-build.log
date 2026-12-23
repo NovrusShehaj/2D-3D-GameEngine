@@ -1,0 +1,300 @@
+[  0%] Built target glad
+[  1%] Built target cgltf
+[  1%] Built target miniaudio
+[  2%] Built target stb_image
+[  2%] Built target json_parser
+[ 10%] Built target lua_vm
+[  3%] Syncing Platformer2D content
+[  4%] Syncing Scene3D content
+[ 10%] Syncing OpenWorld content
+[ 10%] Built target PlatformerContent
+[ 10%] Built target Scene3DContent
+[ 10%] Built target OpenWorldContent
+[ 15%] Built target recast_nav
+[ 46%] Built target Jolt
+[ 46%] Built target JoltBarrierTests
+[ 47%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render3D/LightClusters.cpp.o
+[ 48%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render3D/OcclusionCulling.cpp.o
+[ 46%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Navigation/TileStreamer.cpp.o
+[ 46%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Jobs/JobSystem.cpp.o
+[ 48%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render3D/Atmosphere.cpp.o
+[ 47%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AsyncAssetLoader.cpp.o
+[ 46%] Building CXX object CMakeFiles/Engine.dir/src/Engine/World/CellCooking.cpp.o
+[ 46%] Building CXX object CMakeFiles/Engine.dir/src/Engine/World/WorldStreaming.cpp.o
+[ 48%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AssetManager.cpp.o
+[ 47%] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render3D/Renderer3D.cpp.o
+[ 48%] Linking CXX static library libEngine.a
+[ 61%] Built target Engine
+[ 61%] Linking CXX executable EngineAssertionTest
+[ 64%] Built target EngineAssertionTest
+[ 64%] Built target PlatformerCore
+[ 61%] Linking CXX executable GraphicsLifecycleTest
+[ 65%] Built target GraphicsLifecycleTest
+[ 62%] Linking CXX executable Physics2DTests
+[ 65%] Built target Physics2DTests
+[ 63%] Linking CXX executable RenderTests
+[ 66%] Built target RenderTests
+[ 64%] Linking CXX executable AudioTests
+[ 66%] Built target AudioTests
+[ 62%] Linking CXX executable HotReloadGraphicsTests
+[ 66%] Built target HotReloadGraphicsTests
+[ 62%] Linking CXX executable Render2DTests
+[ 66%] Built target Render2DTests
+[ 66%] Linking CXX executable Animation3DTests
+[ 66%] Built target Animation3DTests
+[ 66%] Linking CXX executable AITests
+[ 67%] Built target AITests
+[ 64%] Linking CXX executable EngineTests
+[ 72%] Built target EngineTests
+[ 67%] Linking CXX executable IKTests
+[ 72%] Built target IKTests
+[ 66%] Linking CXX executable Physics3DTests
+[ 72%] Built target Physics3DTests
+[ 66%] Linking CXX executable VehicleTests
+[ 73%] Built target VehicleTests
+[ 72%] Linking CXX executable EnvironmentalAudioTests
+[ 73%] Built target EnvironmentalAudioTests
+[ 65%] Building CXX object CMakeFiles/Animation3DImages.dir/tests/animation3d/Animation3DImages.cpp.o
+[ 68%] Building CXX object CMakeFiles/AdvancedRenderUnitTests.dir/tests/render3d/AdvancedUnitTests.cpp.o
+[ 73%] Linking CXX executable AdvancedRenderUnitTests
+[ 73%] Built target AdvancedRenderUnitTests
+[ 73%] Building CXX object CMakeFiles/header_Engine_AI_BehaviorTree_hpp.dir/Engine_AI_BehaviorTree_hpp.cpp.o
+[ 73%] Built target header_Engine_AI_BehaviorTree_hpp
+[ 73%] Building CXX object CMakeFiles/header_Engine_AI_Traffic_hpp.dir/Engine_AI_Traffic_hpp.cpp.o
+[ 74%] Built target header_Engine_AI_Traffic_hpp
+[ 74%] Building CXX object CMakeFiles/header_Engine_Animation_IK_hpp.dir/Engine_Animation_IK_hpp.cpp.o
+[ 74%] Built target header_Engine_Animation_IK_hpp
+[ 74%] Building CXX object CMakeFiles/header_Engine_Animation_SkeletalAnimation_hpp.dir/Engine_Animation_SkeletalAnimation_hpp.cpp.o
+[ 74%] Built target header_Engine_Animation_SkeletalAnimation_hpp
+[ 72%] Building CXX object CMakeFiles/AdvancedRenderImages.dir/tests/render3d/AdvancedImages.cpp.o
+[ 74%] Building CXX object CMakeFiles/header_Engine_Assets_Asset_hpp.dir/Engine_Assets_Asset_hpp.cpp.o
+[ 74%] Built target header_Engine_Assets_Asset_hpp
+[ 74%] Building CXX object CMakeFiles/header_Engine_Animation_SpriteAnimation_hpp.dir/Engine_Animation_SpriteAnimation_hpp.cpp.o
+[ 74%] Built target header_Engine_Animation_SpriteAnimation_hpp
+[ 74%] Building CXX object CMakeFiles/header_Engine_Assets_AssetHandle_hpp.dir/Engine_Assets_AssetHandle_hpp.cpp.o
+[ 74%] Built target header_Engine_Assets_AssetHandle_hpp
+[ 73%] Building CXX object CMakeFiles/Render3DImportTests.dir/tests/render3d/ImportTests.cpp.o
+[ 75%] Building CXX object CMakeFiles/header_Engine_Assets_AssetTypes_hpp.dir/Engine_Assets_AssetTypes_hpp.cpp.o
+[ 75%] Built target header_Engine_Assets_AssetTypes_hpp
+[ 74%] Linking CXX executable AdvancedRenderImages
+[ 75%] Built target AdvancedRenderImages
+[ 73%] Linking CXX executable Animation3DImages
+[ 75%] Built target Animation3DImages
+[ 74%] Building CXX object CMakeFiles/header_Engine_Assets_AssetManager_hpp.dir/Engine_Assets_AssetManager_hpp.cpp.o
+[ 75%] Built target header_Engine_Assets_AssetManager_hpp
+[ 66%] Building CXX object CMakeFiles/NavigationTests.dir/tests/navigation/NavigationTests.cpp.o
+[ 75%] Linking CXX executable Render3DImportTests
+[ 76%] Built target Render3DImportTests
+[ 75%] Building CXX object CMakeFiles/header_Engine_Assets_JsonAsset_hpp.dir/Engine_Assets_JsonAsset_hpp.cpp.o
+[ 76%] Built target header_Engine_Assets_JsonAsset_hpp
+[ 76%] Linking CXX executable NavigationTests
+[ 76%] Built target NavigationTests
+[ 75%] Building CXX object CMakeFiles/header_Engine_Assets_HotReload_hpp.dir/Engine_Assets_HotReload_hpp.cpp.o
+[ 76%] Built target header_Engine_Assets_HotReload_hpp
+[ 75%] Building CXX object CMakeFiles/header_Engine_Assets_AsyncAssetLoader_hpp.dir/Engine_Assets_AsyncAssetLoader_hpp.cpp.o
+[ 76%] Built target header_Engine_Assets_AsyncAssetLoader_hpp
+[ 76%] Building CXX object CMakeFiles/header_Engine_Audio_AudioSystem_hpp.dir/Engine_Audio_AudioSystem_hpp.cpp.o
+[ 77%] Built target header_Engine_Audio_AudioSystem_hpp
+[ 76%] Building CXX object CMakeFiles/header_Engine_Audio_AcousticOcclusion_hpp.dir/Engine_Audio_AcousticOcclusion_hpp.cpp.o
+[ 77%] Built target header_Engine_Audio_AcousticOcclusion_hpp
+[ 76%] Building CXX object CMakeFiles/header_Engine_Assets_PackedArchive_hpp.dir/Engine_Assets_PackedArchive_hpp.cpp.o
+[ 77%] Built target header_Engine_Assets_PackedArchive_hpp
+[ 77%] Building CXX object CMakeFiles/header_Engine_Gameplay_CameraFollow_hpp.dir/Engine_Gameplay_CameraFollow_hpp.cpp.o
+[ 77%] Built target header_Engine_Gameplay_CameraFollow_hpp
+[ 77%] Building CXX object CMakeFiles/header_Engine_Core_Profiler_hpp.dir/Engine_Core_Profiler_hpp.cpp.o
+[ 78%] Built target header_Engine_Core_Profiler_hpp
+[ 76%] Building CXX object CMakeFiles/header_Engine_Core_Application_hpp.dir/Engine_Core_Application_hpp.cpp.o
+[ 78%] Built target header_Engine_Core_Application_hpp
+[ 76%] Building CXX object CMakeFiles/header_Engine_Core_Log_hpp.dir/Engine_Core_Log_hpp.cpp.o
+[ 78%] Built target header_Engine_Core_Log_hpp
+[ 77%] Building CXX object CMakeFiles/header_Engine_Core_LogHistory_hpp.dir/Engine_Core_LogHistory_hpp.cpp.o
+[ 78%] Building CXX object CMakeFiles/header_Engine_Gameplay_CharacterController_hpp.dir/Engine_Gameplay_CharacterController_hpp.cpp.o
+[ 78%] Built target header_Engine_Core_LogHistory_hpp
+[ 78%] Built target header_Engine_Gameplay_CharacterController_hpp
+[ 78%] Building CXX object CMakeFiles/header_Engine_Gameplay_GameStateStack_hpp.dir/Engine_Gameplay_GameStateStack_hpp.cpp.o
+[ 79%] Built target header_Engine_Gameplay_GameStateStack_hpp
+[ 79%] Building CXX object CMakeFiles/header_Engine_Input_InputCodes_hpp.dir/Engine_Input_InputCodes_hpp.cpp.o
+[ 79%] Built target header_Engine_Input_InputCodes_hpp
+[ 77%] Building CXX object CMakeFiles/header_Engine_DevUI_DevTools_hpp.dir/Engine_DevUI_DevTools_hpp.cpp.o
+[ 79%] Built target header_Engine_DevUI_DevTools_hpp
+[ 73%] Building CXX object CMakeFiles/Render3DTests.dir/tests/render3d/Render3DTests.cpp.o
+[ 79%] Building CXX object CMakeFiles/header_Engine_Input_InputNames_hpp.dir/Engine_Input_InputNames_hpp.cpp.o
+[ 79%] Built target header_Engine_Input_InputNames_hpp
+[ 78%] Building CXX object CMakeFiles/header_Engine_Input_ActionMap_hpp.dir/Engine_Input_ActionMap_hpp.cpp.o
+[ 79%] Built target header_Engine_Input_ActionMap_hpp
+[ 79%] Building CXX object CMakeFiles/header_Engine_Input_Gamepad_hpp.dir/Engine_Input_Gamepad_hpp.cpp.o
+[ 80%] Built target header_Engine_Input_Gamepad_hpp
+[ 79%] Building CXX object CMakeFiles/header_Engine_Input_ActionRecording_hpp.dir/Engine_Input_ActionRecording_hpp.cpp.o
+[ 80%] Built target header_Engine_Input_ActionRecording_hpp
+[ 80%] Building CXX object CMakeFiles/header_Engine_Input_Mouse_hpp.dir/Engine_Input_Mouse_hpp.cpp.o
+[ 80%] Built target header_Engine_Input_Mouse_hpp
+[ 80%] Building CXX object CMakeFiles/header_Engine_Input_Keyboard_hpp.dir/Engine_Input_Keyboard_hpp.cpp.o
+[ 80%] Built target header_Engine_Input_Keyboard_hpp
+[ 80%] Building CXX object CMakeFiles/header_Engine_Math_Mat4_hpp.dir/Engine_Math_Mat4_hpp.cpp.o
+[ 81%] Built target header_Engine_Math_Mat4_hpp
+[ 81%] Building CXX object CMakeFiles/header_Engine_Math_Rect_hpp.dir/Engine_Math_Rect_hpp.cpp.o
+[ 81%] Built target header_Engine_Math_Rect_hpp
+[ 78%] Building CXX object CMakeFiles/header_Engine_Gameplay_SaveGame_hpp.dir/Engine_Gameplay_SaveGame_hpp.cpp.o
+[ 81%] Built target header_Engine_Gameplay_SaveGame_hpp
+[ 79%] Building CXX object CMakeFiles/header_Engine_Input_InputSystem_hpp.dir/Engine_Input_InputSystem_hpp.cpp.o
+[ 81%] Built target header_Engine_Input_InputSystem_hpp
+[ 81%] Building CXX object CMakeFiles/header_Engine_Math_Vec2_hpp.dir/Engine_Math_Vec2_hpp.cpp.o
+[ 82%] Built target header_Engine_Math_Vec2_hpp
+[ 82%] Building CXX object CMakeFiles/header_Engine_Memory_Allocator_hpp.dir/Engine_Memory_Allocator_hpp.cpp.o
+[ 82%] Built target header_Engine_Memory_Allocator_hpp
+[ 82%] Building CXX object CMakeFiles/header_Engine_Memory_LinearAllocator_hpp.dir/Engine_Memory_LinearAllocator_hpp.cpp.o
+[ 82%] Built target header_Engine_Memory_LinearAllocator_hpp
+[ 82%] Building CXX object CMakeFiles/header_Engine_Memory_PoolAllocator_hpp.dir/Engine_Memory_PoolAllocator_hpp.cpp.o
+[ 82%] Built target header_Engine_Memory_PoolAllocator_hpp
+[ 80%] Building CXX object CMakeFiles/header_Engine_Math_DebugLine3D_hpp.dir/Engine_Math_DebugLine3D_hpp.cpp.o
+[ 82%] Building CXX object CMakeFiles/header_Engine_Memory_Memory_hpp.dir/Engine_Memory_Memory_hpp.cpp.o
+[ 82%] Built target header_Engine_Memory_Memory_hpp
+[ 79%] Linking CXX executable Render3DTests
+[ 82%] Built target header_Engine_Math_DebugLine3D_hpp
+[ 82%] Built target Render3DTests
+[ 81%] Building CXX object CMakeFiles/header_Engine_Math_Math3D_hpp.dir/Engine_Math_Math3D_hpp.cpp.o
+[ 83%] Built target header_Engine_Math_Math3D_hpp
+[ 81%] Building CXX object CMakeFiles/header_Engine_Math_Vec3_hpp.dir/Engine_Math_Vec3_hpp.cpp.o
+[ 83%] Built target header_Engine_Math_Vec3_hpp
+[ 80%] Building CXX object CMakeFiles/header_Engine_Jobs_JobSystem_hpp.dir/Engine_Jobs_JobSystem_hpp.cpp.o
+[ 84%] Built target header_Engine_Jobs_JobSystem_hpp
+[ 84%] Building CXX object CMakeFiles/header_Engine_Render_Framebuffer_hpp.dir/Engine_Render_Framebuffer_hpp.cpp.o
+[ 84%] Built target header_Engine_Render_Framebuffer_hpp
+[ 83%] Building CXX object CMakeFiles/header_Engine_Physics2D_World_hpp.dir/Engine_Physics2D_World_hpp.cpp.o
+[ 84%] Built target header_Engine_Physics2D_World_hpp
+[ 82%] Building CXX object CMakeFiles/header_Engine_Navigation_Crowd_hpp.dir/Engine_Navigation_Crowd_hpp.cpp.o
+[ 84%] Building CXX object CMakeFiles/header_Engine_Render_GpuTimer_hpp.dir/Engine_Render_GpuTimer_hpp.cpp.o
+[ 84%] Built target header_Engine_Navigation_Crowd_hpp
+[ 84%] Built target header_Engine_Render_GpuTimer_hpp
+[ 64%] Building CXX object CMakeFiles/Scene3DCore.dir/samples/Scene3D/LanternGame.cpp.o
+[ 83%] Building CXX object CMakeFiles/header_Engine_Navigation_NavMesh_hpp.dir/Engine_Navigation_NavMesh_hpp.cpp.o
+[ 85%] Built target header_Engine_Navigation_NavMesh_hpp
+[ 84%] Building CXX object CMakeFiles/header_Engine_Render_IndexBuffer_hpp.dir/Engine_Render_IndexBuffer_hpp.cpp.o
+[ 85%] Built target header_Engine_Render_IndexBuffer_hpp
+[ 84%] Building CXX object CMakeFiles/header_Engine_Platform_Window_hpp.dir/Engine_Platform_Window_hpp.cpp.o
+[ 85%] Built target header_Engine_Platform_Window_hpp
+[ 85%] Linking CXX static library libScene3DCore.a
+[ 85%] Built target Scene3DCore
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render_RenderTypes_hpp.dir/Engine_Render_RenderTypes_hpp.cpp.o
+[ 85%] Built target header_Engine_Render_RenderTypes_hpp
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render2D_Camera2D_hpp.dir/Engine_Render2D_Camera2D_hpp.cpp.o
+[ 85%] Built target header_Engine_Render2D_Camera2D_hpp
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render_Texture2D_hpp.dir/Engine_Render_Texture2D_hpp.cpp.o
+[ 83%] Building CXX object CMakeFiles/header_Engine_Physics3D_World_hpp.dir/Engine_Physics3D_World_hpp.cpp.o
+[ 85%] Built target header_Engine_Render_Texture2D_hpp
+[ 85%] Built target header_Engine_Physics3D_World_hpp
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render_Shader_hpp.dir/Engine_Render_Shader_hpp.cpp.o
+[ 86%] Built target header_Engine_Render_Shader_hpp
+[ 84%] Building CXX object CMakeFiles/header_Engine_Render_RenderDevice_hpp.dir/Engine_Render_RenderDevice_hpp.cpp.o
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render_VertexBuffer_hpp.dir/Engine_Render_VertexBuffer_hpp.cpp.o
+[ 86%] Built target header_Engine_Render_RenderDevice_hpp
+[ 86%] Built target header_Engine_Render_VertexBuffer_hpp
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render2D_ParticleEmitter_hpp.dir/Engine_Render2D_ParticleEmitter_hpp.cpp.o
+[ 86%] Built target header_Engine_Render2D_ParticleEmitter_hpp
+[ 83%] Building CXX object CMakeFiles/header_Engine_Navigation_TileStreamer_hpp.dir/Engine_Navigation_TileStreamer_hpp.cpp.o
+[ 87%] Built target header_Engine_Navigation_TileStreamer_hpp
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render2D_DebugDraw_hpp.dir/Engine_Render2D_DebugDraw_hpp.cpp.o
+[ 87%] Built target header_Engine_Render2D_DebugDraw_hpp
+[ 86%] Building CXX object CMakeFiles/header_Engine_Render2D_TextRenderer_hpp.dir/Engine_Render2D_TextRenderer_hpp.cpp.o
+[ 87%] Built target header_Engine_Render2D_TextRenderer_hpp
+[ 85%] Building CXX object CMakeFiles/header_Engine_Render2D_SpriteBatch_hpp.dir/Engine_Render2D_SpriteBatch_hpp.cpp.o
+[ 87%] Built target header_Engine_Render2D_SpriteBatch_hpp
+[ 86%] Building CXX object CMakeFiles/header_Engine_Render2D_TextureAtlas_hpp.dir/Engine_Render2D_TextureAtlas_hpp.cpp.o
+[ 87%] Built target header_Engine_Render2D_TextureAtlas_hpp
+[ 86%] Building CXX object CMakeFiles/header_Engine_Render2D_Tilemap_hpp.dir/Engine_Render2D_Tilemap_hpp.cpp.o
+[ 88%] Built target header_Engine_Render2D_Tilemap_hpp
+[ 87%] Building CXX object CMakeFiles/header_Engine_Render3D_Camera3D_hpp.dir/Engine_Render3D_Camera3D_hpp.cpp.o
+[ 89%] Built target header_Engine_Render3D_Camera3D_hpp
+[ 89%] Building CXX object CMakeFiles/header_Engine_Scene_ComponentPool_hpp.dir/Engine_Scene_ComponentPool_hpp.cpp.o
+[ 89%] Built target header_Engine_Scene_ComponentPool_hpp
+[ 86%] Building CXX object CMakeFiles/header_Engine_Render2D_TiledMap_hpp.dir/Engine_Render2D_TiledMap_hpp.cpp.o
+[ 89%] Built target header_Engine_Render2D_TiledMap_hpp
+[ 87%] Building CXX object CMakeFiles/header_Engine_Render3D_OcclusionCulling_hpp.dir/Engine_Render3D_OcclusionCulling_hpp.cpp.o
+[ 89%] Built target header_Engine_Render3D_OcclusionCulling_hpp
+[ 87%] Building CXX object CMakeFiles/header_Engine_Render3D_LightClusters_hpp.dir/Engine_Render3D_LightClusters_hpp.cpp.o
+[ 89%] Building CXX object CMakeFiles/header_Engine_Scene_Entity_hpp.dir/Engine_Scene_Entity_hpp.cpp.o
+[ 89%] Built target header_Engine_Render3D_LightClusters_hpp
+[ 89%] Built target header_Engine_Scene_Entity_hpp
+[ 87%] Building CXX object CMakeFiles/header_Engine_Render3D_Atmosphere_hpp.dir/Engine_Render3D_Atmosphere_hpp.cpp.o
+[ 90%] Built target header_Engine_Render3D_Atmosphere_hpp
+[ 87%] Building CXX object CMakeFiles/header_Engine_Render3D_Model_hpp.dir/Engine_Render3D_Model_hpp.cpp.o
+[ 90%] Built target header_Engine_Render3D_Model_hpp
+[ 88%] Building CXX object CMakeFiles/header_Engine_Render3D_Renderer3D_hpp.dir/Engine_Render3D_Renderer3D_hpp.cpp.o
+[ 90%] Built target header_Engine_Render3D_Renderer3D_hpp
+[ 89%] Building CXX object CMakeFiles/header_Engine_Scene_Components_hpp.dir/Engine_Scene_Components_hpp.cpp.o
+[ 91%] Built target header_Engine_Scene_Components_hpp
+[ 90%] Building CXX object CMakeFiles/header_Engine_UI_Canvas_hpp.dir/Engine_UI_Canvas_hpp.cpp.o
+[ 91%] Built target header_Engine_UI_Canvas_hpp
+[ 89%] Building CXX object CMakeFiles/header_Engine_Scene_EventBus_hpp.dir/Engine_Scene_EventBus_hpp.cpp.o
+[ 91%] Built target header_Engine_Scene_EventBus_hpp
+[ 91%] Building CXX object CMakeFiles/header_Engine_UI_UIRenderer_hpp.dir/Engine_UI_UIRenderer_hpp.cpp.o
+[ 91%] Built target header_Engine_UI_UIRenderer_hpp
+[ 89%] Building CXX object CMakeFiles/header_Engine_Scene_Scene_hpp.dir/Engine_Scene_Scene_hpp.cpp.o
+[ 91%] Built target header_Engine_Scene_Scene_hpp
+[ 90%] Building CXX object CMakeFiles/header_Engine_Scene_SceneSerializer_hpp.dir/Engine_Scene_SceneSerializer_hpp.cpp.o
+[ 91%] Built target header_Engine_Scene_SceneSerializer_hpp
+[ 91%] Building CXX object CMakeFiles/header_Engine_World_Terrain_hpp.dir/Engine_World_Terrain_hpp.cpp.o
+[ 91%] Built target header_Engine_World_Terrain_hpp
+[ 90%] Building CXX object CMakeFiles/header_Engine_Scene_SceneManager_hpp.dir/Engine_Scene_SceneManager_hpp.cpp.o
+[ 91%] Built target header_Engine_Scene_SceneManager_hpp
+[ 90%] Building CXX object CMakeFiles/header_Engine_Scripting_LuaRuntime_hpp.dir/Engine_Scripting_LuaRuntime_hpp.cpp.o
+[ 91%] Built target header_Engine_Scripting_LuaRuntime_hpp
+[ 91%] Linking CXX executable TutorialPlatformer
+[ 91%] Built target TutorialPlatformer
+[ 91%] Building CXX object CMakeFiles/header_Engine_World_WorldStreaming_hpp.dir/Engine_World_WorldStreaming_hpp.cpp.o
+[ 91%] Built target header_Engine_World_WorldStreaming_hpp
+[ 91%] Linking CXX executable Platformer2D
+[ 91%] Linking CXX executable Sandbox
+[ 91%] Built target Platformer2D
+[ 91%] Built target Sandbox
+[ 91%] Linking CXX executable PhysicsAudio2D
+[ 91%] Built target PhysicsAudio2D
+[ 91%] Building CXX object CMakeFiles/AssetCooker.dir/tools/AssetCooker/main.cpp.o
+[ 91%] Building CXX object CMakeFiles/RenderFeatureBench.dir/benchmarks/RenderFeatureBench.cpp.o
+[ 91%] Building CXX object CMakeFiles/Scene3D.dir/samples/Scene3D/main.cpp.o
+[ 92%] Linking CXX executable RenderFeatureBench
+[ 92%] Built target RenderFeatureBench
+[ 91%] Linking CXX executable AssetCooker
+[ 92%] Built target AssetCooker
+[ 91%] Building CXX object CMakeFiles/RenderShowcase3D.dir/samples/RenderShowcase3D/main.cpp.o
+[ 91%] Building CXX object CMakeFiles/JobTests.dir/tests/jobs/JobTests.cpp.o
+[ 91%] Building CXX object CMakeFiles/Tutorial3D.dir/samples/Tutorial3D/main.cpp.o
+[ 92%] Linking CXX executable RenderShowcase3D
+[ 93%] Built target RenderShowcase3D
+[ 92%] Linking CXX executable JobTests
+[ 93%] Built target JobTests
+[ 91%] Building CXX object CMakeFiles/PhysicsAnimation3D.dir/samples/PhysicsAnimation3D/main.cpp.o
+[ 91%] Building CXX object CMakeFiles/StreamingTests.dir/tests/streaming/StreamingTests.cpp.o
+[ 92%] Linking CXX executable Scene3D
+[ 95%] Built target Scene3D
+[ 92%] Linking CXX executable ScriptingTests
+[ 96%] Built target ScriptingTests
+[ 92%] Building CXX object CMakeFiles/StreamingPolicyTests.dir/tests/streaming/StreamingPolicyTests.cpp.o
+[ 93%] Linking CXX executable Tutorial3D
+[ 97%] Built target Tutorial3D
+[ 95%] Linking CXX executable PhysicsAnimation3D
+[ 97%] Built target PhysicsAnimation3D
+[ 97%] Linking CXX executable StreamingPolicyTests
+[ 97%] Built target StreamingPolicyTests
+[ 97%] Linking CXX executable PlatformerPlaythrough
+[ 98%] Built target PlatformerPlaythrough
+[ 95%] Linking CXX executable StreamingTests
+[ 98%] Built target StreamingTests
+[ 96%] Building CXX object CMakeFiles/StreamingImages.dir/tests/streaming/StreamingImages.cpp.o
+[ 96%] Building CXX object CMakeFiles/StreamingFlythrough.dir/samples/StreamingFlythrough/main.cpp.o
+[ 93%] Building CXX object CMakeFiles/OpenWorldCore.dir/samples/OpenWorld/WorldLayout.cpp.o
+[ 97%] Linking CXX executable Scene3DPlaythrough
+[ 99%] Built target Scene3DPlaythrough
+[ 98%] Linking CXX executable StreamingImages
+[ 99%] Built target StreamingImages
+[ 98%] Linking CXX executable StreamingFlythrough
+[ 99%] Built target StreamingFlythrough
+[ 94%] Building CXX object CMakeFiles/OpenWorldCore.dir/samples/OpenWorld/SandboxGame.cpp.o
+[ 99%] Linking CXX static library libOpenWorldCore.a
+[ 99%] Built target OpenWorldCore
+[ 99%] Building CXX object CMakeFiles/OpenWorldSandboxTests.dir/tests/openworld/SandboxTests.cpp.o
+[100%] Building CXX object CMakeFiles/OpenWorld.dir/samples/OpenWorld/main.cpp.o
+[100%] Linking CXX executable OpenWorldSandboxTests
+[100%] Built target OpenWorldSandboxTests
+[100%] Linking CXX executable OpenWorld
+[100%] Built target OpenWorld

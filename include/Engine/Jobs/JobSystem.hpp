@@ -11,6 +11,8 @@ struct Statistics {
 };
 // Submit/GetStatistics are thread-safe. Jobs must not block waiting for other
 // jobs from the same pool. Owner-thread shutdown drains and joins every job.
+// Workers are background threads: on Linux they run as SCHED_BATCH, so waking
+// one (Submit) does not preempt the submitting thread.
 class JobSystem {
   public:
     explicit JobSystem(std::size_t workers = 2, std::size_t queueCapacity = 1024);

@@ -1,0 +1,10 @@
+src/Engine/Render3D/LightClusters.cpp:121:62: runtime error: -nan is outside the range of representable values of type 'int'
+    #0 0x557ae1589cea in operator() src/Engine/Render3D/LightClusters.cpp:121
+    #1 0x557ae158c9ab in Engine::Render3D::BuildLightClusters(Engine::Render3D::Camera3D const&, Engine::Render3D::Lighting const&, Engine::Render3D::ClusterConfig) src/Engine/Render3D/LightClusters.cpp:130
+    #2 0x557ae158359d in main /tmp/roadmap-audit-20261118/cluster-camera-probe.cpp:11
+    #3 0x7fbc52a27780  (/usr/lib/libc.so.6+0x27780) (BuildId: d320029ad1a23be2f4bce117fd321cbd23a2014b)
+    #4 0x7fbc52a278b8 in __libc_start_main (/usr/lib/libc.so.6+0x278b8) (BuildId: d320029ad1a23be2f4bce117fd321cbd23a2014b)
+    #5 0x557ae15832a4 in _start (/tmp/roadmap-audit-20261118/cluster-camera-probe+0x132a4) (BuildId: f895ca360e769d2d86942cb1d0b42133e2270a8e)
+
+
+exit=1

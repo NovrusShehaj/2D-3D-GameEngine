@@ -1,0 +1,1079 @@
+[
+  {
+    "phase_evidence": "p00",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p00/clang-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p00/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p00/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p00/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p00/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p00/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p01",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p01/clang-debug-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/clang-debug-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/clang-sanitize-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/clang-sanitize-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/debug-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/debug-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/release-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/release-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/sanitize-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/sanitize-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p01/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p02",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p02/Debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p02/Release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p02/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p02/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p03",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p03/Release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p03/Sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p03/clang-Debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p03/clang-Sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p03/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p03/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p04",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p04/Release-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/Release-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/Sanitize-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/Sanitize-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/clang-Debug-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/clang-Debug-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/clang-Sanitize-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/clang-Sanitize-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/debug-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/debug-unit-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p04/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p05",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p05/final-clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/final-clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/final-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/final-release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/final-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/main-clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/main-clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/main-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/main-release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/main-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/preset-clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/preset-clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/preset-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/preset-release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/preset-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p05/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p06",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p06/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p06/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p06/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p06/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p06/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p06/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p06/source-archive-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p07",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p07/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/main-clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/main-clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/main-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/main-release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/main-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 4,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p07/source-archive-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p08",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p08/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/main-clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/main-clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/main-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/main-release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/main-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p08/source-archive-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p09",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p09/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/main-clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/main-clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/main-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/main-release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/main-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/source-archive-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p09/source-archive-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p10-p11",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p10-p11/audio-tsan-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p10-p11/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 7,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p10-p11/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 7,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p10-p11/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 7,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p10-p11/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 7,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p10-p11/sanitize-wayland-ctest.log",
+        "pass_percent": 57,
+        "registrations": 7,
+        "failures": [
+          "graphics-window-lifecycle (Failed)                graphics",
+          "render-core (Failed)                              graphics render",
+          "render2d-core (Failed)                            graphics render2d"
+        ]
+      },
+      {
+        "file": ".agents/evidence/p10-p11/sanitize-x11-ctest.log",
+        "pass_percent": 100,
+        "registrations": 7,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p12-p13",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p12-p13/audio-tsan-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p12-p13/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p12-p13/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p12-p13/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p12-p13/llvmpipe-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 5,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p12-p13/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p12-p13/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p12-p13/source-ctest.log",
+        "pass_percent": 100,
+        "registrations": 6,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p14-p15",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p14-p15/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/clang-debug-final-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/clang-sanitize-final-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/debug-final-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/release-final-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 11,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/sanitize-final-ctest.log",
+        "pass_percent": 100,
+        "registrations": 3,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p14-p15/source-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p16-p17",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p16-p17/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 14,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p16-p17/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 14,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p16-p17/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 14,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p16-p17/p16-source-ctest.log",
+        "pass_percent": 100,
+        "registrations": 6,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p16-p17/p16-tsan-ctest.log",
+        "pass_percent": 100,
+        "registrations": 1,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p16-p17/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 14,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p16-p17/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 14,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p18-p19",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p18-p19/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 20,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 20,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 20,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/devui-clang-ctest.log",
+        "pass_percent": 100,
+        "registrations": 23,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/devui-ctest.log",
+        "pass_percent": 100,
+        "registrations": 23,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/devui-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 23,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/llvmpipe-graphics-ctest.log",
+        "pass_percent": 100,
+        "registrations": 10,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 20,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 20,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/source-ctest.log",
+        "pass_percent": 100,
+        "registrations": 10,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p18-p19/tsan-ctest.log",
+        "pass_percent": 100,
+        "registrations": 2,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p20-p22",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p20-p22/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 27,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/clang-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 27,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 27,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/devui-clang-ctest.log",
+        "pass_percent": 100,
+        "registrations": 30,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/devui-ctest.log",
+        "pass_percent": 100,
+        "registrations": 30,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/devui-sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 30,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 27,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/sanitize-ctest.log",
+        "pass_percent": 100,
+        "registrations": 27,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/source-affected-ctest.log",
+        "pass_percent": 100,
+        "registrations": 7,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/source-ctest.log",
+        "pass_percent": 100,
+        "registrations": 27,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p20-p22/tsan-ctest.log",
+        "pass_percent": 100,
+        "registrations": 30,
+        "failures": []
+      }
+    ]
+  },
+  {
+    "phase_evidence": "p23-p25",
+    "ctest_summaries": [
+      {
+        "file": ".agents/evidence/p23-p25/clang-debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 35,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p23-p25/clang-sanitize-ctest.log",
+        "pass_percent": 97,
+        "registrations": 35,
+        "failures": [
+          "openworld-traversal (Failed)                      ai openworld streaming unit"
+        ]
+      },
+      {
+        "file": ".agents/evidence/p23-p25/debug-ctest.log",
+        "pass_percent": 100,
+        "registrations": 35,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p23-p25/devui-clang-ctest.log",
+        "pass_percent": 100,
+        "registrations": 38,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p23-p25/devui-ctest.log",
+        "pass_percent": 100,
+        "registrations": 38,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p23-p25/devui-sanitize-ctest.log",
+        "pass_percent": 97,
+        "registrations": 38,
+        "failures": [
+          "openworld-traversal (Failed)                      ai openworld streaming unit"
+        ]
+      },
+      {
+        "file": ".agents/evidence/p23-p25/release-ctest.log",
+        "pass_percent": 100,
+        "registrations": 35,
+        "failures": []
+      },
+      {
+        "file": ".agents/evidence/p23-p25/sanitize-ctest.log",
+        "pass_percent": 97,
+        "registrations": 35,
+        "failures": [
+          "openworld-traversal (Failed)                      ai openworld streaming unit"
+        ]
+      },
+      {
+        "file": ".agents/evidence/p23-p25/tsan-ctest.log",
+        "pass_percent": 61,
+        "registrations": 38,
+        "failures": [
+          "graphics-window-lifecycle (Failed)                graphics",
+          "render-core (Failed)                              graphics render",
+          "devui-render (Failed)                             devui graphics",
+          "hot-reload-graphics (Failed)                      graphics hotreload",
+          "render2d-core (Failed)                            graphics render2d",
+          "tutorial-platformer-smoke (Failed)                graphics platformer",
+          "tutorial-3d-smoke (Failed)                        graphics scene3d",
+          "platformer-replay-graphics (Failed)               graphics platformer",
+          "scene3d-replay-graphics (Failed)                  graphics scene3d",
+          "animation3d-images (Failed)                       animation3d graphics",
+          "render3d-advanced-images (Failed)                 graphics render3d",
+          "render3d-images (Failed)                          graphics render3d",
+          "openworld-traversal (Failed)                      ai openworld streaming unit",
+          "streaming-images (Failed)                         graphics jobs streaming",
+          "streaming-flythrough (Failed)                     graphics streaming"
+        ]
+      }
+    ]
+  }
+]

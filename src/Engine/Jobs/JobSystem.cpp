@@ -5,10 +5,26 @@
 #include <stdexcept>
 #include <thread>
 #include <vector>
+#if defined(__linux__)
+#include <pthread.h>
+#include <sched.h>
+#endif
 namespace Engine::Jobs {
 namespace {
 thread_local const void *workerPool = nullptr;
+// Workers run background work (decoding, navigation builds). On Linux they use
+// SCHED_BATCH: same fair share of CPU, but a worker woken by Submit never
+// preempts the submitting (main) thread. Without this, the OpenWorld strict
+// capture saw 1.5-1.7 ms main-thread preemptions right after submitting a
+// navigation build. Best effort: needs no privileges; failure is ignored.
+void UseBackgroundScheduling() noexcept {
+#if defined(__linux__)
+    sched_param param{};
+    param.sched_priority = 0;
+    (void)pthread_setschedparam(pthread_self(), SCHED_BATCH, &param);
+#endif
 }
+} // namespace
 struct JobSystem::Impl {
     mutable std::mutex mutex;
     std::condition_variable available, idle;
@@ -20,6 +36,7 @@ struct JobSystem::Impl {
     explicit Impl(std::size_t cap) : capacity(cap) {}
     void Run() {
         workerPool = this;
+        UseBackgroundScheduling();
         for (;;) {
             std::function<void()> job;
             {

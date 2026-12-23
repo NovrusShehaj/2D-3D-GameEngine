@@ -1,0 +1,16 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/release
+    Start 12: tutorial-3d-smoke
+1/1 Test #12: tutorial-3d-smoke ................***Timeout  60.07 sec
+
+
+0% tests passed, 1 tests failed out of 1
+
+Label Time Summary:
+graphics    =  60.07 sec*proc (1 test)
+scene3d     =  60.07 sec*proc (1 test)
+
+Total Test time (real) =  60.07 sec
+
+The following tests FAILED:
+	 12 - tutorial-3d-smoke (Timeout)                       graphics scene3d
+Errors while running CTest

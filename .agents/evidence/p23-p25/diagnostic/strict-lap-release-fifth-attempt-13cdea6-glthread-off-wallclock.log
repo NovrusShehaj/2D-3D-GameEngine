@@ -1,0 +1,12 @@
+commit=13cdea6699c4576e530897c3dfd8e30ab2c6d81a source_clean=no
+binary_sha256=a7f6df2d5136d5bebc3a8b2f408acc17c0e4c3aa1809db2a6ed42e5225503efd
+archive_sha256=0fc903d114c78fccd478b10f8f05307933e7e6635115922505c3555d24db372a
+driver=Intel iris Mesa 26.2.5; OpenWorld default mesa_glthread=false (no other overrides)
+$ env -u WAYLAND_DISPLAY -u XDG_SESSION_TYPE build/release/OpenWorld --demo --verify-budgets --check-resources --null-audio --fps 60 --perf-csv strict-lap-perf.csv
+start_utc=2026-11-18T06:27:39Z
+driver mesa_glthread=false
+openworld frames=2773 ticks=2801 laps=0 walked=8.0 driven=762.2 loads=329 rebases=3 peak_bytes=36103612 recoveries=0 peak_stream_ms=2.3598 peak_stream_wait_ms=1.6001 hours=18.28
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+OpenWorld: streaming hitch budget exceeded: 2.35976 ms in one frame (world 2.34282 incl. 1 uploads 2.14085, 0 unloads 0 and rebase 0, navigation 0.016937; thread CPU 0.759628 ms; tick 2801)
+exit=1
+end_utc=2026-11-18T06:28:26Z

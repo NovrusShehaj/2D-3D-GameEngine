@@ -1,0 +1,2 @@
+$ python3 scripts/format.py --check (clang-format 18.1.8)
+exit=0

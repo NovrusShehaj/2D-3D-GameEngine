@@ -1,0 +1,10 @@
+$ python3 samples/OpenWorld/tools/generate_assets.py --check
+checked 5 OpenWorld assets
+exit=0
+$ python3 samples/Scene3D/tools/generate_assets.py --check
+exit=0
+$ python3 samples/Platformer2D/tools/generate_assets.py --check
+assets/platformer/levels/level1.json: 160x14, coins=28, enemies=5, checkpoints=1
+assets/platformer/levels/level2.json: 180x14, coins=27, enemies=6, checkpoints=2
+assets written to <repo>/samples/Platformer2D/assets/platformer
+exit=0

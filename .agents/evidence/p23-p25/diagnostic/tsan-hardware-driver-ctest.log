@@ -1,0 +1,508 @@
+Test project <repo>/build/tsan
+      Start 18: scene3d-replay-graphics
+      Start 12: platformer-playthrough
+      Start 17: scene3d-playthrough
+ 1/38 Test #18: scene3d-replay-graphics ..........***Failed    0.55 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=687944)
+  Write of size 8 at 0x7ffcd9ebe810 by main thread:
+    #0 __tsan_memset <null> (libtsan.so.2+0x96ef6) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 std::filesystem::__cxx11::path::_M_split_cmpts() <null> (libstdc++.so.6+0x1b9e71) (BuildId: 5b8d3de442de987b24d0e3679533068f2ae62497)
+    #2 std::enable_if<__is_path_src<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::filesystem::__cxx11::path>::type& std::filesystem::__cxx11::path::operator=<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) /usr/include/c++/16/bits/fs_path.h:371 (Scene3D+0x48631) (BuildId: d4c931b5d5f26e7c6d7719b41bb841a0a8214ba0)
+    #3 MakeGameOptions <repo>/samples/Scene3D/main.cpp:313 (Scene3D+0x3dba9) (BuildId: d4c931b5d5f26e7c6d7719b41bb841a0a8214ba0)
+    #4 LanternApp <repo>/samples/Scene3D/main.cpp:171 (Scene3D+0x3c26f) (BuildId: d4c931b5d5f26e7c6d7719b41bb841a0a8214ba0)
+    #5 main <repo>/samples/Scene3D/main.cpp:489 (Scene3D+0x3f9cd) (BuildId: d4c931b5d5f26e7c6d7719b41bb841a0a8214ba0)
+
+  Previous write of size 1 at 0x7ffcd9ebe810 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'Scene3D:sh0' (tid=687953, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() <repo>/src/Engine/Core/Application.cpp:91 (Scene3D+0x1dd2fc) (BuildId: d4c931b5d5f26e7c6d7719b41bb841a0a8214ba0)
+    #3 Engine::Application::Application(Engine::Config const&) <repo>/src/Engine/Core/Application.cpp:57 (Scene3D+0x1dce37) (BuildId: d4c931b5d5f26e7c6d7719b41bb841a0a8214ba0)
+    #4 LanternApp <repo>/samples/Scene3D/main.cpp:171 (Scene3D+0x3c1ef) (BuildId: d4c931b5d5f26e7c6d7719b41bb841a0a8214ba0)
+    #5 main <repo>/samples/Scene3D/main.cpp:489 (Scene3D+0x3f9cd) (BuildId: d4c931b5d5f26e7c6d7719b41bb841a0a8214ba0)
+
+SUMMARY: ThreadSanitizer: data race (/usr/lib/libstdc++.so.6+0x1b9e71) (BuildId: 5b8d3de442de987b24d0e3679533068f2ae62497) in std::filesystem::__cxx11::path::_M_split_cmpts()
+==================
+
+      Start 38: streaming-flythrough
+ 2/38 Test #38: streaming-flythrough .............***Failed   16.29 sec
+cooked cells=9216 archive_bytes=11647128
+Traceback (most recent call last):
+  File "<repo>/tests/streaming/FlythroughTest.py", line 14, in <module>
+    run = subprocess.run(
+        [sys.argv[2], "--archive", str(archive), "--frames", "480"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=True,
+    )
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['<repo>/build/tsan/StreamingFlythrough', '--archive', '/tmp/engine-stream-flight-u93r1mcs/world.pack', '--frames', '480']' returned non-zero exit status 66.
+
+      Start 15: tutorial-3d-smoke
+ 3/38 Test #15: tutorial-3d-smoke ................***Failed    0.76 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688010)
+  Write of size 4 at 0x7ffcf3981e20 by main thread:
+    #0 Engine::Vec3::Vec3() <repo>/include/Engine/Math/Vec3.hpp:7 (Tutorial3D+0x3d450) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+    #1 Engine::Physics3D::BodyDesc::BodyDesc() <repo>/include/Engine/Physics3D/World.hpp:31 (Tutorial3D+0x3ef71) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+    #2 Initialize <repo>/samples/Tutorial3D/main.cpp:105 (Tutorial3D+0x390b5) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+    #3 Engine::Application::Run() <repo>/src/Engine/Core/Application.cpp:247 (Tutorial3D+0x16ba90) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+    #4 main <repo>/samples/Tutorial3D/main.cpp:253 (Tutorial3D+0x3bfdb) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+
+  Previous write of size 1 at 0x7ffcf3981e20 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'Tutorial3D:sh0' (tid=688015, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() <repo>/src/Engine/Core/Application.cpp:91 (Tutorial3D+0x16acec) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+    #3 Engine::Application::Application(Engine::Config const&) <repo>/src/Engine/Core/Application.cpp:57 (Tutorial3D+0x16a827) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+    #4 Tutorial <repo>/samples/Tutorial3D/main.cpp:77 (Tutorial3D+0x385f1) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+    #5 main <repo>/samples/Tutorial3D/main.cpp:252 (Tutorial3D+0x3bfcc) (BuildId: 9f3e9f3e57fea23fa35f6e5d3a9019e1cf2a6de3)
+
+SUMMARY: ThreadSanitizer: data race <repo>/include/Engine/Math/Vec3.hpp:7 in Engine::Vec3::Vec3()
+==================
+
+      Start 16: platformer-replay-graphics
+ 4/38 Test #16: platformer-replay-graphics .......***Failed    0.32 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688020)
+  Write of size 8 at 0x7fffeea30760 by main thread:
+    #0 __tsan_memset <null> (libtsan.so.2+0x96ef6) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 std::filesystem::__cxx11::path::_M_split_cmpts() <null> (libstdc++.so.6+0x1b9e71) (BuildId: 5b8d3de442de987b24d0e3679533068f2ae62497)
+    #2 std::enable_if<__is_path_src<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >, std::filesystem::__cxx11::path>::type& std::filesystem::__cxx11::path::operator=<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > >(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) /usr/include/c++/16/bits/fs_path.h:371 (Platformer2D+0x26bf9) (BuildId: 43f897888b5aee6a42e91d8be7a150097e89bd62)
+    #3 MakeGameOptions <repo>/samples/Platformer2D/main.cpp:293 (Platformer2D+0x1d64a) (BuildId: 43f897888b5aee6a42e91d8be7a150097e89bd62)
+    #4 PlatformerApp <repo>/samples/Platformer2D/main.cpp:170 (Platformer2D+0x1bec1) (BuildId: 43f897888b5aee6a42e91d8be7a150097e89bd62)
+    #5 main <repo>/samples/Platformer2D/main.cpp:459 (Platformer2D+0x1f1de) (BuildId: 43f897888b5aee6a42e91d8be7a150097e89bd62)
+
+  Previous write of size 1 at 0x7fffeea30760 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'Platformer:sh0' (tid=688023, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() <repo>/src/Engine/Core/Application.cpp:91 (Platformer2D+0x1027ac) (BuildId: 43f897888b5aee6a42e91d8be7a150097e89bd62)
+    #3 Engine::Application::Application(Engine::Config const&) <repo>/src/Engine/Core/Application.cpp:57 (Platformer2D+0x1022e7) (BuildId: 43f897888b5aee6a42e91d8be7a150097e89bd62)
+    #4 PlatformerApp <repo>/samples/Platformer2D/main.cpp:170 (Platformer2D+0x1be41) (BuildId: 43f897888b5aee6a42e91d8be7a150097e89bd62)
+    #5 main <repo>/samples/Platformer2D/main.cpp:459 (Platformer2D+0x1f1de) (BuildId: 43f897888b5aee6a42e91d8be7a150097e89bd62)
+
+SUMMARY: ThreadSanitizer: data race (/usr/lib/libstdc++.so.6+0x1b9e71) (BuildId: 5b8d3de442de987b24d0e3679533068f2ae62497) in std::filesystem::__cxx11::path::_M_split_cmpts()
+==================
+
+      Start 10: physics2d
+ 5/38 Test #10: physics2d ........................   Passed   43.57 sec
+      Start  2: graphics-window-lifecycle
+ 6/38 Test  #2: graphics-window-lifecycle ........***Failed    0.31 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688125)
+  Read of size 8 at 0x7fffac7aec10 by main thread (mutexes: write M0, write M1):
+    #0 writev <null> (libtsan.so.2+0x6601b) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libxcb.so.1+0xd3dd) (BuildId: 000512796d517237a3358266e464b28718ad96a5)
+    #2 Engine::Application::DestroyWindow() <repo>/src/Engine/Core/Application.cpp:98 (GraphicsLifecycleTest+0x120e6) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+    #3 Engine::Application::~Application() <repo>/src/Engine/Core/Application.cpp:73 (GraphicsLifecycleTest+0x11dbe) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+    #4 main <repo>/tests/graphics/WindowLifecycle.cpp:50 (GraphicsLifecycleTest+0xfc0b) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+
+  Previous write of size 1 at 0x7fffac7aec10 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Mutex M0 (0x720c00000150) created at:
+    #0 pthread_mutex_init <null> (libtsan.so.2+0x6003f) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libX11.so.6+0x25e65) (BuildId: 0b3a76d827ad1e7c0663b7b4bba01f557ed48bf1)
+    #2 Engine::Application::InitializeWindow() <repo>/src/Engine/Core/Application.cpp:91 (GraphicsLifecycleTest+0x1203a) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+    #3 Engine::Application::Application(Engine::Config const&) <repo>/src/Engine/Core/Application.cpp:57 (GraphicsLifecycleTest+0x11b75) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+    #4 main <repo>/tests/graphics/WindowLifecycle.cpp:41 (GraphicsLifecycleTest+0xfb36) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+
+  Mutex M1 (0x72a800000018) created at:
+    #0 pthread_mutex_init <null> (libtsan.so.2+0x6003f) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 xcb_connect_to_fd <null> (libxcb.so.1+0xff6b) (BuildId: 000512796d517237a3358266e464b28718ad96a5)
+    #2 Engine::Application::InitializeWindow() <repo>/src/Engine/Core/Application.cpp:91 (GraphicsLifecycleTest+0x1203a) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+    #3 Engine::Application::Application(Engine::Config const&) <repo>/src/Engine/Core/Application.cpp:57 (GraphicsLifecycleTest+0x11b75) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+    #4 main <repo>/tests/graphics/WindowLifecycle.cpp:41 (GraphicsLifecycleTest+0xfb36) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+
+  Thread T2 'GraphicsLi:sh0' (tid=688128, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() <repo>/src/Engine/Core/Application.cpp:91 (GraphicsLifecycleTest+0x1203a) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+    #3 Engine::Application::Application(Engine::Config const&) <repo>/src/Engine/Core/Application.cpp:57 (GraphicsLifecycleTest+0x11b75) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+    #4 main <repo>/tests/graphics/WindowLifecycle.cpp:41 (GraphicsLifecycleTest+0xfb36) (BuildId: 7c9a9c8facdba8bf493d780dbbf3cf1553a6a1cb)
+
+SUMMARY: ThreadSanitizer: data race (/usr/lib/libxcb.so.1+0xd3dd) (BuildId: 000512796d517237a3358266e464b28718ad96a5) 
+==================
+
+      Start  5: devui-headless
+ 7/38 Test  #5: devui-headless ...................   Passed    9.89 sec
+      Start 32: world-streaming
+ 8/38 Test #32: world-streaming ..................   Passed   11.07 sec
+      Start 21: physics3d
+ 9/38 Test #21: physics3d ........................   Passed   12.79 sec
+      Start 30: render3d-images
+10/38 Test #30: render3d-images ..................***Failed    0.33 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688273)
+  Write of size 8 at 0x7fff5df67910 by main thread:
+    #0 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_capacity(unsigned long) /usr/include/c++/16/bits/basic_string.h:265 (Render3DTests+0x28ccf) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+    #1 void std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_construct<char const*>(char const*, char const*, std::forward_iterator_tag) /usr/include/c++/16/bits/basic_string.tcc:236 (Render3DTests+0x28f3c) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+    #2 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string(char const*, unsigned long, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:716 (Render3DTests+0x23d86) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+    #3 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::__sv_wrapper, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:192 (Render3DTests+0x30783) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+    #4 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string<std::basic_string_view<char, std::char_traits<char> >, void>(std::basic_string_view<char, std::char_traits<char> > const&, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:912 (Render3DTests+0x2a17f) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+    #5 std::filesystem::__cxx11::path::path<char [18], std::filesystem::__cxx11::path>(char const (&) [18], std::filesystem::__cxx11::path::format) /usr/include/c++/16/bits/fs_path.h:335 (Render3DTests+0x261a8) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+    #6 Run <repo>/tests/render3d/Render3DTests.cpp:57 (Render3DTests+0x15de8) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+    #7 main <repo>/tests/render3d/Render3DTests.cpp:366 (Render3DTests+0x1e626) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+
+  Previous write of size 1 at 0x7fff5df67910 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'Render3DTe:sh0' (tid=688276, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main <repo>/tests/render3d/Render3DTests.cpp:363 (Render3DTests+0x1e5f5) (BuildId: 9ba136c7113154783df399125dfe8c9dcfd1d4c3)
+
+SUMMARY: ThreadSanitizer: data race <repo>/tests/render3d/Render3DTests.cpp:57 in Run
+==================
+
+      Start 37: jolt-completion-barrier
+11/38 Test #37: jolt-completion-barrier ..........   Passed    1.22 sec
+      Start 29: render3d-import
+12/38 Test #29: render3d-import ..................   Passed    3.71 sec
+      Start  6: devui-scene3d-inspector
+13/38 Test  #6: devui-scene3d-inspector ..........   Passed    1.28 sec
+      Start  7: devui-render
+14/38 Test  #7: devui-render .....................***Failed    0.29 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688319)
+  Read of size 8 at 0x7ffe9cb37c00 by main thread (mutexes: write M0):
+    #0 std::basic_string_view<char, std::char_traits<char> >::size() const /usr/include/c++/16/string_view:238 (DevUIRenderTests+0x33a38) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+    #1 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::__sv_wrapper, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:192 (DevUIRenderTests+0x37b8d) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+    #2 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string<std::basic_string_view<char, std::char_traits<char> >, void>(std::basic_string_view<char, std::char_traits<char> > const&, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:912 (DevUIRenderTests+0x36dd1) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+    #3 Engine::Log::History::Append(Engine::Log::Level, std::basic_string_view<char, std::char_traits<char> >) <repo>/src/Engine/Core/LogHistory.cpp:47 (DevUIRenderTests+0x35a51) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+    #4 main <repo>/tests/devui/DevUIRenderTests.cpp:80 (DevUIRenderTests+0x123e6) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+
+  Previous write of size 1 at 0x7ffe9cb37c00 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Mutex M0 (0x7ffe9cb38268) created at:
+    #0 pthread_mutex_lock <null> (libtsan.so.2+0x60bb1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 __gthread_mutex_lock(pthread_mutex_t*) /usr/include/c++/16/x86_64-pc-linux-gnu/bits/gthr-default.h:795 (DevUIRenderTests+0x36670) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+    #2 std::mutex::lock() /usr/include/c++/16/bits/std_mutex.h:116 (DevUIRenderTests+0x36670)
+    #3 std::lock_guard<std::mutex>::lock_guard(std::mutex&) /usr/include/c++/16/bits/std_mutex.h:276 (DevUIRenderTests+0x36b7a) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+    #4 Engine::Log::History::Append(Engine::Log::Level, std::basic_string_view<char, std::char_traits<char> >) <repo>/src/Engine/Core/LogHistory.cpp:37 (DevUIRenderTests+0x35973) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+    #5 main <repo>/tests/devui/DevUIRenderTests.cpp:80 (DevUIRenderTests+0x123e6) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+
+  Thread T2 'DevUIRende:sh0' (tid=688322, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main <repo>/tests/devui/DevUIRenderTests.cpp:67 (DevUIRenderTests+0x12296) (BuildId: 6b742e711c8254587bb64cfc068f403749fa733d)
+
+SUMMARY: ThreadSanitizer: data race <repo>/src/Engine/Core/LogHistory.cpp:47 in Engine::Log::History::Append(Engine::Log::Level, std::basic_string_view<char, std::char_traits<char> >)
+==================
+
+      Start 19: animation3d-images
+15/38 Test #19: animation3d-images ...............***Failed    0.53 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688325)
+  Write of size 8 at 0x7ffd54e982b0 by main thread:
+    #0 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_Alloc_hider::_Alloc_hider(char*, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:204 (Animation3DImages+0x411d1) (BuildId: 6e359fe6f8d110a0a8f5be768fad0466c60189a4)
+    #1 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string(char const*, unsigned long, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:710 (Animation3DImages+0x3cf17) (BuildId: 6e359fe6f8d110a0a8f5be768fad0466c60189a4)
+    #2 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::__sv_wrapper, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:192 (Animation3DImages+0x45d31) (BuildId: 6e359fe6f8d110a0a8f5be768fad0466c60189a4)
+    #3 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string<std::basic_string_view<char, std::char_traits<char> >, void>(std::basic_string_view<char, std::char_traits<char> > const&, std::allocator<char> const&) /usr/include/c++/16/bits/basic_string.h:912 (Animation3DImages+0x41d3d) (BuildId: 6e359fe6f8d110a0a8f5be768fad0466c60189a4)
+    #4 std::filesystem::__cxx11::path::path<char [25], std::filesystem::__cxx11::path>(char const (&) [25], std::filesystem::__cxx11::path::format) /usr/include/c++/16/bits/fs_path.h:335 (Animation3DImages+0x3dd80) (BuildId: 6e359fe6f8d110a0a8f5be768fad0466c60189a4)
+    #5 Run() <repo>/tests/animation3d/Animation3DImages.cpp:11 (Animation3DImages+0x363c5) (BuildId: 6e359fe6f8d110a0a8f5be768fad0466c60189a4)
+    #6 main <repo>/tests/animation3d/Animation3DImages.cpp:125 (Animation3DImages+0x391a3) (BuildId: 6e359fe6f8d110a0a8f5be768fad0466c60189a4)
+
+  Previous write of size 1 at 0x7ffd54e982b0 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'Animation3:sh0' (tid=688328, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main <repo>/tests/animation3d/Animation3DImages.cpp:122 (Animation3DImages+0x3917e) (BuildId: 6e359fe6f8d110a0a8f5be768fad0466c60189a4)
+
+SUMMARY: ThreadSanitizer: data race <repo>/tests/animation3d/Animation3DImages.cpp:11 in Run()
+==================
+
+      Start 11: audio
+16/38 Test #11: audio ............................   Passed    3.04 sec
+      Start 14: tutorial-platformer-smoke
+17/38 Test #14: tutorial-platformer-smoke ........***Failed    0.33 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688346)
+  Read of size 8 at 0x7ffc6e229360 by main thread:
+    #0 std::basic_string_view<char, std::char_traits<char> >::size() const /usr/include/c++/16/string_view:238 (TutorialPlatformer+0x3d704) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #1 bool std::operator==<char, std::char_traits<char> >(std::__type_identity<std::basic_string_view<char, std::char_traits<char> > >::type, std::basic_string_view<char, std::char_traits<char> >) /usr/include/c++/16/string_view:661 (TutorialPlatformer+0x3ef4e) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #2 Engine::ActionMap::Find(std::basic_string_view<char, std::char_traits<char> >) const <repo>/src/Engine/Input/ActionMap.cpp:293 (TutorialPlatformer+0x378f5) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #3 Engine::ActionMap::AddAction(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, Engine::ActionType, float) <repo>/src/Engine/Input/ActionMap.cpp:274 (TutorialPlatformer+0x375f6) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #4 BindDefaults <repo>/samples/TutorialPlatformer/main.cpp:30 (TutorialPlatformer+0x12c90) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #5 MiniPlatformer <repo>/samples/TutorialPlatformer/main.cpp:45 (TutorialPlatformer+0x133d2) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #6 main <repo>/samples/TutorialPlatformer/main.cpp:183 (TutorialPlatformer+0x14a1c) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+
+  Previous write of size 1 at 0x7ffc6e229360 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'TutorialPl:sh0' (tid=688349, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 Engine::Application::InitializeWindow() <repo>/src/Engine/Core/Application.cpp:91 (TutorialPlatformer+0x496d0) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #3 Engine::Application::Application(Engine::Config const&) <repo>/src/Engine/Core/Application.cpp:57 (TutorialPlatformer+0x4920b) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #4 MiniPlatformer <repo>/samples/TutorialPlatformer/main.cpp:44 (TutorialPlatformer+0x130e6) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+    #5 main <repo>/samples/TutorialPlatformer/main.cpp:183 (TutorialPlatformer+0x14a1c) (BuildId: b47b9e037fb40e1c658082f90b8b67f97c284d28)
+
+SUMMARY: ThreadSanitizer: data race <repo>/src/Engine/Input/ActionMap.cpp:293 in Engine::ActionMap::Find(std::basic_string_view<char, std::char_traits<char> >) const
+==================
+
+      Start 34: scripting
+18/38 Test #34: scripting ........................   Passed    1.19 sec
+      Start  9: render2d-core
+19/38 Test  #9: render2d-core ....................***Failed    0.29 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688359)
+  Write of size 4 at 0x7fff1a8b67a0 by main thread:
+    #0 Engine::Rect::Rect(float, float, float, float) <repo>/include/Engine/Math/Rect.hpp:16 (Render2DTests+0x1e217) (BuildId: 107ab546cd5da29d5a4159f9032fb80927c93c9c)
+    #1 TestSpriteBatch <repo>/tests/render2d/Render2DTests.cpp:159 (Render2DTests+0x163c4) (BuildId: 107ab546cd5da29d5a4159f9032fb80927c93c9c)
+    #2 main <repo>/tests/render2d/Render2DTests.cpp:492 (Render2DTests+0x1da11) (BuildId: 107ab546cd5da29d5a4159f9032fb80927c93c9c)
+
+  Previous write of size 1 at 0x7fff1a8b67a0 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'Render2DTe:sh0' (tid=688362, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main <repo>/tests/render2d/Render2DTests.cpp:479 (Render2DTests+0x1d912) (BuildId: 107ab546cd5da29d5a4159f9032fb80927c93c9c)
+
+SUMMARY: ThreadSanitizer: data race <repo>/include/Engine/Math/Rect.hpp:16 in Engine::Rect::Rect(float, float, float, float)
+==================
+
+      Start 36: streaming-images
+20/38 Test #36: streaming-images .................***Failed    0.34 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688365)
+  Write of size 8 at 0x7ffe5fbf0640 by main thread:
+    #0 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_Alloc_hider::_Alloc_hider(char*, std::allocator<char>&&) /usr/include/c++/16/bits/basic_string.h:208 (StreamingImages+0x1e8fd) (BuildId: 870d91f9ea7f7da14e81f9a0317354b54ca91f80)
+    #1 std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::basic_string(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&&) /usr/include/c++/16/bits/basic_string.h:767 (StreamingImages+0x1bdf4) (BuildId: 870d91f9ea7f7da14e81f9a0317354b54ca91f80)
+    #2 Engine::Render::RenderDevice::GetRendererInfo[abi:cxx11]() const <repo>/src/Engine/Render/RenderDevice.cpp:84 (StreamingImages+0x10dd76) (BuildId: 870d91f9ea7f7da14e81f9a0317354b54ca91f80)
+    #3 Run(Engine::Window&, bool) <repo>/tests/streaming/StreamingImages.cpp:12 (StreamingImages+0x162c3) (BuildId: 870d91f9ea7f7da14e81f9a0317354b54ca91f80)
+    #4 main <repo>/tests/streaming/StreamingImages.cpp:126 (StreamingImages+0x19ea3) (BuildId: 870d91f9ea7f7da14e81f9a0317354b54ca91f80)
+
+  Previous write of size 1 at 0x7ffe5fbf0640 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'StreamingI:sh0' (tid=688368, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main <repo>/tests/streaming/StreamingImages.cpp:123 (StreamingImages+0x19e6b) (BuildId: 870d91f9ea7f7da14e81f9a0317354b54ca91f80)
+
+SUMMARY: ThreadSanitizer: data race <repo>/src/Engine/Render/RenderDevice.cpp:84 in Engine::Render::RenderDevice::GetRendererInfo[abi:cxx11]() const
+==================
+
+      Start 31: jobs-async
+21/38 Test #31: jobs-async .......................   Passed    0.98 sec
+      Start  8: hot-reload-graphics
+22/38 Test  #8: hot-reload-graphics ..............***Failed    0.40 sec
+renderer=Mesa Intel(R) UHD Graphics 620 (WHL GT2) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+[info] [assets] reloaded swatch.png
+[warning] [hot-reload] swatch.png: image: unknown image type
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+[info] [assets] reloaded swatch.png
+==================
+WARNING: ThreadSanitizer: data race (pid=688379)
+  Write of size 8 at 0x7ffe96829100 by main thread:
+    #0 std::basic_string_view<char, std::char_traits<char> >::basic_string_view(char const*) /usr/include/c++/16/string_view:149 (HotReloadGraphicsTests+0x1e3e3) (BuildId: 8cb4b5b45e8e21534886d4bdf8351cec2c54df51)
+    #1 TestShaderReload <repo>/tests/hotreload/HotReloadGraphicsTests.cpp:204 (HotReloadGraphicsTests+0x1794c) (BuildId: 8cb4b5b45e8e21534886d4bdf8351cec2c54df51)
+    #2 main <repo>/tests/hotreload/HotReloadGraphicsTests.cpp:273 (HotReloadGraphicsTests+0x19221) (BuildId: 8cb4b5b45e8e21534886d4bdf8351cec2c54df51)
+
+  Previous write of size 1 at 0x7ffe96829100 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'HotReloadG:sh0' (tid=688382, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main <repo>/tests/hotreload/HotReloadGraphicsTests.cpp:260 (HotReloadGraphicsTests+0x190fb) (BuildId: 8cb4b5b45e8e21534886d4bdf8351cec2c54df51)
+
+SUMMARY: ThreadSanitizer: data race <repo>/tests/hotreload/HotReloadGraphicsTests.cpp:204 in TestShaderReload
+==================
+
+      Start  4: render-core
+23/38 Test  #4: render-core ......................***Failed    0.32 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688385)
+  Write of size 8 at 0x7fffa8b022f0 by main thread:
+    #0 std::lock_guard<std::recursive_mutex>::lock_guard(std::recursive_mutex&) /usr/include/c++/16/bits/std_mutex.h:275 (RenderTests+0x412ac) (BuildId: a7fba1f0d5eeab6aaffda327a71d73240baefd7a)
+    #1 Engine::Log::SetSink(std::function<void (Engine::Log::Level, std::basic_string_view<char, std::char_traits<char> >)>) <repo>/src/Engine/Core/Log.cpp:76 (RenderTests+0x40315) (BuildId: a7fba1f0d5eeab6aaffda327a71d73240baefd7a)
+    #2 Engine::Log::ResetSink() <repo>/src/Engine/Core/Log.cpp:83 (RenderTests+0x403fd) (BuildId: a7fba1f0d5eeab6aaffda327a71d73240baefd7a)
+    #3 TestShaderFailure <repo>/tests/render/RenderTests.cpp:115 (RenderTests+0x15a57) (BuildId: a7fba1f0d5eeab6aaffda327a71d73240baefd7a)
+    #4 main <repo>/tests/render/RenderTests.cpp:515 (RenderTests+0x19a37) (BuildId: a7fba1f0d5eeab6aaffda327a71d73240baefd7a)
+
+  Previous write of size 1 at 0x7fffa8b022f0 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'RenderTest:sh0' (tid=688388, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main <repo>/tests/render/RenderTests.cpp:501 (RenderTests+0x19947) (BuildId: a7fba1f0d5eeab6aaffda327a71d73240baefd7a)
+
+SUMMARY: ThreadSanitizer: data race <repo>/src/Engine/Core/Log.cpp:76 in Engine::Log::SetSink(std::function<void (Engine::Log::Level, std::basic_string_view<char, std::char_traits<char> >)>)
+==================
+
+      Start  1: engine-tests
+24/38 Test  #1: engine-tests .....................   Passed    0.32 sec
+      Start 33: streaming-policy
+25/38 Test #33: streaming-policy .................   Passed    0.06 sec
+      Start 20: animation3d
+26/38 Test #20: animation3d ......................   Passed    0.07 sec
+      Start 13: tutorial-snippets
+27/38 Test #13: tutorial-snippets ................   Passed    0.05 sec
+      Start  3: engine-assertion-failure
+28/38 Test  #3: engine-assertion-failure .........   Passed    0.02 sec
+      Start 22: vehicles
+29/38 Test #22: vehicles .........................   Passed   25.47 sec
+      Start 23: navigation
+30/38 Test #23: navigation .......................   Passed   25.90 sec
+      Start 24: ai
+31/38 Test #24: ai ...............................   Passed   51.47 sec
+      Start 25: render3d-advanced-unit
+32/38 Test #25: render3d-advanced-unit ...........   Passed    9.09 sec
+      Start 26: audio-environment
+33/38 Test #17: scene3d-playthrough ..............   Passed  222.58 sec
+      Start 27: render3d-advanced-images
+34/38 Test #27: render3d-advanced-images .........***Failed    0.44 sec
+==================
+WARNING: ThreadSanitizer: data race (pid=688725)
+  Write of size 8 at 0x7ffc56abec20 by main thread:
+    #0 Run <repo>/tests/render3d/AdvancedImages.cpp:153 (AdvancedRenderImages+0x18a7d) (BuildId: bd56cff859440c25f5fe1a0c1b07693b80570f54)
+    #1 main <repo>/tests/render3d/AdvancedImages.cpp:399 (AdvancedRenderImages+0x21093) (BuildId: bd56cff859440c25f5fe1a0c1b07693b80570f54)
+
+  Previous write of size 1 at 0x7ffc56abec20 by thread T2:
+    #0 pthread_barrier_destroy <null> (libtsan.so.2+0x5c1b1) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x5dc3a0) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+
+  Location is stack of main thread.
+
+  Thread T2 'AdvancedRe:sh0' (tid=688728, running) created by main thread at:
+    #0 pthread_create <null> (libtsan.so.2+0x616c9) (BuildId: fad1b3f53c846e11570baa72e153cca909e3f7d2)
+    #1 <null> <null> (libgallium-26.2.5-arch1.1.so+0x627273) (BuildId: 01462c0c38aa614c2db553f2b82cccc512b7bd3c)
+    #2 main <repo>/tests/render3d/AdvancedImages.cpp:396 (AdvancedRenderImages+0x2106e) (BuildId: bd56cff859440c25f5fe1a0c1b07693b80570f54)
+
+SUMMARY: ThreadSanitizer: data race <repo>/tests/render3d/AdvancedImages.cpp:153 in Run
+==================
+
+      Start 28: animation-ik
+35/38 Test #28: animation-ik .....................   Passed    0.31 sec
+      Start 35: openworld-traversal
+36/38 Test #26: audio-environment ................   Passed    2.07 sec
+37/38 Test #12: platformer-playthrough ...........   Passed  372.27 sec
+38/38 Test #35: openworld-traversal ..............***Failed  1187.51 sec
+layout 32x32 town level=11.0177 worst highway grade=1.15796%
+props buildings=32 lamps=138 trees=978
+traffic lanes=188 connectors=132
+traversal ticks=17800 laps=1 walked=811.856 m driven=1672.56 m enters=1 exits=1 loads=761 unloads=648 rebases=5 peak_bytes=27725760 peak_stream_ms=26.0953 nav_tiles_added=761 max_bodies=328 junction_entries=313 ped_arrivals=33 hours=13.2821 wall_s=797.246 clean=1
+determinism hash=63da8ef30404b71b
+async ticks=3600 loads=0 peak_stream_ms=4.29288
+170: c.clean && c.telemetry.streaming.failures == 0 && c.telemetry.streaming.loads > 50
+sandbox failures=1
+
+
+61% tests passed, 15 tests failed out of 38
+
+Label Time Summary:
+ai             = 1265.18 sec*proc (4 tests)
+animation3d    =   0.91 sec*proc (3 tests)
+audio          =   5.11 sec*proc (2 tests)
+devui          =  11.46 sec*proc (3 tests)
+docs           =   0.05 sec*proc (1 test)
+graphics       =  21.50 sec*proc (14 tests)
+hotreload      =   0.40 sec*proc (1 test)
+jobs           =   2.55 sec*proc (3 tests)
+navigation     =  25.90 sec*proc (1 test)
+openworld      = 1187.51 sec*proc (1 test)
+physics2d      =  43.57 sec*proc (1 test)
+physics3d      =  39.49 sec*proc (3 tests)
+platformer     = 372.91 sec*proc (3 tests)
+render         =   0.32 sec*proc (1 test)
+render2d       =   0.29 sec*proc (1 test)
+render3d       =  13.57 sec*proc (4 tests)
+scene3d        = 225.17 sec*proc (4 tests)
+scripting      =   1.19 sec*proc (1 test)
+streaming      = 1216.25 sec*proc (6 tests)
+unit           = 1985.92 sec*proc (24 tests)
+vehicles       =  25.47 sec*proc (1 test)
+
+Total Test time (real) = 1410.85 sec
+
+The following tests FAILED:
+	  2 - graphics-window-lifecycle (Failed)                graphics
+	  4 - render-core (Failed)                              graphics render
+	  7 - devui-render (Failed)                             devui graphics
+	  8 - hot-reload-graphics (Failed)                      graphics hotreload
+	  9 - render2d-core (Failed)                            graphics render2d
+	 14 - tutorial-platformer-smoke (Failed)                graphics platformer
+	 15 - tutorial-3d-smoke (Failed)                        graphics scene3d
+	 16 - platformer-replay-graphics (Failed)               graphics platformer
+	 18 - scene3d-replay-graphics (Failed)                  graphics scene3d
+	 19 - animation3d-images (Failed)                       animation3d graphics
+	 27 - render3d-advanced-images (Failed)                 graphics render3d
+	 30 - render3d-images (Failed)                          graphics render3d
+	 35 - openworld-traversal (Failed)                      ai openworld streaming unit
+	 36 - streaming-images (Failed)                         graphics jobs streaming
+	 38 - streaming-flythrough (Failed)                     graphics streaming
+Errors while running CTest

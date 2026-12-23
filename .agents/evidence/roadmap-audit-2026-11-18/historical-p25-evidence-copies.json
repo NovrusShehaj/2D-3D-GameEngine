@@ -1,0 +1,22 @@
+[
+  {
+    "source": ".agents/evidence/p23-p25/diagnostic/soak-2h-first-attempt-stuck-after-lap1.log",
+    "copy": "historical-p25-soak-2h.log",
+    "sha256": "12aab858ead6d23669ca8acf94db46971f1844a48b0c74fee1698b51379e6e8d"
+  },
+  {
+    "source": ".agents/evidence/p23-p25/diagnostic/soak-2h-first-attempt-fingerprint.txt",
+    "copy": "historical-p25-soak-fingerprint.txt",
+    "sha256": "ca2534523f674b577d3fecfaee22ae9b1eae27732e7e4204c42958d63c92ce79"
+  },
+  {
+    "source": ".agents/evidence/p23-p25/diagnostic/soak-2h-first-attempt-rss.log",
+    "copy": "historical-p25-soak-rss.log",
+    "sha256": "cfabb2fc6f019e0a1ddfac547ef3c8b59e32d05f3536b34b15b3c40f6c46ccdb"
+  },
+  {
+    "source": ".agents/evidence/p23-p25/matrix-summary.log",
+    "copy": "historical-p23-p25-matrix.log",
+    "sha256": "6effeaafeeb792b995109868a53cbd384c6c2dec3b5751cfebb9404f27d808c7"
+  }
+]

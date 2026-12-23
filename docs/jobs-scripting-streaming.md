@@ -14,6 +14,13 @@ jobs.WaitIdle();
 jobs.Shutdown(); // drains and joins; idempotent
 ```
 
+Workers are background threads: on Linux they run as `SCHED_BATCH` (same fair
+CPU share, no wakeup preemption), so a worker woken by `Submit` does not
+preempt the submitting thread. Before this, P25 measured navigation submissions
+that took 1.5–1.7 ms of wall time for 0.3–0.5 ms of CPU, each with an
+involuntary context switch. Setting it needs no privileges; if it is
+refused the worker keeps the default policy.
+
 Submit/GetStatistics are thread-safe. Full queues reject immediately. Jobs must
 not wait for other jobs in their own pool; WaitIdle/Shutdown reject worker calls.
 The pool owner controls lifetime and shutdown. Do not destroy it on a worker or
@@ -120,9 +127,9 @@ safe. C++ remains the primary engine implementation language.
 ## Cooking and archives
 
 ```sh
-cmake --build build/release --target AssetCooker OpenWorld --parallel 2
+cmake --build build/release --target AssetCooker StreamingFlythrough --parallel 2
 build/release/AssetCooker --terrain-grid build/world.pack 512 512
-build/release/OpenWorld --archive build/world.pack
+build/release/StreamingFlythrough --archive build/world.pack
 ```
 
 The reference cook writes 262,144 distinct cells, 17x17 height samples spaced two
@@ -145,21 +152,32 @@ not authenticity. No automatic decompression or network file service is implied.
 Construct WorldStreamer with a shared immutable archive, a job pool, a backend
 and StreamingConfig. The backend uploads a decoded CellPayload on the main thread,
 returns its owned CellResource plus byte count, and shifts live resources when
-the origin changes. The reference OpenWorld backend owns GPU models and a static
+the origin changes. The reference StreamingFlythrough backend owns GPU models and a static
 Jolt HeightField per cell. Shutdown streaming before its backend/context/jobs.
 
 Update takes up to eight StreamingVolumes with double global positions and
 load/unload radii. Volumes are XZ footprints over horizontal terrain cells.
 The unload radius must exceed the load radius; retained cells between them stop
 boundary thrashing. Desired cells are enumerated locally, distance-prioritized,
-reserved before dispatch, and limited by maxConcurrent/maxResidentCells. Failed
-cells are quarantined; GetLastError and failedCells expose the cause. Recreate
-an immutable archive/streamer after repairing failed cooked content.
+reserved before dispatch, and limited by maxConcurrent/maxResidentCells.
+Malformed or over-budget cooked content and archive entry validation failures
+(missing entry, entry over the 64 KiB read budget, checksum mismatch) are
+quarantined permanently (`quarantinedCells`, with the deprecated `failedCells`
+alias kept in sync) because an immutable archive cannot repair them; recreate
+the archive/streamer after fixing the asset. Backend upload and archive I/O
+failures are transient: the cell is retried after a per-cell exponential
+backoff (100 ms, doubling, capped at 30 s) and is never blacklisted.
+`GetLastError` and the `failures` counter expose both kinds.
 
 Defaults: 128 MiB resident+reserved nominal asset payloads, 1 MiB per-cell decoded
 CPU/GPU limit, two concurrent jobs, 128 resident cells, one commit/512 KiB upload
 per frame, and 2 ms measured main-thread admission. Reservations also cover a
-commit's transient payload. Backend byte counts must include GPU and physics
+commit's transient payload. Since P25, an Update whose budget is already spent
+still starts one request and publishes one ready cell (and rebases once the focus
+is beyond twice the origin threshold), counting a budget overrun: under slow
+builds or heavy load streaming slows down instead of starving (previously
+0 loads in 60 s under ASan). Applications that need residency to depend only on
+position (deterministic tests) can raise mainThreadMilliseconds. Backend byte counts must include GPU and physics
 payloads it owns. The ceiling excludes catalog metadata, allocator/driver overhead,
 OS file caches and unrelated game state. Resident views borrow pointers valid only
 until the next Update/Shutdown; retaining extra payload/resource owners bypasses
@@ -186,7 +204,7 @@ reflection. Default cell bounds are configurable; choose them for your archive.
 
 ```sh
 ctest --test-dir build/debug -L 'jobs|scripting|streaming' --output-on-failure
-build/release/OpenWorld --archive build/world.pack --frames 1200 --verify-budgets
+build/release/StreamingFlythrough --archive build/world.pack --frames 1200 --verify-budgets
 build/release/StreamingTests --soak-seconds 7200 --archive build/world.pack
 ```
 
@@ -217,3 +235,7 @@ Lua audio limits check both the current source file and the actual cached
 encoded payload. Host-side file replacement therefore cannot make an older,
 larger cached asset bypass the script cap; rejection releases the temporary
 cache reference and starts no voice.
+
+P25 renamed the P22 fly-through binary from `OpenWorld` to `StreamingFlythrough`
+(same source and flags); `OpenWorld` is now the sandbox prototype
+([guide](sandbox.md)). The P22 evidence logs keep the old name.

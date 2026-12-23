@@ -1,0 +1,11 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/release
+    Start 12: tutorial-3d-smoke
+1/1 Test #12: tutorial-3d-smoke ................   Passed   16.97 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+graphics    =  16.97 sec*proc (1 test)
+scene3d     =  16.97 sec*proc (1 test)
+
+Total Test time (real) =  16.97 sec

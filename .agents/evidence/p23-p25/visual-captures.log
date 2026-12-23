@@ -1,0 +1,23 @@
+commit=2214e05a856e2aecbdf703bc0abeaff7bbb084e3 source_clean=yes
+binary_sha256=8e894bffd9df64b342a8e6acb38ae05c467e6daee5d142dd5457ad30aeac8fdf
+start_utc=2026-11-18T11:37:43Z
+$ OpenWorld --archive openworld-128.pack --demo --null-audio --fps 60 --frames 4800 --capture <dir> --capture-every 4 --hour 18.7 --day-minutes 8 --check-resources
+driver mesa_glthread=false
+openworld frames=4800 ticks=6531 laps=0 walked=8.0 driven=1930.8 loads=671 rebases=8 peak_bytes=36103612 recoveries=0 peak_stream_ms=7.3775 peak_stream_cpu_ms=3.2872 peak_stream_wait_ms=6.2558 preempted_overruns=0 hours=0.14
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+exit=0 frames_written=1200
+openworld-demo.mp4: every 4th rendered frame encoded at 20 fps, ffmpeg exit=0
+openworld-screens.png: recording frames 40/200/500/800/1000/1150, exit=0
+$ OpenWorld --archive openworld-128.pack --demo --null-audio --uncapped --frames 1400 --capture <dir> --capture-every 466 --check-resources --hour 12
+driver mesa_glthread=false
+openworld frames=1400 ticks=1227 laps=0 walked=8.0 driven=229.6 loads=163 rebases=1 peak_bytes=33138968 recoveries=0 peak_stream_ms=0.9136 peak_stream_cpu_ms=0.9061 peak_stream_wait_ms=0.0360 preempted_overruns=0 hours=12.34
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+exit=0
+$ OpenWorld --archive openworld-128.pack --demo --null-audio --uncapped --frames 1400 --capture <dir> --capture-every 466 --check-resources --hour 18.8
+driver mesa_glthread=false
+openworld frames=1400 ticks=1201 laps=0 walked=8.0 driven=220.8 loads=161 rebases=1 peak_bytes=33138968 recoveries=0 peak_stream_ms=0.8963 peak_stream_cpu_ms=0.8975 peak_stream_wait_ms=0.0114 preempted_overruns=0 hours=19.13
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+exit=0
+openworld-noon-dusk.png: noon frames 0/1, dusk frames 1/3, exit=0
+p24-feature-references.png: committed references many-lights/ssao/ssr/reflection-probe/fog, exit=0
+end_utc=2026-11-18T11:40:28Z

@@ -1,0 +1,6 @@
+start_utc=2026-11-18T01:30:36Z
+lap=1 elapsed_s=1187.1 ticks=71227 frames=64667 bodies=298 nav_tiles=112 resident_cells=113 gpu_objects=1627 assets=4 voices=11 loads=3641 unloads=3528 rebases=32 peak_bytes=36310964 peak_stream_ms=23.882 walked=3885 driven=7815
+openworld frames=392251 ticks=431977 laps=1 walked=35150.9 driven=7815.3 loads=3643 rebases=32 peak_bytes=36310964 peak_stream_ms=23.8822 hours=17.57
+shutdown sandbox_clean=1 GPU=0 assets=0 voices=0
+exit=0
+end_utc=2026-11-18T03:30:37Z

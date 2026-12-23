@@ -1,0 +1,4 @@
+$ StreamingPolicyTests (with the fix)
+exhausted budget loads=4 live=4 overruns=12
+streaming policy passed: small ceiling, hysteresis, owner confinement, cancellation/retry, backend failure, malformed quarantine; live=0
+exit=0

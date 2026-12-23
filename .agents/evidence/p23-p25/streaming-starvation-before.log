@@ -1,0 +1,4 @@
+$ StreamingPolicyTests (engine WorldStreaming.cpp at 8155f15, before the forward-progress fix)
+exhausted budget loads=0 live=0 overruns=12
+an exhausted streaming budget starved requests or uploads
+exit=1

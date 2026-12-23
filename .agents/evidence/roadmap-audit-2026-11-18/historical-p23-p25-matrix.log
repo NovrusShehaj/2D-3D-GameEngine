@@ -1,0 +1,9 @@
+sanitize build=0 warnings=0 ctest=8 97% tests passed, 1 tests failed out of 35 seconds=636
+tsan build=0 warnings=0 ctest=8 61% tests passed, 15 tests failed out of 38 seconds=1477
+clang-sanitize build=0 warnings=1 ctest=8 97% tests passed, 1 tests failed out of 35 seconds=822
+devui-sanitize build=0 warnings=0 ctest=8 97% tests passed, 1 tests failed out of 38 seconds=899
+debug build=0 warnings=0 ctest=0 100% tests passed out of 35 seconds=209
+release build=0 warnings=0 ctest=0 100% tests passed out of 35 seconds=82
+clang-debug build=0 warnings=1 ctest=0 100% tests passed out of 35 seconds=286
+devui build=0 warnings=0 ctest=0 100% tests passed out of 38 seconds=304
+devui-clang build=0 warnings=1 ctest=0 100% tests passed out of 38 seconds=289

@@ -13,6 +13,24 @@ in this file claims that a release has been published.
 
 ### Added
 
+- P23: Jolt wheeled vehicles behind `Physics3D::World` (axles, suspension,
+  differentials, anti-roll bars, swept chassis, interpolated wheels) with
+  regression scenes; Recast/Detour v1.6.0 (zlib, pinned archive) navigation
+  tiles aligned with streaming cells, job-built `NavTileStreamer`, area costs,
+  partial paths to unloaded tiles; `Navigation::Crowd` near/far/frozen LOD;
+  behaviour trees (ADR 0010); IDM lane traffic with exclusive junctions,
+  obstacles and LOD; two-bone IK and foot placement; a 13-joint walker rig.
+- P24: CPU-clustered forward lighting (1024 point/256 spot lights), depth/normal
+  prepass, half-resolution SSAO, SSR, two box-projected reflection probes,
+  half-resolution volumetric fog with shadowed in-scattering, time of day/sky
+  radiance/weather, wet surfaces and rain, conservative CPU occlusion culling,
+  per-pass GPU timestamps, `RenderFeatureBench`; SFX reverb zones, per-voice
+  occlusion filtering and physics-ray occlusion (ADR 0011: stay on GL 3.3).
+- P25: `samples/OpenWorld` sandbox (4.1 km streamed world, town, car, on-foot
+  character, traffic, pedestrians, day/night, weather), headless traversal/
+  determinism/soak tests, packaging and a CI job; cooked cell format v2 with
+  typed props and surfaces; `Instance::castShadows`.
+
 - P20: bounded pooled jobs, future errors and draining shutdown; asynchronous text,
   JSON, image, audio and glTF/model decode, owner-thread cache/GPU commits,
   cancellation, count/byte/time admission, memory reservations and telemetry.
@@ -27,8 +45,67 @@ in this file claims that a release has been published.
 - Jobs/async stress, Lua binding/malicious corpus, archive/cell malformed corpus,
   streaming lifecycle/policy/image/fly-through tests, real-hour soak CLI and CI
   dispatch job; whole-suite TSan CI including optional developer tools.
+- `scripts/local_sandbox_gate.py`: local Windows/Linux entry point for the
+  P23-P25 streaming/AI/OpenWorld tests with optional OpenWorld budget smoke.
+
+### Fixed
+
+- P25: `WorldStreamer` no longer permanently blacklists a cell after a
+  transient failure. Backend upload and archive I/O exceptions are retried
+  after a per-cell exponential backoff (100 ms, doubling, capped at 30 s);
+  malformed or over-budget cooked content and archive entry validation
+  failures (missing entry, entry over the 64 KiB read budget, checksum
+  mismatch) stay quarantined, since an immutable archive cannot repair them.
+  `StreamingTelemetry` adds `quarantinedCells` and keeps `failedCells` as an
+  alias of it.
+- P25: `WorldStreamer` no longer starves when its wall-clock budget is spent on
+  entry (one request, one ready upload and an urgent rebase still happen; the
+  overrun is counted). DetourCrowd's proximity-grid hash no longer overflows
+  signed int (marked compat copy). Jolt worlds above ~8k bodies no longer abort.
+- P23: `NavTileStreamer` cancellation (replace/remove) no longer bypasses
+  `maxPending`: cancelled builds stay counted until their jobs finish, drop
+  their geometry immediately and skip Recast work if not started; the
+  OpenWorld sandbox retries rejected tile requests (audit AUD-01).
+- P24: an invalid camera (non-finite values, FOV outside (0, π), degenerate
+  view/up, bad aspect or near/far) no longer reaches undefined float-to-int
+  conversions in light clustering; cluster and occlusion indices clamp in
+  float before converting (audit AUD-03).
+- P25: the sandbox's 2 ms/128 MiB budget checks cover all main-thread
+  streaming work per rendered frame (world updates, navigation publication and
+  retries) and all streamed payloads (cells, navigation tiles, retained
+  navigation inputs, per-build reservations), not only `WorldStreamer::Update`
+  (audit AUD-02). Soak laps report in-process RSS and peak RSS.
+- P25: creating a `Mesh` or untextured `Model` no longer forces a glthread
+  round trip (full state save, extension enumeration, `glGetError`). Under
+  Mesa's default threaded dispatch those waits stretched streamed cell uploads
+  past 2 ms with under 1 ms of CPU. Such upload errors are reported by the next `Render`. OpenWorld
+  also defaults to `mesa_glthread=false` on Linux (environment overrides it):
+  with glthread a strict lap failed on 2.09 ms of streaming CPU in a frame with
+  two cell uploads (batch copies on the main thread). Its budget check
+  fails on streaming CPU time or blocking above 2 ms per frame and reports,
+  without failing, wall-clock overruns caused only by OS preemption.
+- P20/P25: `Jobs::JobSystem` workers run as `SCHED_BATCH` on Linux, so a worker
+  woken by `Submit` no longer preempts the submitting thread. In OpenWorld,
+  navigation submissions had taken 1.5–1.7 ms of wall time for 0.3–0.5 ms of
+  CPU.
+- P25: OpenWorld `--perf-csv` rows now match the header. Earlier rows had no
+  `stream_world_ms`/`stream_nav_ms` values, so later columns were shifted. A
+  `stream_cpu_ms` column (streaming thread-CPU time) is added. On glibc, the lap
+  and `memory` lines also report heap in-use and reserved bytes.
 
 ### Changed
+
+- P25: the P22 fly-through binary is now `StreamingFlythrough`; `OpenWorld`
+  names the sandbox. Physics3D uses Jolt's malloc-fallback temp allocator.
+  `TrafficSystem::AddObstacle` gains an optional `stopsCarsInJunctions` flag.
+- P23–P24: `Renderer3D::Render`, `BuildLightClusters` and
+  `LightClusters::ClusterOf` throw `std::invalid_argument` for cameras that
+  `Render3D::ValidateCamera` rejects. `NavTileStreamer::Request` also returns
+  false while cancelled builds still occupy the in-flight bound (callers retry);
+  `TileStreamTelemetry` adds `retired`, `inputBytes` and `skipped`.
+- P24: `Renderer3D::Render` accepts more lights when `clusteredLighting` is on
+  (default); the uniform 8-point/4-spot path remains for `clusteredLighting =
+  false`. The default sky convolution is shared with reflection probes.
 
 - Logger level/sink publication is thread-safe; sink calls serialize and preserve
   mutable callback state. Global frame memory and cache remain main-thread only;

@@ -62,6 +62,7 @@ if(WIN32)
 endif()
 include(JoltDependency)
 include(LuaDependency)
+include(RecastDependency)
 if(ENGINE_BUILD_DEVUI)
     include(ImGuiDependency)
 endif()
@@ -134,6 +135,8 @@ if(MSVC)
         tests/hotreload/HotReloadGraphicsTests.cpp
         tests/scene3d/PlaythroughTest.cpp
         tests/streaming/StreamingImages.cpp
+        tests/render3d/AdvancedImages.cpp
+        samples/OpenWorld/main.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
 endif()
 
@@ -177,6 +180,12 @@ endfunction()
 # Engine library (static)
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
+    src/Engine/Navigation/NavMesh.cpp
+    src/Engine/Navigation/Crowd.cpp
+    src/Engine/Navigation/TileStreamer.cpp
+    src/Engine/AI/BehaviorTree.cpp
+    src/Engine/AI/Traffic.cpp
+    src/Engine/Animation/IK.cpp
     src/Engine/Jobs/JobSystem.cpp
     src/Engine/Scripting/LuaRuntime.cpp
     src/Engine/World/Terrain.cpp
@@ -188,6 +197,9 @@ set(ENGINE_SOURCES
     src/Engine/Physics3D/World.cpp
     src/Engine/Render3D/GltfLoader.cpp
     src/Engine/Render3D/Renderer3D.cpp
+    src/Engine/Render3D/LightClusters.cpp
+    src/Engine/Render3D/OcclusionCulling.cpp
+    src/Engine/Render3D/Atmosphere.cpp
     src/Engine/Physics2D/World.cpp
     src/Engine/Gameplay/CharacterController.cpp
     src/Engine/Gameplay/CameraFollow.cpp
@@ -202,6 +214,7 @@ set(ENGINE_SOURCES
     src/Engine/Input/ActionRecording.cpp
     src/Engine/Input/InputNames.cpp
     src/Engine/Audio/AudioSystem.cpp
+    src/Engine/Audio/AcousticOcclusion.cpp
     src/Engine/Assets/AssetManager.cpp
     src/Engine/Assets/JsonAsset.cpp
     src/Engine/Core/Application.cpp
@@ -260,7 +273,8 @@ target_link_libraries(Engine
     PRIVATE Jolt glfw OpenGL::GL Threads::Threads ${CMAKE_DL_LIBS}
 )
 
-target_sources(Engine PRIVATE $<TARGET_OBJECTS:lua_vm>)
+target_sources(Engine PRIVATE $<TARGET_OBJECTS:lua_vm> $<TARGET_OBJECTS:recast_nav>)
+target_include_directories(Engine SYSTEM PRIVATE ${ENGINE_RECAST_INCLUDE})
 target_include_directories(Engine SYSTEM BEFORE PRIVATE ${ENGINE_JOLT_COMPAT_INCLUDE} ${jolt_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/third_party/lua/src)
 engine_apply_warnings(Engine)
 engine_apply_sanitizers(Engine)
@@ -549,6 +563,52 @@ if(ENGINE_BUILD_TESTS)
     engine_apply_determinism(Physics3DTests)
     add_test(NAME physics3d COMMAND Physics3DTests)
     set_tests_properties(physics3d PROPERTIES LABELS "unit;physics3d" TIMEOUT 180)
+    # P23: wheeled-vehicle regression scenes (speed, jumps, slopes, collisions).
+    add_executable(VehicleTests tests/vehicles/VehicleTests.cpp)
+    target_link_libraries(VehicleTests PRIVATE Engine)
+    engine_apply_warnings(VehicleTests)
+    engine_apply_sanitizers(VehicleTests)
+    engine_apply_determinism(VehicleTests)
+    add_test(NAME vehicles COMMAND VehicleTests)
+    set_tests_properties(vehicles PROPERTIES LABELS "unit;physics3d;vehicles" TIMEOUT 180)
+    add_executable(NavigationTests tests/navigation/NavigationTests.cpp)
+    target_link_libraries(NavigationTests PRIVATE Engine)
+    engine_apply_warnings(NavigationTests)
+    engine_apply_sanitizers(NavigationTests)
+    add_test(NAME navigation COMMAND NavigationTests)
+    set_tests_properties(navigation PROPERTIES LABELS "unit;navigation;ai" TIMEOUT 300)
+    add_executable(AITests tests/ai/AITests.cpp)
+    target_link_libraries(AITests PRIVATE Engine)
+    engine_apply_warnings(AITests)
+    engine_apply_sanitizers(AITests)
+    add_test(NAME ai COMMAND AITests)
+    set_tests_properties(ai PROPERTIES LABELS "unit;ai" TIMEOUT 300)
+    add_executable(IKTests tests/animation3d/IKTests.cpp)
+    target_link_libraries(IKTests PRIVATE Engine)
+    engine_apply_warnings(IKTests)
+    engine_apply_sanitizers(IKTests)
+    add_executable(AdvancedRenderUnitTests tests/render3d/AdvancedUnitTests.cpp)
+    target_link_libraries(AdvancedRenderUnitTests PRIVATE Engine)
+    engine_apply_warnings(AdvancedRenderUnitTests)
+    engine_apply_sanitizers(AdvancedRenderUnitTests)
+    add_test(NAME render3d-advanced-unit COMMAND AdvancedRenderUnitTests)
+    set_tests_properties(render3d-advanced-unit PROPERTIES LABELS "unit;render3d" TIMEOUT 120)
+    add_executable(EnvironmentalAudioTests tests/audio/EnvironmentalAudioTests.cpp)
+    target_link_libraries(EnvironmentalAudioTests PRIVATE Engine)
+    engine_apply_warnings(EnvironmentalAudioTests)
+    engine_apply_sanitizers(EnvironmentalAudioTests)
+    add_test(NAME audio-environment COMMAND EnvironmentalAudioTests)
+    set_tests_properties(audio-environment PROPERTIES LABELS "unit;audio" TIMEOUT 120)
+    add_executable(AdvancedRenderImages tests/render3d/AdvancedImages.cpp)
+    target_link_libraries(AdvancedRenderImages PRIVATE Engine)
+    engine_apply_warnings(AdvancedRenderImages)
+    engine_apply_sanitizers(AdvancedRenderImages)
+    add_test(NAME render3d-advanced-images COMMAND AdvancedRenderImages)
+    set_tests_properties(render3d-advanced-images PROPERTIES LABELS "graphics;render3d" TIMEOUT 300
+        SKIP_RETURN_CODE 77 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    add_test(NAME animation-ik COMMAND IKTests)
+    set_tests_properties(animation-ik PROPERTIES LABELS "unit;animation3d;ai" TIMEOUT 120
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
     add_executable(Render3DImportTests tests/render3d/ImportTests.cpp)
     target_link_libraries(Render3DImportTests PRIVATE Engine)
     engine_apply_warnings(Render3DImportTests)
@@ -589,6 +649,11 @@ if(ENGINE_BUILD_SANDBOX)
     engine_apply_sanitizers(PhysicsAnimation3D)
     # P15 renderer showcase (renamed from Scene3D in P18; Scene3D is now the
     # 3D vertical slice).
+    # P24 per-feature GPU/CPU budget benchmark (needs a GL 3.3 context).
+    add_executable(RenderFeatureBench benchmarks/RenderFeatureBench.cpp)
+    target_link_libraries(RenderFeatureBench PRIVATE Engine)
+    engine_apply_warnings(RenderFeatureBench)
+    engine_apply_sanitizers(RenderFeatureBench)
     add_executable(RenderShowcase3D samples/RenderShowcase3D/main.cpp)
     target_link_libraries(RenderShowcase3D PRIVATE Engine)
     target_compile_definitions(RenderShowcase3D PRIVATE SCENE3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets/gltf")
@@ -811,6 +876,9 @@ endif()
 if(ENGINE_ENABLE_INSTALL)
     install(FILES third_party/lua/LICENSE third_party/lua/README.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/lua)
+    install(FILES third_party/recastnavigation/LICENSE.txt third_party/recastnavigation/README.md
+        third_party/recastnavigation/proximity-grid-overflow.patch
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/recastnavigation)
 endif()
 
 if(ENGINE_BUILD_TESTS)
@@ -824,10 +892,39 @@ if(ENGINE_BUILD_TESTS)
 endif()
 
 if(ENGINE_BUILD_SANDBOX)
+    # P25 OpenWorld sandbox: the simulation core is a library shared with the
+    # headless traversal/soak tests.
+    add_library(OpenWorldCore STATIC samples/OpenWorld/WorldLayout.cpp samples/OpenWorld/SandboxGame.cpp)
+    target_include_directories(OpenWorldCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/samples/OpenWorld)
+    target_link_libraries(OpenWorldCore PUBLIC Engine)
+    engine_apply_warnings(OpenWorldCore)
+    engine_apply_sanitizers(OpenWorldCore)
+    engine_apply_determinism(OpenWorldCore)
+    if(ENGINE_BUILD_TESTS)
+        add_executable(OpenWorldSandboxTests tests/openworld/SandboxTests.cpp)
+        target_link_libraries(OpenWorldSandboxTests PRIVATE OpenWorldCore)
+        engine_apply_warnings(OpenWorldSandboxTests)
+        engine_apply_sanitizers(OpenWorldSandboxTests)
+        engine_apply_determinism(OpenWorldSandboxTests)
+        add_test(NAME openworld-traversal COMMAND OpenWorldSandboxTests)
+        set_tests_properties(openworld-traversal PROPERTIES LABELS "unit;openworld;streaming;ai" TIMEOUT 1800)
+    endif()
     add_executable(OpenWorld samples/OpenWorld/main.cpp)
-    target_link_libraries(OpenWorld PRIVATE Engine)
+    target_link_libraries(OpenWorld PRIVATE OpenWorldCore)
     engine_apply_warnings(OpenWorld)
     engine_apply_sanitizers(OpenWorld)
+    add_custom_target(OpenWorldContent ALL
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_CURRENT_SOURCE_DIR}/samples/OpenWorld/assets
+            $<TARGET_FILE_DIR:OpenWorld>/assets
+        COMMENT "Syncing OpenWorld content")
+    add_dependencies(OpenWorld OpenWorldContent)
+    # P22 strict-budget streaming fly-through (renamed from OpenWorld in P25,
+    # which now names the sandbox sample).
+    add_executable(StreamingFlythrough samples/StreamingFlythrough/main.cpp)
+    target_link_libraries(StreamingFlythrough PRIVATE Engine)
+    engine_apply_warnings(StreamingFlythrough)
+    engine_apply_sanitizers(StreamingFlythrough)
 endif()
 
 if(ENGINE_BUILD_TESTS)
@@ -854,7 +951,7 @@ endif()
 if(ENGINE_BUILD_TESTS AND ENGINE_BUILD_SANDBOX AND Python3_Interpreter_FOUND)
     add_test(NAME streaming-flythrough COMMAND ${Python3_EXECUTABLE}
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/streaming/FlythroughTest.py
-        $<TARGET_FILE:AssetCooker> $<TARGET_FILE:OpenWorld>)
+        $<TARGET_FILE:AssetCooker> $<TARGET_FILE:StreamingFlythrough>)
     set_tests_properties(streaming-flythrough PROPERTIES LABELS "graphics;streaming" TIMEOUT 300 SKIP_RETURN_CODE 77)
 endif()
 if(ENGINE_ENABLE_INSTALL)

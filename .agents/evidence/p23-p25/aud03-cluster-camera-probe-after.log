@@ -1,0 +1,3 @@
+$ audit cluster-camera-probe.cpp + src/Engine/Render3D/LightClusters.cpp, -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all
+rejected: invalid camera
+exit=0

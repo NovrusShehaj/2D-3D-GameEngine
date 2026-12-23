@@ -1,0 +1,97 @@
+Test project <repo>/build/clang-sanitize
+      Start 32: openworld-traversal
+      Start  9: platformer-playthrough
+      Start 21: ai
+ 1/35 Test #21: ai ...............................   Passed   61.37 sec
+      Start 15: scene3d-replay-graphics
+ 2/35 Test #15: scene3d-replay-graphics ..........   Passed   20.20 sec
+      Start 14: scene3d-playthrough
+ 3/35 Test #14: scene3d-playthrough ..............   Passed  111.51 sec
+      Start 35: streaming-flythrough
+ 4/35 Test #35: streaming-flythrough .............   Passed   43.17 sec
+      Start 20: navigation
+ 5/35 Test  #9: platformer-playthrough ...........   Passed  237.66 sec
+      Start 13: platformer-replay-graphics
+ 6/35 Test #20: navigation .......................   Passed   17.22 sec
+      Start 22: render3d-advanced-unit
+ 7/35 Test #22: render3d-advanced-unit ...........   Passed   15.33 sec
+      Start 19: vehicles
+ 8/35 Test #19: vehicles .........................   Passed   12.61 sec
+      Start  7: physics2d
+ 9/35 Test #13: platformer-replay-graphics .......   Passed   53.43 sec
+      Start 12: tutorial-3d-smoke
+10/35 Test #12: tutorial-3d-smoke ................   Passed    2.08 sec
+      Start 29: world-streaming
+11/35 Test #29: world-streaming ..................   Passed    8.07 sec
+      Start 24: render3d-advanced-images
+12/35 Test #24: render3d-advanced-images .........   Passed    1.77 sec
+      Start  2: graphics-window-lifecycle
+13/35 Test  #2: graphics-window-lifecycle ........   Passed   15.17 sec
+      Start 18: physics3d
+14/35 Test  #7: physics2d ........................   Passed   40.34 sec
+      Start 23: audio-environment
+15/35 Test #23: audio-environment ................   Passed    1.23 sec
+      Start 34: jolt-completion-barrier
+16/35 Test #18: physics3d ........................   Passed    4.98 sec
+      Start 27: render3d-images
+17/35 Test #34: jolt-completion-barrier ..........   Passed    1.18 sec
+      Start 26: render3d-import
+18/35 Test #26: render3d-import ..................   Passed    2.33 sec
+      Start 28: jobs-async
+19/35 Test #27: render3d-images ..................   Passed    3.77 sec
+      Start  8: audio
+20/35 Test #28: jobs-async .......................   Passed    0.69 sec
+      Start 33: streaming-images
+21/35 Test #33: streaming-images .................   Passed    0.53 sec
+      Start 31: scripting
+22/35 Test #31: scripting ........................   Passed    0.75 sec
+      Start 16: animation3d-images
+23/35 Test  #8: audio ............................   Passed    1.78 sec
+      Start 25: animation-ik
+24/35 Test #25: animation-ik .....................   Passed    0.32 sec
+      Start 11: tutorial-platformer-smoke
+25/35 Test #16: animation3d-images ...............   Passed    1.02 sec
+      Start  5: hot-reload-graphics
+26/35 Test #11: tutorial-platformer-smoke ........   Passed    0.63 sec
+      Start 30: streaming-policy
+27/35 Test #30: streaming-policy .................   Passed    0.11 sec
+      Start  6: render2d-core
+28/35 Test  #5: hot-reload-graphics ..............   Passed    0.42 sec
+      Start  4: render-core
+29/35 Test  #6: render2d-core ....................   Passed    0.46 sec
+      Start 10: tutorial-snippets
+30/35 Test  #4: render-core ......................   Passed    0.32 sec
+      Start 17: animation3d
+31/35 Test #10: tutorial-snippets ................   Passed    0.06 sec
+      Start  1: engine-tests
+32/35 Test #17: animation3d ......................   Passed    0.07 sec
+      Start  3: engine-assertion-failure
+33/35 Test  #3: engine-assertion-failure .........   Passed    0.02 sec
+34/35 Test  #1: engine-tests .....................   Passed    0.18 sec
+35/35 Test #32: openworld-traversal ..............   Passed  657.56 sec
+
+100% tests passed out of 35
+
+Label Time Summary:
+ai             = 736.47 sec*proc (4 tests)
+animation3d    =   1.41 sec*proc (3 tests)
+audio          =   3.00 sec*proc (2 tests)
+docs           =   0.06 sec*proc (1 test)
+graphics       = 142.97 sec*proc (13 tests)
+hotreload      =   0.42 sec*proc (1 test)
+jobs           =   2.40 sec*proc (3 tests)
+navigation     =  17.22 sec*proc (1 test)
+openworld      = 657.56 sec*proc (1 test)
+physics2d      =  40.34 sec*proc (1 test)
+physics3d      =  18.77 sec*proc (3 tests)
+platformer     = 291.73 sec*proc (3 tests)
+render         =   0.32 sec*proc (1 test)
+render2d       =   0.46 sec*proc (1 test)
+render3d       =  23.20 sec*proc (4 tests)
+scene3d        = 133.79 sec*proc (3 tests)
+scripting      =   0.75 sec*proc (1 test)
+streaming      = 710.13 sec*proc (6 tests)
+unit           = 1175.36 sec*proc (22 tests)
+vehicles       =  12.61 sec*proc (1 test)
+
+Total Test time (real) = 657.56 sec

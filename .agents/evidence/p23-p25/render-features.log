@@ -1,0 +1,19 @@
+$ build/release/RenderFeatureBench --frames 300 --verify-budgets   (1280x720 internal)
+resolution=1280x720 frames=300
+config=baseline-uniform-8+4 gpu_p50_ms=26.754 gpu_p95_ms=27.838 cluster_cpu_ms=0.000 occlusion_cpu_ms=0.000 draws=3 occlusion_culled=0 shadows=2.549 prepass=0.000 ambient-occlusion=0.000 opaque=17.922 reflections=0.000 fog=0.000 post=6.299
+config=clustered-512+4 gpu_p50_ms=23.675 gpu_p95_ms=24.169 cluster_cpu_ms=0.847 occlusion_cpu_ms=0.000 draws=3 occlusion_culled=0 shadows=2.575 prepass=0.000 ambient-occlusion=0.000 opaque=14.843 reflections=0.000 fog=0.000 post=6.272
+config=+ambient-occlusion gpu_p50_ms=28.479 gpu_p95_ms=29.119 cluster_cpu_ms=0.838 occlusion_cpu_ms=0.000 draws=3 occlusion_culled=0 shadows=2.559 prepass=0.889 ambient-occlusion=3.226 opaque=15.525 reflections=0.000 fog=0.000 post=6.275
+config=+screen-space-reflections gpu_p50_ms=25.730 gpu_p95_ms=26.360 cluster_cpu_ms=0.849 occlusion_cpu_ms=0.000 draws=3 occlusion_culled=0 shadows=2.540 prepass=0.885 ambient-occlusion=0.000 opaque=14.841 reflections=1.583 fog=0.000 post=5.919
+config=+reflection-probes gpu_p50_ms=24.888 gpu_p95_ms=25.963 cluster_cpu_ms=0.851 occlusion_cpu_ms=0.000 draws=3 occlusion_culled=0 shadows=2.546 prepass=0.000 ambient-occlusion=0.000 opaque=16.021 reflections=0.000 fog=0.000 post=6.299
+config=+volumetric-fog gpu_p50_ms=28.041 gpu_p95_ms=29.129 cluster_cpu_ms=0.881 occlusion_cpu_ms=0.000 draws=3 occlusion_culled=0 shadows=2.583 prepass=0.000 ambient-occlusion=0.000 opaque=14.902 reflections=0.000 fog=4.485 post=6.060
+config=+occlusion-culling gpu_p50_ms=23.279 gpu_p95_ms=23.879 cluster_cpu_ms=0.801 occlusion_cpu_ms=2.015 draws=3 occlusion_culled=408 shadows=2.444 prepass=0.000 ambient-occlusion=0.000 opaque=14.580 reflections=0.000 fog=0.000 post=6.238
+config=all-features gpu_p50_ms=34.707 gpu_p95_ms=35.989 cluster_cpu_ms=0.857 occlusion_cpu_ms=2.027 draws=3 occlusion_culled=408 shadows=2.441 prepass=0.619 ambient-occlusion=3.187 opaque=16.593 reflections=1.617 fog=4.308 post=5.882
+incremental_ms clustered_lighting(504 more lights)=-3.079 ambient_occlusion=4.115 reflections=2.468 probes=1.178 fog=4.485 cluster_cpu=0.847 occlusion_cpu=2.015 occlusion_gpu_saving=0.396
+budget clustered_lighting_vs_uniform -3.079 <= 2.000 PASS
+budget ambient_occlusion 4.115 <= 4.500 PASS
+budget reflections 2.468 <= 3.000 PASS
+budget probes 1.178 <= 1.500 PASS
+budget fog 4.485 <= 5.000 PASS
+budget cluster_cpu 0.847 <= 1.500 PASS
+budget occlusion_cpu 2.015 <= 2.500 PASS
+exit=0

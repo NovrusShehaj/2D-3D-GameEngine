@@ -147,6 +147,65 @@ void TerrainChecks() {
         }
     }
 }
+// P25: typed props and surfaces (cell format v2), plus v2 malformed input.
+void TypedCellChecks() {
+    TerrainTile t;
+    t.samples = 17;
+    t.spacing = 2;
+    t.heights.assign(17 * 17, 1.5f);
+    std::vector<Surface> surface(17 * 17, Surface::Grass);
+    for (std::size_t x = 0; x < 17; ++x)
+        surface[8 * 17 + x] = Surface::Road;
+    const std::vector<CellProp> props{{PropKind::House, {8, 1.5f, 8}, .3f, {4, 3, 5}},
+                                      {PropKind::Tower, {24, 1.5f, 24}, 0, {5, 20, 5}},
+                                      {PropKind::Tree, {4, 1.5f, 28}, 0, {1.5f, 3, 1.5f}},
+                                      {PropKind::Lamp, {16, 1.5f, 12}, 0, {.2f, 2.5f, .2f}}};
+    const auto bytes = CookCell(t, props, surface);
+    const auto p = DecodeCell(bytes);
+    Need(p->version == 2 && p->typedProps.size() == 4 && p->props.size() == 4, "v2 props");
+    Need(p->typedProps[1].kind == PropKind::Tower && p->typedProps[0].yaw == .3f, "v2 prop fields");
+    Need(p->surface[8 * 17 + 3] == Surface::Road && p->surface[0] == Surface::Grass, "v2 surface");
+    Need(p->detailedProp.meshes.size() == 1 && p->aggregateProps.meshes.size() == 1, "v2 meshes");
+    Need(p->detailedProp.meshes[0].bounds.max.y > 41 && p->gpuBytes > 0, "v2 tower height");
+    const auto &road = p->terrainLods[0].meshes[0].vertices;
+    bool dark = false;
+    for (const auto &v : road)
+        dark = dark || (std::abs(v.position.z - 16) < .01f && v.color[1] < .2f);
+    Need(dark, "road vertex colour");
+    // Malformed v2 cells fail cleanly.
+    auto bad = bytes;
+    bad.pop_back();
+    bool threw = false;
+    try {
+        DecodeCell(bad);
+    } catch (const std::runtime_error &) {
+        threw = true;
+    }
+    Need(threw, "truncated v2");
+    for (std::size_t offset : {std::size_t(16), bytes.size() - 32, bytes.size() - 8}) {
+        bad = bytes;
+        bad[offset] = 0xff;
+        bad[offset + 1] = 0xff;
+        bad[offset + 2] = 0xff;
+        bad[offset + 3] = 0x7f;
+        threw = false;
+        try {
+            DecodeCell(bad);
+        } catch (const std::runtime_error &) {
+            threw = true;
+        }
+        Need(threw, "corrupt v2 field");
+    }
+    threw = false;
+    try {
+        CookCell(t, std::vector<CellProp>{{PropKind::House, {40, 0, 1}, 0, {1, 1, 1}}}, {});
+    } catch (const std::invalid_argument &) {
+        threw = true;
+    }
+    Need(threw, "prop outside cell rejected");
+    Need(DecodeCell(CookCell(t, props, {}))->surface.size() == 17 * 17, "default surface");
+    std::cout << "typed cell bytes=" << bytes.size() << " gpu=" << p->gpuBytes << '\n';
+}
 void PausedChurnChecks() {
     Physics3D::World world;
     Physics3D::BodyDesc body;
@@ -217,6 +276,7 @@ int main(int argc, char **argv) {
                 throw std::invalid_argument("StreamingTests [--soak-seconds N] [--archive PATH]");
         }
         TerrainChecks();
+        TypedCellChecks();
         PhysicsChecks();
         PausedChurnChecks();
         const auto root =

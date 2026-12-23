@@ -1,0 +1,28 @@
+| Phase | Implemented scope | Local proof / remaining acceptance | Delivery | Overall |
+| --- | --- | --- | --- | --- |
+| P00 | Committed baseline, deterministic harness, build/install/source evidence | Accepted historical scope complete | PR #1 merged; pre-CI local alternative | COMPLETE — accepted historical scope |
+| P01 | GCC/Clang/OS workflows, format/graphics jobs and CI definitions | Definitions implemented; hosted acceptance deferred | PR #2 merged; main protection is false | PARTIALLY COMPLETE |
+| P02 | MIT licence, dependency policy/notices, release hygiene and historical secret scan | Accepted historical scope complete | PR #3 merged; future scans/dependency changes remain per-change duties | COMPLETE — accepted historical scope |
+| P03 | Logging/assertions, configurable memory/frame arena and private seams | Accepted historical scope complete under documented CI waiver | PR #4 merged | COMPLETE — accepted historical scope |
+| P04 | Fixed steps/interpolation/catch-up cap, idle waits and frame limiting | Accepted historical scope complete under documented CI waiver | PR #5 merged | COMPLETE — accepted historical scope |
+| P05 | Window/platform boundary, input enums, GL loader/events and OS job definitions | Implemented and Linux-verified; Windows/macOS/manual checks open | PR #6 merged | PARTIALLY COMPLETE |
+| P06 | GL 3.3 resources/state/diagnostics, primitive rendering and image tests | Implemented/local image evidence; explicit CI image acceptance open | PR #7 merged | PARTIALLY COMPLETE |
+| P07 | Asset roots, typed cache/lifetime, image/text/JSON loaders and placeholders | Original local scope complete; full unwaived delivery criteria not established | PR #8 merged; hosted/OS coverage open | PARTIALLY COMPLETE — local scope complete |
+| P08 | Sprite batching, atlases, camera, tiles/text/debug and Tiled import | Original local scope complete; hosted/OS coverage open | PR #9 merged | PARTIALLY COMPLETE — local scope complete |
+| P09 | Sparse-set scenes/entities/components/events/systems and JSON transitions | Original local scope complete; hosted/OS coverage open | PR #10 merged; main at 71e9c2f | PARTIALLY COMPLETE — local scope complete |
+| P10 | Swept 2D collisions/queries/triggers and platformer controller | Historical local acceptance; CI-runner baseline and per-OS checks open | PR #11 open/unmerged | PARTIALLY COMPLETE |
+| P11 | miniaudio WAV/OGG/MP3, voices/music/buses/focus policy and null device | Historical decode/mix/ASan/TSan evidence; physical audible/OS checks open | PR #11 open/unmerged | PARTIALLY COMPLETE |
+| P12 | Actions/rebinding/replay, sprite animation, saves/checkpoints, UI/camera/particles | Implemented and used by the 2D slice; historical local acceptance | PR #14 open/unmerged | PARTIALLY COMPLETE |
+| P13 | Lumen Leap 2D slice, playthrough/replay/soaks, Linux package and tutorial | Slice implemented; Gate A NOT PASSED | PR #14 open/unmerged | PARTIALLY COMPLETE |
+| P14 | Meshes/materials/camera, bounded glTF hierarchy import, PBR/sRGB/HDR | Historical local import/image acceptance; prerequisite/OS/hosted gates open | PR #12 draft/unmerged | PARTIALLY COMPLETE |
+| P15 | Cascaded/spot shadows, IBL/post effects, culling/instancing/GPU statistics | Historical local image/culling/resource acceptance | PR #12 draft/unmerged | PARTIALLY COMPLETE |
+| P16 | Jolt bodies/constraints/CCD/queries/characters/interpolation/debug/spatial audio | Historical deterministic regressions; vehicle extensions now also present | PR #13 draft/unmerged | PARTIALLY COMPLETE |
+| P17 | glTF skeletons/skins, GPU skinning, sampling/blends/state machine/root translation | Historical pose/image/100-character acceptance | PR #13 draft/unmerged | PARTIALLY COMPLETE |
+| P18 | Lantern Yard 3D slice, traversal/replay/soaks, Linux package and tutorial | Slice implemented; Gate B NOT PASSED | PR #15 draft/unmerged | PARTIALLY COMPLETE |
+| P19 | Optional DevUI inspector, profiler/GPU timing/log history and hot reload | Historical local acceptance and shipping isolation evidence | PR #15 draft/unmerged | PARTIALLY COMPLETE |
+| P20 | Bounded jobs, async decode/owner GPU publication, thread-safety audit and TSan job | Historical local acceptance at P20–P22 snapshots; not blanket proof for later edits | PR #16 draft/unmerged; Gate B open | PARTIALLY COMPLETE |
+| P21 | Owner-approved bounded Lua bindings, root reads, contained errors and staged reload | Historical local acceptance including cached-audio cap regression | PR #16 draft/unmerged | PARTIALLY COMPLETE |
+| P22 | Cooking/archives, cell volumes, terrain LOD/HLOD/collision and origin rebasing | Historical strict-budget/reference and 2h + ASan-hour acceptance; later streaming edits need final revalidation | PR #16 draft/unmerged; Gate B open | PARTIALLY COMPLETE |
+| P23 | Wheeled vehicles, Recast/Detour/crowd, behaviour trees/traffic LOD and foot IK | Code and tests present; navigation pending-work/backpressure defect AUD-01 | Local P23–P25 branch; no remote branch or PR; docs/evidence partly untracked | PARTIALLY COMPLETE |
+| P24 | CPU clustered GL 3.3, SSAO/SSR/probes/fog/weather/occlusion and environmental audio | Code/reference tests present; invalid-camera UB AUD-03; per-feature budgets unapproved | Local P23–P25 branch; no remote branch or PR | PARTIALLY COMPLETE |
+| P25 | 4 km OpenWorld town, drivable vehicle/on-foot character, traffic/pedestrians/day-night | Prototype and checks present; budget/soak/final-snapshot evidence gaps AUD-02/AUD-04/AUD-05; Gate C NOT PASSED | Local P23–P25 branch; no remote branch or PR; ongoing uncommitted edits | PARTIALLY COMPLETE |

@@ -1,0 +1,32 @@
+[
+  {
+    "manifest": ".agents/evidence/p20-p22/SHA256SUMS",
+    "matching": 71,
+    "mismatches": [],
+    "missing": []
+  },
+  {
+    "manifest": "third_party/cgltf/SHA256SUMS",
+    "matching": 2,
+    "mismatches": [],
+    "missing": []
+  },
+  {
+    "manifest": "third_party/jolt/compat/SHA256SUMS",
+    "matching": 1,
+    "mismatches": [],
+    "missing": []
+  },
+  {
+    "manifest": "tests/assets/gltf/SHA256SUMS",
+    "matching": 26,
+    "mismatches": [],
+    "missing": []
+  },
+  {
+    "manifest": "tests/assets/animation3d/SHA256SUMS",
+    "matching": 9,
+    "mismatches": [],
+    "missing": []
+  }
+]

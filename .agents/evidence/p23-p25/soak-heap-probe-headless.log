@@ -1,0 +1,22 @@
+commit=2214e05a856e2aecbdf703bc0abeaff7bbb084e3 source_clean=yes
+$ g++ -std=c++17 -O2 soak-heap-probe.cpp libOpenWorldCore.a libEngine.a libJolt.a (build/release); soak-heap-probe openworld-128.pack 8
+compile exit=0
+start lap=0 rss=26234880 heap_in_use=61020368 heap_free=1210160 arena=17780736 mmapped=44449792 bodies=0 nav_tiles=0 resident=89 stream_bytes=0 loads=89
+lap lap=1 rss=46628864 heap_in_use=65081408 heap_free=48316352 arena=68947968 mmapped=44449792 bodies=298 nav_tiles=113 resident=113 stream_bytes=25841912 loads=3618
+trimmed lap=1 rss=34840576 heap_in_use=65081408 heap_free=16723904 arena=37355520 mmapped=44449792 bodies=298 nav_tiles=113 resident=113 stream_bytes=25841912 loads=3618
+lap lap=2 rss=48197632 heap_in_use=65128192 heap_free=49826048 arena=70504448 mmapped=44449792 bodies=300 nav_tiles=113 resident=113 stream_bytes=25841912 loads=7144
+trimmed lap=2 rss=37535744 heap_in_use=65128192 heap_free=18225408 arena=38903808 mmapped=44449792 bodies=300 nav_tiles=113 resident=113 stream_bytes=25841912 loads=7144
+lap lap=3 rss=49303552 heap_in_use=65154944 heap_free=50905216 arena=71610368 mmapped=44449792 bodies=297 nav_tiles=113 resident=113 stream_bytes=25841912 loads=10669
+trimmed lap=3 rss=36540416 heap_in_use=65154944 heap_free=19325056 arena=40030208 mmapped=44449792 bodies=297 nav_tiles=113 resident=113 stream_bytes=25841912 loads=10669
+lap lap=4 rss=49455104 heap_in_use=65161648 heap_free=51082832 arena=71794688 mmapped=44449792 bodies=299 nav_tiles=113 resident=113 stream_bytes=25841912 loads=14195
+trimmed lap=4 rss=36134912 heap_in_use=65161648 heap_free=19478096 arena=40189952 mmapped=44449792 bodies=299 nav_tiles=113 resident=113 stream_bytes=25841912 loads=14195
+lap lap=5 rss=49455104 heap_in_use=65162992 heap_free=51065104 arena=71778304 mmapped=44449792 bodies=299 nav_tiles=113 resident=113 stream_bytes=25841912 loads=17720
+trimmed lap=5 rss=35237888 heap_in_use=65162992 heap_free=19476752 arena=40189952 mmapped=44449792 bodies=299 nav_tiles=113 resident=113 stream_bytes=25841912 loads=17720
+lap lap=6 rss=49307648 heap_in_use=65161664 heap_free=51066432 arena=71778304 mmapped=44449792 bodies=299 nav_tiles=113 resident=113 stream_bytes=25841912 loads=21247
+trimmed lap=6 rss=37515264 heap_in_use=65161664 heap_free=19478080 arena=40189952 mmapped=44449792 bodies=299 nav_tiles=113 resident=113 stream_bytes=25841912 loads=21247
+lap lap=7 rss=49352704 heap_in_use=65177024 heap_free=51493440 arena=72220672 mmapped=44449792 bodies=298 nav_tiles=113 resident=113 stream_bytes=25841912 loads=24772
+trimmed lap=7 rss=35303424 heap_in_use=65177024 heap_free=19900992 arena=40628224 mmapped=44449792 bodies=298 nav_tiles=113 resident=113 stream_bytes=25841912 loads=24772
+lap lap=8 rss=50425856 heap_in_use=65160720 heap_free=52013552 arena=72724480 mmapped=44449792 bodies=301 nav_tiles=113 resident=113 stream_bytes=25841912 loads=28300
+trimmed lap=8 rss=34746368 heap_in_use=65160720 heap_free=20425200 arena=41136128 mmapped=44449792 bodies=301 nav_tiles=113 resident=113 stream_bytes=25841912 loads=28300
+shutdown clean=1
+exit=0

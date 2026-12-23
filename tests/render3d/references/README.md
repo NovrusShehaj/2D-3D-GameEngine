@@ -19,6 +19,17 @@ The remaining images are reviewed software-renderer regression captures:
 `directional-shadow` (three cascades), `spot-shadow`, and `post-chain` (point/spot
 lighting, bloom, FXAA and zero-saturation grading). They deliberately use the
 engine pipeline and therefore do not independently prove its BRDF.
+P24 adds reviewed llvmpipe captures from `AdvancedRenderImages`: `many-lights`
+(576 clustered point lights), `ssao` (half-resolution ambient occlusion at a
+box/floor crease), `ssr` (an emissive block in a polished metal floor),
+`reflection-probe` (box-projected probe inside a red room) and `fog`
+(half-resolution height fog with shadowed sun in-scattering). They are
+regression snapshots of engine output with the same tolerances; the behavioural
+assertions (light-count/overflow, darkening at the crease only, red gain in the
+reflection, probe tint, distance-dependent haze, shadowed vs unshadowed fog)
+are what demonstrate each feature. Hardware Mesa reproduces them within 0.03
+mean error. Refresh with `AdvancedRenderImages --write-references` on llvmpipe.
+
 Regenerate only intentionally with Render3DTests --write-references and inspect
 the changes. That flag never overwrites the independent CPU references.
 

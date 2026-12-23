@@ -1,0 +1,13 @@
+commit=2214e05a856e2aecbdf703bc0abeaff7bbb084e3 source_clean=yes
+$ python3 scripts/source_archive.py
+<repo>/build/GameEngine-0.1.0-source.tar.gz
+exit=0
+archive_sha256=13cb2a40b36c6e8b654cb6cdea7e6b88d0f423ac4e865f9a29b59a310aa6b11f files=498
+tracked-but-not-archived (outside authored roots): .agents .cursor 
+$ cmake -S GameEngine-0.1.0 -B build -DCMAKE_BUILD_TYPE=Release -DENGINE_WARNINGS_AS_ERRORS=ON (offline GLFW/Jolt/Recast prefixes)
+configure exit=0
+build exit=0 warnings=0
+ctest exit=0
+vehicles       =   0.33 sec*proc (1 test)
+
+Total Test time (real) =  54.40 sec

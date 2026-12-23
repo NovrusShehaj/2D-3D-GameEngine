@@ -61,6 +61,15 @@ with dimensions <=8192. Present accepts the actual framebuffer dimensions.
 A pass restores bindings, viewport and GL states it changes so 2D rendering can
 follow it. CPU ModelData and math have no global state.
 
+Resource construction is streaming-friendly (P25): `Mesh` and untextured `Model`
+construction restore only the vertex-array and array-buffer bindings they change
+and issue no `glGetError` or other query that would make Mesa's threaded
+dispatch (glthread, on by default) wait for the driver thread. Such waits
+produced streaming frames above 2 ms with under 1 ms of main-thread CPU.
+Their GL errors are reported by the next
+`Render`. Textured models still save/restore the full state and check errors at
+once; extension support is queried once per process.
+
 ## Lighting, environment and shadows
 
 `Lighting` holds one sun, up to eight point lights and four spots. Directions

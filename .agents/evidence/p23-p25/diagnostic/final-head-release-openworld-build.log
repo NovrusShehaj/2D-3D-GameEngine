@@ -1,0 +1,13 @@
+[  0%] Built target glad
+[  0%] Built target cgltf
+[  0%] Built target json_parser
+[  0%] Built target miniaudio
+[  1%] Built target stb_image
+[ 20%] Built target recast_nav
+[ 20%] Built target lua_vm
+[ 20%] Syncing OpenWorld content
+[ 20%] Built target OpenWorldContent
+[ 71%] Built target Jolt
+[ 96%] Built target Engine
+[ 98%] Built target OpenWorldCore
+[100%] Built target OpenWorld
