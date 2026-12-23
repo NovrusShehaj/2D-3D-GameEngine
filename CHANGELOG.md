@@ -45,9 +45,19 @@ in this file claims that a release has been published.
 - Jobs/async stress, Lua binding/malicious corpus, archive/cell malformed corpus,
   streaming lifecycle/policy/image/fly-through tests, real-hour soak CLI and CI
   dispatch job; whole-suite TSan CI including optional developer tools.
+- `scripts/local_sandbox_gate.py`: local Windows/Linux entry point for the
+  P23-P25 streaming/AI/OpenWorld tests with optional OpenWorld budget smoke.
 
 ### Fixed
 
+- P25: `WorldStreamer` no longer permanently blacklists a cell after a
+  transient failure. Backend upload and archive I/O exceptions are retried
+  after a per-cell exponential backoff (100 ms, doubling, capped at 30 s);
+  malformed or over-budget cooked content and archive entry validation
+  failures (missing entry, entry over the 64 KiB read budget, checksum
+  mismatch) stay quarantined, since an immutable archive cannot repair them.
+  `StreamingTelemetry` adds `quarantinedCells` and keeps `failedCells` as an
+  alias of it.
 - P25: `WorldStreamer` no longer starves when its wall-clock budget is spent on
   entry (one request, one ready upload and an urgent rebase still happen; the
   overrun is counted). DetourCrowd's proximity-grid hash no longer overflows

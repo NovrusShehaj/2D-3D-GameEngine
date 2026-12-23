@@ -252,6 +252,15 @@ ctest --preset ci-graphics --no-tests=error       # graphics label; use a displa
 
 Warnings: GCC/Clang Wall, Wextra, Wpedantic, Wconversion, Wsign-conversion, Wshadow; opt-in ENGINE_WARNINGS_AS_ERRORS affects authored targets only. Format policy is clang-format 18 with `.clang-format`; see [Formatting](#formatting). The CI format job runs the pinned gate once, separately from the build matrix.
 
+For the P23-P25 streaming and sandbox subset without a hosted runner, run:
+
+```sh
+python3 scripts/local_sandbox_gate.py --config Debug
+python3 scripts/local_sandbox_gate.py --config Release --smoke-frames 120
+```
+
+The script configures with tests and samples enabled, builds `StreamingPolicyTests`, `StreamingTests`, `AITests`, `OpenWorldSandboxTests` and `OpenWorld` with warnings as errors, and runs the four display-independent CTest entries (`streaming-policy`, `world-streaming`, `ai`, `openworld-traversal`). It uses a fresh directory under `build/` unless `--build-dir` is given, keeps `streaming-sandbox.xml` for evidence, and accepts `--cmake`/`--vcpkg-root` when those tools are not on PATH. On Windows it needs VS 2022 and vcpkg GLFW for x64-windows; `--smoke-frames N` additionally runs the real-OpenGL OpenWorld autopilot with strict budgets and resource checks. Windows Smart App Control or an Application Control policy can refuse newly built unsigned test executables (`BAD_COMMAND` / `Not Run` in CTest), which is an OS policy rather than a test failure.
+
 CI defines six job families:
 
 - `linux (Debug|Release|Sanitize)`: GCC with `ENGINE_WARNINGS_AS_ERRORS=ON`, the unit suite, and the negative runner controls. Release also runs five benchmarks, installs and relocates the package consumer, runs the installed-header seam check, builds and tests the source archive, and uploads the benchmark CSVs as the `foundation-benchmark-csv` artifact.

@@ -113,10 +113,13 @@ std::vector<unsigned char> PackedArchive::Read(const std::string &name,
     const auto &v = m_Impl->entries;
     const auto i = std::lower_bound(v.begin(), v.end(), name,
                                     [](const auto &e, const auto &n) { return e.name < n; });
-    Need(i != v.end() && i->name == name, "archive entry missing");
-    Need(i->size <= maxBytes, "archive entry budget");
+    if (i == v.end() || i->name != name)
+        throw PackedArchiveContentError("archive entry missing");
+    if (i->size > maxBytes)
+        throw PackedArchiveContentError("archive entry budget");
     auto bytes = ReadRange(m_Impl->path, i->offset, static_cast<std::size_t>(i->size));
-    Need(Hash(bytes) == i->checksum, "archive checksum mismatch");
+    if (Hash(bytes) != i->checksum)
+        throw PackedArchiveContentError("archive checksum mismatch");
     return bytes;
 }
 void PackedArchive::Cook(const std::filesystem::path &root, std::vector<CookInput> inputs,

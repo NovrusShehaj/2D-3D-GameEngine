@@ -404,15 +404,18 @@ void TrafficObstacles() {
         ++connector;
     CHECK(traffic.Spawn(connector, 1) == 0);
     const auto block = traffic.Sample(lane, 40);
-    for (int k = 0; k < 60 * 20; ++k) {
-        traffic.AddObstacle(block, 1);
+    const auto obstacle = traffic.AddObstacle(block, 1);
+    CHECK(obstacle != 0 && traffic.GetObstacleCount() == 1);
+    for (int k = 0; k < 60 * 20; ++k)
         traffic.Update(1.0f / 60);
-    }
+    CHECK(traffic.GetObstacleCount() == 1);
     const auto &held = traffic.Get(id);
     std::cout << "traffic obstacle stop distance=" << held.distance << " speed=" << held.speed
               << '\n';
     CHECK(held.lane == lane && held.distance < 40 - 1 - held.params.length / 2 + .01f &&
           held.distance > 30 && held.speed < .05f);
+    CHECK(traffic.RemoveObstacle(obstacle) && !traffic.RemoveObstacle(obstacle));
+    CHECK(traffic.GetObstacleCount() == 0);
     for (int k = 0; k < 60 * 10; ++k)
         traffic.Update(1.0f / 60);
     CHECK(traffic.Get(id).travelled > 60);
@@ -426,14 +429,31 @@ void TrafficObstacles() {
             cross.Update(1.0f / 60);
         const auto inside = cross.Get(car).lane;
         const auto blocker = cross.Sample(inside, cross.GetLaneLength(inside) * .8f);
-        for (int k = 0; k < 60 * 6; ++k) {
-            cross.AddObstacle(blocker, 1, stops);
+        const auto junctionObstacle = cross.AddObstacle(blocker, 1, stops);
+        CHECK(cross.GetObstacleCount() == 1);
+        for (int k = 0; k < 60 * 6; ++k)
             cross.Update(1.0f / 60);
-        }
+        CHECK(cross.GetObstacleCount() == 1);
+        CHECK(cross.RemoveObstacle(junctionObstacle));
         const bool crossed = net.lanes[cross.Get(car).lane].intersection < 0;
         CHECK(crossed == !stops);
     }
     CHECK(traffic.Despawn(id) && !traffic.Despawn(id) && traffic.GetCount() == 0);
+    // UpdateObstacle keeps the same lifetime and changes the blocking point.
+    {
+        TrafficSystem movable(net, {}, 9);
+        const auto movingCar = movable.Spawn(lane, 2);
+        const auto early = movable.Sample(lane, 12);
+        const auto late = movable.Sample(lane, 24);
+        const auto movingObstacle = movable.AddObstacle(early, 1);
+        movable.UpdateObstacle(movingObstacle, late, 1);
+        for (int k = 0; k < 60 * 10; ++k)
+            movable.Update(1.0f / 60);
+        const auto stoppedLate = movable.Get(movingCar);
+        CHECK(stoppedLate.distance < 24 && stoppedLate.distance > 18 && stoppedLate.speed < .05f);
+        movable.ClearObstacles();
+        CHECK(movable.GetObstacleCount() == 0);
+    }
     TrafficNetwork bad;
     bad.lanes.push_back({{{0, 0, 0}, {10, 0, 0}}, 10, {5}, -1});
     bool threw = false;

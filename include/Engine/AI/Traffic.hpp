@@ -58,11 +58,20 @@ class TrafficSystem {
     CarId Spawn(std::uint32_t lane, float distance, DriverParams params = {});
     bool Despawn(CarId id);
     void SetFocus(Vec3 focus);
-    // Stationary obstacles (e.g. the player's vehicle or pedestrians) for the next update.
-    // With stopsCarsInJunctions = false, cars already inside a junction finish
-    // crossing instead of stopping (avoids a mutual wait with a player who is
-    // itself blocked by that car).
-    void AddObstacle(Vec3 position, float radius, bool stopsCarsInJunctions = true);
+    // Persistent obstacles (e.g. parked vehicles, pedestrians, the player's
+    // vehicle). Added obstacles survive every Update until explicitly removed.
+    // AddObstacle returns a stable id; UpdateObstacle moves an existing one
+    // (player/actor positions); RemoveObstacle and ClearObstacles control
+    // lifetime. With stopsCarsInJunctions = false, cars already inside a
+    // junction finish crossing instead of stopping (avoids a mutual wait with
+    // a player who is itself blocked by that car).
+    using ObstacleId = std::uint64_t;
+    ObstacleId AddObstacle(Vec3 position, float radius, bool stopsCarsInJunctions = true);
+    void UpdateObstacle(ObstacleId id, Vec3 position, float radius,
+                        bool stopsCarsInJunctions = true);
+    bool RemoveObstacle(ObstacleId id);
+    void ClearObstacles() noexcept;
+    std::size_t GetObstacleCount() const noexcept;
     TrafficStatistics Update(float delta);
     const TrafficCar &Get(CarId id) const;
     std::vector<CarId> GetCars() const;
