@@ -180,6 +180,62 @@ void TestJsonLoader() {
     CHECK(manager.Release(broken));
 }
 
+// GetArraySize derives shape from the parser's recorded node kind, not from the
+// presence of flattened descendant keys. These cases cover the arrays the old
+// key scan counted incorrectly.
+void TestJsonArrayShape() {
+    Engine::Assets::JsonAsset document;
+    std::string error;
+
+    // Empty array: no child exists, but the node is still recorded as an array.
+    REQUIRE(document.Parse(R"({"items": []})", error));
+    CHECK(document.Has(""));
+    CHECK(document.Has("items"));
+    CHECK(document.IsArray("items"));
+    CHECK(document.GetArraySize("items") == 0);
+
+    // Array of empty objects: each element carries no scalar at all, so the old
+    // flattened-key scan measured this as zero.
+    REQUIRE(document.Parse(R"({"items": [{}, {}]})", error));
+    CHECK(document.Has("items.0"));
+    CHECK(document.Has("items.1"));
+    CHECK(document.GetArraySize("items") == 2);
+
+    // Mixed containers: every element occupies an index even when it contributes
+    // no scalar of its own.
+    REQUIRE(document.Parse(R"({"items": [[], [1], "text", 3, null, {}]})", error));
+    CHECK(document.GetArraySize("items") == 6);
+
+    // Nested arrays keep their own length independent of the parent's.
+    REQUIRE(document.Parse(R"({"rows": [[{}, {}], [{}]]})", error));
+    CHECK(document.GetArraySize("rows") == 2);
+    CHECK(document.GetArraySize("rows.0") == 2);
+    CHECK(document.GetArraySize("rows.1") == 1);
+
+    // Non-array kinds report zero rather than a descendant count. Containers
+    // are present even when they have no scalar leaf (Has asks node kinds).
+    REQUIRE(document.Parse(R"({"obj": {"a": 1}, "empty": {}, "num": 5})", error));
+    CHECK(document.Has("obj"));
+    CHECK(document.Has("obj.a"));
+    CHECK(document.Has("empty"));
+    CHECK(document.Has("num"));
+    CHECK(!document.Has("missing"));
+    CHECK(!document.IsArray("obj"));
+    CHECK(!document.IsArray("empty"));
+    CHECK(!document.IsArray("num"));
+    CHECK(document.GetArraySize("obj") == 0);
+    CHECK(document.GetArraySize("num") == 0);
+    CHECK(document.GetArraySize("missing") == 0);
+
+    // A scalar string is a leaf: its characters are not counted as elements.
+    REQUIRE(document.Parse(R"({"word": "abc"})", error));
+    CHECK(document.GetArraySize("word") == 0);
+
+    // Trailing elements with no scalars still extend the count.
+    REQUIRE(document.Parse(R"({"items": [{}, {}, {}]})", error));
+    CHECK(document.GetArraySize("items") == 3);
+}
+
 void TestTexturePlaceholderWithoutRenderer() {
     TempDirectory temporary;
     REQUIRE(WriteFile(temporary.Get() / "bad.png", "not a png"));
@@ -213,6 +269,7 @@ void TestShutdownInvalidatesHandles() {
 }
 } // namespace
 
+ENGINE_TEST(assets, json_array_shape_is_not_inferred_from_keys) { TestJsonArrayShape(); }
 ENGINE_TEST(assets, text_cache_and_generational_handles) { TestTextCacheAndHandles(); }
 ENGINE_TEST(assets, missing_asset_placeholder) { TestMissingPlaceholder(); }
 ENGINE_TEST(assets, path_sanitisation_rejects_escape) { TestPathSanitisation(); }

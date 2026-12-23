@@ -5,6 +5,7 @@
 #include <picojson.h>
 
 #include <cstddef>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -13,7 +14,7 @@ namespace Engine::Assets::Detail {
 namespace {
 
 void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &values,
-             std::size_t &used, std::size_t limit) {
+             std::map<std::string, JsonKind> &kinds, std::size_t &used, std::size_t limit) {
     if (prefix.size() > 65536)
         throw std::length_error("JSON path exceeds limit");
     if (!value.is<picojson::array>() && !value.is<picojson::object>()) {
@@ -27,6 +28,7 @@ void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &v
         JsonScalar scalar;
         scalar.type = JsonScalar::Type::Null;
         values[prefix] = std::move(scalar);
+        kinds[prefix] = JsonKind::Null;
         return;
     }
     if (value.is<bool>()) {
@@ -34,6 +36,7 @@ void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &v
         scalar.type = JsonScalar::Type::Bool;
         scalar.boolean = value.get<bool>();
         values[prefix] = std::move(scalar);
+        kinds[prefix] = JsonKind::Bool;
         return;
     }
     if (value.is<double>()) {
@@ -41,6 +44,7 @@ void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &v
         scalar.type = JsonScalar::Type::Number;
         scalar.number = value.get<double>();
         values[prefix] = std::move(scalar);
+        kinds[prefix] = JsonKind::Number;
         return;
     }
     if (value.is<std::string>()) {
@@ -48,29 +52,36 @@ void Flatten(const picojson::value &value, const std::string &prefix, JsonMap &v
         scalar.type = JsonScalar::Type::String;
         scalar.string = value.get<std::string>();
         values[prefix] = std::move(scalar);
+        kinds[prefix] = JsonKind::String;
         return;
     }
     if (value.is<picojson::array>()) {
         const picojson::array &array = value.get<picojson::array>();
+        // Record the container itself before recursing. An empty array has no
+        // descendant that could reveal it, so without this node its length is
+        // unrecoverable from the flattened scalar map alone.
+        kinds[prefix] = JsonKind::Array;
         for (std::size_t i = 0; i < array.size(); ++i) {
             const std::string key = std::to_string(i);
-            Flatten(array[i], prefix.empty() ? key : prefix + '.' + key, values, used, limit);
+            Flatten(array[i], prefix.empty() ? key : prefix + '.' + key, values, kinds, used,
+                    limit);
         }
         return;
     }
     if (value.is<picojson::object>()) {
         const picojson::object &object = value.get<picojson::object>();
+        kinds[prefix] = JsonKind::Object;
         for (const auto &member : object) {
             Flatten(member.second, prefix.empty() ? member.first : prefix + '.' + member.first,
-                    values, used, limit);
+                    values, kinds, used, limit);
         }
     }
 }
 
 } // namespace
 
-bool ParseJson(std::string_view text, JsonMap &values, std::string &error,
-               std::size_t maxDecodedBytes) {
+bool ParseJson(std::string_view text, JsonMap &values, std::map<std::string, JsonKind> &kinds,
+               std::string &error, std::size_t maxDecodedBytes) {
     try {
         if (maxDecodedBytes < 128)
             throw std::length_error("JSON decoded budget too small");
@@ -111,15 +122,18 @@ bool ParseJson(std::string_view text, JsonMap &values, std::string &error,
         }
 
         JsonMap parsed;
+        std::map<std::string, JsonKind> parsedKinds;
         if (root.is<picojson::null>()) {
             JsonScalar scalar;
             scalar.type = JsonScalar::Type::Null;
             parsed[""] = std::move(scalar);
+            parsedKinds[""] = JsonKind::Null;
         } else {
             std::size_t used = 0;
-            Flatten(root, "", parsed, used, maxDecodedBytes);
+            Flatten(root, "", parsed, parsedKinds, used, maxDecodedBytes);
         }
         values = std::move(parsed);
+        kinds = std::move(parsedKinds);
         return true;
     } catch (const std::exception &exception) {
         error = exception.what();

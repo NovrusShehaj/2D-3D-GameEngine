@@ -54,7 +54,8 @@ void MathAndScene() {
     CHECK3D(!Scene::SceneSerializer::Load(
         R"({"format":"GameEngine.Scene","version":2,"entities":[{"parent":1},{"parent":0}]})",
         loaded, error));
-    CHECK3D(loaded.GetEntityCount() == 0);
+    CHECK3D(error.find("hierarchy") != std::string::npos);
+    CHECK3D(loaded.GetEntityCount() == 2);
 }
 void Imports() {
     Assets::AssetManager assets(nullptr, "tests/assets/gltf");
