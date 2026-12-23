@@ -293,7 +293,7 @@ TrafficNetwork Grid(int n, float spacing) {
                 c.points = {p0, mid + pull, p1};
                 const auto din = Normalize(p0 - net.lanes[in].points.front()),
                            dout = Normalize(net.lanes[out].points.back() - p1);
-                c.speedLimit = Dot(din, dout) > .9f ? 10 : 6;
+                c.speedLimit = Dot(din, dout) > .9f ? 10.0f : 6.0f;
                 c.next = {out};
                 c.intersection = i;
                 net.lanes[in].next.push_back(static_cast<std::uint32_t>(net.lanes.size()));

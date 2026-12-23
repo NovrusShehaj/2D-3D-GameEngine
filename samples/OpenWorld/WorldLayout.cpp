@@ -326,7 +326,7 @@ AI::TrafficNetwork Layout::Traffic() const {
             const Vec3 p = start + (end - start) * (float(s) / float(steps));
             lane.points.push_back({p.x, float(Height(p.x, p.z)), p.z});
         }
-        lane.speedLimit = highway ? 22 : 11;
+        lane.speedLimit = highway ? 22.0f : 11.0f;
         lanes[{a, b}] = std::uint32_t(net.lanes.size());
         net.lanes.push_back(lane);
     };

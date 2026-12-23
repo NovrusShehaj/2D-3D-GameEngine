@@ -108,8 +108,8 @@ struct TrafficSystem::Impl {
         const auto exit = network.lanes[connector].next[0];
         const float need = self.car.params.length + self.car.params.minGap + 1;
         // The exit's queue must leave room after the connector itself.
-        for (auto id : laneCars[exit]) {
-            const auto &other = cars.at(id).car;
+        if (!laneCars[exit].empty()) {
+            const auto &other = cars.at(laneCars[exit].front()).car;
             return other.distance - other.params.length > need;
         }
         return true;

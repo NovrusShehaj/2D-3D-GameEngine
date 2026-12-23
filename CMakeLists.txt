@@ -135,6 +135,8 @@ if(MSVC)
         tests/hotreload/HotReloadGraphicsTests.cpp
         tests/scene3d/PlaythroughTest.cpp
         tests/streaming/StreamingImages.cpp
+        tests/render3d/AdvancedImages.cpp
+        samples/OpenWorld/main.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
 endif()
 
