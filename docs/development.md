@@ -13,7 +13,7 @@ sudo apt-get install -y libglfw3-dev libgl1-mesa-dev clang-format-18
 On Fedora:
 
 ```sh
-sudo dnf install -y glfw-devel mesa-libGL-devel clang-tools-extra
+sudo dnf install -y glfw-devel mesa-libGL-devel clang-tools-extra libstdc++-static
 ```
 
 From the repository root, using the presets (no extra flags when dependencies are installed system-wide):

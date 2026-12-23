@@ -18,7 +18,7 @@ sudo apt-get install -y cmake g++ libglfw3-dev libgl1-mesa-dev
 Fedora:
 
 ```sh
-sudo dnf install -y cmake gcc-c++ glfw-devel mesa-libGL-devel
+sudo dnf install -y cmake gcc-c++ glfw-devel mesa-libGL-devel libstdc++-static
 ```
 
 Arch Linux:
