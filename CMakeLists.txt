@@ -133,6 +133,7 @@ if(MSVC)
         tests/devui/DevUIRenderTests.cpp
         tests/hotreload/HotReloadGraphicsTests.cpp
         tests/scene3d/PlaythroughTest.cpp
+        tests/streaming/StreamingImages.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
 endif()
 
