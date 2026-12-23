@@ -114,6 +114,7 @@ if(MSVC)
         src/Engine/Gameplay/SaveGame.cpp
         src/Engine/Tests/GameplayTest.cpp
         src/Engine/Tests/SceneTest.cpp
+        tests/animation3d/Animation3DImages.cpp
         tests/graphics/WindowLifecycle.cpp
         tests/platformer/PlaythroughTest.cpp
         tests/render/RenderTests.cpp
