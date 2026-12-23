@@ -37,7 +37,7 @@ class AsyncAssetLoader {
     // Transfers the ready cache reference to the caller, invalidating ticket.
     template <class T> AssetHandle<T> Take(AsyncTicket ticket) {
         const auto raw = TakeRaw(ticket, typeid(T));
-        return AssetHandle<T>(raw.first, raw.second);
+        return AssetHandle<T>(raw.first, raw.second, GetOwnerId());
     }
     bool Cancel(AsyncTicket ticket);
     AsyncStatistics Pump(UploadBudget budget = {});
@@ -47,6 +47,7 @@ class AsyncAssetLoader {
   private:
     AsyncTicket RequestRaw(std::string path, std::type_index type);
     std::pair<std::uint32_t, std::uint32_t> TakeRaw(AsyncTicket, std::type_index);
+    std::uint32_t GetOwnerId() const;
     struct Impl;
     std::unique_ptr<Impl> m_Impl;
 };

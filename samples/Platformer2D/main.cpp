@@ -490,12 +490,17 @@ int main(int argc, char **argv) {
         }
         if (options.checkResources) {
             const std::size_t backings = Engine::Memory::GetLiveBackingCount();
+            // ENG-P1-007: after the application (and so its window) is gone, no GL
+            // object may remain and none may have been released without a context.
+            const auto gpuAfterExit = Engine::Render::RenderDevice::GetLiveResourceCount();
+            const auto orphaned = Engine::Render::RenderDevice::GetOrphanedReleaseCount();
             std::cout << "resources assets=" << resources.liveAssets
                       << " voices=" << resources.liveVoices
                       << " gpu=" << resources.liveRenderResources << " memory_backings=" << backings
-                      << '\n';
+                      << " gpu_after_exit=" << gpuAfterExit << " orphaned_gpu=" << orphaned << '\n';
             if (resources.liveAssets != 0 || resources.liveVoices != 0 ||
-                resources.liveRenderResources != 0 || backings != 0) {
+                resources.liveRenderResources != 0 || backings != 0 || gpuAfterExit != 0 ||
+                orphaned != 0) {
                 std::cerr << "FAIL: resources leaked at exit\n";
                 status = 1;
             }

@@ -152,13 +152,19 @@ Shader &Shader::operator=(Shader &&other) noexcept {
     return *this;
 }
 
+// ENG-P3-001: a failed Create keeps the previous program (and never changes
+// the bound program); GetError() describes the failure.
 bool Shader::Create(std::string_view vertexSource, std::string_view fragmentSource) {
-    Destroy();
     m_Error.clear();
 
     if (vertexSource.empty() || fragmentSource.empty()) {
         m_Error = "vertex and fragment sources are required";
         Log::Error("[render] shader creation failed: ", m_Error);
+        return false;
+    }
+    if (!Detail::IsContextLive()) {
+        m_Error = "shader creation requires a live GL context";
+        Log::Error("[render] ", m_Error);
         return false;
     }
 
@@ -211,6 +217,10 @@ bool Shader::Create(std::string_view vertexSource, std::string_view fragmentSour
         return false;
     }
 
+    if (m_Program != 0) {
+        glDeleteProgram(m_Program);
+        Detail::RemoveResource(Detail::ResourceKind::Program);
+    }
     m_Program = program;
     Detail::AddResource(Detail::ResourceKind::Program);
     return true;
@@ -218,7 +228,11 @@ bool Shader::Create(std::string_view vertexSource, std::string_view fragmentSour
 
 void Shader::Destroy() noexcept {
     if (m_Program != 0) {
-        glDeleteProgram(m_Program);
+        if (Detail::IsContextLive()) {
+            glDeleteProgram(m_Program);
+        } else {
+            Detail::NoteOrphanedRelease();
+        }
         m_Program = 0;
         Detail::RemoveResource(Detail::ResourceKind::Program);
     }

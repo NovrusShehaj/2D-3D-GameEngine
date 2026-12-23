@@ -1,0 +1,846 @@
+# job: fedora 43 (clean, no static runtime archive)
+# image: docker.io/library/fedora:43
+# commit: a65cb35d3f91dd9cb8996d68359132fbba5d8f28
+# started: 2026-12-14T17:40:46Z
+##[group] 0 :: Dependencies (deliberately without libstdc++-static)
+Updating and loading repositories:
+ Fedora 43 openh264 (From Cisco) - x86_ 100% |   5.4 KiB/s |   5.8 KiB |  00m01s
+ Fedora 43 - x86_64 - Updates           100% |   1.6 MiB/s |  13.2 MiB |  00m08s
+ Fedora 43 - x86_64                     100% |   3.5 MiB/s |  35.4 MiB |  00m10s
+Repositories loaded.
+Package "tar-2:1.35-6.fc43.x86_64" is already installed.
+
+Package                      Arch   Version                 Repository                            Size
+Upgrading:
+ elfutils-libelf             x86_64 0.197-1.fc43            updates                            1.6 MiB
+   replacing elfutils-libelf x86_64 0.196-1.fc43            1b9b3749033c4c38bc7aaecce21d9ae2   1.4 MiB
+ elfutils-libs               x86_64 0.197-1.fc43            updates                          695.4 KiB
+   replacing elfutils-libs   x86_64 0.196-1.fc43            1b9b3749033c4c38bc7aaecce21d9ae2 695.4 KiB
+Installing:
+ binutils                    x86_64 2.45.1-5.fc43           updates                           27.3 MiB
+ cmake                       x86_64 3.31.11-1.fc43          updates                           34.5 MiB
+ gcc-c++                     x86_64 15.3.1-1.fc43           updates                           41.8 MiB
+ git                         x86_64 2.56.1-1.fc43           updates                           57.7 KiB
+ glfw-devel                  x86_64 1:3.4-5.fc43            fedora                           265.0 KiB
+ mesa-libGL-devel            x86_64 25.3.6-3.fc43           updates                           80.8 KiB
+ ninja-build                 x86_64 1.13.1-4.fc43           fedora                           480.7 KiB
+ python3                     x86_64 3.14.10-2.fc43          updates                           28.7 KiB
+Installing dependencies:
+ cmake-data                  noarch 3.31.11-1.fc43          updates                            8.5 MiB
+ cmake-filesystem            x86_64 3.31.11-1.fc43          updates                            0.0   B
+ cpp                         x86_64 15.3.1-1.fc43           updates                           38.4 MiB
+ elfutils-debuginfod-client  x86_64 0.197-1.fc43            updates                           83.8 KiB
+ emacs-filesystem            noarch 1:30.0-5.fc43           fedora                             0.0   B
+ expat                       x86_64 2.9.0-1.fc43            updates                          337.6 KiB
+ gcc                         x86_64 15.3.1-1.fc43           updates                          112.9 MiB
+ git-core                    x86_64 2.56.1-1.fc43           updates                           27.2 MiB
+ git-core-doc                noarch 2.56.1-1.fc43           updates                           19.1 MiB
+ glfw                        x86_64 1:3.4-5.fc43            fedora                           382.1 KiB
+ glibc-devel                 x86_64 2.42-17.fc43            updates                            2.3 MiB
+ groff-base                  x86_64 1.23.0-11.fc43          updates                            3.8 MiB
+ hwdata                      noarch 0.413-1.fc43            updates                           10.2 MiB
+ jansson                     x86_64 2.14-3.fc43             fedora                            89.1 KiB
+ jsoncpp                     x86_64 1.9.6-2.fc43            fedora                           257.6 KiB
+ kernel-headers              x86_64 7.3.3-100.fc43          updates                            7.1 MiB
+ less                        x86_64 710-2.fc43              updates                          480.7 KiB
+ libX11                      x86_64 1.8.13-1.fc43           updates                            1.3 MiB
+ libX11-common               noarch 1.8.13-1.fc43           updates                            1.1 MiB
+ libX11-devel                x86_64 1.8.13-1.fc43           updates                            1.0 MiB
+ libX11-xcb                  x86_64 1.8.13-1.fc43           updates                           10.9 KiB
+ libXau                      x86_64 1.0.12-3.fc43           fedora                            72.9 KiB
+ libXau-devel                x86_64 1.0.12-3.fc43           fedora                             7.5 KiB
+ libXcursor                  x86_64 1.2.3-3.fc43            fedora                            53.4 KiB
+ libXcursor-devel            x86_64 1.2.3-3.fc43            fedora                            22.7 KiB
+ libXext                     x86_64 1.3.6-4.fc43            fedora                            90.0 KiB
+ libXext-devel               x86_64 1.3.6-4.fc43            fedora                            98.9 KiB
+ libXfixes                   x86_64 6.0.1-6.fc43            fedora                            26.2 KiB
+ libXfixes-devel             x86_64 6.0.1-6.fc43            fedora                             9.2 KiB
+ libXi                       x86_64 1.8.2-3.fc43            fedora                            80.6 KiB
+ libXi-devel                 x86_64 1.8.2-3.fc43            fedora                           132.5 KiB
+ libXinerama                 x86_64 1.1.5-9.fc43            fedora                            15.0 KiB
+ libXinerama-devel           x86_64 1.1.5-9.fc43            fedora                             7.0 KiB
+ libXrandr                   x86_64 1.5.4-6.fc43            fedora                            51.8 KiB
+ libXrandr-devel             x86_64 1.5.4-6.fc43            fedora                            21.8 KiB
+ libXrender                  x86_64 0.9.12-3.fc43           fedora                            46.0 KiB
+ libXrender-devel            x86_64 0.9.12-3.fc43           fedora                            50.1 KiB
+ libXxf86vm                  x86_64 1.1.6-3.fc43            fedora                            25.3 KiB
+ libcbor                     x86_64 0.12.0-6.fc43           fedora                            77.8 KiB
+ libdrm                      x86_64 2.4.134-1.fc43          updates                          405.8 KiB
+ libdrm-devel                x86_64 2.4.134-1.fc43          updates                          743.7 KiB
+ libedit                     x86_64 3.1-58.20260512cvs.fc43 updates                          240.3 KiB
+ libfdisk                    x86_64 2.41.6-1.fc43           updates                          380.3 KiB
+ libfido2                    x86_64 1.16.0-3.fc43           fedora                           238.5 KiB
+ libglvnd                    x86_64 1:1.7.0-8.fc43          fedora                           526.1 KiB
+ libglvnd-core-devel         x86_64 1:1.7.0-8.fc43          fedora                            40.3 KiB
+ libglvnd-devel              x86_64 1:1.7.0-8.fc43          fedora                             2.1 MiB
+ libglvnd-egl                x86_64 1:1.7.0-8.fc43          fedora                            64.7 KiB
+ libglvnd-gles               x86_64 1:1.7.0-8.fc43          fedora                            97.9 KiB
+ libglvnd-glx                x86_64 1:1.7.0-8.fc43          fedora                           601.2 KiB
+ libglvnd-opengl             x86_64 1:1.7.0-8.fc43          fedora                           144.8 KiB
+ liblastlog2                 x86_64 2.41.6-1.fc43           updates                           37.6 KiB
+ libmpc                      x86_64 1.3.1-8.fc43            fedora                           160.6 KiB
+ libpciaccess                x86_64 0.16-16.fc43            fedora                            44.5 KiB
+ libpciaccess-devel          x86_64 0.16-16.fc43            fedora                            15.3 KiB
+ libpkgconf                  x86_64 2.3.0-3.fc43            fedora                            78.1 KiB
+ libstdc++-devel             x86_64 15.3.1-1.fc43           updates                           37.3 MiB
+ libuv                       x86_64 1:1.51.0-2.fc43         fedora                           570.2 KiB
+ libwayland-client           x86_64 1.26.0-1.fc43           updates                           66.0 KiB
+ libxcb                      x86_64 1.17.0-6.fc43           fedora                             1.1 MiB
+ libxcb-devel                x86_64 1.17.0-6.fc43           fedora                             2.7 MiB
+ libxcrypt-devel             x86_64 4.5.2-1.fc43            updates                           31.1 KiB
+ libxshmfence                x86_64 1.3.2-7.fc43            fedora                            12.4 KiB
+ llvm-filesystem             x86_64 21.1.8-6.fc43           updates                            0.0   B
+ llvm-libs                   x86_64 21.1.8-6.fc43           updates                          138.6 MiB
+ lm_sensors-libs             x86_64 3.6.0-23.fc43           fedora                            85.8 KiB
+ make                        x86_64 1:4.4.1-11.fc43         fedora                             1.8 MiB
+ mesa-dri-drivers            x86_64 25.3.6-3.fc43           updates                           48.8 MiB
+ mesa-filesystem             x86_64 25.3.6-3.fc43           updates                            3.6 KiB
+ mesa-libEGL                 x86_64 25.3.6-3.fc43           updates                          310.4 KiB
+ mesa-libGL                  x86_64 25.3.6-3.fc43           updates                          286.0 KiB
+ mesa-libGLU                 x86_64 9.0.3-7.fc43            fedora                           361.8 KiB
+ mesa-libGLU-devel           x86_64 9.0.3-7.fc43            fedora                            17.0 KiB
+ mesa-libgbm                 x86_64 25.3.6-3.fc43           updates                           19.7 KiB
+ mpdecimal                   x86_64 4.0.1-2.fc43            fedora                           217.2 KiB
+ ncurses                     x86_64 6.5-7.20250614.fc43     fedora                           609.8 KiB
+ openssh                     x86_64 10.0p1-14.fc43          updates                            1.4 MiB
+ openssh-clients             x86_64 10.0p1-14.fc43          updates                            2.6 MiB
+ perl-AutoLoader             noarch 5.74-524.fc43           updates                           20.6 KiB
+ perl-B                      x86_64 1.89-524.fc43           updates                          501.2 KiB
+ perl-Carp                   noarch 1.54-520.fc43           fedora                            46.6 KiB
+ perl-Class-Struct           noarch 0.68-524.fc43           updates                           25.4 KiB
+ perl-Data-Dumper            x86_64 2.192-522.fc43          updates                          115.5 KiB
+ perl-Digest                 noarch 1.20-520.fc43           fedora                            35.3 KiB
+ perl-Digest-MD5             x86_64 2.59-520.fc43           fedora                            59.7 KiB
+ perl-DynaLoader             x86_64 1.57-524.fc43           updates                           32.1 KiB
+ perl-Encode                 x86_64 4:3.21-520.fc43         fedora                             4.7 MiB
+ perl-Errno                  x86_64 1.38-524.fc43           updates                            8.4 KiB
+ perl-Error                  noarch 1:0.17030-2.fc43        fedora                            76.7 KiB
+ perl-Exporter               noarch 5.79-520.fc43           fedora                            54.3 KiB
+ perl-Fcntl                  x86_64 1.20-524.fc43           updates                           48.7 KiB
+ perl-File-Basename          noarch 2.86-524.fc43           updates                           14.0 KiB
+ perl-File-Path              noarch 2.18-520.fc43           fedora                            63.5 KiB
+ perl-File-Temp              noarch 1:0.231.100-520.fc43    fedora                           162.3 KiB
+ perl-File-stat              noarch 1.14-524.fc43           updates                           12.5 KiB
+ perl-FileHandle             noarch 2.05-524.fc43           updates                            9.4 KiB
+ perl-Getopt-Long            noarch 1:2.58-520.fc43         fedora                           144.5 KiB
+ perl-Getopt-Std             noarch 1.14-524.fc43           updates                           11.2 KiB
+ perl-Git                    noarch 2.56.1-1.fc43           updates                           64.4 KiB
+ perl-HTTP-Tiny              noarch 0.096-1.fc43            updates                          162.4 KiB
+ perl-IO                     x86_64 1.55-524.fc43           updates                          147.3 KiB
+ perl-IO-Socket-IP           noarch 0.43-521.fc43           fedora                           100.3 KiB
+ perl-IO-Socket-SSL          noarch 2.095-2.fc43            fedora                           714.5 KiB
+ perl-IPC-Open3              noarch 1.24-524.fc43           updates                           27.7 KiB
+ perl-MIME-Base32            noarch 1.303-24.fc43           fedora                            30.7 KiB
+ perl-MIME-Base64            x86_64 3.16-520.fc43           fedora                            42.0 KiB
+ perl-Net-SSLeay             x86_64 1.94-11.fc43            fedora                             1.3 MiB
+ perl-POSIX                  x86_64 2.23-524.fc43           updates                          229.4 KiB
+ perl-PathTools              x86_64 3.94-520.fc43           fedora                           180.0 KiB
+ perl-Pod-Escapes            noarch 1:1.07-520.fc43         fedora                            24.9 KiB
+ perl-Pod-Perldoc            noarch 3.28.01-521.fc43        fedora                           163.7 KiB
+ perl-Pod-Simple             noarch 1:3.47-3.fc43           fedora                           565.3 KiB
+ perl-Pod-Usage              noarch 4:2.05-520.fc43         fedora                            86.3 KiB
+ perl-Scalar-List-Utils      x86_64 5:1.70-1.fc43           fedora                           144.9 KiB
+ perl-SelectSaver            noarch 1.02-524.fc43           updates                            2.2 KiB
+ perl-Socket                 x86_64 4:2.043-1.fc43          updates                          121.8 KiB
+ perl-Storable               x86_64 1:3.37-521.fc43         fedora                           231.2 KiB
+ perl-Symbol                 noarch 1.09-524.fc43           updates                            6.8 KiB
+ perl-Term-ANSIColor         noarch 5.01-521.fc43           fedora                            97.5 KiB
+ perl-Term-Cap               noarch 1.18-520.fc43           fedora                            29.3 KiB
+ perl-TermReadKey            x86_64 2.38-26.fc43            fedora                            64.0 KiB
+ perl-Text-ParseWords        noarch 3.31-520.fc43           fedora                            13.6 KiB
+ perl-Text-Tabs+Wrap         noarch 2024.001-520.fc43       fedora                            22.6 KiB
+ perl-Time-HiRes             x86_64 4:1.9778-520.fc43       fedora                           115.8 KiB
+ perl-Time-Local             noarch 2:1.350-520.fc43        fedora                            69.0 KiB
+ perl-URI                    noarch 5.36-1.fc43             updates                          275.7 KiB
+ perl-Unicode-Normalize      x86_64 1.32-520.fc43           fedora                           486.2 KiB
+ perl-base                   noarch 2.27-524.fc43           updates                           12.6 KiB
+ perl-constant               noarch 1.33-521.fc43           fedora                            26.2 KiB
+ perl-if                     noarch 0.61.000-524.fc43       updates                            5.8 KiB
+ perl-interpreter            x86_64 4:5.42.3-524.fc43       updates                          118.8 KiB
+ perl-lib                    x86_64 0.65-524.fc43           updates                            8.5 KiB
+ perl-libnet                 noarch 3.16-1.fc43             updates                          293.5 KiB
+ perl-libs                   x86_64 4:5.42.3-524.fc43       updates                           11.5 MiB
+ perl-locale                 noarch 1.13-524.fc43           updates                            6.1 KiB
+ perl-mro                    x86_64 1.29-524.fc43           updates                           41.4 KiB
+ perl-overload               noarch 1.40-524.fc43           updates                           71.6 KiB
+ perl-overloading            noarch 0.02-524.fc43           updates                            4.9 KiB
+ perl-parent                 noarch 1:0.244-520.fc43        fedora                            10.3 KiB
+ perl-podlators              noarch 1:6.0.2-521.fc43        updates                          317.7 KiB
+ perl-vars                   noarch 1.05-524.fc43           updates                            3.9 KiB
+ pkgconf                     x86_64 2.3.0-3.fc43            fedora                            88.5 KiB
+ pkgconf-m4                  noarch 2.3.0-3.fc43            fedora                            14.4 KiB
+ pkgconf-pkg-config          x86_64 2.3.0-3.fc43            fedora                           989.0   B
+ python-pip-wheel            noarch 25.1.1-19.fc43          updates                            1.2 MiB
+ python3-libs                x86_64 3.14.10-2.fc43          updates                           43.6 MiB
+ rhash                       x86_64 1.4.5-3.fc43            fedora                           351.1 KiB
+ spirv-tools-libs            x86_64 2026.1-2.fc43           updates                            5.9 MiB
+ util-linux                  x86_64 2.41.6-1.fc43           updates                            3.5 MiB
+ vim-filesystem              noarch 2:9.2.1302-3.fc43       updates                           40.0   B
+ xorg-x11-proto-devel        noarch 2024.1-5.fc43           fedora                             1.7 MiB
+
+Transaction Summary:
+ Installing:       159 packages
+ Upgrading:          2 packages
+ Replacing:          2 packages
+
+Total size of inbound packages is 188 MiB. Need to download 188 MiB.
+After this operation, 663 MiB extra will be used (install 665 MiB, remove 2 MiB).
+[  1/161] ninja-build-0:1.13.1-4.fc43.x 100% | 707.2 KiB/s | 198.0 KiB |  00m00s
+[  2/161] cmake-filesystem-0:3.31.11-1. 100% | 119.4 KiB/s |  13.4 KiB |  00m00s
+[  3/161] jsoncpp-0:1.9.6-2.fc43.x86_64 100% |   1.2 MiB/s | 101.1 KiB |  00m00s
+[  4/161] cmake-data-0:3.31.11-1.fc43.n 100% |   3.9 MiB/s |   2.5 MiB |  00m01s
+[  5/161] libuv-1:1.51.0-2.fc43.x86_64  100% |   1.3 MiB/s | 266.1 KiB |  00m00s
+[  6/161] rhash-0:1.4.5-3.fc43.x86_64   100% |   1.8 MiB/s | 197.9 KiB |  00m00s
+[  7/161] emacs-filesystem-1:30.0-5.fc4 100% |  70.6 KiB/s |   7.5 KiB |  00m00s
+[  8/161] cmake-0:3.31.11-1.fc43.x86_64 100% |   9.7 MiB/s |  12.2 MiB |  00m01s
+[  9/161] make-1:4.4.1-11.fc43.x86_64   100% | 351.0 KiB/s | 585.2 KiB |  00m02s
+[ 10/161] libmpc-0:1.3.1-8.fc43.x86_64  100% | 294.4 KiB/s |  70.4 KiB |  00m00s
+[ 11/161] gcc-c++-0:15.3.1-1.fc43.x86_6 100% |   7.5 MiB/s |  15.4 MiB |  00m02s
+[ 12/161] glfw-devel-1:3.4-5.fc43.x86_6 100% | 134.0 KiB/s |  50.0 KiB |  00m00s
+[ 13/161] glfw-1:3.4-5.fc43.x86_64      100% |   1.0 MiB/s | 127.4 KiB |  00m00s
+[ 14/161] gcc-0:15.3.1-1.fc43.x86_64    100% |  17.8 MiB/s |  39.9 MiB |  00m02s
+[ 15/161] mesa-libGL-devel-0:25.3.6-3.f 100% | 471.5 KiB/s |  27.8 KiB |  00m00s
+[ 16/161] libglvnd-devel-1:1.7.0-8.fc43 100% |   1.6 MiB/s | 162.2 KiB |  00m00s
+[ 17/161] libglvnd-core-devel-1:1.7.0-8 100% | 246.5 KiB/s |  17.3 KiB |  00m00s
+[ 18/161] libglvnd-egl-1:1.7.0-8.fc43.x 100% | 610.6 KiB/s |  36.0 KiB |  00m00s
+[ 19/161] libglvnd-1:1.7.0-8.fc43.x86_6 100% | 469.2 KiB/s | 114.0 KiB |  00m00s
+[ 20/161] libglvnd-gles-1:1.7.0-8.fc43. 100% | 370.7 KiB/s |  28.5 KiB |  00m00s
+[ 21/161] libglvnd-opengl-1:1.7.0-8.fc4 100% | 327.5 KiB/s |  37.0 KiB |  00m00s
+[ 22/161] libXext-0:1.3.6-4.fc43.x86_64 100% | 277.0 KiB/s |  39.1 KiB |  00m00s
+[ 23/161] libglvnd-glx-1:1.7.0-8.fc43.x 100% | 401.6 KiB/s | 132.1 KiB |  00m00s
+[ 24/161] python3-0:3.14.10-2.fc43.x86_ 100% | 159.6 KiB/s |  29.7 KiB |  00m00s
+[ 25/161] cpp-0:15.3.1-1.fc43.x86_64    100% |   7.3 MiB/s |  13.1 MiB |  00m02s
+[ 26/161] expat-0:2.9.0-1.fc43.x86_64   100% |   1.1 MiB/s | 131.1 KiB |  00m00s
+[ 27/161] mpdecimal-0:4.0.1-2.fc43.x86_ 100% |   1.1 MiB/s |  97.1 KiB |  00m00s
+[ 28/161] jansson-0:2.14-3.fc43.x86_64  100% | 310.1 KiB/s |  45.3 KiB |  00m00s
+[ 29/161] git-0:2.56.1-1.fc43.x86_64    100% | 159.0 KiB/s |  40.6 KiB |  00m00s
+[ 30/161] binutils-0:2.45.1-5.fc43.x86_ 100% |  12.7 MiB/s |   5.9 MiB |  00m00s
+[ 31/161] git-core-doc-0:2.56.1-1.fc43. 100% |   6.5 MiB/s |   3.2 MiB |  00m00s
+[ 32/161] git-core-0:2.56.1-1.fc43.x86_ 100% |  10.8 MiB/s |   5.7 MiB |  00m01s
+[ 33/161] python3-libs-0:3.14.10-2.fc43 100% |   7.7 MiB/s |   9.9 MiB |  00m01s
+[ 34/161] perl-Git-0:2.56.1-1.fc43.noar 100% | 530.0 KiB/s |  37.1 KiB |  00m00s
+[ 35/161] perl-Getopt-Long-1:2.58-520.f 100% | 766.7 KiB/s |  63.6 KiB |  00m00s
+[ 36/161] perl-Error-1:0.17030-2.fc43.n 100% | 681.2 KiB/s |  40.2 KiB |  00m00s
+[ 37/161] perl-PathTools-0:3.94-520.fc4 100% | 466.4 KiB/s |  87.2 KiB |  00m00s
+[ 38/161] perl-Exporter-0:5.79-520.fc43 100% | 390.5 KiB/s |  30.9 KiB |  00m00s
+[ 39/161] perl-TermReadKey-0:2.38-26.fc 100% | 213.6 KiB/s |  35.2 KiB |  00m00s
+[ 40/161] perl-constant-0:1.33-521.fc43 100% | 399.5 KiB/s |  22.8 KiB |  00m00s
+[ 41/161] perl-Text-ParseWords-0:3.31-5 100% | 240.4 KiB/s |  16.3 KiB |  00m00s
+[ 42/161] perl-Pod-Usage-4:2.05-520.fc4 100% | 365.2 KiB/s |  40.5 KiB |  00m00s
+[ 43/161] perl-Carp-0:1.54-520.fc43.noa 100% | 463.1 KiB/s |  28.7 KiB |  00m00s
+[ 44/161] perl-File-Temp-1:0.231.100-52 100% | 936.9 KiB/s |  59.0 KiB |  00m00s
+[ 45/161] perl-Scalar-List-Utils-5:1.70 100% | 604.5 KiB/s |  75.0 KiB |  00m00s
+[ 46/161] perl-parent-1:0.244-520.fc43. 100% | 235.0 KiB/s |  14.8 KiB |  00m00s
+[ 47/161] perl-Pod-Simple-1:3.47-3.fc43 100% |   2.4 MiB/s | 219.9 KiB |  00m00s
+[ 48/161] perl-Pod-Perldoc-0:3.28.01-52 100% | 514.0 KiB/s |  84.3 KiB |  00m00s
+[ 49/161] perl-Pod-Escapes-1:1.07-520.f 100% | 314.0 KiB/s |  19.8 KiB |  00m00s
+[ 50/161] perl-File-Path-0:2.18-520.fc4 100% | 449.4 KiB/s |  35.1 KiB |  00m00s
+[ 51/161] perl-Text-Tabs+Wrap-0:2024.00 100% | 304.7 KiB/s |  21.6 KiB |  00m00s
+[ 52/161] perl-interpreter-4:5.42.3-524 100% |   1.0 MiB/s |  71.5 KiB |  00m00s
+[ 53/161] perl-Errno-0:1.38-524.fc43.x8 100% | 178.7 KiB/s |  14.1 KiB |  00m00s
+[ 54/161] perl-DynaLoader-0:1.57-524.fc 100% | 270.6 KiB/s |  25.2 KiB |  00m00s
+[ 55/161] perl-vars-0:1.05-524.fc43.noa 100% | 161.8 KiB/s |  12.1 KiB |  00m00s
+[ 56/161] perl-libs-4:5.42.3-524.fc43.x 100% |  13.9 MiB/s |   2.6 MiB |  00m00s
+[ 57/161] perl-podlators-1:6.0.2-521.fc 100% |   1.7 MiB/s | 128.1 KiB |  00m00s
+[ 58/161] perl-Term-ANSIColor-0:5.01-52 100% | 500.8 KiB/s |  47.6 KiB |  00m00s
+[ 59/161] perl-Term-Cap-0:1.18-520.fc43 100% | 219.3 KiB/s |  21.9 KiB |  00m00s
+[ 60/161] perl-File-Basename-0:2.86-524 100% | 281.5 KiB/s |  16.3 KiB |  00m00s
+[ 61/161] perl-Symbol-0:1.09-524.fc43.n 100% | 222.7 KiB/s |  13.4 KiB |  00m00s
+[ 62/161] perl-if-0:0.61.000-524.fc43.n 100% | 243.6 KiB/s |  13.2 KiB |  00m00s
+[ 63/161] perl-overload-0:1.40-524.fc43 100% | 770.9 KiB/s |  44.7 KiB |  00m00s
+[ 64/161] ncurses-0:6.5-7.20250614.fc43 100% |   1.7 MiB/s | 426.2 KiB |  00m00s
+[ 65/161] perl-MIME-Base64-0:3.16-520.f 100% | 316.1 KiB/s |  29.7 KiB |  00m00s
+[ 66/161] perl-Storable-1:3.37-521.fc43 100% |   1.5 MiB/s |  98.5 KiB |  00m00s
+[ 67/161] perl-Encode-4:3.21-520.fc43.x 100% |   6.1 MiB/s |   1.1 MiB |  00m00s
+[ 68/161] perl-Fcntl-0:1.20-524.fc43.x8 100% | 443.3 KiB/s |  28.8 KiB |  00m00s
+[ 69/161] perl-HTTP-Tiny-0:0.096-1.fc43 100% | 899.7 KiB/s |  57.6 KiB |  00m00s
+[ 70/161] groff-base-0:1.23.0-11.fc43.x 100% |   9.5 MiB/s |   1.1 MiB |  00m00s
+[ 71/161] perl-IO-Socket-SSL-0:2.095-2. 100% |   2.8 MiB/s | 231.5 KiB |  00m00s
+[ 72/161] perl-Time-HiRes-4:1.9778-520. 100% | 704.8 KiB/s |  57.1 KiB |  00m00s
+[ 73/161] perl-Time-Local-2:1.350-520.f 100% | 648.6 KiB/s |  34.4 KiB |  00m00s
+[ 74/161] perl-IO-Socket-IP-0:0.43-521. 100% | 725.2 KiB/s |  42.1 KiB |  00m00s
+[ 75/161] perl-IO-0:1.55-524.fc43.x86_6 100% |   1.2 MiB/s |  81.2 KiB |  00m00s
+[ 76/161] perl-IPC-Open3-0:1.24-524.fc4 100% | 378.3 KiB/s |  23.1 KiB |  00m00s
+[ 77/161] perl-AutoLoader-0:5.74-524.fc 100% | 370.8 KiB/s |  20.4 KiB |  00m00s
+[ 78/161] perl-Socket-4:2.043-1.fc43.x8 100% | 981.1 KiB/s |  54.9 KiB |  00m00s
+[ 79/161] perl-URI-0:5.36-1.fc43.noarch 100% |   2.2 MiB/s | 149.0 KiB |  00m00s
+[ 80/161] perl-MIME-Base32-0:1.303-24.f 100% | 303.8 KiB/s |  20.4 KiB |  00m00s
+[ 81/161] perl-Unicode-Normalize-0:1.32 100% |   1.0 MiB/s |  74.0 KiB |  00m00s
+[ 82/161] perl-POSIX-0:2.23-524.fc43.x8 100% | 836.3 KiB/s |  96.2 KiB |  00m00s
+[ 83/161] perl-base-0:2.27-524.fc43.noa 100% | 295.7 KiB/s |  15.4 KiB |  00m00s
+[ 84/161] perl-Net-SSLeay-0:1.94-11.fc4 100% | 825.5 KiB/s | 374.8 KiB |  00m00s
+[ 85/161] perl-Getopt-Std-0:1.14-524.fc 100% | 274.9 KiB/s |  14.8 KiB |  00m00s
+[ 86/161] vim-filesystem-2:9.2.1302-3.f 100% | 289.8 KiB/s |  15.6 KiB |  00m00s
+[ 87/161] libX11-0:1.8.13-1.fc43.x86_64 100% |   8.6 MiB/s | 655.2 KiB |  00m00s
+[ 88/161] libX11-common-0:1.8.13-1.fc43 100% |   2.6 MiB/s | 175.6 KiB |  00m00s
+[ 89/161] libxcb-0:1.17.0-6.fc43.x86_64 100% |   2.5 MiB/s | 237.7 KiB |  00m00s
+[ 90/161] libXau-0:1.0.12-3.fc43.x86_64 100% | 367.6 KiB/s |  33.4 KiB |  00m00s
+[ 91/161] libX11-devel-0:1.8.13-1.fc43. 100% |   7.8 MiB/s |   1.0 MiB |  00m00s
+[ 92/161] xorg-x11-proto-devel-0:2024.1 100% |   2.8 MiB/s | 300.0 KiB |  00m00s
+[ 93/161] mesa-libGL-0:25.3.6-3.fc43.x8 100% |   1.4 MiB/s | 119.0 KiB |  00m00s
+[ 94/161] libXxf86vm-0:1.1.6-3.fc43.x86 100% | 300.8 KiB/s |  17.7 KiB |  00m00s
+[ 95/161] mesa-filesystem-0:25.3.6-3.fc 100% | 178.7 KiB/s |  10.5 KiB |  00m00s
+[ 96/161] libxshmfence-0:1.3.2-7.fc43.x 100% | 221.4 KiB/s |  13.3 KiB |  00m00s
+[ 97/161] lm_sensors-libs-0:3.6.0-23.fc 100% | 344.1 KiB/s |  40.6 KiB |  00m00s
+[ 98/161] mesa-libgbm-0:25.3.6-3.fc43.x 100% | 225.9 KiB/s |  16.5 KiB |  00m00s
+[ 99/161] mesa-libEGL-0:25.3.6-3.fc43.x 100% |   1.8 MiB/s | 120.7 KiB |  00m00s
+[100/161] pkgconf-pkg-config-0:2.3.0-3. 100% | 137.3 KiB/s |   9.6 KiB |  00m00s
+[101/161] pkgconf-m4-0:2.3.0-3.fc43.noa 100% | 154.6 KiB/s |  13.9 KiB |  00m00s
+[102/161] pkgconf-0:2.3.0-3.fc43.x86_64 100% | 340.2 KiB/s |  44.6 KiB |  00m00s
+[103/161] libpkgconf-0:2.3.0-3.fc43.x86 100% | 289.3 KiB/s |  37.9 KiB |  00m00s
+[104/161] libXcursor-devel-0:1.2.3-3.fc 100% | 277.0 KiB/s |  39.6 KiB |  00m00s
+[105/161] libXcursor-0:1.2.3-3.fc43.x86 100% | 358.1 KiB/s |  31.2 KiB |  00m00s
+[106/161] libXfixes-0:6.0.1-6.fc43.x86_ 100% | 224.4 KiB/s |  19.1 KiB |  00m00s
+[107/161] libXrender-0:0.9.12-3.fc43.x8 100% | 203.6 KiB/s |  26.9 KiB |  00m00s
+[108/161] mesa-dri-drivers-0:25.3.6-3.f 100% |  17.0 MiB/s |  12.8 MiB |  00m01s
+[109/161] libXi-devel-0:1.8.2-3.fc43.x8 100% | 689.3 KiB/s | 115.8 KiB |  00m00s
+[110/161] libXi-0:1.8.2-3.fc43.x86_64   100% | 610.0 KiB/s |  40.3 KiB |  00m00s
+[111/161] libXinerama-devel-0:1.1.5-9.f 100% | 186.2 KiB/s |  13.0 KiB |  00m00s
+[112/161] libXinerama-0:1.1.5-9.fc43.x8 100% | 283.0 KiB/s |  14.2 KiB |  00m00s
+[113/161] libXrandr-devel-0:1.5.4-6.fc4 100% | 253.0 KiB/s |  19.2 KiB |  00m00s
+[114/161] libXrandr-0:1.5.4-6.fc43.x86_ 100% | 424.5 KiB/s |  27.6 KiB |  00m00s
+[115/161] mesa-libGLU-devel-0:9.0.3-7.f 100% | 204.7 KiB/s |  11.9 KiB |  00m00s
+[116/161] perl-mro-0:1.29-524.fc43.x86_ 100% | 445.8 KiB/s |  29.0 KiB |  00m00s
+[117/161] python-pip-wheel-0:25.1.1-19. 100% |  10.3 MiB/s |   1.2 MiB |  00m00s
+[118/161] perl-overloading-0:0.02-524.f 100% | 207.8 KiB/s |  12.1 KiB |  00m00s
+[119/161] perl-Data-Dumper-0:2.192-522. 100% | 963.9 KiB/s |  55.9 KiB |  00m00s
+[120/161] mesa-libGLU-0:9.0.3-7.fc43.x8 100% | 794.4 KiB/s | 166.0 KiB |  00m00s
+[121/161] perl-libnet-0:3.16-1.fc43.noa 100% |   2.0 MiB/s | 128.9 KiB |  00m00s
+[122/161] perl-Digest-MD5-0:2.59-520.fc 100% | 651.4 KiB/s |  35.8 KiB |  00m00s
+[123/161] perl-locale-0:1.13-524.fc43.n 100% | 226.0 KiB/s |  12.7 KiB |  00m00s
+[124/161] perl-Digest-0:1.20-520.fc43.n 100% | 302.3 KiB/s |  24.8 KiB |  00m00s
+[125/161] perl-File-stat-0:1.14-524.fc4 100% | 265.6 KiB/s |  16.2 KiB |  00m00s
+[126/161] perl-SelectSaver-0:1.02-524.f 100% | 201.4 KiB/s |  10.9 KiB |  00m00s
+[127/161] perl-Class-Struct-0:0.68-524. 100% | 386.1 KiB/s |  21.2 KiB |  00m00s
+[128/161] libdrm-0:2.4.134-1.fc43.x86_6 100% |   2.4 MiB/s | 163.3 KiB |  00m00s
+[129/161] perl-B-0:1.89-524.fc43.x86_64 100% |   2.2 MiB/s | 176.7 KiB |  00m00s
+[130/161] libpciaccess-0:0.16-16.fc43.x 100% | 451.5 KiB/s |  26.2 KiB |  00m00s
+[131/161] libX11-xcb-0:1.8.13-1.fc43.x8 100% | 184.1 KiB/s |  11.0 KiB |  00m00s
+[132/161] libwayland-client-0:1.26.0-1. 100% | 573.5 KiB/s |  35.0 KiB |  00m00s
+[133/161] libdrm-devel-0:2.4.134-1.fc43 100% |   2.7 MiB/s | 187.0 KiB |  00m00s
+[134/161] llvm-filesystem-0:21.1.8-6.fc 100% | 144.1 KiB/s |  13.8 KiB |  00m00s
+[135/161] spirv-tools-libs-0:2026.1-2.f 100% |   9.9 MiB/s |   1.7 MiB |  00m00s
+[136/161] libedit-0:3.1-58.20260512cvs. 100% | 841.4 KiB/s | 105.2 KiB |  00m00s
+[137/161] kernel-headers-0:7.3.3-100.fc 100% |   9.9 MiB/s |   1.8 MiB |  00m00s
+[138/161] libpciaccess-devel-0:0.16-16. 100% |  97.2 KiB/s |  12.4 KiB |  00m00s
+[139/161] less-0:710-2.fc43.x86_64      100% |   3.3 MiB/s | 225.9 KiB |  00m00s
+[140/161] libxcb-devel-0:1.17.0-6.fc43. 100% |   8.1 MiB/s |   1.4 MiB |  00m00s
+[141/161] openssh-clients-0:10.0p1-14.f 100% |   5.4 MiB/s | 746.4 KiB |  00m00s
+[142/161] openssh-0:10.0p1-14.fc43.x86_ 100% |   3.8 MiB/s | 338.1 KiB |  00m00s
+[143/161] libfido2-0:1.16.0-3.fc43.x86_ 100% |   1.5 MiB/s |  98.5 KiB |  00m00s
+[144/161] perl-lib-0:0.65-524.fc43.x86_ 100% | 239.0 KiB/s |  14.1 KiB |  00m00s
+[145/161] libcbor-0:0.12.0-6.fc43.x86_6 100% | 398.9 KiB/s |  33.5 KiB |  00m00s
+[146/161] glibc-devel-0:2.42-17.fc43.x8 100% |   4.6 MiB/s | 575.1 KiB |  00m00s
+[147/161] elfutils-debuginfod-client-0: 100% | 315.3 KiB/s |  46.3 KiB |  00m00s
+[148/161] libXau-devel-0:1.0.12-3.fc43. 100% | 171.4 KiB/s |  13.9 KiB |  00m00s
+[149/161] libstdc++-devel-0:15.3.1-1.fc 100% |   9.9 MiB/s |   5.3 MiB |  00m01s
+[150/161] hwdata-0:0.413-1.fc43.noarch  100% |   9.4 MiB/s |   1.7 MiB |  00m00s
+[151/161] libXext-devel-0:1.3.6-4.fc43. 100% |   1.2 MiB/s |  85.2 KiB |  00m00s
+[152/161] libXrender-devel-0:0.9.12-3.f 100% | 223.4 KiB/s |  19.0 KiB |  00m00s
+[153/161] libXfixes-devel-0:6.0.1-6.fc4 100% | 212.8 KiB/s |  12.6 KiB |  00m00s
+[154/161] perl-FileHandle-0:2.05-524.fc 100% | 271.4 KiB/s |  14.7 KiB |  00m00s
+[155/161] util-linux-0:2.41.6-1.fc43.x8 100% |   8.9 MiB/s |   1.2 MiB |  00m00s
+[156/161] libxcrypt-devel-0:4.5.2-1.fc4 100% | 272.5 KiB/s |  30.0 KiB |  00m00s
+[157/161] liblastlog2-0:2.41.6-1.fc43.x 100% | 441.3 KiB/s |  24.3 KiB |  00m00s
+[158/161] libfdisk-0:2.41.6-1.fc43.x86_ 100% |   2.3 MiB/s | 162.3 KiB |  00m00s
+[159/161] elfutils-libelf-0:0.197-1.fc4 100% |   3.8 MiB/s | 262.6 KiB |  00m00s
+[160/161] elfutils-libs-0:0.197-1.fc43. 100% |   3.5 MiB/s | 273.0 KiB |  00m00s
+[161/161] llvm-libs-0:21.1.8-6.fc43.x86 100% |   9.8 MiB/s |  34.9 MiB |  00m04s
+--------------------------------------------------------------------------------
+[161/161] Total                         100% |  15.5 MiB/s | 187.5 MiB |  00m12s
+Running transaction
+[  1/165] Verify package files          100% | 307.0   B/s | 161.0   B |  00m01s
+[  2/165] Prepare transaction           100% |   1.2 KiB/s | 163.0   B |  00m00s
+[  3/165] Installing expat-0:2.9.0-1.fc 100% |  23.7 MiB/s | 339.6 KiB |  00m00s
+[  4/165] Installing libglvnd-1:1.7.0-8 100% | 515.1 MiB/s | 527.5 KiB |  00m00s
+[  5/165] Installing libX11-xcb-0:1.8.1 100% |   0.0   B/s |  11.8 KiB |  00m00s
+[  6/165] Upgrading elfutils-libelf-0:0 100% | 814.2 MiB/s |   1.6 MiB |  00m00s
+[  7/165] Installing libmpc-0:1.3.1-8.f 100% | 158.3 MiB/s | 162.1 KiB |  00m00s
+[  8/165] Installing cmake-filesystem-0 100% |   3.7 MiB/s |   7.6 KiB |  00m00s
+[  9/165] Installing libglvnd-opengl-1: 100% |  71.1 MiB/s | 145.6 KiB |  00m00s
+[ 10/165] Installing kernel-headers-0:7 100% |  92.5 MiB/s |   7.2 MiB |  00m00s
+[ 11/165] Installing libedit-0:3.1-58.2 100% | 118.1 MiB/s | 242.0 KiB |  00m00s
+[ 12/165] Installing libXau-0:1.0.12-3. 100% |  72.7 MiB/s |  74.5 KiB |  00m00s
+[ 13/165] Installing libxcb-0:1.17.0-6. 100% | 154.3 MiB/s |   1.1 MiB |  00m00s
+[ 14/165] Installing vim-filesystem-2:9 100% |   4.6 MiB/s |   4.7 KiB |  00m00s
+[ 15/165] Installing make-1:4.4.1-11.fc 100% | 150.0 MiB/s |   1.8 MiB |  00m00s
+[ 16/165] Installing mesa-libGLU-0:9.0. 100% | 177.1 MiB/s | 362.6 KiB |  00m00s
+[ 17/165] Installing cpp-0:15.3.1-1.fc4 100% | 276.3 MiB/s |  38.4 MiB |  00m00s
+[ 18/165] Upgrading elfutils-libs-0:0.1 100% | 136.2 MiB/s | 697.2 KiB |  00m00s
+[ 19/165] Installing elfutils-debuginfo 100% |   3.4 MiB/s |  86.0 KiB |  00m00s
+[ 20/165] Installing liblastlog2-0:2.41 100% |   1.7 MiB/s |  39.8 KiB |  00m00s
+[ 21/165] Installing libfdisk-0:2.41.6- 100% |  53.2 MiB/s | 381.4 KiB |  00m00s
+[ 22/165] Installing util-linux-0:2.41. 100% |  59.4 MiB/s |   3.6 MiB |  00m00s
+[ 23/165] Installing openssh-0:10.0p1-1 100% |  99.4 MiB/s |   1.4 MiB |  00m00s
+[ 24/165] Installing hwdata-0:0.413-1.f 100% | 597.7 MiB/s |  10.2 MiB |  00m00s
+[ 25/165] Installing libpciaccess-0:0.1 100% |  44.8 MiB/s |  45.9 KiB |  00m00s
+[ 26/165] Installing libdrm-0:2.4.134-1 100% | 100.0 MiB/s | 409.6 KiB |  00m00s
+[ 27/165] Installing libstdc++-devel-0: 100% | 343.7 MiB/s |  37.5 MiB |  00m00s
+[ 28/165] Installing libcbor-0:0.12.0-6 100% |  77.3 MiB/s |  79.2 KiB |  00m00s
+[ 29/165] Installing libfido2-0:1.16.0- 100% | 117.2 MiB/s | 240.0 KiB |  00m00s
+[ 30/165] Installing openssh-clients-0: 100% |  46.6 MiB/s |   2.6 MiB |  00m00s
+[ 31/165] Installing less-0:710-2.fc43. 100% |  29.5 MiB/s | 484.0 KiB |  00m00s
+[ 32/165] Installing git-core-0:2.56.1- 100% | 462.3 MiB/s |  27.3 MiB |  00m00s
+[ 33/165] Installing git-core-doc-0:2.5 100% |   1.3 GiB/s |  19.3 MiB |  00m00s
+[ 34/165] Installing spirv-tools-libs-0 100% | 457.8 MiB/s |   6.0 MiB |  00m00s
+[ 35/165] Installing llvm-filesystem-0: 100% |   0.0   B/s |   1.1 KiB |  00m00s
+[ 36/165] Installing llvm-libs-0:21.1.8 100% | 354.5 MiB/s | 138.6 MiB |  00m00s
+[ 37/165] Installing libwayland-client- 100% |  32.8 MiB/s |  67.2 KiB |  00m00s
+[ 38/165] Installing python-pip-wheel-0 100% | 415.3 MiB/s |   1.2 MiB |  00m00s
+[ 39/165] Installing libpkgconf-0:2.3.0 100% |  77.4 MiB/s |  79.2 KiB |  00m00s
+[ 40/165] Installing pkgconf-0:2.3.0-3. 100% |   8.1 MiB/s |  91.0 KiB |  00m00s
+[ 41/165] Installing pkgconf-m4-0:2.3.0 100% |  14.5 MiB/s |  14.8 KiB |  00m00s
+[ 42/165] Installing pkgconf-pkg-config 100% | 161.2 KiB/s |   1.8 KiB |  00m00s
+[ 43/165] Installing xorg-x11-proto-dev 100% | 198.1 MiB/s |   1.8 MiB |  00m00s
+[ 44/165] Installing libXau-devel-0:1.0 100% |   2.3 MiB/s |   9.4 KiB |  00m00s
+[ 45/165] Installing libxcb-devel-0:1.1 100% | 191.7 MiB/s |   3.1 MiB |  00m00s
+[ 46/165] Installing libglvnd-core-deve 100% |  40.1 MiB/s |  41.1 KiB |  00m00s
+[ 47/165] Installing libpciaccess-devel 100% |   7.8 MiB/s |  15.9 KiB |  00m00s
+[ 48/165] Installing libdrm-devel-0:2.4 100% |  38.7 MiB/s | 752.7 KiB |  00m00s
+[ 49/165] Installing libxcrypt-devel-0: 100% |   6.5 MiB/s |  33.4 KiB |  00m00s
+[ 50/165] Installing glibc-devel-0:2.42 100% |  47.1 MiB/s |   2.4 MiB |  00m00s
+[ 51/165] Installing lm_sensors-libs-0: 100% |  84.9 MiB/s |  86.9 KiB |  00m00s
+[ 52/165] Installing libxshmfence-0:1.3 100% |  13.2 MiB/s |  13.6 KiB |  00m00s
+[ 53/165] Installing mesa-filesystem-0: 100% |   0.0   B/s |   4.3 KiB |  00m00s
+[ 54/165] Installing mesa-libgbm-0:25.3 100% |  20.0 MiB/s |  20.5 KiB |  00m00s
+[ 55/165] Installing mesa-dri-drivers-0 100% | 353.7 MiB/s |  48.8 MiB |  00m00s
+[ 56/165] Installing libX11-common-0:1. 100% |  59.4 MiB/s |   1.2 MiB |  00m00s
+[ 57/165] Installing libX11-0:1.8.13-1. 100% | 213.6 MiB/s |   1.3 MiB |  00m00s
+[ 58/165] Installing libX11-devel-0:1.8 100% | 139.8 MiB/s |   1.1 MiB |  00m00s
+[ 59/165] Installing libXext-0:1.3.6-4. 100% |  44.5 MiB/s |  91.2 KiB |  00m00s
+[ 60/165] Installing libXext-devel-0:1. 100% |  54.2 MiB/s | 110.9 KiB |  00m00s
+[ 61/165] Installing libXrender-0:0.9.1 100% |  46.2 MiB/s |  47.3 KiB |  00m00s
+[ 62/165] Installing libXrender-devel-0 100% |  49.8 MiB/s |  51.0 KiB |  00m00s
+[ 63/165] Installing libglvnd-egl-1:1.7 100% |  32.4 MiB/s |  66.3 KiB |  00m00s
+[ 64/165] Installing mesa-libEGL-0:25.3 100% | 152.0 MiB/s | 311.3 KiB |  00m00s
+[ 65/165] Installing libXfixes-0:6.0.1- 100% |  26.9 MiB/s |  27.6 KiB |  00m00s
+[ 66/165] Installing libXfixes-devel-0: 100% |   9.7 MiB/s |   9.9 KiB |  00m00s
+[ 67/165] Installing libXcursor-0:1.2.3 100% |  26.9 MiB/s |  55.1 KiB |  00m00s
+[ 68/165] Installing libXcursor-devel-0 100% |  32.0 MiB/s |  32.8 KiB |  00m00s
+[ 69/165] Installing libglvnd-gles-1:1. 100% |  97.0 MiB/s |  99.3 KiB |  00m00s
+[ 70/165] Installing libXrandr-0:1.5.4- 100% |  51.8 MiB/s |  53.0 KiB |  00m00s
+[ 71/165] Installing libXrandr-devel-0: 100% |  24.1 MiB/s |  24.7 KiB |  00m00s
+[ 72/165] Installing libXxf86vm-0:1.1.6 100% |  25.9 MiB/s |  26.5 KiB |  00m00s
+[ 73/165] Installing libglvnd-glx-1:1.7 100% | 196.2 MiB/s | 602.6 KiB |  00m00s
+[ 74/165] Installing mesa-libGL-0:25.3. 100% | 140.1 MiB/s | 286.9 KiB |  00m00s
+[ 75/165] Installing libglvnd-devel-1:1 100% | 302.9 MiB/s |   2.1 MiB |  00m00s
+[ 76/165] Installing mesa-libGL-devel-0 100% |  79.6 MiB/s |  81.5 KiB |  00m00s
+[ 77/165] Installing mesa-libGLU-devel- 100% |  17.1 MiB/s |  17.5 KiB |  00m00s
+[ 78/165] Installing libXi-0:1.8.2-3.fc 100% |  79.8 MiB/s |  81.7 KiB |  00m00s
+[ 79/165] Installing libXi-devel-0:1.8. 100% | 141.2 MiB/s | 144.6 KiB |  00m00s
+[ 80/165] Installing libXinerama-0:1.1. 100% |  15.7 MiB/s |  16.1 KiB |  00m00s
+[ 81/165] Installing libXinerama-devel- 100% | 355.0 KiB/s |   8.5 KiB |  00m00s
+[ 82/165] Installing groff-base-0:1.23. 100% |  63.0 MiB/s |   3.8 MiB |  00m00s
+[ 83/165] Installing ncurses-0:6.5-7.20 100% |  43.0 MiB/s | 616.4 KiB |  00m00s
+[ 84/165] Installing perl-Digest-0:1.20 100% |  36.2 MiB/s |  37.1 KiB |  00m00s
+[ 85/165] Installing perl-FileHandle-0: 100% |   0.0   B/s |   9.8 KiB |  00m00s
+[ 86/165] Installing perl-B-0:1.89-524. 100% | 246.4 MiB/s | 504.6 KiB |  00m00s
+[ 87/165] Installing perl-Digest-MD5-0: 100% |  60.1 MiB/s |  61.6 KiB |  00m00s
+[ 88/165] Installing perl-libnet-0:3.16 100% | 145.9 MiB/s | 298.8 KiB |  00m00s
+[ 89/165] Installing perl-Data-Dumper-0 100% | 114.7 MiB/s | 117.4 KiB |  00m00s
+[ 90/165] Installing perl-Unicode-Norma 100% | 477.0 MiB/s | 488.4 KiB |  00m00s
+[ 91/165] Installing perl-MIME-Base32-0 100% |   0.0   B/s |  32.2 KiB |  00m00s
+[ 92/165] Installing perl-URI-0:5.36-1. 100% |  70.7 MiB/s | 289.5 KiB |  00m00s
+[ 93/165] Installing perl-IO-Socket-IP- 100% |  99.8 MiB/s | 102.2 KiB |  00m00s
+[ 94/165] Installing perl-AutoLoader-0: 100% |   0.0   B/s |  21.0 KiB |  00m00s
+[ 95/165] Installing perl-IO-Socket-SSL 100% | 350.9 MiB/s | 718.6 KiB |  00m00s
+[ 96/165] Installing perl-locale-0:1.13 100% |   0.0   B/s |   6.5 KiB |  00m00s
+[ 97/165] Installing perl-Net-SSLeay-0: 100% | 194.1 MiB/s |   1.4 MiB |  00m00s
+[ 98/165] Installing perl-Time-Local-2: 100% |  68.9 MiB/s |  70.6 KiB |  00m00s
+[ 99/165] Installing perl-Time-HiRes-4: 100% | 115.1 MiB/s | 117.8 KiB |  00m00s
+[100/165] Installing perl-if-0:0.61.000 100% |   0.0   B/s |   6.2 KiB |  00m00s
+[101/165] Installing perl-File-Path-0:2 100% |   0.0   B/s |  64.5 KiB |  00m00s
+[102/165] Installing perl-Pod-Escapes-1 100% |   0.0   B/s |  25.9 KiB |  00m00s
+[103/165] Installing perl-Text-Tabs+Wra 100% |   0.0   B/s |  23.9 KiB |  00m00s
+[104/165] Installing perl-HTTP-Tiny-0:0 100% | 160.6 MiB/s | 164.5 KiB |  00m00s
+[105/165] Installing perl-Class-Struct- 100% |   0.0   B/s |  25.9 KiB |  00m00s
+[106/165] Installing perl-IPC-Open3-0:1 100% |   0.0   B/s |  28.5 KiB |  00m00s
+[107/165] Installing perl-File-Temp-1:0 100% | 160.2 MiB/s | 164.1 KiB |  00m00s
+[108/165] Installing perl-POSIX-0:2.23- 100% | 225.3 MiB/s | 230.7 KiB |  00m00s
+[109/165] Installing perl-Pod-Simple-1: 100% | 187.1 MiB/s | 574.9 KiB |  00m00s
+[110/165] Installing perl-Term-Cap-0:1. 100% |   0.0   B/s |  30.6 KiB |  00m00s
+[111/165] Installing perl-Term-ANSIColo 100% |  96.9 MiB/s |  99.2 KiB |  00m00s
+[112/165] Installing perl-Pod-Perldoc-0 100% |  13.8 MiB/s | 169.2 KiB |  00m00s
+[113/165] Installing perl-podlators-1:6 100% |  26.2 MiB/s | 321.7 KiB |  00m00s
+[114/165] Installing perl-File-stat-0:1 100% |  12.8 MiB/s |  13.1 KiB |  00m00s
+[115/165] Installing perl-SelectSaver-0 100% |   0.0   B/s |   2.6 KiB |  00m00s
+[116/165] Installing perl-Socket-4:2.04 100% |  60.4 MiB/s | 123.8 KiB |  00m00s
+[117/165] Installing perl-Symbol-0:1.09 100% |   0.0   B/s |   7.3 KiB |  00m00s
+[118/165] Installing perl-Pod-Usage-4:2 100% |   8.6 MiB/s |  87.9 KiB |  00m00s
+[119/165] Installing perl-IO-0:1.55-524 100% |  73.9 MiB/s | 151.4 KiB |  00m00s
+[120/165] Installing perl-overloading-0 100% |   0.0   B/s |   5.6 KiB |  00m00s
+[121/165] Installing perl-mro-0:1.29-52 100% |   0.0   B/s |  42.5 KiB |  00m00s
+[122/165] Installing perl-base-0:2.27-5 100% |   0.0   B/s |  13.0 KiB |  00m00s
+[123/165] Installing perl-Fcntl-0:1.20- 100% |   0.0   B/s |  49.7 KiB |  00m00s
+[124/165] Installing perl-Text-ParseWor 100% |   0.0   B/s |  14.6 KiB |  00m00s
+[125/165] Installing perl-Getopt-Long-1 100% |   0.0   B/s | 147.2 KiB |  00m00s
+[126/165] Installing perl-Storable-1:3. 100% | 227.4 MiB/s | 232.8 KiB |  00m00s
+[127/165] Installing perl-overload-0:1. 100% |   0.0   B/s |  72.0 KiB |  00m00s
+[128/165] Installing perl-Getopt-Std-0: 100% |   0.0   B/s |  11.8 KiB |  00m00s
+[129/165] Installing perl-MIME-Base64-0 100% |  43.2 MiB/s |  44.3 KiB |  00m00s
+[130/165] Installing perl-File-Basename 100% |   0.0   B/s |  14.6 KiB |  00m00s
+[131/165] Installing perl-vars-0:1.05-5 100% |   0.0   B/s |   4.3 KiB |  00m00s
+[132/165] Installing perl-Errno-0:1.38- 100% |   0.0   B/s |   8.8 KiB |  00m00s
+[133/165] Installing perl-parent-1:0.24 100% |   0.0   B/s |  11.0 KiB |  00m00s
+[134/165] Installing perl-Scalar-List-U 100% | 145.2 MiB/s | 148.7 KiB |  00m00s
+[135/165] Installing perl-constant-0:1. 100% |   0.0   B/s |  27.4 KiB |  00m00s
+[136/165] Installing perl-Encode-4:3.21 100% | 204.1 MiB/s |   4.7 MiB |  00m00s
+[137/165] Installing perl-DynaLoader-0: 100% |  31.7 MiB/s |  32.5 KiB |  00m00s
+[138/165] Installing perl-PathTools-0:3 100% |  90.1 MiB/s | 184.6 KiB |  00m00s
+[139/165] Installing perl-Carp-0:1.54-5 100% |   0.0   B/s |  47.7 KiB |  00m00s
+[140/165] Installing perl-Exporter-0:5. 100% |  54.3 MiB/s |  55.6 KiB |  00m00s
+[141/165] Installing perl-libs-4:5.42.3 100% | 194.1 MiB/s |  11.6 MiB |  00m00s
+[142/165] Installing perl-interpreter-4 100% |   9.8 MiB/s | 120.5 KiB |  00m00s
+[143/165] Installing perl-TermReadKey-0 100% |  64.6 MiB/s |  66.2 KiB |  00m00s
+[144/165] Installing perl-Error-1:0.170 100% |  78.1 MiB/s |  80.0 KiB |  00m00s
+[145/165] Installing perl-lib-0:0.65-52 100% |   0.0   B/s |   8.9 KiB |  00m00s
+[146/165] Installing git-0:2.56.1-1.fc4 100% |   0.0   B/s |  59.0 KiB |  00m00s
+[147/165] Installing perl-Git-0:2.56.1- 100% |   0.0   B/s |  65.4 KiB |  00m00s
+[148/165] Installing jansson-0:2.14-3.f 100% |  88.3 MiB/s |  90.5 KiB |  00m00s
+[149/165] Installing binutils-0:2.45.1- 100% | 291.2 MiB/s |  27.4 MiB |  00m00s
+[150/165] Installing gcc-0:15.3.1-1.fc4 100% | 446.6 MiB/s | 113.0 MiB |  00m00s
+[151/165] Installing mpdecimal-0:4.0.1- 100% |  35.6 MiB/s | 218.8 KiB |  00m00s
+[152/165] Installing python3-libs-0:3.1 100% | 203.8 MiB/s |  44.0 MiB |  00m00s
+[153/165] Installing python3-0:3.14.10- 100% |   2.7 MiB/s |  30.4 KiB |  00m00s
+[154/165] Installing glfw-1:3.4-5.fc43. 100% | 187.3 MiB/s | 383.5 KiB |  00m00s
+[155/165] Installing emacs-filesystem-1 100% | 106.2 KiB/s | 544.0   B |  00m00s
+[156/165] Installing rhash-0:1.4.5-3.fc 100% |  29.0 MiB/s | 356.4 KiB |  00m00s
+[157/165] Installing libuv-1:1.51.0-2.f 100% | 279.8 MiB/s | 573.0 KiB |  00m00s
+[158/165] Installing jsoncpp-0:1.9.6-2. 100% | 253.1 MiB/s | 259.2 KiB |  00m00s
+[159/165] Installing cmake-0:3.31.11-1. 100% | 285.3 MiB/s |  34.5 MiB |  00m00s
+[160/165] Installing cmake-data-0:3.31. 100% |  46.6 MiB/s |   9.1 MiB |  00m00s
+[161/165] Installing glfw-devel-1:3.4-5 100% | 260.4 MiB/s | 266.6 KiB |  00m00s
+[162/165] Installing ninja-build-0:1.13 100% |  36.3 MiB/s | 483.8 KiB |  00m00s
+[163/165] Installing gcc-c++-0:15.3.1-1 100% | 351.3 MiB/s |  41.8 MiB |  00m00s
+[164/165] Removing elfutils-libs-0:0.19 100% |  11.7 KiB/s |  12.0   B |  00m00s
+[165/165] Removing elfutils-libelf-0:0. 100% |  85.0   B/s |  16.0   B |  00m00s
+Complete!
+package libstdc++-static is not installed
+##[step] 0 success (31s) :: Dependencies (deliberately without libstdc++-static)
+##[checkout] 1 :: Checkout (emulated: fresh clone of the commit)
+##[group] 2 :: Default Release build and unit tests (twice)
+Preset CMake variables:
+
+  BUILD_SHARED_LIBS="OFF"
+  CMAKE_BUILD_TYPE="Release"
+  ENGINE_BUILD_SANDBOX="ON"
+  ENGINE_BUILD_TESTS="ON"
+
+-- The C compiler identification is GNU 15.3.1
+-- The CXX compiler identification is GNU 15.3.1
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/sbin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/sbin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenGL: /usr/lib64/libOpenGL.so
+-- Configuring done (0.9s)
+-- Generating done (0.0s)
+-- Build files have been written to: /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/release
+[0/2] Re-checking globbed directories...
+[1/149] Building C object CMakeFiles/glad.dir/third_party/glad/src/gl.c.o
+[2/149] Building CXX object CMakeFiles/json_parser.dir/src/Engine/Assets/PicoJsonImpl.cpp.o
+[3/149] Building CXX object CMakeFiles/stb_image.dir/src/Engine/Assets/StbImageImpl.cpp.o
+[4/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Physics2D/World.cpp.o
+[5/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CharacterController.cpp.o
+[6/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CameraFollow.cpp.o
+[7/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/GameStateStack.cpp.o
+[8/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/SaveGame.cpp.o
+[9/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Animation/SpriteAnimation.cpp.o
+[10/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/Canvas.cpp.o
+[11/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/UIRenderer.cpp.o
+[12/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/ParticleEmitter.cpp.o
+[13/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionMap.cpp.o
+[14/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionRecording.cpp.o
+[15/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputNames.cpp.o
+[16/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Audio/AudioSystem.cpp.o
+[17/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AssetManager.cpp.o
+[18/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/CheckedValue.cpp.o
+[19/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/JsonAsset.cpp.o
+[20/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[21/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Log.cpp.o
+[22/149] Building CXX object CMakeFiles/miniaudio.dir/src/Engine/Audio/MiniaudioImpl.cpp.o
+[23/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Platform/Window.cpp.o
+[24/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Camera2D.cpp.o
+[25/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/DebugDraw.cpp.o
+[26/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TextRenderer.cpp.o
+[27/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/SpriteBatch.cpp.o
+[28/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TiledLoader.cpp.o
+[29/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Tilemap.cpp.o
+[30/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Framebuffer.cpp.o
+[31/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/Scene.cpp.o
+[32/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneManager.cpp.o
+[33/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/GlUtil.cpp.o
+[34/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/IndexBuffer.cpp.o
+[35/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderCounters.cpp.o
+[36/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderDevice.cpp.o
+[37/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderTypes.cpp.o
+[38/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneSerializer.cpp.o
+[39/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Texture2D.cpp.o
+[40/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/VertexBuffer.cpp.o
+[41/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Shader.cpp.o
+[42/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+[43/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[44/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+[45/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[46/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+[47/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[48/149] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+[49/149] Linking CXX static library libEngine.a
+[50/149] Syncing Platformer2D content
+[51/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/TestMain.cpp.o
+[52/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/AssetTest.cpp.o
+[53/149] Building CXX object CMakeFiles/PlatformerCore.dir/samples/Platformer2D/PlatformerGame.cpp.o
+[54/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/CameraTest.cpp.o
+[55/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/SceneTest.cpp.o
+[56/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/IntegrationTest.cpp.o
+[57/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/LinearAllocatorTest.cpp.o
+[58/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/PoolAllocatorTest.cpp.o
+[59/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/ScopeTest.cpp.o
+[60/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/GameplayTest.cpp.o
+[61/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/StressTest.cpp.o
+[62/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/InputTest.cpp.o
+[63/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/LogTest.cpp.o
+[64/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/ApplicationTest.cpp.o
+[65/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/AllocationProbe.cpp.o
+[66/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Tests/FakePlatform.cpp.o
+[67/149] Building CXX object CMakeFiles/EngineTests.dir/src/Engine/Testing/TestSeams.cpp.o
+[68/149] Building CXX object CMakeFiles/EngineAssertionTest.dir/src/Engine/Tests/AssertionDeathTest.cpp.o
+[69/149] Building CXX object CMakeFiles/GraphicsLifecycleTest.dir/tests/graphics/WindowLifecycle.cpp.o
+[70/149] Building CXX object CMakeFiles/RenderTests.dir/tests/render/RenderTests.cpp.o
+[71/149] Building CXX object CMakeFiles/Render2DTests.dir/tests/render2d/Render2DTests.cpp.o
+[72/149] Building CXX object CMakeFiles/Physics2DTests.dir/tests/physics2d/Physics2DTests.cpp.o
+[73/149] Building CXX object CMakeFiles/AudioTests.dir/tests/audio/AudioTests.cpp.o
+[74/149] Building CXX object CMakeFiles/PlatformerPlaythrough.dir/src/Engine/Tests/FakePlatform.cpp.o
+[75/149] Building CXX object CMakeFiles/PlatformerPlaythrough.dir/src/Engine/Testing/TestSeams.cpp.o
+[76/149] Linking CXX static library libPlatformerCore.a
+[77/149] Building CXX object CMakeFiles/Platformer2D.dir/samples/Platformer2D/main.cpp.o
+[78/149] Building CXX object CMakeFiles/PlatformerPlaythrough.dir/tests/platformer/PlaythroughTest.cpp.o
+[79/149] Building CXX object CMakeFiles/TutorialPlatformer.dir/samples/TutorialPlatformer/main.cpp.o
+[80/149] Building CXX object CMakeFiles/PhysicsAudio2D.dir/samples/PhysicsAudio2D/main.cpp.o
+[81/149] Linking CXX executable EngineTests
+[82/149] Linking CXX executable EngineAssertionTest
+[83/149] Building CXX object CMakeFiles/Sandbox.dir/samples/Sandbox/main.cpp.o
+[84/149] Linking CXX executable GraphicsLifecycleTest
+[85/149] Linking CXX executable RenderTests
+[86/149] Linking CXX executable Render2DTests
+[87/149] Linking CXX executable Physics2DTests
+[88/149] Linking CXX executable AudioTests
+[89/149] Linking CXX executable PlatformerPlaythrough
+[90/149] Building CXX object CMakeFiles/header_Engine_Animation_SpriteAnimation_hpp.dir/Engine_Animation_SpriteAnimation_hpp.cpp.o
+[91/149] Building CXX object CMakeFiles/header_Engine_Assets_AssetHandle_hpp.dir/Engine_Assets_AssetHandle_hpp.cpp.o
+[92/149] Building CXX object CMakeFiles/header_Engine_Assets_Asset_hpp.dir/Engine_Assets_Asset_hpp.cpp.o
+[93/149] Building CXX object CMakeFiles/header_Engine_Assets_AssetTypes_hpp.dir/Engine_Assets_AssetTypes_hpp.cpp.o
+[94/149] Building CXX object CMakeFiles/header_Engine_Assets_AssetManager_hpp.dir/Engine_Assets_AssetManager_hpp.cpp.o
+[95/149] Building CXX object CMakeFiles/header_Engine_Assets_CheckedValue_hpp.dir/Engine_Assets_CheckedValue_hpp.cpp.o
+[96/149] Building CXX object CMakeFiles/header_Engine_Assets_JsonAsset_hpp.dir/Engine_Assets_JsonAsset_hpp.cpp.o
+[97/149] Building CXX object CMakeFiles/header_Engine_Audio_AudioSystem_hpp.dir/Engine_Audio_AudioSystem_hpp.cpp.o
+[98/149] Building CXX object CMakeFiles/header_Engine_Core_Application_hpp.dir/Engine_Core_Application_hpp.cpp.o
+[99/149] Building CXX object CMakeFiles/header_Engine_Gameplay_CameraFollow_hpp.dir/Engine_Gameplay_CameraFollow_hpp.cpp.o
+[100/149] Building CXX object CMakeFiles/header_Engine_Core_Log_hpp.dir/Engine_Core_Log_hpp.cpp.o
+[101/149] Building CXX object CMakeFiles/header_Engine_Gameplay_CharacterController_hpp.dir/Engine_Gameplay_CharacterController_hpp.cpp.o
+[102/149] Building CXX object CMakeFiles/header_Engine_Gameplay_GameStateStack_hpp.dir/Engine_Gameplay_GameStateStack_hpp.cpp.o
+[103/149] Building CXX object CMakeFiles/header_Engine_Input_ActionMap_hpp.dir/Engine_Input_ActionMap_hpp.cpp.o
+[104/149] Building CXX object CMakeFiles/header_Engine_Gameplay_SaveGame_hpp.dir/Engine_Gameplay_SaveGame_hpp.cpp.o
+[105/149] Building CXX object CMakeFiles/header_Engine_Input_ActionRecording_hpp.dir/Engine_Input_ActionRecording_hpp.cpp.o
+[106/149] Building CXX object CMakeFiles/header_Engine_Input_InputCodes_hpp.dir/Engine_Input_InputCodes_hpp.cpp.o
+[107/149] Building CXX object CMakeFiles/header_Engine_Input_Gamepad_hpp.dir/Engine_Input_Gamepad_hpp.cpp.o
+[108/149] Building CXX object CMakeFiles/header_Engine_Input_InputNames_hpp.dir/Engine_Input_InputNames_hpp.cpp.o
+[109/149] Building CXX object CMakeFiles/header_Engine_Input_Keyboard_hpp.dir/Engine_Input_Keyboard_hpp.cpp.o
+[110/149] Building CXX object CMakeFiles/header_Engine_Input_Mouse_hpp.dir/Engine_Input_Mouse_hpp.cpp.o
+[111/149] Building CXX object CMakeFiles/header_Engine_Math_Mat4_hpp.dir/Engine_Math_Mat4_hpp.cpp.o
+[112/149] Building CXX object CMakeFiles/header_Engine_Input_InputSystem_hpp.dir/Engine_Input_InputSystem_hpp.cpp.o
+[113/149] Building CXX object CMakeFiles/header_Engine_Math_Rect_hpp.dir/Engine_Math_Rect_hpp.cpp.o
+[114/149] Building CXX object CMakeFiles/header_Engine_Math_Vec2_hpp.dir/Engine_Math_Vec2_hpp.cpp.o
+[115/149] Building CXX object CMakeFiles/header_Engine_Memory_Allocator_hpp.dir/Engine_Memory_Allocator_hpp.cpp.o
+[116/149] Building CXX object CMakeFiles/header_Engine_Memory_LinearAllocator_hpp.dir/Engine_Memory_LinearAllocator_hpp.cpp.o
+[117/149] Building CXX object CMakeFiles/header_Engine_Memory_PoolAllocator_hpp.dir/Engine_Memory_PoolAllocator_hpp.cpp.o
+[118/149] Building CXX object CMakeFiles/header_Engine_Memory_Memory_hpp.dir/Engine_Memory_Memory_hpp.cpp.o
+[119/149] Building CXX object CMakeFiles/header_Engine_Physics2D_World_hpp.dir/Engine_Physics2D_World_hpp.cpp.o
+[120/149] Building CXX object CMakeFiles/header_Engine_Render_Framebuffer_hpp.dir/Engine_Render_Framebuffer_hpp.cpp.o
+[121/149] Building CXX object CMakeFiles/header_Engine_Platform_Window_hpp.dir/Engine_Platform_Window_hpp.cpp.o
+[122/149] Building CXX object CMakeFiles/header_Engine_Render_IndexBuffer_hpp.dir/Engine_Render_IndexBuffer_hpp.cpp.o
+[123/149] Building CXX object CMakeFiles/header_Engine_Render_RenderTypes_hpp.dir/Engine_Render_RenderTypes_hpp.cpp.o
+[124/149] Building CXX object CMakeFiles/header_Engine_Render_RenderDevice_hpp.dir/Engine_Render_RenderDevice_hpp.cpp.o
+[125/149] Building CXX object CMakeFiles/header_Engine_Render_Texture2D_hpp.dir/Engine_Render_Texture2D_hpp.cpp.o
+[126/149] Building CXX object CMakeFiles/header_Engine_Render_Shader_hpp.dir/Engine_Render_Shader_hpp.cpp.o
+[127/149] Building CXX object CMakeFiles/header_Engine_Render2D_Camera2D_hpp.dir/Engine_Render2D_Camera2D_hpp.cpp.o
+[128/149] Building CXX object CMakeFiles/header_Engine_Render_VertexBuffer_hpp.dir/Engine_Render_VertexBuffer_hpp.cpp.o
+[129/149] Building CXX object CMakeFiles/header_Engine_Render2D_DebugDraw_hpp.dir/Engine_Render2D_DebugDraw_hpp.cpp.o
+[130/149] Building CXX object CMakeFiles/header_Engine_Render2D_ParticleEmitter_hpp.dir/Engine_Render2D_ParticleEmitter_hpp.cpp.o
+[131/149] Building CXX object CMakeFiles/header_Engine_Render2D_SpriteBatch_hpp.dir/Engine_Render2D_SpriteBatch_hpp.cpp.o
+[132/149] Building CXX object CMakeFiles/header_Engine_Render2D_TextRenderer_hpp.dir/Engine_Render2D_TextRenderer_hpp.cpp.o
+[133/149] Building CXX object CMakeFiles/header_Engine_Render2D_TextureAtlas_hpp.dir/Engine_Render2D_TextureAtlas_hpp.cpp.o
+[134/149] Building CXX object CMakeFiles/header_Engine_Render2D_Tilemap_hpp.dir/Engine_Render2D_Tilemap_hpp.cpp.o
+[135/149] Building CXX object CMakeFiles/header_Engine_Render2D_TiledMap_hpp.dir/Engine_Render2D_TiledMap_hpp.cpp.o
+[136/149] Building CXX object CMakeFiles/header_Engine_Scene_ComponentPool_hpp.dir/Engine_Scene_ComponentPool_hpp.cpp.o
+[137/149] Building CXX object CMakeFiles/header_Engine_Scene_Entity_hpp.dir/Engine_Scene_Entity_hpp.cpp.o
+[138/149] Building CXX object CMakeFiles/header_Engine_Scene_Components_hpp.dir/Engine_Scene_Components_hpp.cpp.o
+[139/149] Building CXX object CMakeFiles/header_Engine_Scene_EventBus_hpp.dir/Engine_Scene_EventBus_hpp.cpp.o
+[140/149] Building CXX object CMakeFiles/header_Engine_Scene_Scene_hpp.dir/Engine_Scene_Scene_hpp.cpp.o
+[141/149] Building CXX object CMakeFiles/header_Engine_Scene_SceneManager_hpp.dir/Engine_Scene_SceneManager_hpp.cpp.o
+[142/149] Building CXX object CMakeFiles/header_Engine_Scene_SceneSerializer_hpp.dir/Engine_Scene_SceneSerializer_hpp.cpp.o
+[143/149] Building CXX object CMakeFiles/header_Engine_UI_Canvas_hpp.dir/Engine_UI_Canvas_hpp.cpp.o
+[144/149] Building CXX object CMakeFiles/header_Engine_UI_UIRenderer_hpp.dir/Engine_UI_UIRenderer_hpp.cpp.o
+[145/149] Linking CXX executable Platformer2D
+[146/149] Linking CXX executable TutorialPlatformer
+[147/149] Linking CXX executable PhysicsAudio2D
+[148/149] Linking CXX executable Sandbox
+Test project /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/release
+    Start 1: engine-tests
+    Test #1: engine-tests .....................   Passed    0.21 sec
+    Start 1: engine-tests
+1/6 Test #1: engine-tests .....................   Passed    0.20 sec
+    Start 3: engine-assertion-failure
+    Test #3: engine-assertion-failure .........   Passed    0.12 sec
+    Start 3: engine-assertion-failure
+2/6 Test #3: engine-assertion-failure .........   Passed    0.11 sec
+    Start 6: physics2d
+    Test #6: physics2d ........................   Passed    0.43 sec
+    Start 6: physics2d
+3/6 Test #6: physics2d ........................   Passed    0.43 sec
+    Start 7: audio
+    Test #7: audio ............................   Passed    0.07 sec
+    Start 7: audio
+4/6 Test #7: audio ............................   Passed    0.08 sec
+    Start 8: platformer-playthrough
+    Test #8: platformer-playthrough ...........   Passed    3.35 sec
+    Start 8: platformer-playthrough
+5/6 Test #8: platformer-playthrough ...........   Passed    3.10 sec
+    Start 9: tutorial-snippets
+    Test #9: tutorial-snippets ................   Passed    0.05 sec
+    Start 9: tutorial-snippets
+6/6 Test #9: tutorial-snippets ................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 6
+
+Label Time Summary:
+audio         =   0.08 sec*proc (1 test)
+docs          =   0.03 sec*proc (1 test)
+physics2d     =   0.43 sec*proc (1 test)
+platformer    =   3.10 sec*proc (1 test)
+unit          =   3.95 sec*proc (6 tests)
+
+Total Test time (real) =   8.19 sec
+##[step] 2 success (102s) :: Default Release build and unit tests (twice)
+##[group] 3 :: Publish configuration, SHA and test counts
+### fedora43-release: pass
+
+- commit `a65cb35d3f91dd9cb8996d68359132fbba5d8f28` on Linux 7.3.6-100.fc43.x86_64 x86_64 (local-podman fedora:43)
+- tests: 6 passed, 0 failed, 0 skipped, 6 total
+- `CMAKE_BUILD_TYPE` = `Release`
+- `CMAKE_CXX_COMPILER` = `/usr/sbin/c++`
+- `CMAKE_GENERATOR` = `Ninja`
+- `ENGINE_BUILD_BENCHMARKS` = `OFF`
+- `ENGINE_ENABLE_SANITIZERS` = `OFF`
+- `ENGINE_ENABLE_TSAN` = `OFF`
+- `ENGINE_STATIC_CXX_RUNTIME` = `OFF`
+- `ENGINE_WARNINGS_AS_ERRORS` = `ON`
+- `compiler --version` = `c++ (GCC) 15.3.1 20260722 (Red Hat 15.3.1-1)`
+
+##[step] 3 success (1s) :: Publish configuration, SHA and test counts
+##[group] 4 :: Static runtime without the archive fails at configure
+##[step] 4 success (0s) :: Static runtime without the archive fails at configure
+##[group] 5 :: Static runtime with the archive
+Updating and loading repositories:
+Repositories loaded.
+Package           Arch   Version       Repository      Size
+Installing:
+ libstdc++-static x86_64 15.3.1-1.fc43 updates     50.6 MiB
+
+Transaction Summary:
+ Installing:         1 package
+
+Total size of inbound packages is 8 MiB. Need to download 8 MiB.
+After this operation, 51 MiB extra will be used (install 51 MiB, remove 0 B).
+[1/1] libstdc++-static-0:15.3.1-1.fc43. 100% |  11.0 MiB/s |   7.7 MiB |  00m01s
+--------------------------------------------------------------------------------
+[1/1] Total                             100% |   6.7 MiB/s |   7.7 MiB |  00m01s
+Running transaction
+[1/3] Verify package files              100% |  31.0   B/s |   1.0   B |  00m00s
+[2/3] Prepare transaction               100% | 166.0   B/s |   1.0   B |  00m00s
+[3/3] Installing libstdc++-static-0:15. 100% | 322.5 MiB/s |  50.6 MiB |  00m00s
+Complete!
+Preset CMake variables:
+
+  BUILD_SHARED_LIBS="OFF"
+  CMAKE_BUILD_TYPE="Release"
+  ENGINE_BUILD_SANDBOX="ON"
+  ENGINE_BUILD_TESTS="ON"
+  ENGINE_STATIC_CXX_RUNTIME="ON"
+
+-- Platformer2D links the C++ runtime statically (ENGINE_STATIC_CXX_RUNTIME)
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenGL: /usr/lib64/libOpenGL.so
+-- Configuring done (0.6s)
+-- Generating done (0.0s)
+-- Build files have been written to: /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/package
+[0/2] Re-checking globbed directories...
+[1/55] Building C object CMakeFiles/glad.dir/third_party/glad/src/gl.c.o
+[2/55] Building CXX object CMakeFiles/json_parser.dir/src/Engine/Assets/PicoJsonImpl.cpp.o
+[3/55] Building CXX object CMakeFiles/stb_image.dir/src/Engine/Assets/StbImageImpl.cpp.o
+[4/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Physics2D/World.cpp.o
+[5/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CharacterController.cpp.o
+[6/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CameraFollow.cpp.o
+[7/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/GameStateStack.cpp.o
+[8/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/SaveGame.cpp.o
+[9/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Animation/SpriteAnimation.cpp.o
+[10/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/Canvas.cpp.o
+[11/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/UIRenderer.cpp.o
+[12/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/ParticleEmitter.cpp.o
+[13/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionMap.cpp.o
+[14/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionRecording.cpp.o
+[15/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputNames.cpp.o
+[16/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Audio/AudioSystem.cpp.o
+[17/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AssetManager.cpp.o
+[18/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/CheckedValue.cpp.o
+[19/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/JsonAsset.cpp.o
+[20/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[21/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Log.cpp.o
+[22/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Platform/Window.cpp.o
+[23/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Camera2D.cpp.o
+[24/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/DebugDraw.cpp.o
+[25/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/SpriteBatch.cpp.o
+[26/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TextRenderer.cpp.o
+[27/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TiledLoader.cpp.o
+[28/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Tilemap.cpp.o
+[29/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Framebuffer.cpp.o
+[30/55] Building CXX object CMakeFiles/miniaudio.dir/src/Engine/Audio/MiniaudioImpl.cpp.o
+[31/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneManager.cpp.o
+[32/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/Scene.cpp.o
+[33/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/GlUtil.cpp.o
+[34/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/IndexBuffer.cpp.o
+[35/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderCounters.cpp.o
+[36/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderDevice.cpp.o
+[37/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneSerializer.cpp.o
+[38/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderTypes.cpp.o
+[39/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Texture2D.cpp.o
+[40/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Shader.cpp.o
+[41/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/VertexBuffer.cpp.o
+[42/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+[43/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[44/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+[45/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[46/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+[47/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[48/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+[49/55] Linking CXX static library libEngine.a
+[50/55] Syncing Platformer2D content
+[51/55] Building CXX object CMakeFiles/Platformer2D.dir/samples/Platformer2D/main.cpp.o
+[52/55] Building CXX object CMakeFiles/PlatformerCore.dir/samples/Platformer2D/PlatformerGame.cpp.o
+[53/55] Linking CXX static library libPlatformerCore.a
+[54/55] Linking CXX executable Platformer2D
+packaged /__w/2D-3D-GameEngine/2D-3D-GameEngine/build/package/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=348a1b5f440086a63dc1495d1f634e50a305d1c8c412a1ad83915a314546fc99 runtime=static bundled=['libglfw.so.3']
+##[step] 5 success (45s) :: Static runtime with the archive
+##[upload] 6 :: Upload evidence
+##[job] failed=0

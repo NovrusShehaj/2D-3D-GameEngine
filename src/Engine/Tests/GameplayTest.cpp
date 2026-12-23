@@ -28,6 +28,8 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -358,6 +360,98 @@ ENGINE_TEST(gameplay, action_bindings_round_trip_and_reject_invalid) {
     CHECK(loaded.GetBindings(loadedJump)[0].device == BindingDevice::MouseButton);
 }
 
+// ENG-P0-005 (F08): a malformed shape is an error, never "no bindings", and a
+// rejected file changes nothing (bindings, dead zones, or suppressions).
+ENGINE_TEST(gameplay, malformed_binding_shapes_never_clear_bindings) {
+    ActionMap map;
+    const ActionId jump = map.AddAction("jump", ActionType::Button);
+    const ActionId move = map.AddAction("move", ActionType::Axis, 0.3f);
+    map.SetBindings(jump, {InputBinding::FromKey(Key::Space)});
+    map.SetBindings(move, {InputBinding::FromKey(Key::A, -1.0f)});
+    const std::string before = map.SaveBindings();
+    const std::string head = R"({"format":"GameEngine.InputBindings","version":1,"actions":)";
+    const struct {
+        std::string json;
+        const char *expect;
+    } cases[] = {
+        {head + R"([{"name":"jump","bindings":false}]})", "bindings"},
+        {head + R"([{"name":"jump","bindings":{}}]})", "bindings"},
+        {head + R"([{"name":"jump"}]})", "bindings"},
+        {head + R"([{"name":"jump","bindings":[7]}]})", "bindings.0"},
+        {head + R"([{"name":"jump","bindings":[{"device":"Key","code":"K","scale":"1"}]}]})",
+         "scale"},
+        {head + R"([{"name":"jump","bindings":[{"device":"Key","code":"K","sclae":1}]}]})",
+         "sclae"},
+        {head + R"([{"name":"jump","bindings":[{"device":1,"code":"K"}]}]})", "device"},
+        {head + R"([{"name":"jump","deadZone":"0.2","bindings":[]}]})", "dead zone"},
+        {head + R"([{"name":7,"bindings":[]}]})", "name"},
+        {head + R"([5]})", "actions.0"},
+        {head + R"({}})", "actions"},
+        {head + R"(false})", "actions"},
+        {R"({"format":"GameEngine.InputBindings","version":1})", "actions"},
+        {R"({"format":"GameEngine.InputBindings","version":"1","actions":[]})", "version"},
+        {head + R"([], "extra":1})", "extra"},
+        {head + R"([]} trailing)", "JSON"},
+        {head + "[" + std::string(200, '[') + std::string(200, ']') + "]}", "JSON"},
+    };
+    for (const auto &item : cases) {
+        std::string error;
+        CHECK(!map.LoadBindings(item.json, error));
+        const bool named = error.find(item.expect) != std::string::npos;
+        CHECK(named);
+        if (!named) {
+            std::cerr << "  binding case " << item.json << ": " << error << '\n';
+        }
+        CHECK(map.SaveBindings() == before);
+    }
+    // Size limits: file bytes, action count, and bindings per action.
+    std::string error;
+    CHECK(!map.LoadBindings(std::string(ActionMap::kMaxBindingFileBytes + 1, ' '), error));
+    CHECK(error.find("exceeds") != std::string::npos);
+    std::string manyActions = head + "[";
+    for (std::size_t i = 0; i <= ActionMap::kMaxBindingFileActions; ++i) {
+        manyActions += std::string(i == 0 ? "" : ",") + R"({"name":"a)" + std::to_string(i) +
+                       R"(","bindings":[]})";
+    }
+    CHECK(!map.LoadBindings(manyActions + "]}", error));
+    std::string manyBindings = head + R"([{"name":"jump","bindings":[)";
+    for (std::size_t i = 0; i <= ActionMap::kMaxBindingsPerAction; ++i) {
+        manyBindings += std::string(i == 0 ? "" : ",") + R"({"device":"Key","code":"K"})";
+    }
+    CHECK(!map.LoadBindings(manyBindings + "]}]}", error));
+    CHECK(map.SaveBindings() == before);
+    // A valid file still loads, and an action with an empty list is cleared on purpose.
+    CHECK(map.LoadBindings(head + R"([{"name":"jump","bindings":[]}]})", error));
+    CHECK(map.GetBindings(jump).empty() && map.GetBindings(move).size() == 1);
+}
+
+// ENG-P0-005 (F08): reads are bounded before buffering.
+ENGINE_TEST(gameplay, file_reads_are_capped) {
+    const auto directory = TempDirectory("readcap");
+    Spit(directory / "exact.bin", std::string(1024, 'x'));
+    Spit(directory / "over.bin", std::string(1025, 'x'));
+    std::string out = "stale";
+    std::string error;
+    CHECK(Gameplay::ReadFile(directory / "exact.bin", out, error, 1024) && out.size() == 1024);
+    CHECK(!Gameplay::ReadFile(directory / "over.bin", out, error, 1024));
+    CHECK(out.empty() && error.find("larger than") != std::string::npos);
+    // The write path's read-back is bounded by the payload itself (empty included).
+    CHECK(Gameplay::WriteFileAtomic(directory / "empty.bin", "", error));
+    CHECK(std::filesystem::exists(directory / "empty.bin") &&
+          Slurp(directory / "empty.bin").empty());
+    // An oversized primary save is unreadable; Read falls back to the backup.
+    const auto path = directory / "slot.save";
+    Gameplay::SaveData data;
+    data.SetInt("level", 4);
+    REQUIRE(Gameplay::SaveFile::Write(path, data, error));
+    REQUIRE(Gameplay::SaveFile::Write(path, data, error));
+    Spit(path, std::string(static_cast<std::size_t>(Gameplay::SaveFile::kMaxFileBytes) + 1, ' '));
+    Gameplay::SaveData loaded;
+    const auto result = Gameplay::SaveFile::Read(path, loaded);
+    CHECK(result.Ok() && result.fromBackup && loaded == data);
+    std::filesystem::remove_all(directory);
+}
+
 ENGINE_TEST(gameplay, action_recording_round_trip_and_strict_parse) {
     ActionRecording recording;
     ActionFrame idle;
@@ -466,6 +560,105 @@ ENGINE_TEST(gameplay, animator_loops_holds_and_is_rate_independent) {
     Animation::AnimationClip invalid = MakeClip("bad", 1, true, 0.0f);
     animator.Play(&invalid);
     CHECK(animator.GetClip() == nullptr && animator.GetFrame() == nullptr);
+}
+
+// ENG-P1-005 (F06): a large step lands where many small steps do. The old
+// shortcut reset to frame 0 but kept a frame-relative time (the audit probe:
+// two 1 s frames, Update(1) then Update(10) returned frame 0 instead of 1).
+ENGINE_TEST(gameplay, animator_large_steps_keep_the_loop_phase) {
+    Animation::AnimationClip pair{"pair", {{{}, 1.0f}, {{}, 1.0f}}, true};
+    Animation::SpriteAnimator probe;
+    probe.Play(&pair);
+    probe.Update(1.0f);
+    probe.Update(10.0f);
+    CHECK(probe.GetFrameIndex() == 1 && probe.GetLoopCount() == 5);
+
+    // Varying (binary-exact) durations: one 37.5 s leap from a mid-frame start
+    // and 300 steps of 0.125 s agree exactly on frame, time and loop count.
+    Animation::AnimationClip varied{
+        "varied", {{{}, 0.25f}, {{}, 0.5f}, {{}, 0.125f}, {{}, 1.0f}}, true};
+    for (const float offset : {0.0f, 0.375f, 0.8125f}) {
+        Animation::SpriteAnimator leap;
+        Animation::SpriteAnimator steps;
+        leap.Play(&varied);
+        steps.Play(&varied);
+        leap.Update(offset);
+        steps.Update(offset);
+        leap.Update(37.5f);
+        for (int i = 0; i < 300; ++i) {
+            steps.Update(0.125f);
+        }
+        CHECK(leap.GetFrameIndex() == steps.GetFrameIndex());
+        CHECK(leap.GetFrameTime() == steps.GetFrameTime());
+        CHECK(leap.GetLoopCount() == steps.GetLoopCount());
+        CHECK(leap.GetLoopCount() == 20u);
+    }
+
+    // Huge finite deltas and speeds stay bounded; the loop counter saturates.
+    Animation::SpriteAnimator huge;
+    huge.Play(&varied);
+    huge.SetSpeed(std::numeric_limits<float>::max());
+    huge.Update(std::numeric_limits<float>::max());
+    CHECK(huge.GetFrame() != nullptr && huge.GetFrameIndex() < varied.frames.size());
+    CHECK(huge.GetLoopCount() == std::numeric_limits<std::uint32_t>::max());
+    CHECK(std::isfinite(huge.GetFrameTime()));
+    huge.Update(1.0f); // still saturated, never wraps to zero
+    CHECK(huge.GetLoopCount() == std::numeric_limits<std::uint32_t>::max());
+    Animation::AnimationClip once{"once", {{{}, 0.5f}, {{}, 0.5f}}, false};
+    Animation::SpriteAnimator oneShot;
+    oneShot.Play(&once);
+    oneShot.SetSpeed(std::numeric_limits<float>::max());
+    oneShot.Update(std::numeric_limits<float>::max());
+    CHECK(oneShot.IsFinished() && oneShot.GetFrameIndex() == 1 && oneShot.GetLoopCount() == 1);
+}
+
+// ENG-P1-005 (F06): copies and moves of a running state machine own their
+// clips and keep the playback cursor. Run under ASan, the uses after the
+// original is destroyed would report a dangling clip.
+ENGINE_TEST(gameplay, animation_state_machine_copies_own_their_clips) {
+    using Machine = Animation::AnimationStateMachine;
+    Animation::AnimationClip looping{"loop", {{{}, 1.0f}, {{}, 1.0f}}, true};
+    Machine copy;
+    Machine assigned;
+    {
+        Machine original;
+        original.Start(original.AddState("s", looping));
+        original.Update(1.25f);
+        Machine local(original); // the audit probe: copy while running
+        CHECK(local.GetAnimator().GetClip() != original.GetAnimator().GetClip());
+        CHECK(local.GetAnimator().GetFrameIndex() == original.GetAnimator().GetFrameIndex());
+        CHECK(local.GetAnimator().GetFrameTime() == original.GetAnimator().GetFrameTime());
+        CHECK(local.GetAnimator().GetLoopCount() == original.GetAnimator().GetLoopCount());
+        copy = local;
+        assigned = original;
+        CHECK(assigned.GetAnimator().GetClip() != original.GetAnimator().GetClip());
+        const Machine &alias = assigned;
+        assigned = alias; // self-assignment keeps a valid binding
+        CHECK(assigned.GetFrame() == &assigned.GetAnimator().GetClip()->frames[1]);
+    } // original and local are destroyed here
+    REQUIRE(copy.GetFrame() != nullptr);
+    CHECK(copy.GetAnimator().GetFrameIndex() == 1);
+    CHECK(copy.GetFrame() == &copy.GetAnimator().GetClip()->frames[1]);
+    copy.Update(1.0f);
+    CHECK(copy.GetAnimator().GetFrameIndex() == 0 && copy.GetAnimator().GetLoopCount() == 1);
+    assigned.Update(0.75f);
+    CHECK(assigned.GetAnimator().GetFrameIndex() == 0);
+
+    Machine moved(std::move(copy));
+    CHECK(moved.GetFrame() == &moved.GetAnimator().GetClip()->frames[0]);
+    CHECK(copy.GetFrame() == nullptr && copy.GetCurrentState() == Machine::kNoState);
+    CHECK(copy.GetStateCount() == 0);
+    Machine target;
+    target = std::move(moved);
+    CHECK(target.GetFrame() == &target.GetAnimator().GetClip()->frames[0]);
+    CHECK(moved.GetFrame() == nullptr);
+    target.Update(1.0f);
+    CHECK(target.GetAnimator().GetFrameIndex() == 1);
+    // A copied machine that never started has no clip.
+    Machine idle;
+    idle.AddState("idle", looping);
+    const Machine idleCopy(idle);
+    CHECK(idleCopy.GetFrame() == nullptr && idleCopy.GetStateCount() == 1);
 }
 
 ENGINE_TEST(gameplay, animation_state_machine_conditions_triggers_and_finish) {
@@ -740,6 +933,169 @@ ENGINE_TEST(gameplay, interrupted_save_preserves_previous_file) {
     CHECK(Slurp(directory / "nested" / "slot1.save.bak") == original);
     CHECK(!std::filesystem::exists(directory / "nested" / "slot1.save.tmp"));
     Engine::Testing::ResetAtomicWriteFailure();
+    std::filesystem::remove_all(directory);
+}
+
+// ENG-P0-002 (F01): the audit's combined sequence. A corrupt primary is
+// recovered from the backup, then the next write is interrupted after the
+// backup step. The previous implementation copied the corrupt primary over the
+// only good backup and both generations became unreadable.
+ENGINE_TEST(gameplay, save_recovery_then_interrupted_write_keeps_a_generation) {
+    const auto directory = TempDirectory("f01");
+    const auto path = directory / "slot.json";
+    std::string error;
+    Gameplay::SaveData a;
+    a.SetInt("n", 1);
+    Gameplay::SaveData b;
+    b.SetInt("n", 2);
+    REQUIRE(Gameplay::SaveFile::Write(path, a, error));
+    REQUIRE(Gameplay::SaveFile::Write(path, b, error));
+    Spit(path, "broken");
+    Gameplay::SaveData recovered;
+    auto result = Gameplay::SaveFile::Read(path, recovered);
+    REQUIRE(result.Ok() && result.fromBackup && recovered == a);
+
+    for (const int stage : {0, 1, 2, 3, 4}) {
+        for (const bool crash : {false, true}) {
+            Engine::Testing::FailNextAtomicWrite(stage, crash);
+            const bool written = Gameplay::SaveFile::Write(path, recovered, error);
+            Engine::Testing::ResetAtomicWriteFailure();
+            // Stage 2 (backup staged) is reached only when the primary is a valid
+            // generation worth rotating; every other stage always fails the write.
+            CHECK(stage == 2 || !written);
+            Gameplay::SaveData reopened;
+            result = Gameplay::SaveFile::Read(path, reopened);
+            CHECK(result.Ok());
+            CHECK(reopened == a);
+        }
+    }
+    REQUIRE(Gameplay::SaveFile::Write(path, recovered, error));
+    Gameplay::SaveData reopened;
+    result = Gameplay::SaveFile::Read(path, reopened);
+    CHECK(result.Ok() && !result.fromBackup && reopened == a);
+    // The corrupt primary never became the backup: the backup still holds `a`.
+    CHECK(Gameplay::SaveFile::Read(directory / "slot.json.bak", reopened).Ok() && reopened == a);
+    std::filesystem::remove_all(directory);
+}
+
+// ENG-P0-002: every initial state (missing, valid, valid with backup, recovered
+// from backup, backup only, corrupt with no backup) crossed with every fault
+// stage, with and without a simulated crash, then a second faulted write after
+// the first fault. After each fault the slot is reopened: it must yield the
+// previous readable generation or the new one, and a later clean write must
+// succeed and read back exactly.
+ENGINE_TEST(gameplay, save_fault_matrix_always_leaves_a_valid_generation) {
+    enum class Initial { Missing, Valid, ValidWithBackup, Recovered, BackupOnly, CorruptOnly };
+    struct Fault {
+        int stage;
+        bool crash;
+    };
+    const Fault faults[] = {{-1, false}, {0, false}, {0, true},  {1, false}, {1, true},
+                            {2, false},  {2, true},  {3, false}, {3, true},  {4, false}};
+    const Fault followUps[] = {{-1, false}, {1, true}, {2, true}, {3, false}};
+    Gameplay::SaveData g0;
+    g0.SetInt("generation", 0);
+    Gameplay::SaveData g1;
+    g1.SetInt("generation", 1);
+    Gameplay::SaveData g2;
+    g2.SetInt("generation", 2);
+    g2.SetString("note", "new");
+    Gameplay::SaveData g3;
+    g3.SetInt("generation", 3);
+
+    int scenario = 0;
+    for (const Initial initial : {Initial::Missing, Initial::Valid, Initial::ValidWithBackup,
+                                  Initial::Recovered, Initial::BackupOnly, Initial::CorruptOnly}) {
+        for (const Fault &first : faults) {
+            for (const Fault &second : followUps) {
+                const auto directory =
+                    TempDirectory(("matrix" + std::to_string(scenario++)).c_str());
+                const auto path = directory / "slot.save";
+                std::string error;
+                switch (initial) {
+                case Initial::Missing:
+                    break;
+                case Initial::Valid:
+                    REQUIRE(Gameplay::SaveFile::Write(path, g1, error));
+                    break;
+                case Initial::ValidWithBackup:
+                    REQUIRE(Gameplay::SaveFile::Write(path, g0, error));
+                    REQUIRE(Gameplay::SaveFile::Write(path, g1, error));
+                    break;
+                case Initial::Recovered:
+                    REQUIRE(Gameplay::SaveFile::Write(path, g0, error));
+                    REQUIRE(Gameplay::SaveFile::Write(path, g1, error));
+                    Spit(path, Slurp(path).substr(0, 25));
+                    break;
+                case Initial::BackupOnly:
+                    REQUIRE(Gameplay::SaveFile::Write(path, g0, error));
+                    REQUIRE(Gameplay::SaveFile::Write(path, g1, error));
+                    std::filesystem::remove(path);
+                    break;
+                case Initial::CorruptOnly:
+                    Spit(path, "{\"format\":");
+                    break;
+                }
+                Gameplay::SaveData before;
+                const bool hadGeneration = Gameplay::SaveFile::Read(path, before).Ok();
+
+                for (const Fault &fault : {first, second}) {
+                    Gameplay::SaveData primary;
+                    std::string parseError;
+                    const bool rotates =
+                        std::filesystem::exists(path) &&
+                        Gameplay::SaveFile::Parse(Slurp(path), primary, parseError) ==
+                            Gameplay::SaveStatus::Ok;
+                    Engine::Testing::FailNextAtomicWrite(fault.stage, fault.crash);
+                    const bool written = Gameplay::SaveFile::Write(path, g2, error);
+                    Engine::Testing::ResetAtomicWriteFailure();
+                    // The backup-staging stage exists only when a valid primary rotates.
+                    const bool reached = fault.stage >= 0 && (fault.stage != 2 || rotates);
+                    CHECK(written == !reached);
+                    Gameplay::SaveData reopened;
+                    const auto result = Gameplay::SaveFile::Read(path, reopened);
+                    if (written || (reached && fault.stage == 4)) {
+                        // Stage 4 fails after the rename: the new data is in place.
+                        CHECK(result.Ok() && !result.fromBackup && reopened == g2);
+                    } else if (hadGeneration) {
+                        CHECK(result.Ok());
+                        CHECK(reopened == before || reopened == g2);
+                    }
+                    if (result.Ok()) {
+                        before = reopened;
+                    }
+                }
+                REQUIRE(Gameplay::SaveFile::Write(path, g3, error));
+                Gameplay::SaveData last;
+                const auto result = Gameplay::SaveFile::Read(path, last);
+                CHECK(result.Ok() && !result.fromBackup && last == g3);
+                std::filesystem::remove_all(directory);
+            }
+        }
+    }
+}
+
+// ENG-P0-002: a primary written by a newer version is never replaced, and the
+// refusal happens before any file is written.
+ENGINE_TEST(gameplay, save_refuses_to_replace_a_newer_primary) {
+    const auto directory = TempDirectory("newer");
+    const auto path = directory / "slot.save";
+    Gameplay::SaveData data;
+    data.SetInt("level", 1);
+    std::string newer = Gameplay::SaveFile::Serialize(data);
+    newer.replace(newer.find("\"version\": 1"), 12, "\"version\": 9");
+    Spit(path, newer);
+    std::string error;
+    CHECK(!Gameplay::SaveFile::Write(path, data, error));
+    CHECK(error.find("refusing") != std::string::npos);
+    CHECK(Slurp(path) == newer);
+    CHECK(!std::filesystem::exists(directory / "slot.save.tmp"));
+    CHECK(!std::filesystem::exists(directory / "slot.save.bak"));
+    // Generic atomic writes (bindings, recordings) have no format to check and
+    // still replace the file, keeping the previous bytes as the backup.
+    CHECK(Gameplay::WriteFileAtomic(path, "plain", error));
+    CHECK(Slurp(path) == "plain");
+    CHECK(Slurp(directory / "slot.save.bak") == newer);
     std::filesystem::remove_all(directory);
 }
 

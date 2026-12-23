@@ -127,7 +127,7 @@ void Areas() {
     NavMesh nav(c);
     auto g = Ground(-4, -4, 36, 36);
     AreaVolume road;
-    road.polygon = {{10, 8}, {10, 24}, {22, 24}, {22, 8}};
+    road.polygon = decltype(road.polygon){{10, 8}, {10, 24}, {22, 24}, {22, 8}};
     road.area = 3;
     g.areaVolumes.push_back(road);
     CHECK(nav.AddTile(Build(c, {0, 0}, g)));
@@ -219,8 +219,8 @@ void Malformed() {
     const auto outside = BuildTile(c, {5, 5}, g);
     CHECK(outside.empty && !outside.tile);
     auto steep = TileGeometry{};
-    steep.vertices = {{0, 0, 0}, {0, 30, 32}, {32, 30, 32}, {32, 0, 0}};
-    steep.indices = {0, 1, 2, 0, 2, 3};
+    steep.vertices = decltype(steep.vertices){{0, 0, 0}, {0, 30, 32}, {32, 30, 32}, {32, 0, 0}};
+    steep.indices = decltype(steep.indices){0, 1, 2, 0, 2, 3};
     CHECK(BuildTile(c, {0, 0}, steep).empty);
     NavMeshConfig invalid = c;
     invalid.cellSize = .3f; // 32 / 0.3 is not an integer cell count

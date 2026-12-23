@@ -30,6 +30,12 @@ option(ENGINE_ENABLE_INSTALL     "Generate install/export rules"           ON)
 # P19: Dear ImGui developer tools. Development-only: never installed, never
 # linked by the Engine library; shipping builds leave this OFF.
 option(ENGINE_BUILD_DEVUI        "Build the optional DevUI developer tools" OFF)
+# ENG-P0-001 (F09, #18): linking the C++ runtime statically into the shipped
+# samples is a packaging choice, not a build requirement. It needs the static
+# runtime archive (Fedora/RHEL: the libstdc++-static package), so it is off by
+# default and probed at configure time when requested.
+option(ENGINE_STATIC_CXX_RUNTIME
+    "Link libstdc++/libgcc statically into the sample games for relocatable Linux packages" OFF)
 
 # REL-001: static-library distribution only. Shared builds are intentionally
 # unsupported until symbol export policies exist; fail fast instead.
@@ -40,11 +46,59 @@ if(BUILD_SHARED_LIBS)
         "Re-configure with -DBUILD_SHARED_LIBS=OFF.")
 endif()
 
+if(ENGINE_STATIC_CXX_RUNTIME)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
+        message(FATAL_ERROR
+            "ENGINE_STATIC_CXX_RUNTIME=ON is supported only for Linux GCC/Clang builds "
+            "(compiler: ${CMAKE_CXX_COMPILER_ID}, system: ${CMAKE_SYSTEM_NAME}). "
+            "Re-configure with -DENGINE_STATIC_CXX_RUNTIME=OFF.")
+    endif()
+    if(ENGINE_ENABLE_SANITIZERS OR ENGINE_ENABLE_TSAN)
+        message(FATAL_ERROR
+            "ENGINE_STATIC_CXX_RUNTIME=ON is a packaging option and cannot be combined with "
+            "sanitizers, which require the shared C++ runtime.")
+    endif()
+    # Re-probe on every configure so installing the archive is picked up.
+    include(CheckCXXSourceCompiles)
+    unset(ENGINE_HAVE_STATIC_CXX_RUNTIME CACHE)
+    set(CMAKE_REQUIRED_LINK_OPTIONS -static-libstdc++ -static-libgcc)
+    set(CMAKE_REQUIRED_QUIET ON)
+    check_cxx_source_compiles([=[
+        #include <stdexcept>
+        #include <string>
+        int main(int argc, char **) {
+            try { if (argc > 99) throw std::runtime_error(std::string("x")); }
+            catch (const std::exception &) { return 1; }
+            return 0;
+        }
+    ]=] ENGINE_HAVE_STATIC_CXX_RUNTIME)
+    unset(CMAKE_REQUIRED_LINK_OPTIONS)
+    unset(CMAKE_REQUIRED_QUIET)
+    if(NOT ENGINE_HAVE_STATIC_CXX_RUNTIME)
+        message(FATAL_ERROR
+            "ENGINE_STATIC_CXX_RUNTIME=ON, but a test program could not be linked with "
+            "-static-libstdc++ -static-libgcc: the static C++ runtime archive (libstdc++.a) "
+            "is missing for ${CMAKE_CXX_COMPILER}.\n"
+            "  Fedora/RHEL/CentOS: sudo dnf install libstdc++-static\n"
+            "  Debian/Ubuntu: install the g++/libstdc++-dev package matching the compiler\n"
+            "  Arch: the gcc package provides it\n"
+            "Or re-configure with -DENGINE_STATIC_CXX_RUNTIME=OFF (the default) to link the "
+            "system C++ runtime; see docs/getting-started.md.")
+    endif()
+    message(STATUS "Sample games link the C++ runtime statically (ENGINE_STATIC_CXX_RUNTIME)")
+endif()
+
 # ---------------------------------------------------------------------------
 # Dependencies (all fail at configure time with the missing package named)
 # ---------------------------------------------------------------------------
 find_package(Threads REQUIRED)
 find_package(OpenGL REQUIRED)
+# ENG-P0-006: macOS marks the system OpenGL headers deprecated; GLFW's header
+# (used by the fake platform in tests) includes them. The engine loads GL
+# through glad, so the deprecation notice is not actionable here.
+if(APPLE)
+    add_compile_definitions(GL_SILENCE_DEPRECATION)
+endif()
 find_package(glfw3 3.3 REQUIRED)
 if(WIN32)
     # A GLFW DLL package (vcpkg x64-windows) exports GLFW_DLL, which declares
@@ -155,6 +209,10 @@ function(engine_apply_warnings target)
         endif()
     elseif(MSVC)
         target_compile_options(${target} PRIVATE /W4)
+        # ENG-P0-006: the CRT deprecates portable calls (getenv, _wfopen, ...)
+        # in favour of MSVC-only *_s variants (C4996). They are used single-
+        # threaded and immediately here, so the portable forms are kept.
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
         if(ENGINE_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)
         endif()
@@ -216,6 +274,7 @@ set(ENGINE_SOURCES
     src/Engine/Audio/AudioSystem.cpp
     src/Engine/Audio/AcousticOcclusion.cpp
     src/Engine/Assets/AssetManager.cpp
+    src/Engine/Assets/CheckedValue.cpp
     src/Engine/Assets/JsonAsset.cpp
     src/Engine/Core/Application.cpp
     src/Engine/Core/Log.cpp
@@ -313,6 +372,7 @@ if(ENGINE_BUILD_TESTS)
         src/Engine/Tests/TestMain.cpp
         src/Engine/Tests/AssetTest.cpp
         src/Engine/Tests/SceneTest.cpp
+        src/Engine/Tests/CameraTest.cpp
         src/Engine/Tests/GameplayTest.cpp
         src/Engine/Tests/IntegrationTest.cpp
         src/Engine/Tests/LinearAllocatorTest.cpp
@@ -378,6 +438,8 @@ if(ENGINE_BUILD_TESTS)
     # with LIBGL_ALWAYS_SOFTWARE=1; a machine without a display skips (77).
     add_executable(RenderTests tests/render/RenderTests.cpp)
     target_link_libraries(RenderTests PRIVATE Engine)
+    # ENG-P3-001: the state-hygiene checks query GL directly (test-only).
+    target_include_directories(RenderTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/include)
     engine_apply_warnings(RenderTests)
     engine_apply_sanitizers(RenderTests)
 
@@ -676,15 +738,15 @@ if(ENGINE_BUILD_SANDBOX)
     endif()
     engine_apply_warnings(Platformer2D)
     engine_apply_sanitizers(Platformer2D)
-    # P13 packaging: the game folder must run on other Linux machines, so the
-    # C++ runtime is linked statically (not with sanitizers) and non-system
-    # shared libraries are looked up in <exe>/lib (see scripts/package_sample.py).
+    # P13 packaging: non-system shared libraries are looked up in <exe>/lib.
+    # ENG-P0-001: the C++ runtime is linked statically only when
+    # ENGINE_STATIC_CXX_RUNTIME is ON (the `package` preset), after the
+    # configure-time link probe above.
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set_target_properties(Platformer2D PROPERTIES BUILD_RPATH "$ORIGIN/lib")
-        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT ENGINE_ENABLE_SANITIZERS
-           AND NOT ENGINE_ENABLE_TSAN)
-            target_link_options(Platformer2D PRIVATE -static-libstdc++ -static-libgcc)
-        endif()
+    endif()
+    if(ENGINE_STATIC_CXX_RUNTIME)
+        target_link_options(Platformer2D PRIVATE -static-libstdc++ -static-libgcc)
     endif()
     # Development builds resolve content exactly like a package: <exe>/assets.
     # A separate always-run target keeps the copy current even when the
@@ -715,10 +777,9 @@ if(ENGINE_BUILD_SANDBOX)
     engine_apply_sanitizers(Scene3D)
     if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set_target_properties(Scene3D PROPERTIES BUILD_RPATH "$ORIGIN/lib")
-        if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND NOT ENGINE_ENABLE_SANITIZERS
-           AND NOT ENGINE_ENABLE_TSAN)
-            target_link_options(Scene3D PRIVATE -static-libstdc++ -static-libgcc)
-        endif()
+    endif()
+    if(ENGINE_STATIC_CXX_RUNTIME)
+        target_link_options(Scene3D PRIVATE -static-libstdc++ -static-libgcc)
     endif()
     add_custom_target(Scene3DContent ALL
         COMMAND ${CMAKE_COMMAND} -E copy_directory
@@ -913,6 +974,12 @@ if(ENGINE_BUILD_SANDBOX)
     target_link_libraries(OpenWorld PRIVATE OpenWorldCore)
     engine_apply_warnings(OpenWorld)
     engine_apply_sanitizers(OpenWorld)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set_target_properties(OpenWorld PROPERTIES BUILD_RPATH "$ORIGIN/lib")
+    endif()
+    if(ENGINE_STATIC_CXX_RUNTIME)
+        target_link_options(OpenWorld PRIVATE -static-libstdc++ -static-libgcc)
+    endif()
     add_custom_target(OpenWorldContent ALL
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/samples/OpenWorld/assets

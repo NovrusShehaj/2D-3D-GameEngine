@@ -18,12 +18,26 @@
 
 namespace Engine::Scene {
 
+class SceneSerializer;
+
+// ENG-P1-001 (F02) lifetime domains: each Scene has a world id that is unique
+// in the process and replaced by Clear(); see Entity.hpp. A destroyed slot is
+// reused with the next generation, and a slot whose generation would wrap is
+// retired for good instead of reusing a generation an old handle may hold.
+// Creating entities and adding components reserve storage before publishing,
+// so an allocation failure leaves the scene and every existing handle intact,
+// and DestroyEntity never allocates.
 class Scene {
   public:
     using System = std::function<void(Scene &, float)>;
     enum class SystemPhase { FixedUpdate, Update };
 
-    Scene() = default;
+    // The largest generation a slot reaches before it is retired.
+    static constexpr std::uint32_t kMaxGeneration = 0xFFFFFFFFu;
+    // Slots per scene (handle indices are 1-based 32-bit values).
+    static constexpr std::size_t kMaxEntities = 0xFFFFFFFEu;
+
+    Scene();
     ~Scene() = default;
 
     Scene(const Scene &) = delete;
@@ -33,6 +47,8 @@ class Scene {
     bool DestroyEntity(Entity entity) noexcept;
     bool IsAlive(Entity entity) const noexcept;
     std::size_t GetEntityCount() const noexcept { return m_AliveCount; }
+    // The current world id (changes on Clear()); handles carry it.
+    std::uint32_t GetWorldId() const noexcept { return m_World; }
     std::vector<Entity> GetEntities() const;
 
     template <typename T> T &Add(Entity entity, T component) {
@@ -64,10 +80,20 @@ class Scene {
     // Reject stale parents/cycles. Removing a parent detaches its children.
     bool SetParent(Entity child, Entity parent);
     Mat4 GetWorldTransform(Entity entity) const;
+    // ENG-P1-002 (F04): systems run in insertion order. A system may add
+    // systems, clear them, or clear the scene while a phase is dispatching: the
+    // system lists are never modified mid-dispatch. Those edits are queued and
+    // applied when the dispatch returns (normally or by exception), so an
+    // added system first runs on the next dispatch and a cleared list stops
+    // running on the next dispatch. Calling FixedUpdate/Update from inside a
+    // system throws std::logic_error. AddSystem rejects an empty callable.
     void AddSystem(SystemPhase phase, System system);
     void ClearSystems() noexcept;
     void FixedUpdate(float deltaTime);
     void Update(float deltaTime);
+    std::size_t GetSystemCount(SystemPhase phase) const noexcept {
+        return phase == SystemPhase::FixedUpdate ? m_FixedSystems.size() : m_UpdateSystems.size();
+    }
 
     EventBus &GetEvents() noexcept { return m_Events; }
     const EventBus &GetEvents() const noexcept { return m_Events; }
@@ -76,9 +102,18 @@ class Scene {
     void Clear() noexcept;
 
   private:
+    friend class SceneSerializer;
+    friend struct SceneTestAccess; // test-only seam (generation wrap)
+
+    // ENG-P0-004: commit point for a fully validated staged scene. Exchanges
+    // entities and components with `staged`; systems and event subscriptions
+    // stay with their scene. Cannot fail.
+    void TakeContents(Scene &staged) noexcept;
+
     struct EntityRecord {
         std::uint32_t generation = 1;
         bool alive = false;
+        bool retired = false; // generation exhausted; the slot is never reused
     };
 
     template <typename T> ComponentPool<T> &Pool() {
@@ -111,6 +146,7 @@ class Scene {
     std::vector<EntityRecord> m_Entities;
     std::vector<std::uint32_t> m_Free;
     std::size_t m_AliveCount = 0;
+    std::uint32_t m_World = 0;
 
     ComponentPool<Transform3D> m_Transforms3D;
     ComponentPool<Hierarchy> m_Hierarchies;
@@ -120,8 +156,14 @@ class Scene {
     ComponentPool<Camera> m_Cameras;
     ComponentPool<Tag> m_Tags;
 
+    void Dispatch(std::vector<System> &systems, float deltaTime);
+    void ApplyPendingSystems();
+
     std::vector<System> m_FixedSystems;
     std::vector<System> m_UpdateSystems;
+    std::vector<std::pair<SystemPhase, System>> m_PendingSystems;
+    bool m_Dispatching = false;
+    bool m_ClearSystemsPending = false;
     EventBus m_Events;
 };
 

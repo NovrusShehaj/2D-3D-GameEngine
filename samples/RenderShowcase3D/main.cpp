@@ -61,7 +61,7 @@ class Demo final : public Application {
                 v.normal = {0, 1, 0};
                 mesh.bounds.Include(v.position);
             }
-            mesh.indices = {0, 1, 2, 0, 2, 3};
+            mesh.indices = decltype(mesh.indices){0, 1, 2, 0, 2, 3};
             floor.meshes.push_back(mesh);
             Render3D::Material material;
             material.baseColor = {.35f, .4f, .45f, 1};

@@ -9,7 +9,18 @@
 //    report IsFinished().
 //  * SpriteAnimator::Update(dt) may cross several frame boundaries in one call,
 //    so playback is frame-rate independent. dt must be finite and >= 0.
-//  * The state machine owns its clips. Update(dt) first evaluates transitions
+//    ENG-P1-005 (F06): whole loops of a looping clip are skipped from the
+//    playback phase (time since the start of the current loop), so one large
+//    update lands on the same frame as many small ones; the loop counter
+//    saturates at 0xFFFFFFFF instead of wrapping, and any finite dt (even with
+//    a large speed) is bounded work.
+//  * A SpriteAnimator does not own its clip: the clip must outlive it, and a
+//    copied animator refers to the same clip.
+//  * The state machine owns its clips. Copying or moving a state machine
+//    (ENG-P1-005) gives the destination its own clips and rebinds its animator
+//    to them with the playback cursor (frame, time, loops, speed) preserved;
+//    a moved-from machine is left empty with no current state.
+//  * Update(dt) first evaluates transitions
 //    (at most one per call): "any state" transitions are checked before those
 //    of the current state, each list in insertion order, and the first
 //    transition whose conditions all hold fires. A transition with
@@ -64,6 +75,9 @@ class SpriteAnimator {
     std::uint32_t GetLoopCount() const noexcept { return m_Loops; }
 
   private:
+    friend class AnimationStateMachine;
+    void AddLoops(double loops) noexcept;
+
     const AnimationClip *m_Clip = nullptr;
     std::size_t m_Frame = 0;
     float m_FrameTime = 0.0f;
@@ -79,6 +93,13 @@ class AnimationStateMachine {
     static constexpr StateId kNoState = 0xFFFFFFFEu;
 
     enum class Compare { Equal, NotEqual, Greater, GreaterEqual, Less, LessEqual, Triggered };
+
+    AnimationStateMachine() = default;
+    ~AnimationStateMachine() = default;
+    AnimationStateMachine(const AnimationStateMachine &other);
+    AnimationStateMachine &operator=(const AnimationStateMachine &other);
+    AnimationStateMachine(AnimationStateMachine &&other);
+    AnimationStateMachine &operator=(AnimationStateMachine &&other) noexcept;
 
     struct Condition {
         std::string parameter;
@@ -128,6 +149,9 @@ class AnimationStateMachine {
     };
 
     bool Matches(const Transition &transition) const noexcept;
+    // Points the animator at this machine's own clip for m_Current.
+    void RebindAnimator() noexcept;
+    void ResetToEmpty() noexcept;
     Parameter *FindParameter(std::string_view name) noexcept;
     const Parameter *FindParameter(std::string_view name) const noexcept;
     void Enter(StateId state);

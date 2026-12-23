@@ -16,6 +16,19 @@ On Fedora:
 sudo dnf install -y glfw-devel mesa-libGL-devel clang-tools-extra
 ```
 
+### Static C++ runtime (packaging only)
+
+`ENGINE_STATIC_CXX_RUNTIME` (default `OFF`; `ON` in the `package` preset) links
+`libstdc++`/`libgcc` statically into the sample games (`Platformer2D`, `Scene3D`,
+`OpenWorld`) for relocatable Linux packages. It is supported only for Linux
+GCC/Clang builds without sanitizers, and configure runs a test link first:
+without the static archive it fails with the package to install (Fedora/RHEL:
+`sudo dnf install libstdc++-static`; Debian/Ubuntu ship it with `g++`). Debug,
+Release, sanitizer and consumer builds never need it (issue #18).
+`scripts/package_sample.py --runtime build|static|system` (also accepted by the
+`package_platformer.py` alias) states the linkage being packaged and verifies it
+with `ldd`.
+
 From the repository root, using the presets (no extra flags when dependencies are installed system-wide):
 
 ```sh
@@ -117,8 +130,8 @@ enables a debug context when `Config::diagnostics` is set, and routes the
 content-scale events. `Application` drains them each frame and delivers them
 through `OnWindowEvent()`; focus loss has already reset input synchronously.
 Code that owns a `Window` directly may call `TakeEvents()` itself. Linux is
-verified locally; Windows and macOS CI jobs and the per-OS manual checklist are
-pending.
+verified locally; the Windows job and the per-OS manual checklist are pending
+(macOS is unsupported, ADR 0012).
 
 ## Render device
 
@@ -261,18 +274,66 @@ python3 scripts/local_sandbox_gate.py --config Release --smoke-frames 120
 
 The script configures with tests and samples enabled, builds `StreamingPolicyTests`, `StreamingTests`, `AITests`, `OpenWorldSandboxTests` and `OpenWorld` with warnings as errors, and runs the four display-independent CTest entries (`streaming-policy`, `world-streaming`, `ai`, `openworld-traversal`). It uses a fresh directory under `build/` unless `--build-dir` is given, keeps `streaming-sandbox.xml` for evidence, and accepts `--cmake`/`--vcpkg-root` when those tools are not on PATH. On Windows it needs VS 2022 and vcpkg GLFW for x64-windows; `--smoke-frames N` additionally runs the real-OpenGL OpenWorld autopilot with strict budgets and resource checks. Windows Smart App Control or an Application Control policy can refuse newly built unsigned test executables (`BAD_COMMAND` / `Not Run` in CTest), which is an OS policy rather than a test failure.
 
-CI defines six job families:
+CI defines these job families:
 
-- `linux (Debug|Release|Sanitize)`: GCC with `ENGINE_WARNINGS_AS_ERRORS=ON`, the unit suite, and the negative runner controls. Release also runs five benchmarks, installs and relocates the package consumer, runs the installed-header seam check, builds and tests the source archive, and uploads the benchmark CSVs as the `foundation-benchmark-csv` artifact.
+- `linux (Debug|Release|Sanitize)`: GCC with `ENGINE_WARNINGS_AS_ERRORS=ON`, the unit suite run twice, and the negative runner controls. Release also runs five benchmarks, installs and relocates the package consumer, runs the installed-header seam check, builds and tests the source archive, and uploads the benchmark CSVs as the `foundation-benchmark-csv` artifact.
 - `clang (Debug|Sanitize)`: the same unit suite with Clang and `-Werror`.
 - `windows (MSVC Debug)`: vcpkg GLFW, CMake/Visual Studio Debug, and the unit label.
-- `macos (AppleClang Debug)`: Homebrew GLFW, CMake Debug, and the unit label.
 - `format`: one dedicated clang-format 18 gate.
-- `graphics`: the real-platform lifecycle test, the software-rendered triangle/textured-quad image tests, the 2D sprite/tilemap/text/reference-image tests, and the 120-frame Sandbox smoke plus screenshot under Xvfb. `LIBGL_ALWAYS_SOFTWARE=1` selects Mesa llvmpipe.
+- `graphics`: the real-platform lifecycle test (including the GPU-ownership cycles), the software-rendered image and GL-state tests, the 2D sprite/tilemap/text/reference-image tests, and the 120-frame Sandbox smoke plus screenshot under Xvfb. `LIBGL_ALWAYS_SOFTWARE=1` selects Mesa llvmpipe.
+- `platformer slice`: the recorded playthrough, real-binary replay, tutorial checks, a 30-minute simulated soak, a frame-time capture, and a static-runtime package verified from a fresh directory.
+- `3D slice (Release, Mesa)`: Lantern Yard playthrough and replay, 3D tutorial checks, simulated soak, frame-time capture, and package verification.
+- `P23-P25 sandbox (Release, Mesa)`: vehicles, navigation, AI, IK, advanced rendering/audio and OpenWorld traversal, baselines, and package verification.
+- `devui (developer build, Mesa)`: all tests including DevUI, hot reload and graphics, plus the positive control that ImGui stays out of the engine library.
+- `whole suite (ThreadSanitizer)`: every instrumented engine and developer test, including real graphics, jobs, Lua, streaming and audio.
+- `3D import and images (ASan+UBSan, Mesa)`: the glTF corpus, physics3d, animation3d and audio tests under sanitizers.
+- `world streaming (two-hour soak)`: manual-dispatch residency soak.
+- `fedora 43 (clean, no static runtime archive)`: issue #18 as a regression. A clean `fedora:43` container without `libstdc++-static` builds and tests Release with `-Werror`; the `package` preset must fail at configure there and succeed after the archive is installed.
+- `graphics (designated GL host)`: optional, see below.
 
-CI runs on every pull request and on pushes to `main`. Activation requires a working Actions billing/plan for this private repository (Q2); the workflow itself does not weaken any P00 check. Local evidence is retained under `.agents/evidence/`. CI dependency installation occurs only on disposable GitHub runners. Virtual graphics is not physical GPU/controller coverage. Failures and unavailable graphics infrastructure must stay visible.
+### CI gates
 
-Once activated, `main` is protected with a pull request requirement, strict required checks for the jobs above, and no force pushes or deletions. This is a single-maintainer project (Q8), so the human-review requirement uses the roadmap's documented substitute: a self-review against the PR checklist with a 24-hour cooling period, recorded in the PR. Add a second reviewer to the rule when one exists.
+ENG-P0-006: every job that runs CTest writes JUnit (`ctest --output-junit`) and runs `scripts/ci_summary.py`, which publishes the job label, commit SHA, host, configuration from `CMakeCache.txt` (compiler, build type, sanitizer/static-runtime/warning options) and the actual passed/failed/skipped/total counts to the job summary and a JSON evidence artifact. It fails the job on any failed test, on fewer tests than the job's minimum (an empty selection), on any skipped test in the `graphics`, `platformer`, `scene3d` and designated jobs (required graphics must really run), and on any non-empty ASan/UBSan/LSan/TSan log (sanitizer jobs set `log_path` and upload the logs). Unit suites run twice in each job (`--repeat until-fail:2`). Locally:
+
+```sh
+ctest --test-dir build/debug -L unit --output-junit "$PWD/build/debug/unit.xml"
+python3 scripts/ci_summary.py --label local-debug --build-dir build/debug \
+  --junit build/debug/unit.xml --min-tests 6
+```
+
+A release candidate needs two complete green runs of this workflow on the same commit, plus the per-OS checks the CI cannot provide (physical GPU, audio device, controller). Supported platforms are Linux and Windows; macOS is unsupported for now and has no job ([ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)).
+
+#### Local gate (reproducing the workflow locally)
+
+`scripts/ci_local.py` runs the workflow's jobs locally as an additional gate (ADR 0012). It reads `.github/workflows/ci.yml` and runs each job on a fresh clone of the commit under GitHub's step rules (shells, `GITHUB_ENV`, job env, skipping after a failure, `if: always()`, matrix conditions, timeouts): the Linux jobs in podman (or docker) containers of `scripts/ci_local.Containerfile` (digest-pinned Ubuntu 24.04 plus the hosted runner's preinstalled tools, built on first use) and `fedora:43`; the Windows job directly on a Windows host; the designated-GPU job directly on the host when `ENGINE_GL_RUNNER` is passed. Commit first: uncommitted changes are not tested.
+
+```sh
+python3 scripts/ci_local.py --self-test                    # check the runner's step rules
+python3 scripts/ci_local.py --out build/ci-local/run-1    # Linux jobs, on the Linux reference machine
+python3 scripts/ci_local.py --out build/ci-local/gpu-1 --only "graphics (designated GL host)" \
+  --var 'ENGINE_GL_RUNNER=["self-hosted","linux","gl"]'    # same machine: real GPU and display
+```
+
+On the Windows reference machine (Visual Studio 2022 with the C++ workload; vcpkg, CMake, PowerShell 7 (`pwsh`), git and Python 3 with PyYAML on `PATH`; `VCPKG_INSTALLATION_ROOT` set to the vcpkg root, as on GitHub's Windows runners) the same command runs the Windows job:
+
+```powershell
+python scripts/ci_local.py --out build/ci-local/windows-1
+```
+
+Each run writes `results.json` (commit, host, runner image ID, every step's outcome), one log per job, the `ci_summary.py` summaries and the uploaded artifacts, and exits non-zero if any job failed. A release candidate needs two complete green runs of every applicable job (Linux jobs, Windows job, designated-GPU job) on the candidate commit, committed as evidence under `.agents/evidence/`; every other pull request needs one green run of the Linux jobs on its head. Hosted runs remain the primary gate; the local runner reproduces them for review and offline evidence.
+
+Runner trust: every job above uses GitHub-hosted runners. A real-GPU host can be designated by setting the repository variable `ENGINE_GL_RUNNER` to its runner labels as JSON (for example `["self-hosted","linux","gl"]`); the `designated-graphics` job then runs the graphics label there and requires zero skips. That job never runs for pull requests from forks, so unreviewed code cannot reach the trusted machine; keep "Require approval for all outside collaborators" enabled for workflows as well.
+
+CI runs on every pull request, on pushes to `main`, and on manual dispatch. Hosted
+runs use GitHub-hosted runners; ADR 0012 records the platform support matrix
+and the CI decisions, and `scripts/ci_local.py` above can reproduce the Linux
+and Windows jobs locally. The workflow itself does not weaken any check. Local
+evidence is retained under `.agents/evidence/`. CI dependency installation
+occurs only on disposable GitHub runners and containers. Virtual graphics is
+not physical GPU/controller coverage. Failures and unavailable graphics
+infrastructure must stay visible.
+
+`main` is protected with a pull request requirement, strict required checks for the jobs above, and no force pushes or deletions. This is a single-maintainer project (Q8), so the human-review requirement uses the roadmap's documented substitute: a self-review against the PR checklist with a 24-hour cooling period, recorded in the PR. Add a second reviewer to the rule when one exists.
 
 ## Consumers and source package
 

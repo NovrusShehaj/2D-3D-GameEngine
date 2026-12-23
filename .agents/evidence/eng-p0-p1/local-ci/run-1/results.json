@@ -1,0 +1,514 @@
+[
+  {
+    "job": "platformer slice (Release, Mesa)",
+    "slug": "platformer-slice-release-mesa",
+    "status": "success",
+    "exit": 0,
+    "minutes": 5.5,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Dependencies"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Configure and build"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Playthrough, real-binary replay, tutorial (must run, never skip)"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      },
+      {
+        "idx": 6,
+        "outcome": "success",
+        "name": "30-minute simulated soak (fake platform)"
+      },
+      {
+        "idx": 7,
+        "outcome": "success",
+        "name": "Frame-time capture (software renderer; not a reference machine)"
+      },
+      {
+        "idx": 8,
+        "outcome": "success",
+        "name": "Package (static C++ runtime) and verify from a fresh directory"
+      }
+    ],
+    "uploads": [
+      "lumen-leap-linux: 9 files"
+    ],
+    "log": "logs/platformer-slice-release-mesa.log"
+  },
+  {
+    "job": "fedora 43 (clean, no static runtime archive)",
+    "slug": "fedora-43-clean-no-static-runtime-archive",
+    "status": "success",
+    "exit": 0,
+    "minutes": 3.0,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "docker.io/library/fedora:43",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Dependencies (deliberately without libstdc++-static)"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Default Release build and unit tests (twice)"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Static runtime without the archive fails at configure"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Static runtime with the archive"
+      }
+    ],
+    "uploads": [
+      "evidence-fedora43: 3 files"
+    ],
+    "log": "logs/fedora-43-clean-no-static-runtime-archive.log"
+  },
+  {
+    "job": "linux (Debug)",
+    "slug": "linux-debug",
+    "status": "success",
+    "exit": 0,
+    "minutes": 2.1,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Sanitizer log location"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Dependencies"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Configure"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Build"
+      },
+      {
+        "idx": 6,
+        "outcome": "success",
+        "name": "Test (twice) and prove failure propagation"
+      },
+      {
+        "idx": 7,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      },
+      {
+        "idx": 8,
+        "outcome": "skipped",
+        "name": "Release benchmarks and package"
+      },
+      {
+        "idx": 9,
+        "outcome": "skipped",
+        "name": "Upload benchmark CSVs"
+      }
+    ],
+    "uploads": [
+      "evidence-Debug: 5 files"
+    ],
+    "log": "logs/linux-debug.log"
+  },
+  {
+    "job": "linux (Release)",
+    "slug": "linux-release",
+    "status": "success",
+    "exit": 0,
+    "minutes": 3.8,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Sanitizer log location"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Dependencies"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Configure"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Build"
+      },
+      {
+        "idx": 6,
+        "outcome": "success",
+        "name": "Test (twice) and prove failure propagation"
+      },
+      {
+        "idx": 7,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      },
+      {
+        "idx": 8,
+        "outcome": "success",
+        "name": "Release benchmarks and package"
+      }
+    ],
+    "uploads": [
+      "foundation-benchmark-csv: 5 files",
+      "evidence-Release: 11 files"
+    ],
+    "log": "logs/linux-release.log"
+  },
+  {
+    "job": "linux (Sanitize)",
+    "slug": "linux-sanitize",
+    "status": "success",
+    "exit": 0,
+    "minutes": 3.7,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Sanitizer log location"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Dependencies"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Configure"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Build"
+      },
+      {
+        "idx": 6,
+        "outcome": "success",
+        "name": "Test (twice) and prove failure propagation"
+      },
+      {
+        "idx": 7,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      },
+      {
+        "idx": 8,
+        "outcome": "skipped",
+        "name": "Release benchmarks and package"
+      },
+      {
+        "idx": 9,
+        "outcome": "skipped",
+        "name": "Upload benchmark CSVs"
+      }
+    ],
+    "uploads": [
+      "evidence-Sanitize: 5 files"
+    ],
+    "log": "logs/linux-sanitize.log"
+  },
+  {
+    "job": "clang (Debug)",
+    "slug": "clang-debug",
+    "status": "success",
+    "exit": 0,
+    "minutes": 1.5,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Sanitizer log location"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Dependencies"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Configure"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Build"
+      },
+      {
+        "idx": 6,
+        "outcome": "success",
+        "name": "Test (twice)"
+      },
+      {
+        "idx": 7,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      }
+    ],
+    "uploads": [
+      "evidence-clang-Debug: 5 files"
+    ],
+    "log": "logs/clang-debug.log"
+  },
+  {
+    "job": "clang (Sanitize)",
+    "slug": "clang-sanitize",
+    "status": "success",
+    "exit": 0,
+    "minutes": 13.2,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Sanitizer log location"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Dependencies"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Configure"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Build"
+      },
+      {
+        "idx": 6,
+        "outcome": "success",
+        "name": "Test (twice)"
+      },
+      {
+        "idx": 7,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      }
+    ],
+    "uploads": [
+      "evidence-clang-Sanitize: 5 files"
+    ],
+    "log": "logs/clang-sanitize.log"
+  },
+  {
+    "job": "graphics",
+    "slug": "graphics",
+    "status": "success",
+    "exit": 0,
+    "minutes": 2.3,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Dependencies"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Configure"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Build"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Graphics tests under Xvfb (must run, never skip)"
+      },
+      {
+        "idx": 6,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      },
+      {
+        "idx": 7,
+        "outcome": "success",
+        "name": "Virtual display smoke (does not certify physical hardware)"
+      }
+    ],
+    "uploads": [
+      "evidence-graphics: 6 files"
+    ],
+    "log": "logs/graphics.log"
+  },
+  {
+    "job": "audio (ThreadSanitizer)",
+    "slug": "audio-threadsanitizer",
+    "status": "success",
+    "exit": 0,
+    "minutes": 0.9,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Sanitizer log location"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Dependencies"
+      },
+      {
+        "idx": 4,
+        "outcome": "success",
+        "name": "Configure and build instrumented mixer and audio tests"
+      },
+      {
+        "idx": 5,
+        "outcome": "success",
+        "name": "Audio concurrency, decoding, lifecycle and mixing (twice)"
+      },
+      {
+        "idx": 6,
+        "outcome": "success",
+        "name": "Publish configuration, SHA and test counts"
+      }
+    ],
+    "uploads": [
+      "evidence-audio-tsan: 4 files"
+    ],
+    "log": "logs/audio-threadsanitizer.log"
+  },
+  {
+    "job": "format",
+    "slug": "format",
+    "status": "success",
+    "exit": 0,
+    "minutes": 0.4,
+    "commit": "a65cb35d3f91dd9cb8996d68359132fbba5d8f28",
+    "image": "localhost/ci-local/ubuntu-24.04-runner:latest",
+    "steps": [
+      {
+        "idx": 0,
+        "outcome": "success",
+        "name": "Runner image (ubuntu-24.04 stand-in) versions"
+      },
+      {
+        "idx": 2,
+        "outcome": "success",
+        "name": "Install clang-format 18.1.8"
+      },
+      {
+        "idx": 3,
+        "outcome": "success",
+        "name": "Format gate"
+      }
+    ],
+    "uploads": [],
+    "log": "logs/format.log"
+  },
+  {
+    "job": "windows (MSVC Debug)",
+    "slug": "windows-msvc-debug",
+    "status": "not run",
+    "reason": "runs-on windows-2022 cannot run on this Linux host"
+  },
+  {
+    "job": "macos (AppleClang Debug)",
+    "slug": "macos-appleclang-debug",
+    "status": "not run",
+    "reason": "runs-on macos-15 cannot run on this Linux host"
+  },
+  {
+    "job": "graphics (designated GL host)",
+    "slug": "graphics-designated-gl-host",
+    "status": "not run",
+    "reason": "job condition false (vars.ENGINE_GL_RUNNER is unset)"
+  }
+]

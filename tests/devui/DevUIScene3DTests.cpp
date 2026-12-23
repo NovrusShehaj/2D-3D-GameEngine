@@ -167,10 +167,25 @@ void Run() {
         EXPECT(reloader.Poll() == 1);
         EXPECT(reloads == 1);
         EXPECT(game.GetPuzzleCratePosition().x == editedX);
+        // A successful load replaces the definition's contents and world, so
+        // re-resolve the crate handle and select it again in the inspector.
+        crate = {};
+        EXPECT(CrateX(definition, &crate) == editedX);
+        EXPECT(crate.IsValid());
+        const int reloadedIndex = static_cast<int>(crate.index);
+        const std::string reloadedLabel = "crate #" + std::to_string(crate.index);
+        const auto reloadedRow =
+            h.Find(IdInScope(list, reloadedIndex, reloadedLabel.c_str()), list->Pos.x + 20.0f,
+                   list->Pos.x + 20.0f, list->Pos.y, list->Pos.y + list->Size.y, 2.0f);
+        EXPECT(reloadedRow.has_value());
+        if (!reloadedRow) {
+            return;
+        }
+        h.Click(*reloadedRow);
 
         // 5. An unloadable edit (unknown kind) is refused and the file is kept.
         const auto tagField =
-            h.Find(IdInScope(components, index, "tag"), components->Pos.x + 30.0f,
+            h.Find(IdInScope(components, reloadedIndex, "tag"), components->Pos.x + 30.0f,
                    components->Pos.x + 30.0f, components->Pos.y, components->Pos.y + 60.0f, 2.0f);
         EXPECT(tagField.has_value());
         if (tagField) {

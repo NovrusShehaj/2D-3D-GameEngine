@@ -1,4 +1,6 @@
 #include "Engine/Core/Application.hpp"
+#include "Engine/Input/ActionMap.hpp"
+#include "Engine/Input/Keyboard.hpp"
 #include "Engine/Memory/Memory.hpp"
 #include "Engine/Testing/TestSeams.hpp"
 #include "FakePlatform.hpp"
@@ -237,6 +239,217 @@ ENGINE_TEST(application, invalid_timing_config_is_rejected) {
     CHECK(!Engine::Memory::IsInitialized());
 }
 
+// ---------------------------------------------------------------------------
+// ENG-P1-008 (F11/F12): tick accounting and input edges across idle frames
+// ---------------------------------------------------------------------------
+
+namespace {
+struct TickApp final : Engine::Application {
+    explicit TickApp(const Engine::Config &c, int frames) : Application(c), m_Frames(frames) {}
+    std::vector<int> perFrame;
+    int ticksThisFrame = 0;
+    void ProcessInput(float) override { ticksThisFrame = 0; }
+    void FixedUpdate(float) override { ++ticksThisFrame; }
+    void Update(float) override {
+        perFrame.push_back(ticksThisFrame);
+        if (static_cast<int>(perFrame.size()) >= m_Frames) {
+            Close();
+        }
+    }
+    int m_Frames;
+};
+} // namespace
+
+ENGINE_TEST(application, exact_boundaries_run_one_step_per_frame) {
+    // Frames of exactly one step must run exactly one step each. Repeated
+    // subtraction used to defer a step whenever the summed deltas rounded
+    // just below the boundary, giving 0/2 alternation.
+    for (const double rate : {30.0, 50.0, 60.0, 144.0, 240.0}) {
+        Fake::Reset();
+        Engine::Config config;
+        config.fixedUpdateRate = rate;
+        Fake::step = 1.0 / rate;
+        TickApp app(config, 2000);
+        app.Run();
+        REQUIRE(app.perFrame.size() == 2000);
+        int wrong = 0;
+        for (const int ticks : app.perFrame) {
+            wrong += ticks == 1 ? 0 : 1;
+        }
+        CHECK(wrong == 0);
+        CHECK(app.GetFrameTiming().fixedSteps == 2000);
+        CHECK(app.GetFrameTiming().droppedSteps == 0);
+    }
+}
+
+ENGINE_TEST(application, zero_and_many_steps_per_frame_keep_the_total) {
+    // A third of a step per frame: two empty frames, then one step.
+    Fake::Reset();
+    Engine::Config config;
+    config.fixedUpdateRate = 60.0;
+    Fake::step = 1.0 / 180.0;
+    {
+        TickApp slow(config, 900);
+        slow.Run();
+        int total = 0;
+        int zeros = 0;
+        for (const int ticks : slow.perFrame) {
+            total += ticks;
+            zeros += ticks == 0 ? 1 : 0;
+            CHECK(ticks == 0 || ticks == 1);
+        }
+        CHECK(total == 300 && zeros == 600);
+    }
+
+    // Two and a half steps per frame: 2 or 3, never drifting from the total.
+    Fake::Reset();
+    Fake::step = 2.5 / 60.0;
+    {
+        TickApp fast(config, 400);
+        fast.Run();
+        int total = 0;
+        for (const int ticks : fast.perFrame) {
+            CHECK(ticks == 2 || ticks == 3);
+            total += ticks;
+        }
+        CHECK(total == 1000);
+    }
+}
+
+ENGINE_TEST(application, stalls_are_capped_and_reported) {
+    Fake::Reset();
+    Engine::Config config;
+    config.fixedUpdateRate = 60.0;
+    config.maxCatchUpSteps = 3;
+    Fake::step = 10.0; // capped to kMaxDeltaTime (0.25 s) per frame
+    TickApp app(config, 2);
+    app.Run();
+    CHECK(app.perFrame == std::vector<int>({3, 3}));
+    const auto &timing = app.GetFrameTiming();
+    CHECK(timing.fixedSteps == 6);
+    CHECK(timing.droppedSteps == 24); // 12 of the 15 due steps per frame
+    CHECK(std::abs(timing.droppedSeconds - 2.0 * (0.25 - 3.0 / 60.0)) < 1e-6);
+}
+
+ENGINE_TEST(application, impractical_rates_are_rejected) {
+    Fake::Reset();
+    for (const double rate : {0.5, 10000.5, 1.0e9, 1.0e-300}) {
+        Engine::Config config;
+        config.fixedUpdateRate = rate;
+        REQUIRE_THROWS_AS(App{config}, std::invalid_argument);
+        config = {};
+        config.frameLimiter = true;
+        config.frameLimitRate = rate;
+        REQUIRE_THROWS_AS(App{config}, std::invalid_argument);
+    }
+    Engine::Config config;
+    config.maxCatchUpSteps = Engine::Application::kMaxCatchUpLimit + 1;
+    REQUIRE_THROWS_AS(App{config}, std::invalid_argument);
+    for (const double rate : {1.0, 10000.0}) {
+        Engine::Config edge;
+        edge.fixedUpdateRate = rate;
+        edge.maxCatchUpSteps = Engine::Application::kMaxCatchUpLimit;
+        CHECK_NOTHROW(App{edge});
+    }
+    CHECK(!Engine::Memory::IsInitialized());
+}
+
+ENGINE_TEST(application, edges_delivered_while_idle_reach_one_tick) {
+    // A key tapped (pressed and released) while the window is minimized, and
+    // another while paused for focus, arrive during WaitEventsTimeout, after
+    // that frame's input update. They must reach the next active frame and
+    // exactly one fixed tick, even when that frame runs zero ticks.
+    struct EdgeApp final : Engine::Application {
+        explicit EdgeApp(const Engine::Config &c) : Application(c) {
+            jump = actions.AddAction("jump", Engine::ActionType::Button);
+            actions.AddBinding(jump, Engine::InputBinding::FromKey(Engine::Key::Space));
+            other = actions.AddAction("other", Engine::ActionType::Button);
+        }
+        Engine::ActionMap actions;
+        Engine::ActionLatch latch;
+        Engine::ActionId jump = 0;
+        Engine::ActionId other = 0;
+        int frames = 0;
+        int justPressedFrames = 0;
+        int tickPresses = 0;
+        int ticks = 0;
+        void ProcessInput(float) override {
+            ++frames;
+            if (GetInputSystem().GetKeyboard().IsKeyJustPressed(Engine::Key::Space)) {
+                ++justPressedFrames;
+            }
+            latch.Push(actions.Update(GetInputSystem()));
+        }
+        void FixedUpdate(float) override {
+            ++ticks;
+            if (latch.Consume().WasPressed(jump)) {
+                ++tickPresses;
+            }
+        }
+        void Update(float) override {
+            if (frames >= 12) {
+                Close();
+            }
+        }
+    };
+    for (const bool minimize : {true, false}) {
+        Fake::Reset();
+        Engine::Config config;
+        config.pauseWhenUnfocused = !minimize;
+        config.fixedUpdateRate = 60.0;
+        Fake::step = 1.0 / 240.0; // four frames per tick: most frames run zero ticks
+        EdgeApp app(config);
+        int polls = 0;
+        Fake::poll = [&] {
+            if (++polls == 3) { // go idle on the third frame
+                if (minimize) {
+                    Fake::fbWidth = 0;
+                    Fake::fbHeight = 0;
+                } else {
+                    Fake::focused = false;
+                }
+            }
+        };
+        int waits = 0;
+        Fake::wait = [&](double) {
+            if (++waits == 2) {
+                Fake::Key(app.GetWindow(), GLFW_KEY_SPACE, GLFW_PRESS);
+                Fake::Key(app.GetWindow(), GLFW_KEY_SPACE, GLFW_RELEASE);
+                Fake::fbWidth = 64;
+                Fake::fbHeight = 64;
+                Fake::focused = true;
+            }
+        };
+        app.Run();
+        CHECK(waits == 2 && app.GetFrameTiming().idleWaits == 2);
+        CHECK(app.justPressedFrames == 1);
+        CHECK(app.tickPresses == 1);
+        CHECK(app.ticks >= 1);
+    }
+
+    // A rebind listening while minimized captures the key pressed during the wait.
+    Fake::Reset();
+    Engine::Config config;
+    EdgeApp app(config);
+    app.frames = 0;
+    REQUIRE(app.actions.BeginRebind(app.other, 0));
+    int polls = 0;
+    Fake::poll = [&] {
+        if (++polls == 2) {
+            Fake::fbWidth = 0;
+            Fake::fbHeight = 0;
+        }
+    };
+    Fake::wait = [&](double) {
+        Fake::Key(app.GetWindow(), GLFW_KEY_K, GLFW_PRESS);
+        Fake::fbWidth = 64;
+        Fake::fbHeight = 64;
+    };
+    app.Run();
+    CHECK(app.actions.GetRebindStatus() == Engine::ActionMap::RebindStatus::Captured);
+    CHECK(app.actions.GetLastCapturedBinding() == Engine::InputBinding::FromKey(Engine::Key::K));
+}
+
 ENGINE_TEST(application, frame_limiter_runs_without_changing_fixed_steps) {
     Fake::Reset();
     Engine::Config config;
@@ -268,22 +481,94 @@ ENGINE_TEST(application, frame_limiter_runs_without_changing_fixed_steps) {
 ENGINE_TEST(application, hooks_and_single_owner) {
     for (int stage = 0; stage <= 4; ++stage) {
         Fake::Reset();
-        App app;
-        app.stage = stage;
-        REQUIRE_THROWS_AS(App{}, std::logic_error);
-        if (stage) {
-            REQUIRE_THROWS_AS(app.Run(), std::runtime_error);
-        } else {
-            app.Run();
+        {
+            App app;
+            app.stage = stage;
+            REQUIRE_THROWS_AS(App{}, std::logic_error);
+            if (stage) {
+                REQUIRE_THROWS_AS(app.Run(), std::runtime_error);
+            } else {
+                app.Run();
+            }
+            CHECK(app.shutdowns == (stage == 1 ? 0 : 1));
+            // ENG-P1-007: Run ends input borrows; the window and memory service
+            // live until the application itself is destroyed.
+            CHECK(Fake::liveWindows == 1);
+            CHECK(Fake::terminateCount == 0);
+            CHECK(Engine::Memory::IsInitialized());
+            REQUIRE_THROWS_AS(app.Run(), std::logic_error);
+            REQUIRE_THROWS_AS(app.GetInputSystem(), std::logic_error);
         }
-        CHECK(app.shutdowns == (stage == 1 ? 0 : 1));
         CHECK(Fake::liveWindows == 0);
         CHECK(Fake::attachedAtDestroy == 0);
         CHECK(Fake::terminateCount == 1);
         CHECK(!Engine::Memory::IsInitialized());
-        REQUIRE_THROWS_AS(app.Run(), std::logic_error);
-        REQUIRE_THROWS_AS(app.GetInputSystem(), std::logic_error);
     }
+}
+
+// ENG-P1-007 (F10): a derived application's members are destroyed while the
+// window and memory service still exist, whichever hook threw, so RAII GPU
+// objects and pool allocations are released while their owners are alive.
+ENGINE_TEST(application, derived_members_outlive_nothing_they_depend_on) {
+    struct Witness {
+        const Engine::Application *owner = nullptr;
+        int *observed = nullptr;
+        ~Witness() {
+            if (owner != nullptr && owner->GetWindow().IsValid() &&
+                Engine::Memory::IsInitialized()) {
+                ++*observed;
+            }
+        }
+    };
+    struct Owner : App {
+        explicit Owner(int *observed) {
+            witness.owner = this;
+            witness.observed = observed;
+        }
+        Witness witness;
+    };
+    for (int stage = 0; stage <= 4; ++stage) {
+        Fake::Reset();
+        int observed = 0;
+        {
+            Owner app(&observed);
+            app.stage = stage;
+            try {
+                app.Run();
+            } catch (const std::runtime_error &) {
+            }
+        }
+        CHECK(observed == 1);
+        CHECK(Fake::liveWindows == 0);
+        CHECK(!Engine::Memory::IsInitialized());
+    }
+    // An application destroyed without Run releases everything too.
+    Fake::Reset();
+    int observed = 0;
+    { Owner app(&observed); }
+    CHECK(observed == 1 && Fake::liveWindows == 0);
+}
+
+// ENG-P1-007: one window per process. A second Window cannot be created while
+// the application's window is live, and the first window is unaffected.
+ENGINE_TEST(application, a_second_window_is_rejected) {
+    Fake::Reset();
+    {
+        App app;
+        Engine::Window second;
+        Engine::WindowConfig config;
+        CHECK(!second.Create(config));
+        CHECK(!second.IsValid());
+        CHECK(app.GetWindow().IsValid());
+        CHECK(Fake::liveWindows == 1 && Fake::terminateCount == 0);
+    }
+    CHECK(Fake::liveWindows == 0 && Fake::terminateCount == 1);
+    // Once the first window is gone, a new one can be created.
+    Engine::Window later;
+    Engine::WindowConfig config;
+    CHECK(later.Create(config));
+    later.Destroy();
+    CHECK(Fake::liveWindows == 0);
 }
 ENGINE_TEST(application, acquisition_failures) {
     Fake::Reset();

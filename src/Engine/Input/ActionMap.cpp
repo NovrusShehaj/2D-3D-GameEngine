@@ -2,6 +2,7 @@
 // P12: action evaluation, latching, rebinding capture, and binding files.
 #include "Engine/Input/ActionMap.hpp"
 
+#include "Engine/Assets/CheckedValue.hpp"
 #include "Engine/Assets/JsonAsset.hpp"
 #include "Engine/Core/Log.hpp"
 #include "Engine/Input/Gamepad.hpp"
@@ -650,11 +651,27 @@ std::string ActionMap::SaveBindings() const {
 }
 
 bool ActionMap::LoadBindings(std::string_view json, std::string &error) {
+    // ENG-P0-005 (F08): the whole file is validated (kinds, ranges, sizes)
+    // into `pending` first; a malformed shape (e.g. "bindings": false) used to
+    // read as an empty list and silently clear an action's bindings.
     error.clear();
+    if (json.size() > kMaxBindingFileBytes) {
+        error = "binding file exceeds " + std::to_string(kMaxBindingFileBytes) + " bytes";
+        return false;
+    }
     Assets::JsonAsset document;
     std::string parseError;
-    if (!document.Parse(json, parseError)) {
+    Assets::JsonAsset::Limits limits;
+    limits.maxDepth = 8;
+    limits.maxNodes = 16384;
+    limits.maxDecodedBytes = 4u * 1024u * 1024u;
+    if (!document.Parse(json, parseError, limits)) {
         error = "binding file is not valid JSON: " + parseError;
+        return false;
+    }
+    Assets::CheckedReader read(document, error);
+    if (!read.Object("")) {
+        error = "binding file is malformed: " + error;
         return false;
     }
     if (document.GetString("format") != "GameEngine.InputBindings") {
@@ -666,7 +683,8 @@ bool ActionMap::LoadBindings(std::string_view json, std::string &error) {
         return false;
     }
     const double version = document.GetNumber("version", 0.0);
-    if (!(version >= 1.0) || std::floor(version) != version) {
+    if (document.GetKind("version") != Assets::JsonAsset::Kind::Number || !(version >= 1.0) ||
+        std::floor(version) != version) {
         error = "binding file has an invalid version";
         return false;
     }
@@ -682,14 +700,22 @@ bool ActionMap::LoadBindings(std::string_view json, std::string &error) {
         std::vector<InputBinding> bindings;
     };
     std::vector<Pending> pending;
-    const std::size_t actionCount = document.GetArraySize("actions");
-    if (actionCount == 0 && document.Has("actions.0.name")) {
-        error = "binding file actions are malformed";
+    std::size_t actionCount = 0;
+    if (!read.OnlyKeys("", {"format", "version", "actions"}) ||
+        !read.Array("actions", kMaxBindingFileActions, actionCount)) {
+        error = "binding file actions are malformed: " + error;
         return false;
     }
     for (std::size_t i = 0; i < actionCount; ++i) {
         const std::string base = "actions." + std::to_string(i);
-        const std::string name = document.GetString(base + ".name");
+        std::string name;
+        std::size_t bindingCount = 0;
+        if (!read.OnlyKeys(base, {"name", "deadZone", "bindings"}) ||
+            !read.String(base + ".name", 64, name) ||
+            !read.Array(base + ".bindings", kMaxBindingsPerAction, bindingCount)) {
+            error = "binding file is malformed: " + error;
+            return false;
+        }
         const ActionId id = Find(name);
         if (id == kInvalidAction) {
             Log::Warning("[input] binding file names unknown action '", name, "'; skipped");
@@ -697,32 +723,36 @@ bool ActionMap::LoadBindings(std::string_view json, std::string &error) {
         }
         Pending entry{id, m_Actions[id].deadZone, {}};
         if (document.Has(base + ".deadZone")) {
-            const float deadZone =
-                static_cast<float>(document.GetNumber(base + ".deadZone", entry.deadZone));
-            if (!ValidDeadZone(deadZone)) {
+            float deadZone = entry.deadZone;
+            if (!read.Float(base + ".deadZone", deadZone) || !ValidDeadZone(deadZone)) {
                 error = "action '" + name + "' has an invalid dead zone";
                 return false;
             }
             entry.deadZone = deadZone;
         }
-        const std::size_t bindingCount = document.GetArraySize(base + ".bindings");
         for (std::size_t b = 0; b < bindingCount; ++b) {
             const std::string bindingBase = base + ".bindings." + std::to_string(b);
+            const std::string label = "action '" + name + "' binding " + std::to_string(b);
             InputBinding binding;
-            if (!ParseDevice(document.GetString(bindingBase + ".device"), binding.device)) {
-                error =
-                    "action '" + name + "' binding " + std::to_string(b) + " has an unknown device";
+            std::string device;
+            std::string code;
+            if (!read.OnlyKeys(bindingBase, {"device", "code", "scale"}) ||
+                !read.String(bindingBase + ".device", 64, device) ||
+                !read.String(bindingBase + ".code", 64, code) ||
+                !read.OptionalFloat(bindingBase + ".scale", binding.scale)) {
+                error = label + " is malformed: " + error;
                 return false;
             }
-            if (!ParseCode(binding.device, document.GetString(bindingBase + ".code"),
-                           binding.code)) {
-                error =
-                    "action '" + name + "' binding " + std::to_string(b) + " has an unknown code";
+            if (!ParseDevice(device, binding.device)) {
+                error = label + " has an unknown device";
                 return false;
             }
-            binding.scale = static_cast<float>(document.GetNumber(bindingBase + ".scale", 1.0));
+            if (!ParseCode(binding.device, code, binding.code)) {
+                error = label + " has an unknown code";
+                return false;
+            }
             if (!binding.IsValid()) {
-                error = "action '" + name + "' binding " + std::to_string(b) + " is invalid";
+                error = label + " is invalid";
                 return false;
             }
             for (const InputBinding &existing : entry.bindings) {

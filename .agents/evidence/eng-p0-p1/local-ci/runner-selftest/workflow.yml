@@ -1,0 +1,31 @@
+jobs:
+  probe:
+    name: probe (${{ matrix.mode }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      JOB_LEVEL: "yes"
+    strategy:
+      matrix:
+        include:
+          - mode: A
+    steps:
+      - uses: actions/checkout@v4
+      - name: set env
+        shell: bash
+        run: echo "CARRIED=from-env-file" >> "$GITHUB_ENV"
+      - name: env visible
+        shell: bash
+        run: |
+          echo "CARRIED=$CARRIED JOB_LEVEL=$JOB_LEVEL MODE=${{ matrix.mode }}"
+          test "$CARRIED" = from-env-file && test "$JOB_LEVEL" = yes && test "${{ matrix.mode }}" = A
+      - name: default shell has no pipefail
+        run: false | true
+      - name: shell bash has pipefail
+        shell: bash
+        run: false | true
+      - name: should not run
+        run: echo SHOULD-NOT-RUN
+      - name: always runs
+        if: always()
+        run: echo ALWAYS-RAN

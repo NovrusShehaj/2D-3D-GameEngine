@@ -1,7 +1,9 @@
 #include "Engine/Gameplay/CharacterController.hpp"
 #include "Engine/Render2D/Tilemap.hpp"
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
@@ -120,6 +122,202 @@ void PlatformsAndTriggers() {
     CHECK(triggers.GetTriggerEvents().size() == 1);
     CHECK(!triggers.GetTriggerEvents()[0].entered);
 }
+// ENG-P1-003 (F05): a contact snapped at a fractional coordinate must never
+// leave the box inside the solid, so the next Move cannot report initial
+// penetration and repeated slides do not drift.
+void ConservativeContacts() {
+    {
+        // The audit probe: a 10-unit box landing on y = 0.1.
+        World w;
+        const auto a = w.Add({{0, -20, 10, 10}});
+        w.Add({{0, 0.1f, 100, 10}});
+        w.Move(a, {0, 20});
+        CHECK(w.Get(a)->bounds.Bottom() <= 0.1f);
+        bool threw = false;
+        try {
+            w.Move(a, {1, 0});
+        } catch (const std::exception &) {
+            threw = true;
+        }
+        CHECK(!threw);
+        CHECK(w.Get(a)->bounds.x == 1);
+    }
+    std::uint32_t seed = 20261214u;
+    const auto uniform = [&seed](float lo, float hi) {
+        seed = seed * 1664525u + 1013904223u;
+        return lo + (hi - lo) * static_cast<float>(seed >> 8) / 16777216.0f;
+    };
+    int landings = 0;
+    for (int i = 0; i < 10000; ++i) {
+        // Every fourth case sits near the +/-1,000,000 limit, where floats are
+        // 1/16 apart; the rest use ordinary fractional coordinates.
+        const float range = i % 4 == 0 ? 900000.0f : 1000.0f;
+        const bool vertical = i % 2 == 0;
+        const float sign = (i / 2) % 2 == 0 ? 1.0f : -1.0f; // +1 approaches from -x/-y
+        const float bw = uniform(0.5f, 16.0f);
+        const float bh = uniform(0.5f, 16.0f);
+        const float gap = uniform(1.0f, 20.0f);
+        Rect solid;
+        Rect start;
+        Vec2 push;
+        Vec2 slide;
+        if (vertical) {
+            solid = {uniform(-range, range), uniform(-range, range), uniform(100, 400),
+                     uniform(1, 64)};
+            const float x = uniform(solid.x + 20, solid.Right() - bw - 20);
+            start = sign > 0 ? Rect{x, solid.y - bh - gap, bw, bh}
+                             : Rect{x, solid.Bottom() + gap, bw, bh};
+            push = {uniform(-3, 3), sign * (gap + solid.height * 0.5f)};
+            slide = {uniform(-1, 1), sign};
+        } else {
+            solid = {uniform(-range, range), uniform(-range, range), uniform(1, 64),
+                     uniform(100, 400)};
+            const float y = uniform(solid.y + 20, solid.Bottom() - bh - 20);
+            start = sign > 0 ? Rect{solid.x - bw - gap, y, bw, bh}
+                             : Rect{solid.Right() + gap, y, bw, bh};
+            push = {sign * (gap + solid.width * 0.5f), uniform(-3, 3)};
+            slide = {sign, uniform(-1, 1)};
+        }
+        World w;
+        w.Add({solid});
+        const auto box = w.Add({start});
+        try {
+            const auto result = w.Move(box, push);
+            CHECK(result.contacts.size() == 1);
+            CHECK(w.Overlap(w.Get(box)->bounds, {}, box).empty());
+            const Rect landed = w.Get(box)->bounds;
+            for (int k = 0; k < 3; ++k) {
+                w.Move(box, slide); // pressing into the surface while sliding along it
+                CHECK(w.Overlap(w.Get(box)->bounds, {}, box).empty());
+            }
+            // No drift along the contact normal.
+            CHECK(vertical ? w.Get(box)->bounds.y == landed.y : w.Get(box)->bounds.x == landed.x);
+            ++landings;
+        } catch (const std::exception &error) {
+            std::cerr << "case " << i << ": " << error.what() << '\n';
+            ++failures;
+        }
+    }
+    CHECK(landings == 10000);
+    // A body that really starts inside a solid is still rejected.
+    World overlap;
+    overlap.Add({{0, 0, 10, 10}});
+    const auto inside = overlap.Add({{5, 5, 10, 10}});
+    bool rejected = false;
+    try {
+        overlap.Move(inside, {1, 0});
+    } catch (const std::logic_error &) {
+        rejected = true;
+    }
+    CHECK(rejected);
+}
+
+// ENG-P1-004 (F05): one-way colliders block only a top-face entry.
+void OneWayRules() {
+    {
+        // The audit probe: a downward diagonal reaching the side first passes.
+        World w;
+        const auto m = w.Add({{0, 0, 10, 10}});
+        Collider side{{20, 20, 10, 10}};
+        side.oneWay = true;
+        w.Add(side);
+        const auto result = w.Move(m, {20, 30});
+        CHECK(result.contacts.empty());
+        CHECK(result.displacement.x == 20 && result.displacement.y == 30);
+    }
+    {
+        // A vertical fall lands flush on the top face.
+        World w;
+        Collider top{{0, 100, 50, 10}};
+        top.oneWay = true;
+        const auto platform = w.Add(top);
+        const auto b = w.Add({{10, 60, 10, 10}});
+        const auto result = w.Move(b, {0, 100});
+        CHECK(result.contacts.size() == 1 && result.contacts[0].body == platform);
+        CHECK(w.Get(b)->bounds.Bottom() == 100);
+        // An explicit drop passes through.
+        w.Move(b, {0, 30}, true);
+        CHECK(w.Get(b)->bounds.y == 120);
+        // Moving up from below passes through.
+        w.Move(b, {0, -80});
+        CHECK(w.Get(b)->bounds.y == 40);
+    }
+    {
+        // A diagonal that reaches the top face first lands and keeps sliding.
+        World w;
+        Collider top{{20, 100, 60, 10}};
+        top.oneWay = true;
+        w.Add(top);
+        const auto b = w.Add({{15, 80, 10, 10}});
+        const auto result = w.Move(b, {30, 30});
+        CHECK(result.contacts.size() == 1 && result.contacts[0].normal.y < 0);
+        CHECK(w.Get(b)->bounds.Bottom() == 100 && w.Get(b)->bounds.x == 45);
+    }
+    {
+        // An exact corner (top and side reached together) counts as a landing.
+        World w;
+        Collider corner{{20, 20, 10, 10}};
+        corner.oneWay = true;
+        w.Add(corner);
+        const auto b = w.Add({{0, 0, 10, 10}});
+        const auto result = w.Move(b, {20, 20});
+        CHECK(result.contacts.size() == 1 && result.contacts[0].normal.y < 0);
+        CHECK(w.Get(b)->bounds.x == 20 && w.Get(b)->bounds.y == 10);
+    }
+    {
+        // Entering from the side below the top passes; solids still block sides.
+        World w;
+        Collider top{{0, 100, 50, 10}};
+        top.oneWay = true;
+        w.Add(top);
+        const auto b = w.Add({{-20, 98, 10, 10}});
+        CHECK(w.Move(b, {40, 1}).contacts.empty());
+        World solid;
+        solid.Add({{20, 20, 10, 10}});
+        const auto s = solid.Add({{0, 0, 10, 10}});
+        CHECK(solid.Move(s, {20, 30}).contacts.size() >= 1);
+    }
+}
+// ENG-P1-009 (F11): a tapped jump peaks below a held one, also when the tap
+// was buffered in the air and released before landing (it used to launch at
+// full height because the release happened while falling).
+float ApexHeight(int pressTick, int releaseTick, float startY) {
+    World w;
+    w.Add({{-100, 100, 1000, 10}});
+    const auto body = w.Add({{0, startY, 8, 10}});
+    Gameplay::CharacterController c(body);
+    float lowest = startY;
+    bool launched = false;
+    for (int tick = 0; tick < 240; ++tick) {
+        Gameplay::CharacterInput input;
+        input.jumpPressed = tick == pressTick;
+        input.jumpHeld = tick >= pressTick && tick < releaseTick;
+        w.BeginStep();
+        c.Step(w, input, 1.0f / 60);
+        w.EndStep();
+        launched = launched || c.GetVelocity().y < 0;
+        if (launched) {
+            lowest = std::min(lowest, w.Get(body)->bounds.y);
+        }
+    }
+    return launched ? 90.0f - lowest : 0.0f; // rest height is y = 90
+}
+
+void TapAndHoldJumps() {
+    const float hold = ApexHeight(5, 1000, 90);
+    const float tap = ApexHeight(5, 6, 90);
+    const float sameTick = ApexHeight(5, 5, 90); // pressed and released within one tick
+    CHECK(hold > 0 && tap > 0 && sameTick > 0);
+    CHECK(tap < hold * 0.6f);
+    CHECK(sameTick <= tap);
+    // Buffered: falling from y = 60 (lands around tick 13); jump pressed at
+    // tick 8 within the 0.12 s buffer, released at tick 9, before landing.
+    const float bufferedTap = ApexHeight(8, 9, 60);
+    const float bufferedHold = ApexHeight(8, 1000, 60);
+    CHECK(bufferedTap > 0 && bufferedHold > 0);
+    CHECK(bufferedTap < bufferedHold * 0.6f);
+    CHECK(std::abs(bufferedHold - hold) < 1.0f);
+}
 std::vector<Vec2> Replay(int rate) {
     World w;
     w.Add({{-100, 100, 1000, 10}});
@@ -144,6 +342,14 @@ std::vector<Vec2> Replay(int rate) {
     auto bullet = fast.Add({{0, 0, 1, 1}});
     oneway.Add({{0, 100, 200, 10}, {}, false, true});
     auto ob = oneway.Add({{0, 120, 8, 10}});
+    // ENG-P1-004: a running jump that meets a one-way platform's side first
+    // passes it and lands on its top, identically at every presentation rate.
+    World diagonal;
+    diagonal.Add({{-100, 100, 1000, 10}});
+    const auto ledge = diagonal.Add({{40, 70, 80, 6}, {}, false, true});
+    auto jumper = diagonal.Add({{0, 82, 8, 18}});
+    Gameplay::CharacterController dc(jumper);
+    bool landedOnLedge = false;
     std::vector<Vec2> trace;
     double accumulator = 0;
     int tick = 0;
@@ -177,8 +383,18 @@ std::vector<Vec2> Replay(int rate) {
                 oneway.Move(ob, {0, 100});
             if (tick >= 1)
                 CHECK(oneway.Get(ob)->bounds.y == 90);
-            const std::array<std::pair<World *, BodyId>, 4> samples{
-                {{&resting, rest}, {&platforms, rider}, {&fast, bullet}, {&oneway, ob}}};
+            diagonal.BeginStep();
+            dc.Step(diagonal, {tick < 60 ? 1.0f : 0.0f, tick == 2, tick >= 2 && tick < 30},
+                    1.0f / 60);
+            diagonal.EndStep();
+            landedOnLedge = landedOnLedge || (dc.IsGrounded() && dc.GetSupport() == ledge);
+            if (tick == 9999)
+                CHECK(landedOnLedge);
+            const std::array<std::pair<World *, BodyId>, 5> samples{{{&resting, rest},
+                                                                     {&platforms, rider},
+                                                                     {&fast, bullet},
+                                                                     {&oneway, ob},
+                                                                     {&diagonal, jumper}}};
             for (auto pair : samples) {
                 const auto bounds = pair.first->Get(pair.second)->bounds;
                 trace.push_back({bounds.x, bounds.y});
@@ -357,6 +573,9 @@ int main() {
         JumpTests();
         SliceRegressions();
         RemovedBodyPublishesNoStaleEnter();
+        ConservativeContacts();
+        OneWayRules();
+        TapAndHoldJumps();
         const auto baseline = Replay(60);
         for (int rate : {30, 60, 144, 1000}) {
             const auto trace = Replay(rate);

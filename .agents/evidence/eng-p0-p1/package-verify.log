@@ -1,0 +1,100 @@
+Preset CMake variables:
+
+  BUILD_SHARED_LIBS="OFF"
+  CMAKE_BUILD_TYPE="Release"
+  ENGINE_BUILD_SANDBOX="ON"
+  ENGINE_BUILD_TESTS="ON"
+  ENGINE_STATIC_CXX_RUNTIME="ON"
+
+-- The C compiler identification is GNU 15.3.1
+-- The CXX compiler identification is GNU 15.3.1
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Platformer2D links the C++ runtime statically (ENGINE_STATIC_CXX_RUNTIME)
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenGL: /usr/lib64/libOpenGL.so
+-- Configuring done (1.3s)
+-- Generating done (0.0s)
+-- Build files have been written to: $WORK/package
+[0/2] Re-checking globbed directories...
+[1/55] Building C object CMakeFiles/glad.dir/third_party/glad/src/gl.c.o
+[2/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CameraFollow.cpp.o
+[3/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CharacterController.cpp.o
+[4/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/GameStateStack.cpp.o
+[5/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Physics2D/World.cpp.o
+[6/55] Building CXX object CMakeFiles/json_parser.dir/src/Engine/Assets/PicoJsonImpl.cpp.o
+[7/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/UIRenderer.cpp.o
+[8/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/Canvas.cpp.o
+[9/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Animation/SpriteAnimation.cpp.o
+[10/55] Building CXX object CMakeFiles/stb_image.dir/src/Engine/Assets/StbImageImpl.cpp.o
+[11/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/ParticleEmitter.cpp.o
+[12/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputNames.cpp.o
+[13/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/SaveGame.cpp.o
+[14/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Audio/AudioSystem.cpp.o
+[15/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionRecording.cpp.o
+[16/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/CheckedValue.cpp.o
+[17/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[18/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionMap.cpp.o
+[19/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/JsonAsset.cpp.o
+[20/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Camera2D.cpp.o
+[21/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Log.cpp.o
+[22/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/DebugDraw.cpp.o
+[23/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Platform/Window.cpp.o
+[24/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AssetManager.cpp.o
+[25/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TextRenderer.cpp.o
+[26/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Framebuffer.cpp.o
+[27/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/SpriteBatch.cpp.o
+[28/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Tilemap.cpp.o
+[29/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/GlUtil.cpp.o
+[30/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TiledLoader.cpp.o
+[31/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderCounters.cpp.o
+[32/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/Scene.cpp.o
+[33/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneManager.cpp.o
+[34/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/IndexBuffer.cpp.o
+[35/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderTypes.cpp.o
+[36/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderDevice.cpp.o
+[37/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Texture2D.cpp.o
+[38/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Shader.cpp.o
+[39/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/VertexBuffer.cpp.o
+[40/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+[41/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[42/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+[43/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[44/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneSerializer.cpp.o
+[45/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+[46/55] Syncing Platformer2D content
+[47/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[48/55] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+[49/55] Building CXX object CMakeFiles/Platformer2D.dir/samples/Platformer2D/main.cpp.o
+[50/55] Building CXX object CMakeFiles/PlatformerCore.dir/samples/Platformer2D/PlatformerGame.cpp.o
+[51/55] Building CXX object CMakeFiles/miniaudio.dir/src/Engine/Audio/MiniaudioImpl.cpp.o
+[52/55] Linking CXX static library libEngine.a
+[53/55] Linking CXX static library libPlatformerCore.a
+[54/55] Linking CXX executable Platformer2D
+packaged $WORK/pkg1/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=7ba0b0a6687fb3b4f2e5312ec03286143888c50fad92d580035e11fd7c58c70d runtime=static bundled=['libglfw.so.3']
+frames=64415 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=97471a34fb57eaac
+resources assets=0 voices=0 gpu=0 memory_backings=0 gpu_after_exit=0 orphaned_gpu=0
+package verification passed
+exit=0
+	linux-vdso.so.1 (0x00007f9b0e5da000)
+	libglfw.so.3 => /lib64/libglfw.so.3 (0x00007f9b0e542000)
+	libGLX.so.0 => /lib64/libGLX.so.0 (0x00007f9b0e511000)
+	libOpenGL.so.0 => /lib64/libOpenGL.so.0 (0x00007f9b0e4ed000)
+	libm.so.6 => /lib64/libm.so.6 (0x00007f9b0e3f8000)
+	libc.so.6 => /lib64/libc.so.6 (0x00007f9b0e206000)
+	libX11.so.6 => /lib64/libX11.so.6 (0x00007f9b0e0bf000)
+	libXext.so.6 => /lib64/libXext.so.6 (0x00007f9b0e0ab000)
+	libGLdispatch.so.0 => /lib64/libGLdispatch.so.0 (0x00007f9b0e033000)
+	/lib64/ld-linux-x86-64.so.2 (0x00007f9b0e5dc000)
+	libxcb.so.1 => /lib64/libxcb.so.1 (0x00007f9b0e009000)
+	libXau.so.6 => /lib64/libXau.so.6 (0x00007f9b0e004000)

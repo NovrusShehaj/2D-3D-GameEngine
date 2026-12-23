@@ -41,7 +41,8 @@ not compare across hosts.
 
 - [ ] Only this phase's scope
 - [ ] Tests added or updated; Debug, Release, and Sanitize green
-- [ ] All required CI checks green on the head commit
+- [ ] All required CI checks green on the head commit (hosted, or the local gate
+      while hosted runners are unavailable: link its `results.json`)
 - [ ] Docs, `CHANGELOG.md`, and migration notes updated
 - [ ] Phase acceptance criteria listed with linked evidence
 - [ ] Roadmap status updated

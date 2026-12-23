@@ -68,6 +68,9 @@ AsyncAssetLoader::AsyncAssetLoader(AssetManager &cache, Jobs::JobSystem &jobs, A
     m_Impl = std::make_unique<Impl>(cache, jobs, l);
 }
 AsyncAssetLoader::~AsyncAssetLoader() { Shutdown(); }
+std::uint32_t AsyncAssetLoader::GetOwnerId() const {
+    return m_Impl ? m_Impl->cache.GetOwnerId() : 0;
+}
 AsyncTicket AsyncAssetLoader::RequestRaw(std::string path, std::type_index type) {
     auto &p = *m_Impl;
     p.Check();

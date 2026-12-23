@@ -1,0 +1,21 @@
+commit e8050e71bea3c52cfe31eb1450699d9d9b191e50
+ docs/getting-started.md           |  5 ++-
+ scripts/package_platformer.py     | 86 ++++++++++++++++++++++++++++++++++++---
+ src/Engine/Gameplay/SaveGame.cpp  |  4 +-
+ src/Engine/Tests/GameplayTest.cpp |  4 ++
+ 4 files changed, 91 insertions(+), 8 deletions(-)
+debug build exit=0
+### final-debug: pass
+- tests: 11 passed, 0 failed, 0 skipped, 11 total
+sanitize build exit=0
+### final-sanitize: pass
+- tests: 11 passed, 0 failed, 0 skipped, 11 total
+package build exit=0
+packaged $WORK_FINAL/pkgA/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=348a1b5f440086a63dc1495d1f634e50a305d1c8c412a1ad83915a314546fc99 runtime=static bundled=['libglfw.so.3']
+packaged $WORK_FINAL/pkgB/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=348a1b5f440086a63dc1495d1f634e50a305d1c8c412a1ad83915a314546fc99 runtime=static bundled=['libglfw.so.3']
+two packaging runs: identical archives
+packaged $WORK_FINAL/pkgC/LumenLeap-0.1.0-linux-x86_64.tar.gz sha256=348a1b5f440086a63dc1495d1f634e50a305d1c8c412a1ad83915a314546fc99 runtime=static bundled=['libglfw.so.3']
+frames=66307 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=97471a34fb57eaac
+resources assets=0 voices=0 gpu=0 memory_backings=0 gpu_after_exit=0 orphaned_gpu=0
+package verification passed
+verify exit=0

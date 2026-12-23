@@ -16,10 +16,11 @@ rewrites.
 
 ## Build, test, and format
 
-Requirements: CMake 3.21+, a C++17 compiler, GLFW 3.3+, GLM, OpenGL
-development files, and clang-format 18. See
-[development](docs/development.md) for platform and non-standard-prefix
-commands.
+Requirements: CMake 3.21+, a C++17 compiler, GLFW 3.3+, OpenGL development
+files, and clang-format 18 (GLM is no longer a dependency). The static C++
+runtime archive (Fedora: `libstdc++-static`) is needed only for the `package`
+preset. See [development](docs/development.md) for platform and
+non-standard-prefix commands.
 
 ```sh
 cmake --preset debug
@@ -67,7 +68,11 @@ in a behavioural change.
 
 `main` is intended to require a pull request, the successful required checks,
 and a strict up-to-date branch. Do not merge with a failing, skipped, or
-disabled required check.
+disabled required check. While hosted runners are unavailable the required
+checks are the [local gate](docs/development.md#local-gate-while-hosted-runners-are-unavailable)
+([ADR 0012](docs/adr/0012-support-matrix-ci-and-save-compatibility.md)): one
+green run of the Linux jobs on the pull request's head, and two complete runs
+of every applicable job for a release candidate.
 
 This is currently a single-maintainer project (Q8). The minimum substitute for
 a second approval is a documented self-review against the PR checklist with a

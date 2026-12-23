@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="(empty)"
+	tests="11"
+	failures="0"
+	disabled="0"
+	skipped="0"
+	hostname=""
+	time="166"
+	timestamp="2026-12-14T05:35:28"
+	>
+	<testcase name="engine-tests" classname="engine-tests" time="0.201756" status="run">
+		<properties>
+			<property name="cmake_labels" value="unit"/>
+		</properties>
+		<system-out>[ RUN  ] application.destruction_and_100_cycles
+[  OK  ] application.destruction_and_100_cycles
+[ RUN  ] application.frame_arena_resets_each_frame
+[  OK  ] application.frame_arena_resets_each_frame
+[ RUN  ] application.fixed_update_accumulator_and_alpha
+[  OK  ] application.fixed_update_accumulator_and_alpha
+[ RUN  ] application.fixed_update_stall_is_capped
+[  OK  ] application.fixed_update_stall_is_capped
+[ RUN  ] application.pause_waits_and_does_not_spin
+[  OK  ] application.pause_waits_and_does_not_spin
+[ RUN  ] application.minimized_waits_and_does_not_spin
+[  OK  ] application.minimized_waits_and_does_not_spin
+[ RUN  ] application.invalid_timing_config_is_rejected
+[  OK  ] application.invalid_timing_config_is_rejected
+[ RUN  ] application.exact_boundaries_run_one_step_per_frame
+[  OK  ] application.exact_boundaries_run_one_step_per_frame
+[ RUN  ] application.zero_and_many_steps_per_frame_keep_the_total
+[  OK  ] application.zero_and_many_steps_per_frame_keep_the_total
+[ RUN  ] application.stalls_are_capped...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="graphics-window-lifecycle" classname="graphics-window-lifecycle" time="19.8992" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics"/>
+		</properties>
+		<system-out>[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the engine supports one window and GL context per process
+[error] Another Window is already live; the ...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="engine-assertion-failure" classname="engine-assertion-failure" time="0.136353" status="run">
+		<properties>
+			<property name="cmake_labels" value="unit"/>
+		</properties>
+		<system-out>-- Assertion death test passed (nonzero exit and fatal message).
+</system-out>
+	</testcase>
+	<testcase name="render-core" classname="render-core" time="0.119101" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics;render"/>
+		</properties>
+		<system-out>renderer=llvmpipe (LLVM 21.1.8, 256 bits) (4.5 (Core Profile) Mesa 25.3.6)
+shader_error_sample=[gl] id 1 type 33356: 0:2(15): error: `not_valid_glsl' undeclared
+[error] [assets] texture placeholder for textures/truncated-0.png: image: empty image data
+[error] [assets] texture placeholder for textures/truncated-1.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-2.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-4.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-8.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-16.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-32.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-64.png: image: PNG chunk not known
+[error] [assets] texture placeholder for textures/random.bin: image: unknown image type
+[error] [gl] id 2 type 33356:...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="render2d-core" classname="render2d-core" time="0.170828" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics;render2d"/>
+		</properties>
+		<system-out>renderer=llvmpipe (LLVM 21.1.8, 256 bits) (4.5 (Core Profile) Mesa 25.3.6)
+stress_10000_ms=6.50729 draw_calls=1
+render2d_tests=pass
+</system-out>
+	</testcase>
+	<testcase name="physics2d" classname="physics2d" time="2.1192" status="run">
+		<properties>
+			<property name="cmake_labels" value="physics2d;unit"/>
+		</properties>
+		<system-out>physics failures=0
+</system-out>
+	</testcase>
+	<testcase name="audio" classname="audio" time="0.0927654" status="run">
+		<properties>
+			<property name="cmake_labels" value="audio;unit"/>
+		</properties>
+		<system-out>[warning] [audio] ../escape.wav: path rejected
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: i...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="platformer-playthrough" classname="platformer-playthrough" time="7.9554" status="run">
+		<properties>
+			<property name="cmake_labels" value="platformer;unit"/>
+		</properties>
+		<system-out>[ RUN  ] key-script playthrough through the fake platform
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  ticks=3125 frames=3125 coins=30 deaths=1 hash=97471a34fb57eaac
+[ RUN  ] direct replay at 30 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=1563 ticks=3125 hash=97471a34fb57eaac
+[ RUN  ] direct replay at 60 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=3125 ticks=3125 hash=97471a34fb57eaac
+[ RUN  ] direct replay at 144 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=7500 ticks=3125 hash=97471a34fb57eaac
+[ RUN  ] direct replay at 1000 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=52084 ticks=3125 hash=97471a34fb57ea...
+[This part of the test output was removed since it exceeds the threshold of 1024 bytes.]
+</system-out>
+	</testcase>
+	<testcase name="tutorial-snippets" classname="tutorial-snippets" time="0.0305261" status="run">
+		<properties>
+			<property name="cmake_labels" value="docs;unit"/>
+		</properties>
+		<system-out>tutorial snippets match (8 regions)
+</system-out>
+	</testcase>
+	<testcase name="tutorial-platformer-smoke" classname="tutorial-platformer-smoke" time="0.231876" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics;platformer"/>
+		</properties>
+		<system-out></system-out>
+	</testcase>
+	<testcase name="platformer-replay-graphics" classname="platformer-replay-graphics" time="52.1783" status="run">
+		<properties>
+			<property name="cmake_labels" value="graphics;platformer"/>
+		</properties>
+		<system-out>[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+frames=55417 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=97471a34fb57eaac
+resources assets=0 voices=0 gpu=0 memory_backings=0 gpu_after_exit=0 orphaned_gpu=0
+</system-out>
+	</testcase>
+</testsuite>

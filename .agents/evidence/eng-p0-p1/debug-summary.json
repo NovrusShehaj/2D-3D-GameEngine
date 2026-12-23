@@ -1,0 +1,28 @@
+{
+  "label": "local-debug",
+  "sha": "unknown",
+  "host": "Linux 7.3.6-100.fc43.x86_64 x86_64",
+  "runner": "local",
+  "configuration": {
+    "CMAKE_BUILD_TYPE": "Debug",
+    "CMAKE_CXX_COMPILER": "/usr/bin/c++",
+    "ENGINE_BUILD_BENCHMARKS": "OFF",
+    "ENGINE_ENABLE_SANITIZERS": "OFF",
+    "ENGINE_ENABLE_TSAN": "OFF",
+    "ENGINE_STATIC_CXX_RUNTIME": "OFF",
+    "ENGINE_WARNINGS_AS_ERRORS": "ON",
+    "CMAKE_GENERATOR": "Ninja",
+    "compiler --version": "c++ (GCC) 15.3.1 20260722 (Red Hat 15.3.1-1)"
+  },
+  "counts": {
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0,
+    "total": 11
+  },
+  "skipped": [],
+  "failed": [],
+  "sanitizer_logs": [],
+  "result": "pass",
+  "problems": []
+}

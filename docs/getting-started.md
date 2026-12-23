@@ -21,6 +21,14 @@ Fedora:
 sudo dnf install -y cmake gcc-c++ glfw-devel mesa-libGL-devel
 ```
 
+These packages are enough for every build and test preset. Only the optional
+self-contained Linux package (step 5, `package` preset) also needs the static
+C++ runtime archive, which Fedora ships separately:
+
+```sh
+sudo dnf install -y libstdc++-static   # only for the `package` preset
+```
+
 Arch Linux:
 
 ```sh
@@ -28,8 +36,9 @@ sudo pacman -S --needed cmake gcc glfw mesa
 ```
 
 If GLFW lives in a non-standard prefix, add `-DCMAKE_PREFIX_PATH=/that/prefix`
-to every configure command below. Windows (vcpkg `glfw3`) and macOS (Homebrew
-`glfw`) have CI job definitions but have not been verified yet; see
+to every configure command below. Windows (Visual Studio 2022 with vcpkg `glfw3`)
+is supported but not yet verified on a Windows machine; macOS is unsupported for
+now ([ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)). See the
 [release notes](release.md).
 
 ## 2. Build and test
@@ -128,24 +137,43 @@ Esc quits. The clock runs a full day in 24 minutes (`--hour H`,
 
 ## 5. Package the games
 
+On Linux with GCC or Clang, the `package` preset links the C++ runtime
+statically into the sample games so the folders run on other distributions:
+
 ```sh
-cmake --preset release
-cmake --build --preset release --parallel
-python3 scripts/package_sample.py --sample platformer --build-dir build/release --verify
-python3 scripts/package_sample.py --sample scene3d --build-dir build/release --verify
-python3 scripts/package_sample.py --sample openworld --build-dir build/release --verify
+cmake --preset package
+cmake --build --preset package --parallel
+python3 scripts/package_sample.py --sample platformer --build-dir build/package --verify
+python3 scripts/package_sample.py --sample scene3d --build-dir build/package --verify
+python3 scripts/package_sample.py --sample openworld --build-dir build/package --verify
 ```
 
-This writes `build/package/LumenLeap-<version>-<platform>.tar.gz` and
-`build/package/LanternYard-<version>-<platform>.tar.gz` (`.zip` on Windows),
-each with a SHA-256 file. (`scripts/package_platformer.py` remains as an alias
-for the first command.) The package is a folder containing the
-executable, its `assets/` content, the licence, and third-party notices; the
-game reads content from the folder next to the executable, so it runs from any
-working directory. `--verify` unpacks the archive into a fresh temporary
-directory and plays the bundled demo to victory from an unrelated working
-directory (OpenWorld: 1,800 autopilot frames with the streaming budgets enforced),
-failing on leaked resources, missing files, unresolved libraries,
+`ENGINE_STATIC_CXX_RUNTIME=ON` (set by that preset) is checked at configure
+time with a test link; if the static archive is missing, configuration stops
+and names the package to install (Fedora: `libstdc++-static`). Every other
+preset leaves it `OFF` and uses the system C++ runtime, so ordinary builds never
+need the archive. To package such a build anyway, say so explicitly:
+`python3 scripts/package_sample.py --sample platformer --build-dir build/release
+--runtime system`; the package README then records the minimum `GLIBCXX`
+version it needs. The script always checks the executable's real linkage and
+refuses a mismatch. On Windows use `--build-dir build/release` (the option
+does not apply).
+
+This writes `build/package/LumenLeap-<version>-<platform>.tar.gz`,
+`build/package/LanternYard-<version>-<platform>.tar.gz` and
+`build/package/OpenWorld-<version>-<platform>.tar.gz` (`.zip` on Windows), each
+with a SHA-256 file and a per-file manifest. Archives are reproducible:
+packaging the same build twice produces identical bytes (fixed timestamps,
+owners and modes; `SOURCE_DATE_EPOCH` overrides the timestamp), and
+`MANIFEST.sha256` inside the package lists every file's hash.
+(`scripts/package_platformer.py` remains as an alias for the first command.)
+The package is a folder containing the executable, its `assets/` content, the
+licence, and third-party notices; the game reads content from the folder next
+to the executable, so it runs from any working directory. `--verify` unpacks
+the archive into a fresh temporary directory and plays the bundled demo to
+victory from an unrelated working directory (OpenWorld: 1,800 autopilot frames
+with resource checks), failing on leaked resources, missing files, unresolved
+libraries,
 development files, or developer-UI (ImGui) code in the package. Package from a
 build without `ENGINE_BUILD_DEVUI` (the `release` preset).
 

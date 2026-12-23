@@ -36,12 +36,20 @@ IndexBuffer &IndexBuffer::operator=(IndexBuffer &&other) noexcept {
     return *this;
 }
 
+// ENG-P3-001 (F10): GL_ELEMENT_ARRAY_BUFFER is vertex-array state, so binding
+// it to upload changed whichever VAO happened to be bound (and with no VAO in
+// a core profile it is not valid at all). Uploads now use GL_COPY_WRITE_BUFFER
+// and restore its binding; RenderDevice::Draw binds the element buffer inside
+// its own VAO. A failed Create keeps the previous buffer.
 bool IndexBuffer::Create(const std::uint32_t *indices, std::uint32_t count, BufferUsage usage) {
-    Destroy();
     if (indices == nullptr || count == 0 ||
         static_cast<std::size_t>(count) >
             std::numeric_limits<std::size_t>::max() / sizeof(std::uint32_t)) {
         Log::Error("[render] index buffer requires non-null indices and a valid count");
+        return false;
+    }
+    if (!Detail::IsContextLive()) {
+        Log::Error("[render] index buffer creation requires a live GL context");
         return false;
     }
 
@@ -55,15 +63,18 @@ bool IndexBuffer::Create(const std::uint32_t *indices, std::uint32_t count, Buff
     Detail::AddResource(Detail::ResourceKind::Buffer);
 
     const std::size_t bytes = static_cast<std::size_t>(count) * sizeof(std::uint32_t);
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, handle);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(bytes), indices,
-                 ToGlUsage(usage));
+    GLint previous = 0;
+    glGetIntegerv(GL_COPY_WRITE_BUFFER, &previous); // the binding (3.1+ query name)
+    glBindBuffer(GL_COPY_WRITE_BUFFER, handle);
+    glBufferData(GL_COPY_WRITE_BUFFER, static_cast<GLsizeiptr>(bytes), indices, ToGlUsage(usage));
+    glBindBuffer(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(previous));
     if (Detail::CheckGlError("index buffer upload")) {
         glDeleteBuffers(1, &handle);
         Detail::RemoveResource(Detail::ResourceKind::Buffer);
         return false;
     }
 
+    Destroy();
     m_Handle = handle;
     m_Count = count;
     return true;
@@ -75,19 +86,30 @@ bool IndexBuffer::Update(const std::uint32_t *indices, std::uint32_t count, std:
         Log::Error("[render] index buffer update rejected (invalid range)");
         return false;
     }
+    if (!Detail::IsContextLive()) {
+        Log::Error("[render] index buffer update requires a live GL context");
+        return false;
+    }
     Detail::ClearGlErrors();
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_Handle);
+    GLint previous = 0;
+    glGetIntegerv(GL_COPY_WRITE_BUFFER, &previous); // the binding (3.1+ query name)
+    glBindBuffer(GL_COPY_WRITE_BUFFER, m_Handle);
     const std::size_t byteOffset = static_cast<std::size_t>(offset) * sizeof(std::uint32_t);
     const std::size_t byteSize = static_cast<std::size_t>(count) * sizeof(std::uint32_t);
-    glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLintptr>(byteOffset),
+    glBufferSubData(GL_COPY_WRITE_BUFFER, static_cast<GLintptr>(byteOffset),
                     static_cast<GLsizeiptr>(byteSize), indices);
+    glBindBuffer(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(previous));
     return !Detail::CheckGlError("index buffer update");
 }
 
 void IndexBuffer::Destroy() noexcept {
     if (m_Handle != 0) {
         GLuint handle = m_Handle;
-        glDeleteBuffers(1, &handle);
+        if (Detail::IsContextLive()) {
+            glDeleteBuffers(1, &handle);
+        } else {
+            Detail::NoteOrphanedRelease();
+        }
         m_Handle = 0;
         Detail::RemoveResource(Detail::ResourceKind::Buffer);
     }

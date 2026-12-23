@@ -3,6 +3,12 @@
 // P06: OpenGL 3.3 device state, draw submission, and diagnostics. The public
 // API exposes no GL types. One device belongs to one live Window/context and
 // must outlive every resource created while it is current.
+//
+// ENG-P1-007 (F10): GPU objects must be released while their context is live.
+// Members of a derived Application satisfy this automatically (the window is
+// destroyed by ~Application, after derived members). No engine GL wrapper
+// calls GL without a live context: creation fails and a late release is
+// skipped and counted (GetOrphanedReleaseCount).
 #pragma once
 
 #include "Engine/Math/Mat4.hpp"
@@ -62,6 +68,9 @@ class RenderDevice {
     bool ReadPixels(int x, int y, int width, int height, std::vector<unsigned char> &rgba) const;
 
     std::uint64_t GetDrawCallCount() const noexcept { return m_DrawCalls; }
+    // Vertex attribute locations enabled in the device's vertex array by the
+    // last Draw (bit n = location n). Exactly the last layout's locations.
+    std::uint32_t GetEnabledAttributeMask() const noexcept { return m_EnabledAttributes; }
     std::uint64_t GetStateChangeCount() const noexcept { return m_StateChanges; }
     std::uint64_t GetErrorCount() const noexcept { return m_ErrorCount; }
     void ResetCounters() noexcept;
@@ -69,10 +78,17 @@ class RenderDevice {
     // Process-wide count across shaders, buffers, textures, framebuffers,
     // renderbuffers, and vertex arrays. Zero after all resources are destroyed.
     static std::uint64_t GetLiveResourceCount() noexcept;
+    // ENG-P1-007: process-wide count of GPU objects released after their GL
+    // context was destroyed. Their GL deletes are skipped (no GL call is ever
+    // made without a live context), so this stays zero when every GPU object
+    // is released before the window, as Application's teardown order ensures
+    // for members of the derived application.
+    static std::uint64_t GetOrphanedReleaseCount() noexcept;
 
   private:
     Window *m_Window = nullptr;
     std::uint32_t m_VertexArray = 0;
+    std::uint32_t m_EnabledAttributes = 0;
     bool m_DepthTest = false;
     bool m_DepthWrite = true;
     BlendMode m_BlendMode = BlendMode::None;

@@ -1,0 +1,4 @@
+  FAIL $WORK/src/src/Engine/Tests/TestMain.cpp:40: CHECK failed: false
+intentional-failure exit=1
+No tests selected (suites:) — failing
+nonexistent-filter exit=3

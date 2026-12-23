@@ -10,7 +10,10 @@
 //    velocity = clamp(horizontal, -1, 1) * speed, jumps when pressed (or
 //    buffered for jumpBuffer seconds) while grounded or within coyoteTime of
 //    leaving the ground, gravity capped at maxFallSpeed, and releasing jump
-//    while rising multiplies the upward speed by jumpReleaseFactor.
+//    while rising multiplies the upward speed by jumpReleaseFactor. A jump that
+//    starts while jump is not held (a same-tick tap, or a buffered press that
+//    was released before landing) is cut the same way (ENG-P1-009), so the
+//    tap/hold height difference survives buffering.
 //  * dropThrough ignores one-way platforms for 0.2 s.
 //  * Tuning values must be finite and >= 0 (jumpReleaseFactor <= 1); the
 //    constructor throws std::invalid_argument otherwise.

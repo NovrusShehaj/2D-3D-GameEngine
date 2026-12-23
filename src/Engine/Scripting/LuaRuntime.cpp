@@ -112,17 +112,23 @@ struct LuaRuntime::Impl {
             lua_getfield(L, n, "generation");
             const auto generation = luaL_checkinteger(L, -1);
             lua_pop(L, 1);
+            lua_getfield(L, n, "world");
+            const auto world = luaL_checkinteger(L, -1);
+            lua_pop(L, 1);
             if (index <= 0 || index > std::numeric_limits<std::uint32_t>::max() ||
-                generation <= 0 || generation > std::numeric_limits<std::uint32_t>::max())
+                generation <= 0 || generation > std::numeric_limits<std::uint32_t>::max() ||
+                world <= 0 || world > std::numeric_limits<std::uint32_t>::max())
                 luaL_error(L, "invalid entity handle");
-            return {std::uint32_t(index), std::uint32_t(generation)};
+            return {std::uint32_t(index), std::uint32_t(generation), std::uint32_t(world)};
         }
         static void PushEntity(lua_State *L, Scene::Entity e) {
-            lua_createtable(L, 0, 2);
+            lua_createtable(L, 0, 3);
             lua_pushinteger(L, e.index);
             lua_setfield(L, -2, "index");
             lua_pushinteger(L, e.generation);
             lua_setfield(L, -2, "generation");
+            lua_pushinteger(L, e.world);
+            lua_setfield(L, -2, "world");
         }
         static void PushVector(lua_State *L, Vec3 v) {
             lua_createtable(L, 0, 3);

@@ -335,12 +335,8 @@ ENGINE_TEST(hot_reload, scene_reload_validates_before_replacing) {
 
     Assets::HotReloader reloader(assets);
     std::vector<bool> results;
-    REQUIRE(Assets::WatchScene(reloader, assets, source, scene, [&](bool ok, const std::string &) {
-        results.push_back(ok);
-        if (ok) {
-            registerSystems(); // a reload is a fresh load
-        }
-    }));
+    REQUIRE(Assets::WatchScene(reloader, assets, source, scene,
+                               [&](bool ok, const std::string &) { results.push_back(ok); }));
 
     const auto positionOf = [&scene](const std::string &tag) {
         for (const auto entity : scene.GetEntities()) {
@@ -370,5 +366,6 @@ ENGINE_TEST(hot_reload, scene_reload_validates_before_replacing) {
     CHECK(!results[1]);
 
     scene.Update(0.016f);
-    CHECK(systemRuns == 1); // re-registered once; the failed reload changed nothing
+    CHECK(systemRuns ==
+          1); // preserved across the successful reload; the failed reload changed nothing
 }

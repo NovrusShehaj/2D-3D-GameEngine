@@ -11,17 +11,27 @@
 // The checksum is FNV-1a 64 over the canonical field encoding, so truncation,
 // edits, or bit rot are reported as Corrupt instead of loading wrong data.
 //
-// Atomic write (WriteFileAtomic / SaveFile::Write):
-//   1. write <path>.tmp, flush, and fsync it;
-//   2. copy the current <path> (if any) to <path>.bak;
-//   3. rename <path>.tmp over <path> (atomic on POSIX; replace-existing on
+// Atomic write (WriteFileAtomic / SaveFile::Write), ENG-P0-002:
+//   1. read the current <path>, if any. SaveFile::Write parses it: a valid save
+//      may become the backup, a corrupt one may not, and one written by a newer
+//      version is never replaced (Write fails before anything is written);
+//   2. write <path>.tmp, fsync it, read it back and verify it (a save must
+//      parse back to the same data);
+//   3. when the current <path> is a good generation, write it to <path>.bak.tmp,
+//      fsync, and rename that over <path>.bak, so <path>.bak only ever changes
+//      to a complete, validated generation;
+//   4. rename <path>.tmp over <path> (atomic on POSIX; replace-existing on
 //      Windows), then fsync the directory where supported.
-// A failure or crash before step 3 leaves the previous <path> untouched.
-// Read() ignores stale .tmp files and falls back to <path>.bak when <path> is
-// missing or corrupt, reporting that it did so.
+// A failure or crash at any step leaves at least one readable generation: the
+// previous <path>, the existing <path>.bak, or the new data. Sync failures are
+// reported: when the final directory sync fails, Write returns false even
+// though <path> already holds the new bytes, because durability is unknown.
+// Read() ignores stale .tmp/.bak.tmp files and falls back to <path>.bak when
+// <path> is missing or corrupt, reporting that it did so.
 //
 // Versioning: Read rejects files whose format version is newer than
-// SaveFile::kFormatVersion (VersionTooNew) and never rewrites them. Game data
+// SaveFile::kFormatVersion (VersionTooNew) and Write never replaces them (it
+// fails with an error instead, leaving every file untouched). Game data
 // schemas are the caller's: store a schema number in a field and migrate after
 // loading.
 //
@@ -95,6 +105,8 @@ struct SaveReadResult {
 class SaveFile {
   public:
     static constexpr std::uint32_t kFormatVersion = 1;
+    // Largest save file Read/Write will handle (ENG-P0-005).
+    static constexpr std::uintmax_t kMaxFileBytes = 8u * 1024u * 1024u;
 
     static std::string Serialize(const SaveData &data);
     // Ok, Corrupt (malformed/checksum/type errors), or VersionTooNew.
@@ -103,15 +115,22 @@ class SaveFile {
     static bool Write(const std::filesystem::path &path, const SaveData &data, std::string &error);
     // On failure `out` is cleared.
     static SaveReadResult Read(const std::filesystem::path &path, SaveData &out);
-    // Removes <path>, <path>.bak, and <path>.tmp. Returns false on I/O error.
+    // Removes <path>, <path>.bak, <path>.tmp and <path>.bak.tmp. Returns false on
+    // I/O error.
     static bool Delete(const std::filesystem::path &path, std::string &error);
 };
 
 // Writes bytes through the temp-file/fsync/backup/rename sequence described
 // above. Creates the parent directory when needed.
 bool WriteFileAtomic(const std::filesystem::path &path, std::string_view bytes, std::string &error);
-// Reads a whole file; false with an error message when it cannot be read.
-bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &error);
+// ENG-P0-005 (F08): reads are bounded. A file larger than maxBytes is rejected
+// before it is buffered (and a file that grows past it while being read).
+inline constexpr std::uintmax_t kMaxReadFileBytes = 64u * 1024u * 1024u;
+
+// Reads a whole file of at most maxBytes; false with an error message when it
+// cannot be read or is too large (`out` is then empty).
+bool ReadFile(const std::filesystem::path &path, std::string &out, std::string &error,
+              std::uintmax_t maxBytes = kMaxReadFileBytes);
 
 // Per-user writable data directory for an application name restricted to
 // [A-Za-z0-9 _.-]: $XDG_DATA_HOME/<name> or ~/.local/share/<name> on Linux,

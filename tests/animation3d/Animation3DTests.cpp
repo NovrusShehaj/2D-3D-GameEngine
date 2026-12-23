@@ -21,7 +21,7 @@ Clip Translation(float distance, Interpolation interpolation = Interpolation::Li
     c.times = {0, 1};
     c.path = ChannelPath::Translation;
     c.interpolation = interpolation;
-    c.values = {KeyValue{0, 0, 0, 0}, KeyValue{distance, 0, 0, 0}};
+    c.values = decltype(c.values){KeyValue{0, 0, 0, 0}, KeyValue{distance, 0, 0, 0}};
     clip.channels = {c};
     return clip;
 }
@@ -41,8 +41,8 @@ int main() {
         CHECK(SampleClip(rig, step, .9f, false).local[0].translation.x == 0);
         CHECK(SampleClip(rig, step, 1, false).local[0].translation.x == 2);
         auto cubic = Translation(2, Interpolation::CubicSpline);
-        cubic.channels[0].values = {{0, 0, 0, 0}, {0, 0, 0, 0}, {2, 0, 0, 0},
-                                    {2, 0, 0, 0}, {2, 0, 0, 0}, {0, 0, 0, 0}};
+        cubic.channels[0].values = decltype(cubic.channels[0].values){
+            {0, 0, 0, 0}, {0, 0, 0, 0}, {2, 0, 0, 0}, {2, 0, 0, 0}, {2, 0, 0, 0}, {0, 0, 0, 0}};
         CHECK(Near(SampleClip(rig, cubic, .25f, false).local[0].translation.x, .5f));
         Clip rotation;
         rotation.duration = 1;
@@ -50,7 +50,7 @@ int main() {
         r.node = 0;
         r.path = ChannelPath::Rotation;
         r.times = {0, 1};
-        r.values = {{0, 0, 0, 1}, {0, 0, 1, 0}};
+        r.values = decltype(r.values){{0, 0, 0, 1}, {0, 0, 1, 0}};
         rotation.channels = {r};
         auto q = SampleClip(rig, rotation, .5f, false).local[0].rotation;
         CHECK(Near(std::abs(q.z), std::sqrt(.5f)));

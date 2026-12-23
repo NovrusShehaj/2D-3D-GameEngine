@@ -1,0 +1,86 @@
+-- The C compiler identification is Clang 21.1.8
+-- The CXX compiler identification is Clang 21.1.8
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/clang - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/clang++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenGL: /usr/lib64/libOpenGL.so
+-- Configuring done (1.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: $WORK/tsan-clang
+[0/2] Re-checking globbed directories...
+[1/52] Building C object CMakeFiles/glad.dir/third_party/glad/src/gl.c.o
+[2/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CameraFollow.cpp.o
+[3/52] Building CXX object CMakeFiles/stb_image.dir/src/Engine/Assets/StbImageImpl.cpp.o
+[4/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/CharacterController.cpp.o
+[5/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Physics2D/World.cpp.o
+[6/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/GameStateStack.cpp.o
+[7/52] Building CXX object CMakeFiles/json_parser.dir/src/Engine/Assets/PicoJsonImpl.cpp.o
+[8/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Animation/SpriteAnimation.cpp.o
+[9/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/Canvas.cpp.o
+[10/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/UI/UIRenderer.cpp.o
+[11/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputNames.cpp.o
+[12/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/ParticleEmitter.cpp.o
+[13/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionRecording.cpp.o
+[14/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Gameplay/SaveGame.cpp.o
+[15/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Audio/AudioSystem.cpp.o
+[16/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/JsonAsset.cpp.o
+[17/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/ActionMap.cpp.o
+[18/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/CheckedValue.cpp.o
+[19/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Application.cpp.o
+[20/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Camera2D.cpp.o
+[21/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Core/Log.cpp.o
+[22/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/DebugDraw.cpp.o
+[23/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Platform/Window.cpp.o
+[24/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TextRenderer.cpp.o
+[25/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Assets/AssetManager.cpp.o
+[26/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/Tilemap.cpp.o
+[27/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Framebuffer.cpp.o
+[28/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/SpriteBatch.cpp.o
+[29/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneManager.cpp.o
+[30/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render2D/TiledLoader.cpp.o
+[31/52] Building CXX object CMakeFiles/miniaudio.dir/src/Engine/Audio/MiniaudioImpl.cpp.o
+[32/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderCounters.cpp.o
+[33/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/GlUtil.cpp.o
+[34/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/Scene.cpp.o
+[35/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Scene/SceneSerializer.cpp.o
+[36/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderDevice.cpp.o
+[37/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/IndexBuffer.cpp.o
+[38/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/RenderTypes.cpp.o
+[39/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Keyboard.cpp.o
+[40/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Shader.cpp.o
+[41/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/LinearAllocator.cpp.o
+[42/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/VertexBuffer.cpp.o
+[43/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Render/Texture2D.cpp.o
+[44/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/InputSystem.cpp.o
+[45/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Gamepad.cpp.o
+[46/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Input/Mouse.cpp.o
+[47/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/PoolAllocator.cpp.o
+[48/52] Building CXX object CMakeFiles/Engine.dir/src/Engine/Memory/Memory.cpp.o
+[49/52] Building CXX object CMakeFiles/AudioTests.dir/tests/audio/AudioTests.cpp.o
+[50/52] Linking CXX static library libEngine.a
+[51/52] Linking CXX executable AudioTests
+Internal ctest changing into directory: $WORK/tsan-clang
+Test project $WORK/tsan-clang
+    Start 7: audio
+    Test #7: audio ............................   Passed    0.39 sec
+    Start 7: audio
+1/1 Test #7: audio ............................   Passed    0.38 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+audio    =   0.38 sec*proc (1 test)
+unit     =   0.38 sec*proc (1 test)
+
+Total Test time (real) =   0.78 sec
+exit=0

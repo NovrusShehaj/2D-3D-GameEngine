@@ -29,13 +29,48 @@ round-trip/version/transition tests pass on Mesa llvmpipe or headless CTest.
 Those results are reproducible with the commands in
 [development](development.md); raw logs are in the phase evidence directories.
 
-Not verified: any operating system other than Linux, the added Windows/macOS CI
-jobs, the per-OS manual resize/DPI/minimize/fullscreen/focus/controller
+Not verified: any operating system other than Linux, the added Windows CI job
+(macOS is unsupported, ADR 0012), the per-OS manual resize/DPI/minimize/fullscreen/focus/controller
 checklist, physical GPU/vsync pacing, image/asset tests on hosted CI, IME text
 input, remote CI execution, and the final binary-distribution review. Licensing and the history secret scan are
 resolved for the source candidate.
 
-## Release Gate A candidate (P12–P13) — NOT PASSED
+## Release Gate A candidate (ENG-P0/P1)
+
+Milestone 1 of [the audit roadmap](../.agents/ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md):
+the Phase 0–1 stabilization plus ENG-P2-001 (asset generations) and ENG-P3-001
+(GL state), on branch `fix/eng-p0-p1-gate-a-recovery`. Code-complete for the
+evidence run at `d320fd6`; the later commits change only packaging
+reproducibility, a save read-back bound, and documentation, and were re-checked
+as recorded in the evidence README. Evidence:
+[`.agents/evidence/eng-p0-p1/`](../.agents/evidence/eng-p0-p1/README.md).
+
+**Status: candidate, not passed.** Every automated Gate A check that can run on
+Linux passes on an exact export of the candidate. Gate A is not passed until
+every applicable CI job (Linux and Windows; macOS is unsupported, see
+[ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)) is green twice
+on the candidate SHA, through the local gate while hosted runners are
+unavailable, and the owner/human items below are done.
+
+| # | Status | Result on the candidate |
+| --- | --- | --- |
+| A1 | **Partly met** | GCC 15.3.1 and Clang 21.1.8 Debug/Release/ASan+UBSan build with `-Werror` and pass locally; a clean Fedora 43 container builds and tests without `libstdc++-static`. Hosted CI ran once on `main` (2026-12-10: Linux green; Windows MSVC and macOS AppleClang red at build). Those build errors are fixed here but not yet re-run: the candidate's first hosted run (49332973500, 2026-12-14) was refused before any job started by the Actions billing/spending-limit block (B2). As a stand-in, all ten Linux jobs of the workflow were run locally in containers, twice, on `a65cb35` and pass (Ubuntu 24.04 with GCC 13.3 and Clang 18.1.3, and the Fedora 43 job; [local CI evidence](../.agents/evidence/eng-p0-p1/local-ci/README.md)); Windows and macOS remain unbuilt. |
+| A2 | Met locally | 11/11 CTest registrations, each run twice, in every configuration; zero ASan/UBSan/LSan reports (leak detection on, no suppressions); audio tests clean under TSan (Clang runtime; this host lacks GCC's `libtsan`). |
+| A3 | Met locally | 2D image tests, GL-state hygiene and render-core tests pass on Mesa llvmpipe under Xvfb. |
+| A4 | Met locally | Physics regression scenes, the new contact/one-way/tap-height cases, and the recorded playthrough give identical results at 30/60/144/1000 rendered frames/s. |
+| A5 | Met locally | Zero live GPU objects, assets, voices, entities and allocator backings after the playthrough, plus zero GL objects and zero orphaned GL releases after the application is destroyed (real binary and 100 forced-failure lifecycle cycles). |
+| A6 | Met locally | Scene round-trip including empty entities, version and malformed-document rejection with the scene unchanged; the 240-scenario save fault matrix always leaves a readable generation. |
+| A7 | Met locally | Malformed JSON, scene, Tiled, binding, save, image and audio corpora under ASan/UBSan: logged errors, no crash, no sanitizer report, no live state changed. |
+| A8 | Met locally | Recorded keyboard input completes both levels deterministically (hash `97471a34fb57eaac`, replay format `simulation 2`); a live session with a forced focus pause replays to the identical hash. |
+| A9 | Met locally | 30-minute simulated soak: 34 playthroughs, stable counters, the recorded hash every loop. 30-minute real-time run of the packaged binary (60 fps, llvmpipe): 107,515 frames, 34 playthroughs, no crash, zero live resources at exit. |
+| A10 | **Not met** | Reference machines are named in ADR 0012: the maintainer's Fedora 43 laptop (Linux) and Windows 11 x64 machine. The frame-time measurement on both is outstanding (ENG-P9-001). |
+| A11 | **Partly met** | The static-runtime Linux package verifies from a fresh directory and is byte-reproducible (three runs, identical bytes); the Windows package is not built yet; macOS is unsupported (ADR 0012). |
+| A12 | Met locally | The forced-assertion death test logs file:line and aborts. |
+| A13 | **Not met** | Docs are updated; execution by someone other than the author is outstanding. |
+| A14 | Met for source and Linux package | MIT licence and notices unchanged; no secrets in the branch diff. Re-run the full-history scan before any tag. |
+| A15 | **Partly met** | The audit's P0/P1 defects F01–F12, F06b and F17's archive half are fixed with regression tests; F15 (green hosted checks) stays open until the hosted runs. |
+
+## Release Gate A candidate (P12–P13) — superseded, NOT PASSED
 
 The 2D vertical slice exists and passes its local automated checks, but Gate A
 is not passed. Status per item is in the roadmap's Release Gate A record
@@ -108,9 +143,16 @@ Gate B record (§12.2) with evidence in `.agents/evidence/p18-p19/`. Summary:
 - **Licence:** selected as MIT (see [LICENSE](../LICENSE)). Keep `LICENSE`,
   `THIRD_PARTY.md`, and the dependency notices in every source and binary
   distribution. The owner still owns the final distribution review.
-- **CI:** the workflow must pass all jobs on the release commit. The workflow
-  is configured and locally validated but has not executed because the
-  repository's GitHub Actions jobs do not start (billing). P01 owns activation.
+- **CI:** the workflow must pass all jobs on the release commit, twice: hosted,
+  or through the local gate (`scripts/ci_local.py`, ADR 0012) while hosted
+  runners are unavailable. macOS is unsupported and has no job. Hosted
+  Actions ran once (run 48478424241 on `main`, 2026-12-10: Linux jobs green,
+  Windows/macOS red at build, fixed on the ENG-P0/P1 candidate), but the
+  candidate's first run (49332973500, 2026-12-14) was refused for billing
+  before any job started, so the owner must restore Actions billing or choose
+  another runner (Q2) before this gate can pass. Each job now
+  publishes its configuration, SHA and real test counts and fails on skipped
+  required tests or sanitizer logs ([CI gates](development.md#ci-gates)).
 - **Hardware:** manually check resize/high DPI, minimize/restore, focus, Unicode
   and controller reconnect on target hardware. Record hardware, driver, context
   and vsync.

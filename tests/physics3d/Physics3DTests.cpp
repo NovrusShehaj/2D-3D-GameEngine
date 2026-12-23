@@ -63,8 +63,8 @@ void Basics() {
                       Shape::Kind::ConvexHull, Shape::Kind::TriangleMesh}) {
         auto b = Box({20, 3, 0});
         b.shape.kind = kind;
-        b.shape.vertices = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
-        b.shape.indices = {0, 2, 1, 0, 1, 3};
+        b.shape.vertices = decltype(b.shape.vertices){{0, 0, 0}, {1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        b.shape.indices = decltype(b.shape.indices){0, 2, 1, 0, 1, 3};
         auto id = world.AddBody(b);
         CHECK(world.RemoveBody(id));
     }

@@ -2,14 +2,18 @@
 // P09: entity lifetime, components, ordered systems, events, serialization,
 // version rejection, fixture round-trip, and scene transition.
 #include "Engine/Scene/Scene.hpp"
+#include "AllocationProbe.hpp"
 #include "Engine/Assets/AssetManager.hpp"
 #include "Engine/Scene/SceneManager.hpp"
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "TestFramework.hpp"
 
+#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iostream>
+#include <new>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -283,3 +287,423 @@ ENGINE_TEST(scene, serializer_rejects_malformed_entity_arrays) {
     TestSerializerRejectsMalformedEntities();
 }
 ENGINE_TEST(scene, manager_transition_has_no_leaks) { TestSceneManagerTransition(); }
+
+// ---------------------------------------------------------------------------
+// ENG-P0-004 (F03): transactional scene decode
+// ---------------------------------------------------------------------------
+
+namespace {
+
+std::string SaveOrEmpty(const Scene &scene) {
+    std::string json;
+    std::string error;
+    return SceneSerializer::Save(scene, json, error) ? json : std::string();
+}
+
+// Pattern: 'e' = empty entity, 't' = entity with a tag (its index as name).
+void Build(Scene &scene, const std::string &pattern) {
+    for (std::size_t i = 0; i < pattern.size(); ++i) {
+        const Entity entity = scene.CreateEntity();
+        if (pattern[i] == 't') {
+            scene.Add(entity, Tag{std::to_string(i)});
+        }
+    }
+}
+
+} // namespace
+
+ENGINE_TEST(scene, serializer_round_trips_empty_entities_exactly) {
+    for (const std::string pattern : {"", "e", "te", "et", "eete", "tetetee", "etttte"}) {
+        Scene original;
+        Build(original, pattern);
+        const std::string saved = SaveOrEmpty(original);
+        REQUIRE(!saved.empty());
+        Scene loaded;
+        std::string error;
+        REQUIRE(SceneSerializer::Load(saved, loaded, error));
+        CHECK(loaded.GetEntityCount() == pattern.size());
+        const auto entities = loaded.GetEntities();
+        REQUIRE(entities.size() == pattern.size());
+        for (std::size_t i = 0; i < pattern.size(); ++i) {
+            const Tag *tag = loaded.Get<Tag>(entities[i]);
+            CHECK((tag != nullptr) == (pattern[i] == 't'));
+            CHECK(tag == nullptr || tag->name == std::to_string(i));
+        }
+        CHECK(SaveOrEmpty(loaded) == saved);
+    }
+
+    Scene many;
+    for (int i = 0; i < 1000; ++i) {
+        many.CreateEntity();
+    }
+    const std::string saved = SaveOrEmpty(many);
+    Scene loaded;
+    std::string error;
+    REQUIRE(SceneSerializer::Load(saved, loaded, error));
+    CHECK(loaded.GetEntityCount() == 1000);
+    CHECK(SaveOrEmpty(loaded) == saved);
+}
+
+ENGINE_TEST(scene, serializer_failed_load_preserves_scene_systems_and_handlers) {
+    Scene scene;
+    MakeScene(scene);
+    int systemRuns = 0;
+    int events = 0;
+    scene.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { ++systemRuns; });
+    scene.GetEvents().Subscribe<int>([&](const int &) { ++events; });
+    const std::string before = SaveOrEmpty(scene);
+    REQUIRE(!before.empty());
+
+    const std::string head = R"({"format":"GameEngine.Scene","version":1,)";
+    const struct {
+        std::string json;
+        const char *expect;
+    } cases[] = {
+        {head + R"("entities":false})", "entities"},
+        {head + R"("entities":{}})", "entities"},
+        {head + R"("entities":"none"})", "entities"},
+        {R"({"format":"GameEngine.Scene","version":1})", "entities"},
+        {head + R"("entities":[{}, 1]})", "entities.1"},
+        {head + R"("entities":[{"widget":{}}]})", "widget"},
+        {head + R"("entities":[{"tag":{"name":7}}]})", "entities.0.tag.name"},
+        {head + R"("entities":[{"tag":"hero"}]})", "entities.0.tag"},
+        {head + R"("entities":[{"transform":{"x":"1"}}]})", "entities.0.transform.x"},
+        {head + R"("entities":[{"transform":{"x":1e39}}]})", "entities.0.transform.x"},
+        {head + R"("entities":[{"sprite":{"layer":1.5}}]})", "entities.0.sprite.layer"},
+        {head + R"("entities":[{"sprite":{"order":1e10}}]})", "entities.0.sprite.order"},
+        {head + R"("entities":[{"camera":{"primary":1}}]})", "entities.0.camera.primary"},
+        {head + R"("entities":[{"camera":{"zoom":null}}]})", "entities.0.camera.zoom"},
+        {head + R"("entities":[], "extra":1})", "extra"},
+        {head + R"("entities":[]} trailing)", "trailing"},
+        {head + R"("entities":[], "entities":[]})", "duplicate"},
+        {R"({"format":"GameEngine.Scene","version":3,"entities":[]})", "newer"},
+        {R"({"format":"GameEngine.Scene","version":1.5,"entities":[]})", "version"},
+        {R"({"format":"GameEngine.Scene","version":"1","entities":[]})", "version"},
+        {R"({"format":"GameEngine.Other","version":1,"entities":[]})", "format"},
+        {R"([1,2,3])", "object"},
+    };
+    for (const auto &item : cases) {
+        std::string error;
+        CHECK(!SceneSerializer::Load(item.json, scene, error));
+        CHECK(error.find(item.expect) != std::string::npos);
+        if (error.find(item.expect) == std::string::npos) {
+            std::cerr << "  unexpected error for " << item.json << ": " << error << '\n';
+        }
+        CHECK(SaveOrEmpty(scene) == before);
+    }
+    scene.Update(0.1f);
+    CHECK(systemRuns == 1);
+    CHECK(scene.GetEvents().Publish(1) && events == 1);
+
+    // A successful load replaces entities and components but keeps systems and handlers.
+    std::string error;
+    REQUIRE(SceneSerializer::Load(head + R"("entities":[{}]})", scene, error));
+    CHECK(scene.GetEntityCount() == 1);
+    scene.Update(0.1f);
+    CHECK(systemRuns == 2);
+    CHECK(scene.GetEvents().Publish(1) && events == 2);
+}
+
+ENGINE_TEST(scene, manager_failed_transition_keeps_the_active_scene) {
+    const auto directory =
+        std::filesystem::temp_directory_path() /
+        ("engine-scene-transition-" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    std::filesystem::create_directories(directory);
+    REQUIRE(WriteFile(directory / "good.json",
+                      R"({"format":"GameEngine.Scene","version":1,"entities":[{},{}]})"));
+    REQUIRE(WriteFile(directory / "bad.json",
+                      R"({"format":"GameEngine.Scene","version":1,"entities":false})"));
+    {
+        Engine::Assets::AssetManager assets(nullptr, directory);
+        Engine::Scene::SceneManager manager;
+        std::string error;
+        REQUIRE(manager.Load(assets, "good.json", error));
+        Scene *active = manager.GetActive();
+        REQUIRE(active != nullptr);
+        int runs = 0;
+        active->AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &, float) { ++runs; });
+        CHECK(!manager.Transition(assets, "bad.json", error));
+        CHECK(!error.empty());
+        CHECK(!manager.Transition(assets, "missing.json", error));
+        CHECK(manager.GetActive() == active);
+        CHECK(manager.GetEntityCount() == 2);
+        active->FixedUpdate(0.1f);
+        CHECK(runs == 1);
+        CHECK(assets.GetLiveAssetCount() == 0);
+    }
+    std::filesystem::remove_all(directory);
+}
+
+// ---------------------------------------------------------------------------
+// ENG-P1-001 (F02): lifetime domains
+// ---------------------------------------------------------------------------
+
+namespace Engine::Scene {
+// Test-only seam declared as a friend in Scene.hpp: jump a slot's generation
+// to the edge of the 32-bit range instead of looping four billion times.
+struct SceneTestAccess {
+    static void SetGeneration(Scene &scene, Entity entity, std::uint32_t generation) {
+        scene.m_Entities[entity.index - 1u].generation = generation;
+    }
+};
+} // namespace Engine::Scene
+
+ENGINE_TEST(scene, cleared_scene_rejects_old_handles) {
+    Scene scene;
+    const Entity old = scene.CreateEntity();
+    scene.Add(old, Tag{"old"});
+    const std::uint32_t world = scene.GetWorldId();
+    scene.Clear();
+    CHECK(scene.GetWorldId() != world);
+    const Entity next = scene.CreateEntity();
+    scene.Add(next, Tag{"next"});
+    CHECK(next.GetIndex() == old.GetIndex() && next.GetGeneration() == old.GetGeneration());
+    CHECK(old != next);
+    CHECK(!scene.IsAlive(old));
+    CHECK(scene.IsAlive(next));
+    CHECK(scene.Get<Tag>(old) == nullptr);
+    CHECK(!scene.Has<Tag>(old));
+    CHECK(!scene.Remove<Tag>(old));
+    CHECK(!scene.DestroyEntity(old));
+    REQUIRE_THROWS_AS(scene.Add(old, Tag{"stale"}), std::invalid_argument);
+    REQUIRE(scene.Get<Tag>(next) != nullptr);
+    CHECK(scene.Get<Tag>(next)->name == "next");
+
+    // A successful load into the scene also starts a new domain.
+    std::string json;
+    std::string error;
+    REQUIRE(SceneSerializer::Save(scene, json, error));
+    REQUIRE(SceneSerializer::Load(json, scene, error));
+    CHECK(!scene.IsAlive(next));
+    CHECK(scene.GetEntityCount() == 1);
+    CHECK(scene.IsAlive(scene.GetEntities().front()));
+}
+
+ENGINE_TEST(scene, foreign_scene_handles_are_rejected) {
+    Scene first;
+    Scene second;
+    const Entity a = first.CreateEntity();
+    const Entity b = second.CreateEntity();
+    first.Add(a, Tag{"first"});
+    second.Add(b, Tag{"second"});
+    CHECK(a.GetIndex() == b.GetIndex() && a.GetGeneration() == b.GetGeneration());
+    CHECK(a != b);
+    CHECK(!second.IsAlive(a) && !first.IsAlive(b));
+    CHECK(second.Get<Tag>(a) == nullptr && first.Get<Tag>(b) == nullptr);
+    CHECK(!second.DestroyEntity(a));
+    CHECK(second.IsAlive(b));
+    CHECK(Entity{} != a && !first.IsAlive(Entity{}));
+}
+
+ENGINE_TEST(scene, wrapped_generations_retire_their_slot) {
+    Scene scene;
+    Entity entity = scene.CreateEntity();
+    Engine::Scene::SceneTestAccess::SetGeneration(scene, entity, Scene::kMaxGeneration - 1u);
+    entity = scene.GetEntities().front();
+    CHECK(entity.GetGeneration() == Scene::kMaxGeneration - 1u);
+    CHECK(scene.DestroyEntity(entity));
+    const Entity last = scene.CreateEntity(); // reuses the slot at the final generation
+    CHECK(last.GetIndex() == entity.GetIndex() && last.GetGeneration() == Scene::kMaxGeneration);
+    CHECK(scene.DestroyEntity(last));
+    const Entity fresh = scene.CreateEntity(); // the exhausted slot is never reissued
+    CHECK(fresh.GetIndex() != entity.GetIndex());
+    CHECK(!scene.IsAlive(entity) && !scene.IsAlive(last) && scene.IsAlive(fresh));
+    for (std::uint32_t generation : {0u, 1u, 2u, Scene::kMaxGeneration}) {
+        CHECK(!scene.IsAlive(Entity{entity.GetIndex(), generation, scene.GetWorldId()}));
+    }
+}
+
+#if !defined(ENGINE_STL_ALLOCATES_IN_NOEXCEPT)
+ENGINE_TEST(scene, failed_allocation_leaves_scene_and_handles_intact) {
+    Scene scene;
+    const Entity keeper = scene.CreateEntity();
+    scene.Add(keeper, Tag{"keeper"});
+    std::size_t failures = 0;
+    for (int point = 0; point < 40; ++point) {
+        const std::size_t before = scene.GetEntityCount();
+        Entity created;
+        Probe::failAfter = point;
+        try {
+            created = scene.CreateEntity();
+            scene.Add(created, Tag{"a component name long enough to need the heap"});
+            scene.Add(created, Transform2D{{1.0f, 2.0f}, {1.0f, 1.0f}, 0.0f});
+        } catch (const std::bad_alloc &) {
+            ++failures;
+        }
+        Probe::failAfter = -1;
+        // Either the entity exists or the count is unchanged; pools never hold
+        // a component for a dead or missing entity.
+        CHECK(scene.GetEntityCount() == before || scene.IsAlive(created));
+        for (const Entity entity : scene.View<Tag>()) {
+            CHECK(scene.IsAlive(entity) && scene.Get<Tag>(entity) != nullptr);
+        }
+        for (const Entity entity : scene.View<Transform2D>()) {
+            CHECK(scene.IsAlive(entity) && scene.Get<Transform2D>(entity) != nullptr);
+        }
+        REQUIRE(scene.Get<Tag>(keeper) != nullptr);
+        CHECK(scene.Get<Tag>(keeper)->name == "keeper");
+    }
+    CHECK(failures > 0);
+    // DestroyEntity reserves nothing at runtime: it succeeds with every
+    // allocation failing and does not even attempt one.
+    for (const Entity entity : scene.GetEntities()) {
+        Probe::failAfter = 0;
+        CHECK(scene.DestroyEntity(entity));
+        CHECK(Probe::failAfter == 0);
+        Probe::failAfter = -1;
+    }
+    CHECK(scene.GetEntityCount() == 0);
+}
+#endif
+
+// ---------------------------------------------------------------------------
+// ENG-P1-002 (F04): safe system and event dispatch
+// ---------------------------------------------------------------------------
+
+ENGINE_TEST(scene, systems_added_or_cleared_during_dispatch_apply_next_tick) {
+    Scene scene;
+    std::vector<int> order;
+    int added = 0;
+    scene.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &self, float) {
+        order.push_back(1);
+        if (added++ == 0) {
+            // Enough additions to force the system vector to reallocate.
+            for (int i = 0; i < 64; ++i) {
+                self.AddSystem(Scene::SystemPhase::FixedUpdate,
+                               [&order, i](Scene &, float) { order.push_back(100 + i); });
+            }
+            self.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { order.push_back(9); });
+        }
+    });
+    scene.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &, float) { order.push_back(2); });
+    scene.FixedUpdate(0.1f);
+    CHECK(order == std::vector<int>({1, 2})); // additions do not run this tick
+    CHECK(scene.GetSystemCount(Scene::SystemPhase::FixedUpdate) == 66);
+    CHECK(scene.GetSystemCount(Scene::SystemPhase::Update) == 1);
+    order.clear();
+    scene.FixedUpdate(0.1f);
+    REQUIRE(order.size() == 66);
+    CHECK(order[0] == 1 && order[1] == 2 && order[2] == 100 && order[65] == 163);
+    order.clear();
+    scene.Update(0.1f);
+    CHECK(order == std::vector<int>({9}));
+
+    // Clearing from inside a system: the rest of this dispatch still runs on
+    // the unchanged list; nothing runs on the next one.
+    Scene clearing;
+    int runs = 0;
+    clearing.AddSystem(Scene::SystemPhase::Update, [&](Scene &self, float) {
+        ++runs;
+        self.Clear();
+    });
+    clearing.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { ++runs; });
+    clearing.Update(0.1f);
+    CHECK(runs == 2);
+    CHECK(clearing.GetSystemCount(Scene::SystemPhase::Update) == 0);
+    clearing.Update(0.1f);
+    CHECK(runs == 2);
+
+    // Clear then add in one dispatch: only the later addition survives.
+    Scene replace;
+    replace.AddSystem(Scene::SystemPhase::Update, [&](Scene &self, float) {
+        self.ClearSystems();
+        self.AddSystem(Scene::SystemPhase::Update, [&](Scene &, float) { runs += 10; });
+    });
+    replace.Update(0.1f);
+    CHECK(replace.GetSystemCount(Scene::SystemPhase::Update) == 1);
+    replace.Update(0.1f);
+    CHECK(runs == 12);
+    REQUIRE_THROWS_AS(replace.AddSystem(Scene::SystemPhase::Update, Scene::System{}),
+                      std::invalid_argument);
+}
+
+ENGINE_TEST(scene, throwing_and_reentrant_systems_leave_the_scene_usable) {
+    Scene scene;
+    int later = 0;
+    bool thrown = false;
+    scene.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &self, float) {
+        self.AddSystem(Scene::SystemPhase::FixedUpdate, [&](Scene &, float) { ++later; });
+        if (!thrown) {
+            thrown = true;
+            throw std::runtime_error("system failure");
+        }
+    });
+    REQUIRE_THROWS_AS(scene.FixedUpdate(0.1f), std::runtime_error);
+    CHECK(scene.GetSystemCount(Scene::SystemPhase::FixedUpdate) == 2);
+    scene.FixedUpdate(0.1f); // not stuck in "dispatching"
+    CHECK(later == 1);
+
+    Scene reentrant;
+    bool rejected = false;
+    reentrant.AddSystem(Scene::SystemPhase::Update, [&](Scene &self, float) {
+        try {
+            self.Update(0.1f);
+        } catch (const std::logic_error &) {
+            rejected = true;
+        }
+    });
+    reentrant.Update(0.1f);
+    CHECK(rejected);
+}
+
+ENGINE_TEST(scene, event_handlers_keep_identity_and_survive_mutation) {
+    Engine::Scene::EventBus bus;
+    // The audit's probe: a mutable handler's state persists between publishes.
+    int calls = 0;
+    bus.Subscribe<int>([i = 0, &calls](const int &) mutable { calls = ++i; });
+    CHECK(bus.Publish(1) && bus.Publish(1));
+    CHECK(calls == 2);
+
+    // Self-removal and removal of a handler that has not run yet.
+    int selfRuns = 0;
+    int victimRuns = 0;
+    Engine::Scene::EventBus::Subscription self = 0;
+    Engine::Scene::EventBus::Subscription victim = 0;
+    self = bus.Subscribe<float>([&](const float &) {
+        ++selfRuns;
+        CHECK(bus.Unsubscribe(self));
+        CHECK(bus.Unsubscribe(victim));
+    });
+    victim = bus.Subscribe<float>([&](const float &) { ++victimRuns; });
+    CHECK(bus.Publish(1.0f));
+    CHECK(selfRuns == 1 && victimRuns == 0);
+    CHECK(!bus.Publish(2.0f));
+    CHECK(selfRuns == 1);
+
+    // Nested publish, and a subscription added mid-publish runs next time.
+    struct Outer {};
+    struct Inner {};
+    int innerRuns = 0;
+    int lateRuns = 0;
+    bus.Subscribe<Outer>([&](const Outer &) {
+        CHECK(bus.Publish(Inner{}));
+        bus.Subscribe<Inner>([&](const Inner &) { ++lateRuns; });
+    });
+    bus.Subscribe<Inner>([&](const Inner &) { ++innerRuns; });
+    CHECK(bus.Publish(Outer{}));
+    CHECK(innerRuns == 1 && lateRuns == 0);
+    CHECK(bus.Publish(Inner{}));
+    CHECK(innerRuns == 2 && lateRuns == 1);
+
+    // Unbounded self-publishing stops at the depth limit instead of overflowing.
+    struct Echo {};
+    std::size_t echoes = 0;
+    bus.Subscribe<Echo>([&](const Echo &) {
+        ++echoes;
+        bus.Publish(Echo{});
+    });
+    bus.Publish(Echo{});
+    CHECK(echoes == Engine::Scene::EventBus::kMaxPublishDepth);
+
+    // Clear from inside a handler: later handlers are skipped, storage compacts.
+    Engine::Scene::EventBus clearing;
+    int afterClear = 0;
+    clearing.Subscribe<int>([&](const int &) { clearing.Clear(); });
+    clearing.Subscribe<int>([&](const int &) { ++afterClear; });
+    CHECK(clearing.Publish(1));
+    CHECK(afterClear == 0 && clearing.GetSubscriptionCount() == 0);
+    CHECK(!clearing.Publish(1));
+    REQUIRE_THROWS_AS(clearing.Subscribe<int>(std::function<void(const int &)>{}),
+                      std::invalid_argument);
+}

@@ -59,17 +59,26 @@ RenderDevice::RenderDevice(Window &window) : m_Window(&window) {
 RenderDevice::~RenderDevice() {
     if (m_VertexArray != 0) {
         GLuint handle = m_VertexArray;
-        glDeleteVertexArrays(1, &handle);
+        // ENG-P1-007 (F10): never call GL once the context is gone.
+        if (Detail::IsContextLive()) {
+            glDeleteVertexArrays(1, &handle);
+        } else {
+            Detail::NoteOrphanedRelease();
+        }
         m_VertexArray = 0;
         Detail::RemoveResource(Detail::ResourceKind::VertexArray);
     }
 }
 
 bool RenderDevice::IsValid() const noexcept {
-    return m_VertexArray != 0 && m_Window != nullptr && m_Window->HasOpenGLContext();
+    return m_VertexArray != 0 && m_Window != nullptr && m_Window->HasOpenGLContext() &&
+           Detail::IsContextLive();
 }
 
 std::string RenderDevice::GetRendererInfo() const {
+    if (!Detail::IsContextLive()) {
+        return "unavailable";
+    }
     const GLubyte *renderer = glGetString(GL_RENDERER);
     const GLubyte *version = glGetString(GL_VERSION);
     if (renderer == nullptr) {
@@ -261,13 +270,25 @@ void RenderDevice::Draw(const VertexBuffer &vertices, const VertexLayout &layout
     glUseProgram(shader.m_Program);
     glBindVertexArray(m_VertexArray);
     glBindBuffer(GL_ARRAY_BUFFER, vertices.m_Handle);
+    std::uint32_t wanted = 0;
     for (const VertexAttribute &attribute : layout.GetAttributes()) {
+        wanted |= 1u << attribute.location;
         glEnableVertexAttribArray(attribute.location);
         glVertexAttribPointer(
             static_cast<GLuint>(attribute.location), static_cast<GLint>(attribute.components),
             GL_FLOAT, GL_FALSE, static_cast<GLsizei>(layout.GetStride()),
             reinterpret_cast<const void *>(static_cast<std::uintptr_t>(attribute.offset)));
     }
+    // ENG-P3-001 (F10): disable attributes the previous layout enabled and this
+    // one does not, so a shader input left over from layout A never reads A's
+    // buffer (with A's stride) while drawing layout B.
+    const std::uint32_t stale = m_EnabledAttributes & ~wanted;
+    for (std::uint32_t location = 0; location < 32; ++location) {
+        if ((stale >> location) & 1u) {
+            glDisableVertexAttribArray(location);
+        }
+    }
+    m_EnabledAttributes = wanted;
 
     if (indices != nullptr) {
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, indices->m_Handle);
@@ -311,6 +332,10 @@ void RenderDevice::ResetCounters() noexcept {
 
 std::uint64_t RenderDevice::GetLiveResourceCount() noexcept {
     return Detail::GetLiveResourceCount();
+}
+
+std::uint64_t RenderDevice::GetOrphanedReleaseCount() noexcept {
+    return Detail::GetOrphanedReleaseCount();
 }
 
 } // namespace Engine::Render
