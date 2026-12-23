@@ -127,12 +127,12 @@ bool WatchShader(HotReloader &reloader, AssetManager &assets, AssetHandle<TextAs
 
 // Keeps `scene` loaded from a scene JSON text asset. On change the new text is
 // validated into a scratch scene first; only a valid file replaces the live
-// scene, exactly like SceneSerializer::Load (entities, systems and event
-// subscriptions are cleared and the file's entities created). An invalid file
+// scene, exactly like SceneSerializer::Load (entities and components are
+// replaced; systems and event subscriptions are preserved). An invalid file
 // leaves the live scene untouched and records a failed reload. `onResult`
 // (optional) runs after every attempt; on success it is where the game
-// re-registers systems and re-resolves entities by tag. `scene` must outlive
-// the watch. The initial load is the caller's job.
+// re-resolves entities by tag. `scene` must outlive the watch. The initial
+// load is the caller's job.
 bool WatchScene(HotReloader &reloader, AssetManager &assets, AssetHandle<TextAsset> source,
                 Scene::Scene &scene,
                 std::function<void(bool ok, const std::string &error)> onResult = {});
