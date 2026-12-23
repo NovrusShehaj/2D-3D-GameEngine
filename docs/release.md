@@ -196,3 +196,24 @@ was implemented at the owner's explicit request on top of that snapshot.
 The main-based draft PR identifies its unmerged ancestry and provides a scoped
 comparison; retarget/rebase after the prerequisites are resolved. Review/merge and supported-OS
 hosted execution remain release gates. No release tag/version is published.
+
+## P16–P17 compatibility and outstanding gates
+
+Jolt 5.6.0 is a new private static dependency, pinned by commit/archive hash.
+Initial configuration needs network or the documented verified source override.
+The installed package exports/includes libJolt and its MIT notice; consumers do
+not include Jolt headers or add a separate Jolt package lookup. Public engine
+headers remain platform/GL/Jolt independent. Existing 2D animation and Play
+audio APIs remain available; SkeletalStateMachine and PlaySpatial are additive.
+
+ModelData/Vertex now include skins, weights and animation clips. Rebuild binary
+consumers because this changes C++ layouts; no stable binary ABI is promised
+in 0.x. Scene JSON stays v1/v2 as before. Physics bodies/animation state are not
+automatically serialized. All physics control runs on one thread, Step joins
+Jolt's jobs, and rendering uses read-only interpolation. GPU teardown precedes
+context destruction. Limits and examples: [physics/animation](physics-animation3d.md),
+[ADR 0005](adr/0005-physics-animation3d.md).
+
+Local automated evidence and a sample recording accompany the combined branch.
+They do not pass Gate A, approve the unmerged P14 dependency, substitute for
+supported-OS/physical audio checks, or complete review/merge. No tag is created.

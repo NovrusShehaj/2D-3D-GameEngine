@@ -1,0 +1,45 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/clang-sanitize
+      Start  1: engine-tests
+ 1/14 Test  #1: engine-tests .....................   Passed    0.08 sec
+      Start  2: graphics-window-lifecycle
+ 2/14 Test  #2: graphics-window-lifecycle ........   Passed    7.51 sec
+      Start  3: engine-assertion-failure
+ 3/14 Test  #3: engine-assertion-failure .........   Passed    0.01 sec
+      Start  4: render-core
+ 4/14 Test  #4: render-core ......................   Passed    0.16 sec
+      Start  5: render2d-core
+ 5/14 Test  #5: render2d-core ....................   Passed    0.22 sec
+      Start  6: physics2d
+ 6/14 Test  #6: physics2d ........................   Passed   20.86 sec
+      Start  7: audio
+ 7/14 Test  #7: audio ............................   Passed    0.74 sec
+      Start  8: platformer-playthrough
+ 8/14 Test  #8: platformer-playthrough ...........   Passed   96.14 sec
+      Start  9: platformer-replay-graphics
+ 9/14 Test  #9: platformer-replay-graphics .......   Passed   52.87 sec
+      Start 10: animation3d-images
+10/14 Test #10: animation3d-images ...............   Passed    0.65 sec
+      Start 11: animation3d
+11/14 Test #11: animation3d ......................   Passed    0.04 sec
+      Start 12: physics3d
+12/14 Test #12: physics3d ........................   Passed    1.99 sec
+      Start 13: render3d-import
+13/14 Test #13: render3d-import ..................   Passed    1.12 sec
+      Start 14: render3d-images
+14/14 Test #14: render3d-images ..................   Passed    1.84 sec
+
+100% tests passed out of 14
+
+Label Time Summary:
+animation3d    =   0.69 sec*proc (2 tests)
+audio          =   0.74 sec*proc (1 test)
+graphics       =  63.24 sec*proc (6 tests)
+physics2d      =  20.86 sec*proc (1 test)
+physics3d      =   1.99 sec*proc (1 test)
+platformer     = 149.01 sec*proc (2 tests)
+render         =   0.16 sec*proc (1 test)
+render2d       =   0.22 sec*proc (1 test)
+render3d       =   2.96 sec*proc (2 tests)
+unit           = 120.98 sec*proc (8 tests)
+
+Total Test time (real) = 184.23 sec

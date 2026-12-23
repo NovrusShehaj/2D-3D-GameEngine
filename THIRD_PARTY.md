@@ -137,3 +137,14 @@ responsible for the final distribution review.
   Cube ray-traced references derive from the CC0 model. Other corpus fixtures
   and scene geometry are engine-authored. These are test/sample assets; they
   are not dependencies of the installed engine library.
+
+## P16–P17 physics and animation
+
+Jolt Physics 5.6.0, commit `e77f175595e64cb44218cc9d9d56fc365ad0e36a`, MIT.
+`cmake/JoltDependency.cmake` verifies the full-commit archive SHA256;
+`third_party/jolt/` carries its licence, pin and offline instructions. Jolt source
+is fetched unmodified at configure time (not embedded in the source archive).
+Installed packages carry libJolt plus its notices. ADR 0005 records the allocator,
+jobs and deterministic-build settings. Real physics tests and sanitizer builds
+exercise the library through the engine adapter. The animation fixture and its
+generator are engine-authored MIT content with no external motion/model assets.

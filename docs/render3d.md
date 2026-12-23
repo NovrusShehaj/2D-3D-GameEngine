@@ -155,3 +155,7 @@ Khronos model licences and pinned checksums are in `tests/assets/gltf/`.
 The predecessor P12–P13 branch remains unfinished. These checks exercise its
 existing tests as regression coverage; passing them does not replace Gate A's
 manual review, platform runs, soak, documentation or release requirements.
+
+P17 extends Mesh with four joint indices/weights and ModelData with rig/clips.
+`Model::Instances(root, &pose)` produces skinned draws and conservative animated
+bounds; the same skinning runs in shadows. See [physics and animation](physics-animation3d.md).

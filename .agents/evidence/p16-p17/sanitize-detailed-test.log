@@ -1,0 +1,643 @@
+Start testing: Nov 16 17:05 EST
+----------------------------------------------------------
+1/14 Testing: engine-tests
+1/14 Test: engine-tests
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/EngineTests"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"engine-tests" start time: Nov 16 17:05 EST
+Output:
+----------------------------------------------------------
+[ RUN  ] application.destruction_and_100_cycles
+[  OK  ] application.destruction_and_100_cycles
+[ RUN  ] application.frame_arena_resets_each_frame
+[  OK  ] application.frame_arena_resets_each_frame
+[ RUN  ] application.fixed_update_accumulator_and_alpha
+[  OK  ] application.fixed_update_accumulator_and_alpha
+[ RUN  ] application.fixed_update_stall_is_capped
+[  OK  ] application.fixed_update_stall_is_capped
+[ RUN  ] application.pause_waits_and_does_not_spin
+[  OK  ] application.pause_waits_and_does_not_spin
+[ RUN  ] application.minimized_waits_and_does_not_spin
+[  OK  ] application.minimized_waits_and_does_not_spin
+[ RUN  ] application.invalid_timing_config_is_rejected
+[  OK  ] application.invalid_timing_config_is_rejected
+[ RUN  ] application.frame_limiter_runs_without_changing_fixed_steps
+[  OK  ] application.frame_limiter_runs_without_changing_fixed_steps
+[ RUN  ] application.hooks_and_single_owner
+[  OK  ] application.hooks_and_single_owner
+[ RUN  ] application.acquisition_failures
+[error] Failed to initialize GLFW
+[error] Failed to create GLFW window (requested GL 3.3 core)
+[error] Fullscreen requested without a primary monitor
+[error] Memory::Init called while already initialized; ignored
+[  OK  ] application.acquisition_failures
+[ RUN  ] application.clock_bounds_and_baseline
+[  OK  ] application.clock_bounds_and_baseline
+[ RUN  ] application.close_poll_pause_resize_and_input
+[  OK  ] application.close_poll_pause_resize_and_input
+[ RUN  ] application.every_cpp_allocation_failure_rolls_back
+[  OK  ] application.every_cpp_allocation_failure_rolls_back
+[ RUN  ] application.minimize_restore_and_backing_failures
+[  OK  ] application.minimize_restore_and_backing_failures
+[ RUN  ] assets.text_cache_and_generational_handles
+[warning] [assets] release ignored for a stale or mismatched handle
+[warning] [assets] unload ignored for a stale or mismatched handle
+[warning] [assets] release ignored for a stale or mismatched handle
+[  OK  ] assets.text_cache_and_generational_handles
+[ RUN  ] assets.missing_asset_placeholder
+[error] [assets] text placeholder for missing.txt: cannot open file
+[  OK  ] assets.missing_asset_placeholder
+[ RUN  ] assets.path_sanitisation_rejects_escape
+[error] [assets] text placeholder for ../outside.txt: path rejected
+[error] [assets] text placeholder for sub/../../outside.txt: path rejected
+[error] [assets] text placeholder for /etc/passwd: path rejected
+[error] [assets] text placeholder for : path rejected
+[error] [assets] text placeholder for link.txt: path rejected
+[  OK  ] assets.path_sanitisation_rejects_escape
+[ RUN  ] assets.json_loader_and_corrupt_placeholder
+[error] [assets] JSON placeholder for broken.json: JSON: syntax error at line 1 near: this is not json
+[  OK  ] assets.json_loader_and_corrupt_placeholder
+[ RUN  ] assets.texture_placeholder_without_renderer
+[error] [assets] texture placeholder for bad.png: no render device
+[  OK  ] assets.texture_placeholder_without_renderer
+[ RUN  ] assets.shutdown_invalidates_handles
+[  OK  ] assets.shutdown_invalidates_handles
+[ RUN  ] gameplay.input_names_round_trip
+[  OK  ] gameplay.input_names_round_trip
+[ RUN  ] gameplay.action_button_edges_and_taps
+[  OK  ] gameplay.action_button_edges_and_taps
+[ RUN  ] gameplay.action_axis_dead_zone_and_quantization
+[  OK  ] gameplay.action_axis_dead_zone_and_quantization
+[ RUN  ] gameplay.action_latch_hands_edges_to_one_tick
+[  OK  ] gameplay.action_latch_hands_edges_to_one_tick
+[ RUN  ] gameplay.action_rebind_capture_suppression_and_cancel
+[info] [input] rebound jump to Space
+[info] [input] rebound jump to K
+[info] [input] rebound move to Pad LeftX-
+[  OK  ] gameplay.action_rebind_capture_suppression_and_cancel
+[ RUN  ] gameplay.action_bindings_round_trip_and_reject_invalid
+[warning] [input] binding file names unknown action 'retired'; skipped
+[  OK  ] gameplay.action_bindings_round_trip_and_reject_invalid
+[ RUN  ] gameplay.action_recording_round_trip_and_strict_parse
+[  OK  ] gameplay.action_recording_round_trip_and_strict_parse
+[ RUN  ] gameplay.animator_loops_holds_and_is_rate_independent
+[  OK  ] gameplay.animator_loops_holds_and_is_rate_independent
+[ RUN  ] gameplay.animation_state_machine_conditions_triggers_and_finish
+[  OK  ] gameplay.animation_state_machine_conditions_triggers_and_finish
+[ RUN  ] gameplay.state_stack_deferred_hooks_and_layering
+[  OK  ] gameplay.state_stack_deferred_hooks_and_layering
+[ RUN  ] gameplay.save_round_trip_all_types
+[  OK  ] gameplay.save_round_trip_all_types
+[ RUN  ] gameplay.save_corruption_and_versions_are_detected
+[warning] [save] /tmp/engine-p12-corrupt-12464717334588/slot0.save is corrupt; recovered from backup
+[warning] [save] /tmp/engine-p12-corrupt-12464717334588/slot0.save is not found; recovered from backup
+[  OK  ] gameplay.save_corruption_and_versions_are_detected
+[ RUN  ] gameplay.interrupted_save_preserves_previous_file
+[  OK  ] gameplay.interrupted_save_preserves_previous_file
+[ RUN  ] gameplay.checkpoint_tracker_and_save_directory
+[  OK  ] gameplay.checkpoint_tracker_and_save_directory
+[ RUN  ] gameplay.camera_follow_dead_zone_bounds_and_transition
+[  OK  ] gameplay.camera_follow_dead_zone_bounds_and_transition
+[ RUN  ] gameplay.ui_spatial_navigation_activation_and_pointer
+[  OK  ] gameplay.ui_spatial_navigation_activation_and_pointer
+[ RUN  ] gameplay.ui_navigation_through_fake_platform
+[  OK  ] gameplay.ui_navigation_through_fake_platform
+[ RUN  ] gameplay.particles_deterministic_bounded_and_allocation_free
+[  OK  ] gameplay.particles_deterministic_bounded_and_allocation_free
+[ RUN  ] gameplay.process_input_skipped_on_paused_frames
+[  OK  ] gameplay.process_input_skipped_on_paused_frames
+[ RUN  ] input.keyboard_press_hold_release_edges
+[  OK  ] input.keyboard_press_hold_release_edges
+[ RUN  ] input.keyboard_same_frame_tap
+[  OK  ] input.keyboard_same_frame_tap
+[ RUN  ] input.keyboard_repeat_does_not_retrigger_edge
+[  OK  ] input.keyboard_repeat_does_not_retrigger_edge
+[ RUN  ] input.keyboard_invalid_indices_rejected
+[  OK  ] input.keyboard_invalid_indices_rejected
+[ RUN  ] input.keyboard_focus_loss_releases_all
+[  OK  ] input.keyboard_focus_loss_releases_all
+[ RUN  ] input.keyboard_text_ascii_and_multibyte_utf8
+[  OK  ] input.keyboard_text_ascii_and_multibyte_utf8
+[ RUN  ] input.keyboard_text_invalid_scalars_recorded
+[  OK  ] input.keyboard_text_invalid_scalars_recorded
+[ RUN  ] input.keyboard_text_overflow_bounded
+[  OK  ] input.keyboard_text_overflow_bounded
+[ RUN  ] input.keyboard_text_disabled_and_clear
+[  OK  ] input.keyboard_text_disabled_and_clear
+[ RUN  ] input.mouse_button_edges
+[  OK  ] input.mouse_button_edges
+[ RUN  ] input.mouse_scroll_accumulates_and_resets_once
+[  OK  ] input.mouse_scroll_accumulates_and_resets_once
+[ RUN  ] input.mouse_position_delta_and_idle_frames
+[  OK  ] input.mouse_position_delta_and_idle_frames
+[ RUN  ] input.mouse_invalid_button_rejected
+[  OK  ] input.mouse_invalid_button_rejected
+[ RUN  ] input.mouse_cursor_mode_targets_owning_window
+[  OK  ] input.mouse_cursor_mode_targets_owning_window
+[ RUN  ] input.gamepad_absent_contract
+[  OK  ] input.gamepad_absent_contract
+[ RUN  ] input.input_system_null_lookups
+[  OK  ] input.input_system_null_lookups
+[ RUN  ] input.input_system_single_owner
+[  OK  ] input.input_system_single_owner
+[ RUN  ] input.text_allocation_failure_is_contained_and_frame_expires
+[  OK  ] input.text_allocation_failure_is_contained_and_frame_expires
+[ RUN  ] input.mouse_tap_focus_and_multiple_motion
+[  OK  ] input.mouse_tap_focus_and_multiple_motion
+[ RUN  ] input.sparse_hotplug_failed_fetch_and_stable_borrow
+[  OK  ] input.sparse_hotplug_failed_fetch_and_stable_borrow
+[ RUN  ] log.levels_and_sink
+[  OK  ] log.levels_and_sink
+[ RUN  ] log.level_filtering
+[  OK  ] log.level_filtering
+[ RUN  ] log.formatting_and_sink_reset_are_contained
+[info] default sink is best effort
+[  OK  ] log.formatting_and_sink_reset_are_contained
+[ RUN  ] log.assert_and_verify_evaluation_rules
+[  OK  ] log.assert_and_verify_evaluation_rules
+[ RUN  ] memory.service_init_shutdown_basic
+[  OK  ] memory.service_init_shutdown_basic
+[ RUN  ] memory.service_repeated_init_rejected_without_leak
+[error] Memory::Init called while already initialized; ignored
+[  OK  ] memory.service_repeated_init_rejected_without_leak
+[ RUN  ] memory.service_shutdown_idempotent
+[  OK  ] memory.service_shutdown_idempotent
+[ RUN  ] memory.service_rollback_on_partial_failure
+[  OK  ] memory.service_rollback_on_partial_failure
+[ RUN  ] memory.service_pool_backing_failure_rolls_back
+[  OK  ] memory.service_pool_backing_failure_rolls_back
+[ RUN  ] memory.service_destruction_counts_exact
+[  OK  ] memory.service_destruction_counts_exact
+[ RUN  ] memory.actual_second_backing_failure_is_transactional
+[  OK  ] memory.actual_second_backing_failure_is_transactional
+[ RUN  ] memory.steady_state_allocators_do_not_allocate_metadata
+[  OK  ] memory.steady_state_allocators_do_not_allocate_metadata
+[ RUN  ] memory.config_sizes_and_frame_arena
+[  OK  ] memory.config_sizes_and_frame_arena
+[ RUN  ] memory.invalid_config_is_transactional
+[  OK  ] memory.invalid_config_is_transactional
+[ RUN  ] memory.linear_basic_allocation
+[  OK  ] memory.linear_basic_allocation
+[ RUN  ] memory.linear_exact_fit_and_one_byte_over
+[  OK  ] memory.linear_exact_fit_and_one_byte_over
+[ RUN  ] memory.linear_alignment
+[  OK  ] memory.linear_alignment
+[ RUN  ] memory.linear_invalid_alignment_and_sizes
+[  OK  ] memory.linear_invalid_alignment_and_sizes
+[ RUN  ] memory.linear_zero_capacity
+[  OK  ] memory.linear_zero_capacity
+[ RUN  ] memory.linear_clear_and_peak_semantics
+[  OK  ] memory.linear_clear_and_peak_semantics
+[ RUN  ] memory.linear_deallocate_is_noop
+[  OK  ] memory.linear_deallocate_is_noop
+[ RUN  ] memory.linear_allocate_failure_throws_bad_alloc
+[  OK  ] memory.linear_allocate_failure_throws_bad_alloc
+[ RUN  ] memory.linear_noncopyable
+[  OK  ] memory.linear_noncopyable
+[ RUN  ] memory.pool_constructor_validates_stride_alignment
+[  OK  ] memory.pool_constructor_validates_stride_alignment
+[ RUN  ] memory.pool_constructor_rejects_capacity_below_one_slot
+[  OK  ] memory.pool_constructor_rejects_capacity_below_one_slot
+[ RUN  ] memory.pool_stride_is_aligned_and_covers_size
+[  OK  ] memory.pool_stride_is_aligned_and_covers_size
+[ RUN  ] memory.pool_exhaustion_and_reuse
+[  OK  ] memory.pool_exhaustion_and_reuse
+[ RUN  ] memory.pool_invalid_frees_are_noops
+[  OK  ] memory.pool_invalid_frees_are_noops
+[ RUN  ] memory.pool_clear_rebuilds_and_keeps_peak
+[  OK  ] memory.pool_clear_rebuilds_and_keeps_peak
+[ RUN  ] memory.pool_counters_survive_invalid_requests
+[  OK  ] memory.pool_counters_survive_invalid_requests
+[ RUN  ] memory.pool_noncopyable
+[  OK  ] memory.pool_noncopyable
+[ RUN  ] memory.pool_bad_alloc_on_backing_failure
+[  OK  ] memory.pool_bad_alloc_on_backing_failure
+[ RUN  ] memory.pool_odd_pointer_alignment_and_overflow
+[  OK  ] memory.pool_odd_pointer_alignment_and_overflow
+[ RUN  ] memory.pool_object_lifetime_and_clear_contract
+[  OK  ] memory.pool_object_lifetime_and_clear_contract
+[ RUN  ] memory.pool_clear_invalidates_outstanding_objects
+[  OK  ] memory.pool_clear_invalidates_outstanding_objects
+[ RUN  ] memory.linear_object_lifetime_rejected_by_documented_contract
+[  OK  ] memory.linear_object_lifetime_rejected_by_documented_contract
+[ RUN  ] memory.service_allocators_usable_across_scope
+[  OK  ] memory.service_allocators_usable_across_scope
+[ RUN  ] memory.allocator_base_contract_through_base_pointer
+[  OK  ] memory.allocator_base_contract_through_base_pointer
+[ RUN  ] memory.stress_pool_randomized_reuse_invariants
+[  OK  ] memory.stress_pool_randomized_reuse_invariants
+[ RUN  ] memory.stress_linear_bounded_exhaustion
+[  OK  ] memory.stress_linear_bounded_exhaustion
+[ RUN  ] scene.entity_lifetime_and_components
+[  OK  ] scene.entity_lifetime_and_components
+[ RUN  ] scene.iteration_systems_and_events
+[  OK  ] scene.iteration_systems_and_events
+[ RUN  ] scene.serializer_round_trip_and_fixture
+[  OK  ] scene.serializer_round_trip_and_fixture
+[ RUN  ] scene.serializer_version_rejection
+[  OK  ] scene.serializer_version_rejection
+[ RUN  ] scene.manager_transition_has_no_leaks
+[  OK  ] scene.manager_transition_has_no_leaks
+==== 104 passed, 0 failed ==== (104 total)
+<end of output>
+Test time =   0.09 sec
+----------------------------------------------------------
+Test Passed.
+"engine-tests" end time: Nov 16 17:05 EST
+"engine-tests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/14 Testing: graphics-window-lifecycle
+2/14 Test: graphics-window-lifecycle
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/GraphicsLifecycleTest"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"graphics-window-lifecycle" start time: Nov 16 17:05 EST
+Output:
+----------------------------------------------------------
+lifecycle_cycles=100 context=opengl
+<end of output>
+Test time =   6.82 sec
+----------------------------------------------------------
+Test Passed.
+"graphics-window-lifecycle" end time: Nov 16 17:05 EST
+"graphics-window-lifecycle" time elapsed: 00:00:06
+----------------------------------------------------------
+
+3/14 Testing: engine-assertion-failure
+3/14 Test: engine-assertion-failure
+Command: "/home/nov/.local/share/mise/installs/cmake/4.5.0/cmake-4.5.0-linux-x86_64/bin/cmake" "-DTEST_EXECUTABLE=/home/nov/Github/2D-3D-GameEngine/build/sanitize/EngineAssertionTest" "-P" "/home/nov/Github/2D-3D-GameEngine/cmake/ExpectAssertionFailure.cmake"
+Directory: /home/nov/Github/2D-3D-GameEngine/build/sanitize
+"engine-assertion-failure" start time: Nov 16 17:05 EST
+Output:
+----------------------------------------------------------
+-- Assertion death test passed (nonzero exit and fatal message).
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"engine-assertion-failure" end time: Nov 16 17:05 EST
+"engine-assertion-failure" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/14 Testing: render-core
+4/14 Test: render-core
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/RenderTests"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"render-core" start time: Nov 16 17:05 EST
+Output:
+----------------------------------------------------------
+renderer=llvmpipe (LLVM 23.1.3, 256 bits) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+shader_error_sample=[gl] id 1 type 33356: 0:2(15): error: `not_valid_glsl' undeclared
+[error] [assets] texture placeholder for textures/truncated-0.png: image: empty image data
+[error] [assets] texture placeholder for textures/truncated-1.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-2.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-4.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-8.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-16.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-32.png: image: unknown image type
+[error] [assets] texture placeholder for textures/truncated-64.png: image: PNG chunk not known
+[error] [assets] texture placeholder for textures/random.bin: image: unknown image type
+render_tests=pass
+<end of output>
+Test time =   0.16 sec
+----------------------------------------------------------
+Test Passed.
+"render-core" end time: Nov 16 17:05 EST
+"render-core" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/14 Testing: render2d-core
+5/14 Test: render2d-core
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/Render2DTests"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"render2d-core" start time: Nov 16 17:05 EST
+Output:
+----------------------------------------------------------
+renderer=llvmpipe (LLVM 23.1.3, 256 bits) (4.6 (Core Profile) Mesa 26.2.5-arch1.1)
+stress_10000_ms=57.6889 draw_calls=1
+render2d_tests=pass
+<end of output>
+Test time =   0.24 sec
+----------------------------------------------------------
+Test Passed.
+"render2d-core" end time: Nov 16 17:05 EST
+"render2d-core" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/14 Testing: physics2d
+6/14 Test: physics2d
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/Physics2DTests"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"physics2d" start time: Nov 16 17:05 EST
+Output:
+----------------------------------------------------------
+physics failures=0
+<end of output>
+Test time =  22.69 sec
+----------------------------------------------------------
+Test Passed.
+"physics2d" end time: Nov 16 17:05 EST
+"physics2d" time elapsed: 00:00:22
+----------------------------------------------------------
+
+7/14 Testing: audio
+7/14 Test: audio
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/AudioTests"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"audio" start time: Nov 16 17:05 EST
+Output:
+----------------------------------------------------------
+spatial left=83.193,17.0765 right=17.0765,83.193 attenuation=0.0500123
+[warning] [audio] ../escape.wav: path rejected
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] bad.wav: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+[warning] [audio] truncated: invalid or empty audio (WAV/OGG/MP3 expected)
+audio failures=0
+<end of output>
+Test time =   0.55 sec
+----------------------------------------------------------
+Test Passed.
+"audio" end time: Nov 16 17:05 EST
+"audio" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/14 Testing: platformer-playthrough
+8/14 Test: platformer-playthrough
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/PlatformerPlaythrough"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"platformer-playthrough" start time: Nov 16 17:05 EST
+Output:
+----------------------------------------------------------
+[ RUN  ] key-script playthrough through the fake platform
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  ticks=3125 frames=3125 coins=30 deaths=1 hash=52398224607917ae
+[ RUN  ] direct replay at 30 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=1563 ticks=3125 hash=52398224607917ae
+[ RUN  ] direct replay at 60 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=3125 ticks=3125 hash=52398224607917ae
+[ RUN  ] direct replay at 144 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=7500 ticks=3125 hash=52398224607917ae
+[ RUN  ] direct replay at 1000 frames/s
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+  frames=52084 ticks=3125 hash=52398224607917ae
+[ RUN  ] continue from the level-2 checkpoint save
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[ RUN  ] rebind jump through the controls menu
+[info] [input] rebound jump to K
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[ RUN  ] soak for 3 simulated minutes
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+  simulated_minutes=3 loops=3 frames=10800 wall_seconds=33.4793 live_assets=8 live_voices=1
+platformer_playthrough=pass
+<end of output>
+Test time =  90.59 sec
+----------------------------------------------------------
+Test Passed.
+"platformer-playthrough" end time: Nov 16 17:07 EST
+"platformer-playthrough" time elapsed: 00:01:30
+----------------------------------------------------------
+
+9/14 Testing: platformer-replay-graphics
+9/14 Test: platformer-replay-graphics
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/Platformer2D" "--skip-without-display" "--demo" "--exit-on-victory" "--check-resources" "--null-audio" "--uncapped" "--size" "640x360"
+Directory: /home/nov/Github/2D-3D-GameEngine/build/sanitize
+"platformer-replay-graphics" start time: Nov 16 17:07 EST
+Output:
+----------------------------------------------------------
+[info] [platformer] level 1 loaded: 28 coins, 5 enemies
+[info] [platformer] level 2 loaded: 27 coins, 6 enemies
+frames=5847 ticks=3125 coins=30 deaths=1 levels=2 restarts=0 victory=1 hash=52398224607917ae
+resources assets=0 voices=0 gpu=0 memory_backings=0
+<end of output>
+Test time =  52.80 sec
+----------------------------------------------------------
+Test Passed.
+"platformer-replay-graphics" end time: Nov 16 17:07 EST
+"platformer-replay-graphics" time elapsed: 00:00:52
+----------------------------------------------------------
+
+10/14 Testing: animation3d-images
+10/14 Test: animation3d-images
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/Animation3DImages"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"animation3d-images" start time: Nov 16 17:07 EST
+Output:
+----------------------------------------------------------
+sampled pose t=0 CPU/GPU mean RGBA error=0
+sampled pose t=0.25 CPU/GPU mean RGBA error=0
+sampled pose t=0.5 CPU/GPU mean RGBA error=0
+sampled pose t=0.75 CPU/GPU mean RGBA error=0
+crowd submitted=100 visible=100 skinned=100 draws=1 triangles=7200 render_and_readback_ms=15.7504
+GPU resources after=0
+animation image failures=0
+<end of output>
+Test time =   1.12 sec
+----------------------------------------------------------
+Test Passed.
+"animation3d-images" end time: Nov 16 17:07 EST
+"animation3d-images" time elapsed: 00:00:01
+----------------------------------------------------------
+
+11/14 Testing: animation3d
+11/14 Test: animation3d
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/Animation3DTests"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"animation3d" start time: Nov 16 17:07 EST
+Output:
+----------------------------------------------------------
+animation failures=0
+<end of output>
+Test time =   0.07 sec
+----------------------------------------------------------
+Test Passed.
+"animation3d" end time: Nov 16 17:07 EST
+"animation3d" time elapsed: 00:00:00
+----------------------------------------------------------
+
+12/14 Testing: physics3d
+12/14 Test: physics3d
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/Physics3DTests"
+Directory: /home/nov/Github/2D-3D-GameEngine/build/sanitize
+"physics3d" start time: Nov 16 17:07 EST
+Output:
+----------------------------------------------------------
+resting box y=0.48
+stairs/slope x=9.06852 max_y=3.10017
+platform carry x=1.2
+steep slope rejected x=1.32268
+stairs/slope x=9.06852 max_y=3.10017
+platform carry x=1.2
+steep slope rejected x=1.32268
+stairs/slope x=9.06852 max_y=3.10017
+platform carry x=1.2
+steep slope rejected x=1.32268
+stairs/slope x=9.06852 max_y=3.10017
+platform carry x=1.2
+steep slope rejected x=1.32268
+3D physics failures=0
+<end of output>
+Test time =   4.52 sec
+----------------------------------------------------------
+Test Passed.
+"physics3d" end time: Nov 16 17:08 EST
+"physics3d" time elapsed: 00:00:04
+----------------------------------------------------------
+
+13/14 Testing: render3d-import
+13/14 Test: render3d-import
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/Render3DImportTests"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"render3d-import" start time: Nov 16 17:08 EST
+Output:
+----------------------------------------------------------
+3D import/math failures=0
+<end of output>
+Test time =   2.14 sec
+----------------------------------------------------------
+Test Passed.
+"render3d-import" end time: Nov 16 17:08 EST
+"render3d-import" time elapsed: 00:00:02
+----------------------------------------------------------
+
+14/14 Testing: render3d-images
+14/14 Test: render3d-images
+Command: "/home/nov/Github/2D-3D-GameEngine/build/sanitize/Render3DTests"
+Directory: /home/nov/Github/2D-3D-GameEngine
+"render3d-images" start time: Nov 16 17:08 EST
+Output:
+----------------------------------------------------------
+cube-metal mean absolute RGBA error=0.00209045
+cube-dielectric mean absolute RGBA error=0.00140381
+cube-mixed mean absolute RGBA error=0.0027771
+metal-rough-spheres mean absolute RGBA error=0
+culling submitted=3 visible=2 culled=1 draw_calls=1 instances=2
+texture samples 154,154,154
+directional delta=3.64827
+out-of-footprint acne pixels=0
+directional-shadow mean absolute RGBA error=0
+spot delta=0.299927
+spot shadow pixels=58
+spot-shadow mean absolute RGBA error=0
+point delta=18.003
+post-chain mean absolute RGBA error=0
+GPU resources before=0 after=0
+3D image failures=0
+<end of output>
+Test time =   2.52 sec
+----------------------------------------------------------
+Test Passed.
+"render3d-images" end time: Nov 16 17:08 EST
+"render3d-images" time elapsed: 00:00:02
+----------------------------------------------------------
+
+End testing: Nov 16 17:08 EST
+
+animation3d =   1.18 sec*proc
+
+audio =   0.55 sec*proc
+
+graphics =  63.65 sec*proc
+
+physics2d =  22.69 sec*proc
+
+physics3d =   4.52 sec*proc
+
+platformer = 143.38 sec*proc
+
+render =   0.16 sec*proc
+
+render2d =   0.24 sec*proc
+
+render3d =   4.66 sec*proc
+
+unit = 120.65 sec*proc
+

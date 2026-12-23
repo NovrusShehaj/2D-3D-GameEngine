@@ -1,0 +1,27 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/sanitize
+    Start  1: engine-tests
+1/7 Test  #1: engine-tests .....................   Passed    0.14 sec
+    Start  7: audio
+2/7 Test  #7: audio ............................   Passed    0.69 sec
+    Start 10: animation3d-images
+3/7 Test #10: animation3d-images ...............   Passed    0.93 sec
+    Start 11: animation3d
+4/7 Test #11: animation3d ......................   Passed    0.05 sec
+    Start 12: physics3d
+5/7 Test #12: physics3d ........................   Passed    3.17 sec
+    Start 13: render3d-import
+6/7 Test #13: render3d-import ..................   Passed    1.38 sec
+    Start 14: render3d-images
+7/7 Test #14: render3d-images ..................   Passed    1.85 sec
+
+100% tests passed out of 7
+
+Label Time Summary:
+animation3d    =   0.98 sec*proc (2 tests)
+audio          =   0.69 sec*proc (1 test)
+graphics       =   2.78 sec*proc (2 tests)
+physics3d      =   3.17 sec*proc (1 test)
+render3d       =   3.23 sec*proc (2 tests)
+unit           =   5.42 sec*proc (5 tests)
+
+Total Test time (real) =   8.21 sec

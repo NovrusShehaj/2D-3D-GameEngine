@@ -61,6 +61,7 @@ jobs:
             "build/release/FoundationBench" > "build/evidence/benchmark-$i.csv"
           done
           "build/release/Physics2DBench" > build/evidence/physics2d-benchmark.csv
+          "build/release/Physics3DTests" --benchmark > build/evidence/physics3d-benchmark.csv
           cmake --install build/release --prefix "$PWD/build/stage"
           mv build/stage build/relocated
           cmake -DINSTALL_PREFIX="$PWD/build/relocated" -P cmake/CheckInstalledHeaders.cmake
@@ -312,9 +313,9 @@ jobs:
       - name: Configure and build
         run: |
           cmake --preset sanitize -DENGINE_WARNINGS_AS_ERRORS=ON
-          cmake --build build/sanitize --target Render3DImportTests Render3DTests --parallel 2
+          cmake --build build/sanitize --target Render3DImportTests Render3DTests Physics3DTests Animation3DTests Animation3DImages AudioTests --parallel 2
       - name: Import corpus and image regressions
-        run: xvfb-run -a ctest --test-dir build/sanitize -L render3d --output-on-failure --no-tests=error
+        run: xvfb-run -a ctest --test-dir build/sanitize -L "render3d|physics3d|animation3d|audio" --output-on-failure --no-tests=error
       - name: Evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -324,4 +325,5 @@ jobs:
             build/sanitize/Testing/Temporary/*
             build/cube-*-actual.ppm
             build/texture-actual.ppm
+            build/animation3d-*.ppm
           if-no-files-found: error

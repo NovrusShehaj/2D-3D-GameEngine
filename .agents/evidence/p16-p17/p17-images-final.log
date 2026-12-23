@@ -1,0 +1,7 @@
+sampled pose t=0 CPU/GPU mean RGBA error=0
+sampled pose t=0.25 CPU/GPU mean RGBA error=0
+sampled pose t=0.5 CPU/GPU mean RGBA error=0
+sampled pose t=0.75 CPU/GPU mean RGBA error=0
+crowd submitted=100 visible=100 skinned=100 draws=1 triangles=7200 render_and_readback_ms=8.60787
+GPU resources after=0
+animation image failures=0

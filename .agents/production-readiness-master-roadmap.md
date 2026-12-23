@@ -149,6 +149,28 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 > reports all eleven jobs failed without returned steps/logs; see the evidence
 > audit. No release/production-ready claim or merge is made.
 
+> **Phase 16–17 status (2026-11-16): implementation/local acceptance complete;
+> overall PARTIALLY COMPLETE.** Owner-requested combined branch
+> `feat/production-readiness-p16-p17-physics-animation` starts from P14–P15
+> `fa2fb03`; [draft PR #13](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13)
+> is published and stacked on that existing branch so the
+> diff contains only P16–P17. Jolt rigid bodies/characters/queries/constraints/CCD,
+> fixed-step interpolation/sync/debug lines and miniaudio spatial voices are
+> implemented. glTF skins/TRS clips, GPU skinning, blends, state machine/events
+> and optional translation root motion are implemented. The 100-character
+> reference asserts 100 visible/skinned instances, one main draw and 7,200
+> triangles. All five GCC/Clang configurations pass 14/14 CTest registrations;
+> final affected rechecks pass 7/7 each, audio TSan 1/1, and source-archive
+> checks 6/6. Local same-build physics replay is bit-identical at
+> 30/60/144/irregular uncapped render schedules. Full and focused compiler,
+> sanitizer, packaging and performance evidence is recorded in
+> [P16–P17](evidence/p16-p17/README.md).
+> Gate A, the P14 dependency's acceptance/merge, hosted supported-OS/driver
+> checks, per-OS physical audio checks and review/cooling/merge remain open.
+> Hosted [run 75](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/43967707877)
+> reports eleven failed jobs without returned steps/logs; no hosted pass is claimed.
+> No production-ready claim or release tag is made.
+
 ### Phase tracking
 
 | Phase | Branch | PR | State | Merge commit | Date |
@@ -171,6 +193,9 @@ Status vocabulary used throughout: **COMPLETE**, **PARTIALLY COMPLETE**, **INCOM
 
 | P14 | `feat/production-readiness-p14-p15-render3d-lighting` | [#12 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12) | Published — implementation/local verification complete; **PARTIALLY COMPLETE** pending Gate A, hosted OS/driver checks, review/merge | — | 2026-11-16 |
 | P15 | `feat/production-readiness-p14-p15-render3d-lighting` | [#12 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/12) | Published — local images/culling/instancing/shadow bias/resource/timing checks pass; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
+
+| P16 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — implementation/local acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
+| P17 | `feat/production-readiness-p16-p17-physics-animation` | [#13 draft](https://github.com/NovrusShehaj/2D-3D-GameEngine/pull/13) | Published — local pose/image/100-character acceptance complete; **PARTIALLY COMPLETE** pending prerequisites, hosted checks and review/merge | — | 2026-11-16 |
 
 **Completion audit (2026-11-16):** P00–P09 are merged into `main`; P09 is
 merged through PR #10 as `451aa73` and is complete for its local acceptance
@@ -411,7 +436,7 @@ Each dimension is scored 0–5 against the scale in the brief, from the evidence
 
 ### 4.3 3D readiness
 
-**Verdict: NOT READY. A 3D engine does not exist yet.** There is no mesh, material, lighting, depth handling, camera, model import, 3D physics, or skeletal animation code. P05 moved the mouse API to engine-owned `Vec2` and removed GLM from the build. Confidence: High.
+**Updated P16–P17 verdict: experimental 3D foundation implemented and locally verified.** P14–P17 now provide rendering/import/lighting, Jolt physics and characters, skeletal animation and spatial audio. Production readiness remains unproven: Gate A, prerequisite review/merge, supported-OS hosted execution and Gate B are open. The original audit scorecard below remains historical unless explicitly amended. Confidence: High for local evidence; supported platforms unverified.
 
 ### 4.4 Dimension-level scorecard
 
@@ -575,8 +600,8 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | 2D AABB/tile collision, layers, triggers, queries | P10 implemented and locally verified; hosted acceptance open | 2D | P10 |
 | 2D kinematic character controller (grounding, one-way platforms, coyote time, jump buffering) | P10 implemented and locally verified; slopes deferred by ADR 0002 | 2D | P10 |
 | 2D rigid bodies, joints | Deferred by ADR 0002 (Box2D later when required) | OPT for platformers | P10 (decision) |
-| 3D rigid bodies, colliders, constraints, CCD, queries | Absent | 3D | P16 |
-| 3D character controller | Absent | 3D | P16 |
+| 3D rigid bodies, colliders, constraints, CCD, queries | P16 implemented/locally verified; Jolt 5.6.0 | 3D | P16 |
+| 3D character controller | P16 capsule stairs/slopes/jump/platform carry verified locally | 3D | P16 |
 | Vehicles, suspension | Absent | ADV | P23 |
 
 ### 6.5 Animation
@@ -584,8 +609,8 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
 | Sprite-sheet animation, state machine | Absent | 2D | P12 |
-| Skeletal animation, skinning, blending, state machines | Absent | 3D | P17 |
-| IK, root motion, animation layers | Absent | ADV | P23–P24 |
+| Skeletal animation, skinning, blending, state machines | P17 implemented/locally verified; 100-character count recorded | 3D | P17 |
+| IK, root motion, animation layers | P17 optional translation root motion implemented; IK/additive layers deferred | ADV | P17 (root), P23–P24 |
 
 ### 6.6 Assets
 
@@ -616,7 +641,7 @@ Classification: **F** = required for a production-ready foundation; **2D** = req
 | Capability | State | Class | Phase |
 | --- | --- | --- | --- |
 | Sound effects, music streaming, buses, volume | P11 implemented (incremental compressed-memory music); per-OS audible checks open | 2D | P11 |
-| 3D spatial audio, environmental effects | Absent | 3D / ADV | P16 (basic), P24 |
+| 3D spatial audio, environmental effects | P16 position/panning/inverse attenuation implemented; environmental effects deferred | 3D / ADV | P16 (basic), P24 |
 | In-game UI (HUD, menus, focus navigation) | Absent | 2D | P12 |
 | Developer UI (overlay, inspectors) | Absent | F for productivity | P19 |
 
@@ -1408,8 +1433,36 @@ No occlusion culling, GI, SSR, deferred lighting or skeletal animation is added.
 - **Dependencies:** P04, P09, P14.
 - **Verification:** regression scenes (stack stability, fast projectile vs. thin wall with CCD, character on stairs/slopes), deterministic on one platform; performance baseline recorded.
 - **Acceptance:** regression scenes pass at multiple render rates; no leaks at shutdown.
-- **Delivery:** branch `feat/production-readiness-p16-physics3d`, published, one PR.
+- **Delivery:** owner override: combined branch `feat/production-readiness-p16-p17-physics-animation`, one stacked PR with P17 and recording; publication tracked above.
 - **Risk/effort:** Large. Risk: Jolt's internal job system and allocator — use its defaults first; do not couple to P20.
+
+
+**Execution (2026-11-16): implementation/local acceptance complete; overall PARTIALLY COMPLETE.**
+
+- [x] Jolt 5.6.0 pinned/hash-verified behind engine-owned `Physics3D/`; default
+  allocator, temporary allocator and Jolt thread pool; ADR 0005 confirms §5.5.
+- [x] Box/sphere/capsule/cylinder/hull/static triangle-mesh shapes; static,
+  kinematic/dynamic bodies; 32-layer matrix; fixed/distance/hinge constraints;
+  opt-in CCD; masked/ignored ray, convex shape cast and overlap queries.
+- [x] Capsule character grounding/jump/stairs/slope limits/platform carry;
+  fixed-step updates, previous/current interpolation, root Transform3D sync
+  and optional collider-line rendering through the existing 3D renderer.
+- [x] miniaudio spatial voices/listener with panning/inverse attenuation,
+  pre-start configuration, existing bus/focus/null/shutdown policies.
+- [x] Stack stability and 500 m/s projectile against 0.02 m wall, character
+  stair/walkable/steep-slope regressions and identical replay traces at
+  30/60/144/irregular uncapped render schedules; shutdown/leak checks.
+- [x] 1,000 dynamic boxes/300 fixed steps local Release CSV baseline and
+  sample recording; CI captures the same workload without a speculative budget.
+- [ ] P14 acceptance/merge and its Gate A prerequisite; hosted supported-OS
+  checks; physical audio per OS; review/cooling period and merge.
+
+Limits: single control thread, Y-up metres, frozen layers after first object,
+root-entity sync, 1,000 m/s body velocity cap, documented CCD regression range;
+Jolt default contact slop 0.02 m. No vehicles, cloth, destruction or P20 coupling.
+Detailed commands/results and recording: [evidence](evidence/p16-p17/README.md).
+Contracts: [physics/animation guide](../docs/physics-animation3d.md),
+[ADR 0005](../docs/adr/0005-physics-animation3d.md).
 
 ### Phase 17 — Skeletal animation
 
@@ -1419,8 +1472,35 @@ No occlusion culling, GI, SSR, deferred lighting or skeletal animation is added.
 - **Dependencies:** P14.
 - **Verification:** pose unit tests against known keyframes; image tests of sampled poses; state-machine transition tests.
 - **Acceptance:** tests green; 100 skinned characters render in the reference scene (count recorded, not gated until Q9).
-- **Delivery:** branch `feat/production-readiness-p17-animation3d`, published, one PR.
+- **Delivery:** owner override: combined branch `feat/production-readiness-p16-p17-physics-animation`, one stacked PR with P16; publication tracked above.
 - **Risk/effort:** Large.
+
+
+**Execution (2026-11-16): implementation/local acceptance complete; overall PARTIALLY COMPLETE.**
+
+- [x] Bounded glTF skin/inverse-bind/joint-weight and STEP/LINEAR/CUBICSPLINE
+  TRS clip import through the existing asset-root/cgltf path; transactional
+  rejection of unsupported/malformed data, with eight new malformed fixtures.
+- [x] GPU skin palettes on GL 3.3 texture buffers, distinct per-instance poses,
+  animated conservative bounds and matching skinning in main/shadow passes.
+- [x] Known-key pose sampling, shortest-path quaternion interpolation, crossfade
+  including interruptions, 1D/explicit-triangle 2D spaces, parameter state
+  machine/exit time, bounded named events and optional translation root motion.
+- [x] Analytic pose/transition/event/root tests; four GPU sampled-pose images
+  against CPU-deformed geometry, including blended vertex influences.
+- [x] Reference scene asserts **100 visible skinned characters**, **one main
+  mesh draw**, **7,200 triangles** and zero GPU resources after teardown.
+  Timing/count is recorded, with no Q9 frame-time gate.
+- [x] Integrated PhysicsAnimation3D sample, documentation, licences/checksums,
+  source archive and relocated installed-consumer/public-header checks.
+- [ ] P14 acceptance/merge/Gate A; hosted supported-OS/driver checks and
+  review/cooling period/merge.
+
+Limits: four influences/vertex, 128 joints/skin, 16,384 matrices/frame; no morph
+weights, IK, retargeting, compression or additive layers. Clip events are
+engine-authored because standard glTF has no named event channel. Rig/clips
+must remain immutable and outlive their Animator. Root extraction is translation
+only and opt-in. Exact verification: [evidence](evidence/p16-p17/README.md).
 
 ### Phase 18 — 3D vertical slice and Release Gate B
 
@@ -1537,7 +1617,7 @@ No calendar estimates are given: team size and weekly capacity are unknown (Q7).
 
 ## 11. Git Branching and Pull Request Strategy
 
-**No phase branch has been created, published, or opened as a PR by this audit.** Everything below is a requirement on future work.
+**Original read-only audit note:** no branch was created by the audit itself. Subsequent execution/publication is tracked above; proposed names below include explicit owner overrides.
 
 ### 11.1 One dedicated branch per phase
 
@@ -1559,17 +1639,12 @@ Every phase (or approved sub-phase) is developed on its own branch, published to
 | P09 | `feat/production-readiness-p09-scene` |
 | P10 | `feat/production-readiness-p10-p11-physics-audio` (owner combined-branch override) |
 | P11 | `feat/production-readiness-p10-p11-physics-audio` (owner combined-branch override) |
-| P12 | `feat/production-readiness-p12-gameplay2d` |
-| P13 | `feat/production-readiness-p13-slice2d-gate-a` |
-| P14 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
-| P15 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
-
 | P12 | `feat/production-readiness-p12-p13-gameplay-slice` (owner combined-branch override) |
 | P13 | `feat/production-readiness-p12-p13-gameplay-slice` (owner combined-branch override) |
-| P14 | `feat/production-readiness-p14-render3d` |
-| P15 | `feat/production-readiness-p15-lighting` |
-| P16 | `feat/production-readiness-p16-physics3d` |
-| P17 | `feat/production-readiness-p17-animation3d` |
+| P14 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
+| P15 | `feat/production-readiness-p14-p15-render3d-lighting` (owner combined-branch override) |
+| P16 | `feat/production-readiness-p16-p17-physics-animation` (owner combined-branch override) |
+| P17 | `feat/production-readiness-p16-p17-physics-animation` (owner combined-branch override) |
 | P18 | `feat/production-readiness-p18-slice3d-gate-b` |
 | P19 | `feat/production-readiness-p19-devtools` |
 | P20 | `feat/production-readiness-p20-jobs-async` |

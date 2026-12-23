@@ -355,9 +355,20 @@ bool GltfLoader::Load(Assets::AssetManager &assets, const std::string &relative,
                     if (attr.type != cgltf_attribute_type_position &&
                         attr.type != cgltf_attribute_type_normal &&
                         attr.type != cgltf_attribute_type_texcoord &&
-                        attr.type != cgltf_attribute_type_color)
+                        attr.type != cgltf_attribute_type_color &&
+                        attr.type != cgltf_attribute_type_joints &&
+                        attr.type != cgltf_attribute_type_weights)
                         continue;
                     Require(attr.data->count == position->count, "attribute count mismatch");
+                    if (attr.type == cgltf_attribute_type_joints ||
+                        attr.type == cgltf_attribute_type_weights)
+                        Require(attr.index == 0 && attr.data->type == cgltf_type_vec4,
+                                "only four skin influences supported");
+                    if (attr.type == cgltf_attribute_type_joints)
+                        Require(!attr.data->normalized &&
+                                    (attr.data->component_type == cgltf_component_type_r_8u ||
+                                     attr.data->component_type == cgltf_component_type_r_16u),
+                                "invalid joints accessor");
                     const auto values = Unpack(*attr.data);
                     const auto components = cgltf_num_components(attr.data->type);
                     for (std::size_t vi = 0; vi < mesh.vertices.size(); ++vi) {
@@ -380,12 +391,31 @@ bool GltfLoader::Load(Assets::AssetManager &assets, const std::string &relative,
                             if (attr.index == 1)
                                 v.uv1 = {f[0], f[1]};
                         }
+                        if (attr.type == cgltf_attribute_type_joints)
+                            for (std::size_t j = 0; j < 4; ++j) {
+                                Require(f[j] >= 0 && f[j] < 128 && std::floor(f[j]) == f[j],
+                                        "joint index exceeds limit");
+                                v.joints[j] = static_cast<std::uint16_t>(f[j]);
+                            }
+                        if (attr.type == cgltf_attribute_type_weights) {
+                            float sum = 0;
+                            for (std::size_t j = 0; j < 4; ++j) {
+                                Require(f[j] >= 0, "negative skin weight");
+                                sum += f[j];
+                            }
+                            Require(sum > 1e-8f, "empty skin weights");
+                            for (std::size_t j = 0; j < 4; ++j)
+                                v.weights[j] = f[j] / sum;
+                        }
                         if (attr.type == cgltf_attribute_type_color) {
                             Require(components == 3 || components == 4, "colour shape");
                             std::copy(f, f + components, v.color);
                         }
                     }
                 }
+                Require((cgltf_find_accessor(&p, cgltf_attribute_type_joints, 0) != nullptr) ==
+                            (cgltf_find_accessor(&p, cgltf_attribute_type_weights, 0) != nullptr),
+                        "skin joints/weights must be paired");
                 std::vector<std::uint32_t> indices;
                 if (p.indices) {
                     Require(p.indices->type == cgltf_type_scalar && !p.indices->normalized &&
@@ -447,7 +477,7 @@ bool GltfLoader::Load(Assets::AssetManager &assets, const std::string &relative,
         for (std::size_t i = 0; i < data->nodes_count; ++i) {
             auto &src = data->nodes[i];
             auto &node = model.nodes[i];
-            Require(!src.skin, "skinning deferred to P17");
+            node.skin = src.skin ? static_cast<int>(src.skin - data->skins) : -1;
             if (src.name)
                 node.name = src.name;
             cgltf_node_transform_local(&src, node.local.m);
@@ -466,6 +496,112 @@ bool GltfLoader::Load(Assets::AssetManager &assets, const std::string &relative,
             for (std::size_t i = 0; i < model.nodes.size(); ++i)
                 if (model.nodes[i].parent < 0)
                     model.roots.push_back(i);
+        model.rig.parents.reserve(model.nodes.size());
+        model.rig.rest.reserve(model.nodes.size());
+        for (std::size_t i = 0; i < model.nodes.size(); ++i) {
+            const auto &n = data->nodes[i];
+            Animation::LocalTransform local;
+            local.translation = {n.translation[0], n.translation[1], n.translation[2]};
+            local.rotation = {n.rotation[0], n.rotation[1], n.rotation[2], n.rotation[3]};
+            local.scale = {n.scale[0], n.scale[1], n.scale[2]};
+            local.usesMatrix = n.has_matrix != 0;
+            local.matrix = model.nodes[i].local;
+            model.rig.parents.push_back(model.nodes[i].parent);
+            model.rig.rest.push_back(local);
+        }
+        Require(data->skins_count <= 256 && data->animations_count <= 256, "skin/clip limit");
+        for (std::size_t si = 0; si < data->skins_count; ++si) {
+            const auto &src = data->skins[si];
+            Animation::Skin skin;
+            if (src.name)
+                skin.name = src.name;
+            Require(src.joints_count > 0 && src.joints_count <= 128, "skin joint limit");
+            for (std::size_t j = 0; j < src.joints_count; ++j)
+                skin.joints.push_back(static_cast<std::size_t>(src.joints[j] - data->nodes));
+            skin.inverseBind.resize(src.joints_count);
+            if (src.inverse_bind_matrices) {
+                Require(src.inverse_bind_matrices->type == cgltf_type_mat4 &&
+                            src.inverse_bind_matrices->component_type ==
+                                cgltf_component_type_r_32f &&
+                            src.inverse_bind_matrices->count == src.joints_count,
+                        "inverse bind shape");
+                const auto values = Unpack(*src.inverse_bind_matrices);
+                for (std::size_t j = 0; j < src.joints_count; ++j)
+                    std::copy(values.begin() + static_cast<std::ptrdiff_t>(j * 16),
+                              values.begin() + static_cast<std::ptrdiff_t>((j + 1) * 16),
+                              skin.inverseBind[j].m);
+            }
+            model.rig.skins.push_back(std::move(skin));
+        }
+        Animation::ValidateRig(model.rig);
+        for (const auto &node : model.nodes)
+            if (node.skin >= 0) {
+                Require(static_cast<std::size_t>(node.skin) < model.rig.skins.size(),
+                        "invalid node skin");
+                for (auto mesh : node.meshes)
+                    for (const auto &vertex : model.meshes[mesh].vertices) {
+                        float sum = 0;
+                        for (std::size_t j = 0; j < 4; ++j) {
+                            sum += vertex.weights[j];
+                            if (vertex.weights[j] > 0)
+                                Require(vertex.joints[j] <
+                                            model.rig.skins[static_cast<std::size_t>(node.skin)]
+                                                .joints.size(),
+                                        "skin index out of range");
+                        }
+                        Require(sum > .999f && sum < 1.001f, "missing skin weights");
+                    }
+            }
+        std::size_t animationValues = 0;
+        for (std::size_t ai = 0; ai < data->animations_count; ++ai) {
+            const auto &src = data->animations[ai];
+            Animation::Clip clip;
+            clip.name = src.name ? src.name : std::to_string(ai);
+            Require(src.channels_count <= 10000, "channel limit");
+            for (std::size_t ci = 0; ci < src.channels_count; ++ci) {
+                const auto &channel = src.channels[ci];
+                Require(channel.target_node && channel.sampler, "invalid animation channel");
+                const auto &sampler = *channel.sampler;
+                Require(sampler.input && sampler.output &&
+                            sampler.input->type == cgltf_type_scalar &&
+                            sampler.input->component_type == cgltf_component_type_r_32f &&
+                            sampler.output->component_type == cgltf_component_type_r_32f,
+                        "invalid animation sampler");
+                Animation::Channel c;
+                c.node = static_cast<std::size_t>(channel.target_node - data->nodes);
+                if (channel.target_path == cgltf_animation_path_type_translation)
+                    c.path = Animation::ChannelPath::Translation;
+                else if (channel.target_path == cgltf_animation_path_type_rotation)
+                    c.path = Animation::ChannelPath::Rotation;
+                else if (channel.target_path == cgltf_animation_path_type_scale)
+                    c.path = Animation::ChannelPath::Scale;
+                else
+                    Require(false, "morph animation is unsupported");
+                const std::size_t components = c.path == Animation::ChannelPath::Rotation ? 4 : 3;
+                Require(cgltf_num_components(sampler.output->type) == components,
+                        "animation output shape");
+                c.interpolation =
+                    sampler.interpolation == cgltf_interpolation_type_step
+                        ? Animation::Interpolation::Step
+                        : (sampler.interpolation == cgltf_interpolation_type_cubic_spline
+                               ? Animation::Interpolation::CubicSpline
+                               : Animation::Interpolation::Linear);
+                c.times = Unpack(*sampler.input);
+                const auto values = Unpack(*sampler.output);
+                Require(values.size() <= 8000000 - animationValues, "animation output budget");
+                animationValues += values.size();
+                for (std::size_t k = 0; k < sampler.output->count; ++k) {
+                    Animation::KeyValue value{};
+                    std::copy_n(values.data() + k * components, components, value.data());
+                    c.values.push_back(value);
+                }
+                for (float t : c.times)
+                    clip.duration = std::max(clip.duration, t);
+                clip.channels.push_back(std::move(c));
+            }
+            Animation::ValidateClip(model.rig, clip);
+            model.clips.push_back(std::move(clip));
+        }
         Require(!model.meshes.empty(), "model contains no meshes");
         output = std::move(model);
         error.clear();

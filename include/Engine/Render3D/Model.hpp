@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/Animation/SkeletalAnimation.hpp"
 #include "Engine/Math/Math3D.hpp"
 #include "Engine/Math/Vec2.hpp"
 #include "Engine/Render/RenderTypes.hpp"
@@ -13,6 +14,8 @@ struct Vertex {
     Vec3 normal{0, 1, 0};
     Vec2 uv, uv1;
     float color[4] = {1, 1, 1, 1};
+    std::array<std::uint16_t, 4> joints{};
+    std::array<float, 4> weights{};
 };
 struct Image {
     int width = 0, height = 0;
@@ -43,7 +46,7 @@ struct MeshData {
 struct ModelNode {
     std::string name;
     Mat4 local;
-    int parent = -1;
+    int parent = -1, skin = -1;
     std::vector<std::size_t> meshes;
 };
 struct ModelData {
@@ -52,6 +55,8 @@ struct ModelData {
     std::vector<Image> images;
     std::vector<ModelNode> nodes;
     std::vector<std::size_t> roots;
+    Animation::Rig rig;
+    std::vector<Animation::Clip> clips;
     Mat4 WorldTransform(std::size_t node) const;
 };
 // CPU-only importer; every external URI is resolved under AssetManager's root.

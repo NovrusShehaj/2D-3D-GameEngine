@@ -1,0 +1,120 @@
+{
+  "commit": "e6bf7c7747a87d2e73348a403d01a812962d0fa3",
+  "workflow": {
+    "workflow_runs": [
+      {
+        "id": 43967707877,
+        "name": "Foundation validation",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 75,
+        "jobs_url": "https://api.github.com/repos/NovrusShehaj/2D-3D-GameEngine/actions/runs/43967707877/jobs",
+        "logs_url": "https://api.github.com/repos/NovrusShehaj/2D-3D-GameEngine/actions/runs/43967707877/logs",
+        "workflow_id": 359277292
+      }
+    ]
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "id": 133651393815,
+        "name": "macos (AppleClang Debug)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394144,
+        "name": "windows (MSVC Debug)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394279,
+        "name": "linux (Sanitize)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394304,
+        "name": "3D import and images (ASan+UBSan, Mesa)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394338,
+        "name": "clang (Sanitize)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394404,
+        "name": "graphics",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394417,
+        "name": "clang (Debug)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394444,
+        "name": "linux (Debug)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394478,
+        "name": "audio (ThreadSanitizer)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394481,
+        "name": "linux (Release)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      },
+      {
+        "id": 133651394514,
+        "name": "format",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 43967707877,
+        "logs_url": null,
+        "steps": null
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+Test project /home/nov/Github/2D-3D-GameEngine/build/debug
+      Start  1: engine-tests
+ 1/14 Test  #1: engine-tests .....................   Passed    0.02 sec
+      Start  2: graphics-window-lifecycle
+ 2/14 Test  #2: graphics-window-lifecycle ........   Passed    8.47 sec
+      Start  3: engine-assertion-failure
+ 3/14 Test  #3: engine-assertion-failure .........   Passed    0.16 sec
+      Start  4: render-core
+ 4/14 Test  #4: render-core ......................   Passed    0.16 sec
+      Start  5: render2d-core
+ 5/14 Test  #5: render2d-core ....................   Passed    0.21 sec
+      Start  6: physics2d
+ 6/14 Test  #6: physics2d ........................   Passed    7.23 sec
+      Start  7: audio
+ 7/14 Test  #7: audio ............................   Passed    0.27 sec
+      Start  8: platformer-playthrough
+ 8/14 Test  #8: platformer-playthrough ...........   Passed   47.99 sec
+      Start  9: platformer-replay-graphics
+ 9/14 Test  #9: platformer-replay-graphics .......   Passed   52.32 sec
+      Start 10: animation3d-images
+10/14 Test #10: animation3d-images ...............   Passed    1.18 sec
+      Start 11: animation3d
+11/14 Test #11: animation3d ......................   Passed    0.01 sec
+      Start 12: physics3d
+12/14 Test #12: physics3d ........................   Passed    1.67 sec
+      Start 13: render3d-import
+13/14 Test #13: render3d-import ..................   Passed    1.08 sec
+      Start 14: render3d-images
+14/14 Test #14: render3d-images ..................   Passed    3.19 sec
+
+100% tests passed out of 14
+
+Label Time Summary:
+animation3d    =   1.19 sec*proc (2 tests)
+audio          =   0.27 sec*proc (1 test)
+graphics       =  65.53 sec*proc (6 tests)
+physics2d      =   7.23 sec*proc (1 test)
+physics3d      =   1.67 sec*proc (1 test)
+platformer     = 100.31 sec*proc (2 tests)
+render         =   0.16 sec*proc (1 test)
+render2d       =   0.21 sec*proc (1 test)
+render3d       =   4.28 sec*proc (2 tests)
+unit           =  58.43 sec*proc (8 tests)
+
+Total Test time (real) = 123.98 sec

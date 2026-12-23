@@ -57,6 +57,7 @@ if(WIN32)
             INTERFACE_COMPILE_DEFINITIONS "${engine_glfw_definitions}")
     endif()
 endif()
+include(JoltDependency)
 
 # P05: vendored GL 3.3 core loader. It is a private implementation detail; no
 # glad/GLFW/GL header is exposed by the public engine headers.
@@ -113,6 +114,7 @@ if(MSVC)
         src/Engine/Gameplay/SaveGame.cpp
         src/Engine/Tests/GameplayTest.cpp
         src/Engine/Tests/SceneTest.cpp
+        tests/animation3d/Animation3DImages.cpp
         tests/graphics/WindowLifecycle.cpp
         tests/platformer/PlaythroughTest.cpp
         tests/render/RenderTests.cpp
@@ -161,6 +163,7 @@ endfunction()
 # Engine library (static)
 # ---------------------------------------------------------------------------
 set(ENGINE_SOURCES
+    src/Engine/Physics3D/World.cpp
     src/Engine/Render3D/GltfLoader.cpp
     src/Engine/Render3D/Renderer3D.cpp
     src/Engine/Physics2D/World.cpp
@@ -168,6 +171,7 @@ set(ENGINE_SOURCES
     src/Engine/Gameplay/CameraFollow.cpp
     src/Engine/Gameplay/GameStateStack.cpp
     src/Engine/Gameplay/SaveGame.cpp
+    src/Engine/Animation/SkeletalAnimation.cpp
     src/Engine/Animation/SpriteAnimation.cpp
     src/Engine/UI/Canvas.cpp
     src/Engine/UI/UIRenderer.cpp
@@ -227,9 +231,10 @@ target_include_directories(Engine
 # headers expose only engine-owned types; static-link consumers still receive
 # the link-only dependencies through the package configuration.
 target_link_libraries(Engine
-    PRIVATE glfw OpenGL::GL Threads::Threads ${CMAKE_DL_LIBS}
+    PRIVATE Jolt glfw OpenGL::GL Threads::Threads ${CMAKE_DL_LIBS}
 )
 
+target_include_directories(Engine SYSTEM PRIVATE ${jolt_SOURCE_DIR})
 engine_apply_warnings(Engine)
 engine_apply_sanitizers(Engine)
 
@@ -401,6 +406,25 @@ if(ENGINE_BUILD_TESTS)
             LABELS "graphics;platformer" TIMEOUT 600 SKIP_RETURN_CODE 77)
     endif()
 
+    add_executable(Animation3DImages tests/animation3d/Animation3DImages.cpp)
+    target_link_libraries(Animation3DImages PRIVATE Engine)
+    engine_apply_warnings(Animation3DImages)
+    engine_apply_sanitizers(Animation3DImages)
+    add_test(NAME animation3d-images COMMAND Animation3DImages)
+    set_tests_properties(animation3d-images PROPERTIES LABELS "graphics;animation3d" TIMEOUT 180 SKIP_RETURN_CODE 77 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    add_executable(Animation3DTests tests/animation3d/Animation3DTests.cpp)
+    target_link_libraries(Animation3DTests PRIVATE Engine)
+    engine_apply_warnings(Animation3DTests)
+    engine_apply_sanitizers(Animation3DTests)
+    add_test(NAME animation3d COMMAND Animation3DTests)
+    set_tests_properties(animation3d PROPERTIES LABELS "unit;animation3d" TIMEOUT 120 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    add_executable(Physics3DTests tests/physics3d/Physics3DTests.cpp)
+    target_link_libraries(Physics3DTests PRIVATE Engine)
+    engine_apply_warnings(Physics3DTests)
+    engine_apply_sanitizers(Physics3DTests)
+    engine_apply_determinism(Physics3DTests)
+    add_test(NAME physics3d COMMAND Physics3DTests)
+    set_tests_properties(physics3d PROPERTIES LABELS "unit;physics3d" TIMEOUT 180)
     add_executable(Render3DImportTests tests/render3d/ImportTests.cpp)
     target_link_libraries(Render3DImportTests PRIVATE Engine)
     engine_apply_warnings(Render3DImportTests)
@@ -434,6 +458,11 @@ endif()
 # Sandbox sample
 # ---------------------------------------------------------------------------
 if(ENGINE_BUILD_SANDBOX)
+    add_executable(PhysicsAnimation3D samples/PhysicsAnimation3D/main.cpp)
+    target_link_libraries(PhysicsAnimation3D PRIVATE Engine)
+    target_compile_definitions(PhysicsAnimation3D PRIVATE SAMPLE_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets")
+    engine_apply_warnings(PhysicsAnimation3D)
+    engine_apply_sanitizers(PhysicsAnimation3D)
     add_executable(Scene3D samples/Scene3D/main.cpp)
     target_link_libraries(Scene3D PRIVATE Engine)
     target_compile_definitions(Scene3D PRIVATE SCENE3D_ASSET_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/assets/gltf")
@@ -509,7 +538,7 @@ endif()
 # Install / export (REL-001)
 # ---------------------------------------------------------------------------
 if(ENGINE_ENABLE_INSTALL)
-    install(TARGETS Engine
+    install(TARGETS Engine Jolt
         EXPORT EngineTargets
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
@@ -573,4 +602,9 @@ endif()
 if(ENGINE_ENABLE_INSTALL)
     install(FILES third_party/cgltf/LICENSE third_party/cgltf/README.md
         DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/cgltf)
+endif()
+
+if(ENGINE_ENABLE_INSTALL)
+    install(FILES third_party/jolt/LICENSE third_party/jolt/README.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine/third_party/jolt)
 endif()

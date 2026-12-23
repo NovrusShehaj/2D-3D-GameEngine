@@ -1,6 +1,6 @@
 # GameEngine
 
-A C++17 **experimental engine foundation** with an engine-owned window/input layer, OpenGL 3.3 rendering, 2D sprites/tilemaps/text, kinematic 2D collision, miniaudio playback, typed assets, scene serialization and gameplay systems. The 3D path adds static glTF models, metallic-roughness PBR, HDR tone mapping, directional/spot shadows, image-based lighting, post processing, culling and instancing. `Scene3D` demonstrates the new renderer; the existing 2D samples remain available. The public API contains no platform or graphics headers. **Release Gates A and B have not passed.**
+A C++17 **experimental engine foundation** with an engine-owned window/input layer, OpenGL 3.3 rendering, 2D sprites/tilemaps/text, kinematic 2D collision, miniaudio playback, typed assets, scene serialization and gameplay systems. The 3D path adds glTF models, metallic-roughness PBR, HDR tone mapping, directional/spot shadows, image-based lighting, post processing, culling, instancing, Jolt rigid bodies/characters and GPU skeletal animation. `PhysicsAnimation3D` demonstrates physics, animated characters and spatial audio. `Scene3D` demonstrates the new renderer; the existing 2D samples remain available. The public API contains no platform or graphics headers. **Release Gates A and B have not passed.**
 
 A C++17 **experimental engine foundation**: one platform window behind an engine-owned abstraction, an OpenGL 3.3 render device, a 2D sprite/tile/text/debug renderer, a reference-counted asset system with typed handles, an in-house entity/component scene with versioned JSON serialization, keyboard/mouse/gamepad input with engine enums, and linear/pool allocators. Sandbox draws a textured quad. P10–P13 add 2D collision and a platformer controller, audio, a gameplay framework (input actions, animation, state stack, saves, camera follow, UI, particles), and **Lumen Leap**, a two-level 2D vertical slice in `samples/Platformer2D`. **3D, scripting, and an editor are absent from this branch.** The public API contains no platform or graphics headers.
 
@@ -8,7 +8,7 @@ A C++17 **experimental engine foundation**: one platform window behind an engine
 
 This is not a production release. Linux code-level, asset-fuzz, scene round-trip, and software-rendered 2D/3D image tests pass in Debug, Release and sanitizer configurations on the configuration recorded in [the release notes](docs/release.md). The public API no longer exposes platform or graphics headers, and Windows/macOS CI jobs exist, but those jobs and the per-OS manual checklist have not executed. Physical window/GPU/controller behavior beyond the textured-quad smoke and 2D image tests, other operating systems, and remote CI execution remain unverified where listed there.
 
-Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default; glad is vendored for function loading. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`. Future non-system dependencies follow [THIRD_PARTY.md](THIRD_PARTY.md): small libraries are vendored with their licences, larger ones use `FetchContent` pinned to a full commit hash, and floating versions are not accepted. Distribution is static only.
+Required: CMake **3.21+** (preset schema 3), a C++17 compiler, GLFW 3.3+, and OpenGL development headers/library. Sandbox requests **OpenGL 3.3 core** by default; glad is vendored for function loading. Current platform dependencies are installed system-wide or supplied through `CMAKE_PREFIX_PATH`. Future non-system dependencies follow [THIRD_PARTY.md](THIRD_PARTY.md): small libraries are vendored with their licences, larger ones use `FetchContent` pinned to a full commit hash, and floating versions are not accepted. Jolt 5.6.0 uses a hash-verified full-commit FetchContent archive; initial configuration needs network or the offline source override documented in `third_party/jolt/README.md`. Distribution is static only.
 
 ## Start here
 
@@ -91,3 +91,5 @@ Physics and audio usage, sample, limits and validation: [Physics2D and audio](do
 3D import, PBR, shadows, post processing and sample: [3D rendering](docs/render3d.md).
 
 Gameplay framework decisions: [ADR 0006](docs/adr/0006-gameplay-framework.md).
+
+Physics, animation, spatial-audio contracts and sample commands: [3D physics and animation](docs/physics-animation3d.md).

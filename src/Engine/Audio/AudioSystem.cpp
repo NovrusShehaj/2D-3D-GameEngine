@@ -6,6 +6,14 @@
 #include <stdexcept>
 namespace Engine::Audio {
 namespace {
+void ConfigureSpatial(ma_sound &sound, const SpatialSettings &settings) {
+    ma_sound_set_spatialization_enabled(&sound, MA_TRUE);
+    ma_sound_set_position(&sound, settings.position.x, settings.position.y, settings.position.z);
+    ma_sound_set_attenuation_model(&sound, ma_attenuation_model_inverse);
+    ma_sound_set_min_distance(&sound, settings.minDistance);
+    ma_sound_set_max_distance(&sound, settings.maxDistance);
+    ma_sound_set_rolloff(&sound, settings.rolloff);
+}
 std::size_t Index(Bus bus) {
     const auto i = static_cast<std::size_t>(bus);
     if (i > 2)
@@ -18,7 +26,8 @@ struct AudioSystem::Impl {
         std::shared_ptr<const std::vector<unsigned char>> data;
         ma_decoder decoder{};
         ma_sound sound{};
-        bool decoded = false, initialized = false, paused = false;
+        bool decoded = false, initialized = false, paused = false, spatial = false;
+        SpatialSettings spatialSettings;
         ~Voice() {
             if (initialized)
                 ma_sound_uninit(&sound);
@@ -67,6 +76,10 @@ AudioSystem::AudioSystem(bool nullDevice) : m_Impl(std::make_unique<Impl>()) {
 }
 AudioSystem::~AudioSystem() = default;
 VoiceId AudioSystem::Play(const Assets::AudioAsset &asset, Bus bus, bool loop) {
+    return Start(asset, bus, loop, nullptr);
+}
+VoiceId AudioSystem::Start(const Assets::AudioAsset &asset, Bus bus, bool loop,
+                           const SpatialSettings *spatial) {
     Index(bus);
     if (!m_Impl || asset.IsPlaceholder() || !asset.GetEncodedData())
         return 0;
@@ -87,11 +100,64 @@ VoiceId AudioSystem::Play(const Assets::AudioAsset &asset, Bus bus, bool loop) {
         return 0;
     voice->initialized = true;
     ma_sound_set_looping(&voice->sound, loop ? MA_TRUE : MA_FALSE);
+    if (spatial) {
+        voice->spatial = true;
+        voice->spatialSettings = *spatial;
+        ConfigureSpatial(voice->sound, *spatial);
+    }
     if (ma_sound_start(&voice->sound) != MA_SUCCESS)
         return 0;
     const auto id = p.next++;
     p.voices.emplace(id, std::move(voice));
     return id;
+}
+VoiceId AudioSystem::PlaySpatial(const Assets::AudioAsset &asset, SpatialSettings settings, Bus bus,
+                                 bool loop) {
+    if (!IsFinite(settings.position) || !std::isfinite(settings.minDistance) ||
+        !std::isfinite(settings.maxDistance) || !std::isfinite(settings.rolloff) ||
+        settings.minDistance <= 0 || settings.maxDistance < settings.minDistance ||
+        settings.rolloff < 0)
+        throw std::invalid_argument("invalid spatial settings");
+    return Start(asset, bus, loop, &settings);
+}
+bool AudioSystem::SetSpatial(VoiceId id, SpatialSettings settings) {
+    if (!IsFinite(settings.position) || !std::isfinite(settings.minDistance) ||
+        !std::isfinite(settings.maxDistance) || !std::isfinite(settings.rolloff) ||
+        settings.minDistance <= 0 || settings.maxDistance < settings.minDistance ||
+        settings.rolloff < 0)
+        throw std::invalid_argument("invalid spatial settings");
+    if (!m_Impl)
+        return false;
+    auto it = m_Impl->voices.find(id);
+    if (it == m_Impl->voices.end())
+        return false;
+    auto &v = *it->second;
+    v.spatial = true;
+    v.spatialSettings = settings;
+    ConfigureSpatial(v.sound, settings);
+    return true;
+}
+bool AudioSystem::GetSpatial(VoiceId id, SpatialSettings &settings) const {
+    if (!m_Impl)
+        return false;
+    auto it = m_Impl->voices.find(id);
+    if (it == m_Impl->voices.end() || !it->second->spatial)
+        return false;
+    settings = it->second->spatialSettings;
+    return true;
+}
+void AudioSystem::SetListener(Vec3 position, Vec3 forward, Vec3 up) {
+    if (!m_Impl)
+        throw std::logic_error("audio shut down");
+    if (!IsFinite(position))
+        throw std::invalid_argument("invalid listener position");
+    forward = Normalize(forward);
+    up = Normalize(up);
+    if (std::abs(Dot(forward, up)) > .999f)
+        throw std::invalid_argument("parallel listener axes");
+    ma_engine_listener_set_position(&m_Impl->engine, 0, position.x, position.y, position.z);
+    ma_engine_listener_set_direction(&m_Impl->engine, 0, forward.x, forward.y, forward.z);
+    ma_engine_listener_set_world_up(&m_Impl->engine, 0, up.x, up.y, up.z);
 }
 bool AudioSystem::Stop(VoiceId id) { return m_Impl && m_Impl->voices.erase(id) > 0; }
 bool AudioSystem::Pause(VoiceId id, bool paused) {

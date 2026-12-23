@@ -13,6 +13,16 @@ in this file claims that a release has been published.
 
 ### Added
 
+- P16: pinned Jolt 5.6.0 behind Physics3D; rigid shapes/bodies, collision layers,
+  constraints, CCD, queries, virtual capsule characters, fixed-step scene sync,
+  interpolation and collider debug lines. Spatial miniaudio voices/listener.
+- P17: glTF skeleton/skin/TRS clip import; GL 3.3 instanced GPU palettes and
+  animated culling/shadows; sampling, crossfades, 1D/2D blend spaces, parameter
+  state machine, buffered events and optional translational root motion.
+- PhysicsAnimation3D sample, own-authored humanoid/corpus, known-pose and image
+  tests, 100-character reference and 1000-body measurement harness.
+
+
 - P14: private pinned cgltf importer with bounded root-relative reads; static
   glTF/GLB meshes, textures/materials, sparse accessors and node hierarchy.
 - 3D math, perspective camera, GPU Mesh/Model, glTF metallic/roughness forward
