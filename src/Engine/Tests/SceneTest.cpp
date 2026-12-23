@@ -206,6 +206,61 @@ void TestVersionRejection() {
     CHECK(scene.GetEntityCount() == 0);
 }
 
+// A malformed entities value must not be reported as a successful load, and a
+// rejected document must leave the caller's scene untouched. A non-array or
+// absent entities is a corrupt document, not an empty scene; a legitimately
+// empty array is valid. CheckedReader::Array reports the offending path, so
+// these assertions name the error text B's reader actually produces.
+void TestSerializerRejectsMalformedEntities() {
+    Scene scene;
+    const Entity existing = scene.CreateEntity();
+    scene.Add(existing, Tag{"keep"});
+    std::string error;
+    const auto scenePreserved = [&scene, existing] {
+        const auto entities = scene.GetEntities();
+        const Tag *tag = scene.Get<Tag>(existing);
+        return entities.size() == 1 && entities[0] == existing && tag != nullptr &&
+               tag->name == "keep";
+    };
+
+    // entities is an object, not an array. An empty object has no members, so
+    // this also pins kind-based presence rather than "has a child key".
+    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":1,"entities": {}})",
+                                 scene, error));
+    CHECK(error.find("entities") != std::string::npos &&
+          error.find("an array") != std::string::npos);
+    CHECK(scenePreserved());
+    CHECK(!SceneSerializer::Load(
+        R"({"format":"GameEngine.Scene","version":1,"entities": {"0": {}}})", scene, error));
+    CHECK(error.find("an array") != std::string::npos);
+    CHECK(scenePreserved());
+
+    // entities missing entirely is not a loadable scene either.
+    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":1})", scene, error));
+    CHECK(error.find("entities") != std::string::npos);
+    CHECK(scenePreserved());
+
+    // entities is a scalar, not an array.
+    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":1,"entities": 3})",
+                                 scene, error));
+    CHECK(error.find("an array") != std::string::npos);
+    CHECK(scenePreserved());
+
+    // Other rejected documents also leave the existing scene alone.
+    CHECK(!SceneSerializer::Load("{not json", scene, error));
+    CHECK(scenePreserved());
+    CHECK(!SceneSerializer::Load(R"({"format":"Other","version":1,"entities":[]})", scene, error));
+    CHECK(scenePreserved());
+    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":2,"entities":[]})",
+                                 scene, error));
+    CHECK(scenePreserved());
+
+    // A genuinely empty scene is still legal, so the guard is not simply
+    // "zero entities is an error". A successful load replaces old contents.
+    CHECK(SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":1,"entities": []})",
+                                scene, error));
+    CHECK(scene.GetEntityCount() == 0);
+}
 void TestSceneManagerTransition() {
     Engine::Assets::AssetManager assets(nullptr, AssetRoot());
     Engine::Scene::SceneManager manager;
@@ -228,6 +283,9 @@ ENGINE_TEST(scene, entity_lifetime_and_components) { TestEntityLifetimeAndCompon
 ENGINE_TEST(scene, iteration_systems_and_events) { TestIterationSystemsAndEvents(); }
 ENGINE_TEST(scene, serializer_round_trip_and_fixture) { TestSerializerRoundTrip(); }
 ENGINE_TEST(scene, serializer_version_rejection) { TestVersionRejection(); }
+ENGINE_TEST(scene, serializer_rejects_malformed_entities) {
+    TestSerializerRejectsMalformedEntities();
+}
 ENGINE_TEST(scene, manager_transition_has_no_leaks) { TestSceneManagerTransition(); }
 
 // ---------------------------------------------------------------------------

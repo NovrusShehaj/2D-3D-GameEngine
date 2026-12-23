@@ -117,6 +117,20 @@ bool World::Remove(BodyId id) {
     Index(id, it->second.bounds, false);
     m_Bodies.erase(it);
     m_Displacements.erase(id);
+    // Drop the dead id from pending crossings. A body removed between Move() and
+    // EndStep() would otherwise still publish an enter event naming a body that no
+    // longer exists, because EndStep() unions m_Crossings into the event set.
+    // m_Pairs is deliberately left alone: any previously published pair missing
+    // from the next EndStep rebuild (including one whose body was just removed)
+    // emits one final exit so a survivor can clean up. Clearing it here would
+    // suppress that exit.
+    for (auto crossing = m_Crossings.begin(); crossing != m_Crossings.end();) {
+        if (crossing->first == id || crossing->second == id) {
+            crossing = m_Crossings.erase(crossing);
+        } else {
+            ++crossing;
+        }
+    }
     return true;
 }
 const Collider *World::Get(BodyId id) const {

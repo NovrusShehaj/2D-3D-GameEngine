@@ -571,6 +571,56 @@ void JumpAnchoredToLaunchSurface() {
     CHECK(c.IsGrounded());
     CHECK(c.GetSupport() != 0);
 }
+// Regression: a crossing recorded by Move() but never published must not name a
+// body that was removed before EndStep() ran. Remove() purges the dead id from
+// m_Crossings, so no enter event is emitted for a body that never completed a
+// tick. The established exit contract is deliberately left intact: removing a
+// body while an overlap is still published emits one final exit, so the survivor
+// can clean up (asserted below and by PlatformsAndTriggers).
+void RemovedBodyPublishesNoStaleEnter() {
+    // A crossing is pending, then the trigger is destroyed before EndStep().
+    World w;
+    const auto trigger = w.Add({{50, 0, 16, 16}, {}, true});
+    const auto mover = w.Add({{40, 0, 10, 10}});
+    w.BeginStep();
+    w.Move(mover, {5, 0});
+    w.Remove(trigger);
+    w.EndStep();
+    for (const auto &event : w.GetTriggerEvents()) {
+        CHECK(event.first != trigger);
+        CHECK(event.second != trigger);
+    }
+    CHECK(w.GetTriggerEvents().empty());
+
+    // Removing a trigger that never overlapped publishes nothing.
+    World w2;
+    const auto idle = w2.Add({{200, 0, 16, 16}, {}, true});
+    w2.Add({{0, 0, 10, 10}});
+    w2.BeginStep();
+    w2.Remove(idle);
+    w2.EndStep();
+    CHECK(w2.GetTriggerEvents().empty());
+
+    // The published-overlap contract still holds: removing an overlapped trigger
+    // emits exactly one exit naming the survivor, and nothing after that.
+    World w3;
+    const auto live = w3.Add({{50, 0, 16, 16}, {}, true});
+    const auto rider = w3.Add({{40, 0, 10, 10}});
+    w3.BeginStep();
+    w3.Move(rider, {5, 0});
+    w3.EndStep();
+    CHECK(w3.GetTriggerEvents().size() == 1);
+    CHECK(w3.GetTriggerEvents()[0].entered);
+    w3.Remove(live);
+    w3.BeginStep();
+    w3.EndStep();
+    CHECK(w3.GetTriggerEvents().size() == 1);
+    CHECK(!w3.GetTriggerEvents()[0].entered);
+    CHECK(w3.GetTriggerEvents()[0].first == rider || w3.GetTriggerEvents()[0].second == rider);
+    w3.BeginStep();
+    w3.EndStep();
+    CHECK(w3.GetTriggerEvents().empty());
+}
 int main() {
     try {
         CollisionTests();
@@ -581,6 +631,7 @@ int main() {
         OneWayRules();
         TapAndHoldJumps();
         JumpAnchoredToLaunchSurface();
+        RemovedBodyPublishesNoStaleEnter();
         const auto baseline = Replay(60);
         for (int rate : {30, 60, 144, 1000}) {
             const auto trace = Replay(rate);
