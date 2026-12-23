@@ -105,6 +105,28 @@ endif()
 # ---------------------------------------------------------------------------
 # Helpers: warnings and sanitizers are opt-in and target-scoped (BUILD-001)
 # ---------------------------------------------------------------------------
+if(MSVC)
+    # Limit the CRT exception to sources using getenv or _wfopen on Windows.
+    # Keep deprecation diagnostics active in other targets and public headers.
+    set_property(SOURCE
+        src/Engine/Assets/AssetManager.cpp
+        src/Engine/Gameplay/SaveGame.cpp
+        src/Engine/Tests/GameplayTest.cpp
+        src/Engine/Tests/SceneTest.cpp
+        tests/graphics/WindowLifecycle.cpp
+        tests/platformer/PlaythroughTest.cpp
+        tests/render/RenderTests.cpp
+        tests/render2d/Render2DTests.cpp
+        tests/render3d/Render3DTests.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)
+endif()
+
+if(WIN32)
+    # AssetManager includes windows.h and calls numeric_limits<T>::max().
+    set_property(SOURCE src/Engine/Assets/AssetManager.cpp
+        APPEND PROPERTY COMPILE_DEFINITIONS NOMINMAX)
+endif()
+
 function(engine_apply_warnings target)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(${target} PRIVATE
