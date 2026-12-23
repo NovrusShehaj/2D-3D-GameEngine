@@ -19,15 +19,25 @@ void CharacterController::Step(Physics2D::World &world, CharacterInput input, fl
         throw std::invalid_argument("invalid character step");
     if (!world.Get(m_Body))
         throw std::invalid_argument("stale character body");
-    if (m_Support && world.Get(m_Support))
-        world.Move(m_Body, world.GetStepDisplacement(m_Support), false, m_Support);
+    // Carry with the support and remember its velocity: a rider that leaves a
+    // moving platform takes that velocity with it, so the jump is measured
+    // against the surface it launched from, not against the world.
+    Vec2 supportVelocity;
+    if (m_Support && world.Get(m_Support)) {
+        const Vec2 displacement = world.GetStepDisplacement(m_Support);
+        supportVelocity = {displacement.x / dt, displacement.y / dt};
+        world.Move(m_Body, displacement, false, m_Support);
+    }
     m_Coyote = m_Grounded ? m_Tuning.coyoteTime : std::max(0.0f, m_Coyote - dt);
     m_Buffer = input.jumpPressed ? m_Tuning.jumpBuffer : std::max(0.0f, m_Buffer - dt);
     m_Drop = input.dropThrough ? 0.2f : std::max(0.0f, m_Drop - dt);
     m_Velocity.x = std::clamp(input.horizontal, -1.0f, 1.0f) * m_Tuning.speed;
     bool launched = false;
     if ((input.jumpPressed || m_Buffer > 0) && (m_Grounded || m_Coyote > 0) && m_Drop == 0) {
-        m_Velocity.y = -m_Tuning.jumpSpeed;
+        // Anchor the jump to the surface it leaves: inheriting the support's
+        // vertical velocity keeps the height above that surface the same
+        // whether the platform is still, rising, or falling.
+        m_Velocity.y = supportVelocity.y - m_Tuning.jumpSpeed;
         m_Buffer = 0;
         m_Coyote = 0;
         launched = true;

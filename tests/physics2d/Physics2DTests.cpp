@@ -566,6 +566,64 @@ void RemovedBodyPublishesNoStaleEnter() {
     CHECK(w3.GetTriggerEvents().empty());
 }
 
+// ENG-P1-010: a jump is anchored to the surface it launches from. Carrying the
+// support's velocity into the launch keeps the apex above that surface the same
+// whether the platform is still, rising, or falling; without it a rising lift
+// steals the jump height (the rider's ascent is measured against a moving
+// origin) and a falling one hands out free height.
+float ApexAboveSurface(float platformVy) {
+    World w;
+    const auto platform = w.Add({{0, 100, 400, 10}, {}, false, true});
+    const auto rider = w.Add({{20, 60, 8, 10}}); // starts above it and falls onto it
+    Gameplay::CharacterController c(rider);
+    const float dt = 1.0f / 60;
+    bool launched = false;
+    float base = 0, lowest = 0;
+    for (int tick = 0; tick < 400; ++tick) {
+        w.BeginStep();
+        w.Move(platform, {0, platformVy * dt}, false, rider);
+        Gameplay::CharacterInput input;
+        input.jumpPressed = c.IsGrounded() && tick >= 12;
+        input.jumpHeld = true;
+        c.Step(w, input, dt);
+        w.EndStep();
+        const float rel = w.Get(rider)->bounds.y - w.Get(platform)->bounds.y;
+        if (!launched && c.GetVelocity().y < 0) {
+            launched = true;
+            base = lowest = rel;
+        }
+        if (launched) {
+            if (rel < lowest)
+                lowest = rel;
+            if (c.IsGrounded())
+                break;
+        }
+    }
+    CHECK(launched);
+    return base - lowest;
+}
+
+void JumpAnchoredToLaunchSurface() {
+    const float still = ApexAboveSurface(0);
+    CHECK(still > 0);
+    for (float vy : {-240.0f, -120.0f, -60.0f, 60.0f, 120.0f, 240.0f}) {
+        const float apex = ApexAboveSurface(vy);
+        CHECK(apex > 0);
+        CHECK(std::abs(apex - still) < 0.01f);
+    }
+    // A rider on a still platform is unaffected by the change.
+    World w;
+    w.Add({{0, 100, 1000, 10}});
+    const auto body = w.Add({{0, 90, 8, 10}});
+    Gameplay::CharacterController c(body);
+    for (int i = 0; i < 3; ++i) {
+        w.BeginStep();
+        c.Step(w, {}, 1.0f / 60);
+        w.EndStep();
+    }
+    CHECK(c.IsGrounded());
+    CHECK(c.GetSupport() != 0);
+}
 int main() {
     try {
         CollisionTests();
@@ -576,6 +634,7 @@ int main() {
         ConservativeContacts();
         OneWayRules();
         TapAndHoldJumps();
+        JumpAnchoredToLaunchSurface();
         const auto baseline = Replay(60);
         for (int rate : {30, 60, 144, 1000}) {
             const auto trace = Replay(rate);
