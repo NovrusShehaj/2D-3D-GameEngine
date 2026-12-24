@@ -5,7 +5,7 @@ This records how the previously drafted 3D and stabilization work landed on
 conflict lists) is preserved in git history and in the audit evidence; it is no
 longer a current status document.
 
-## Merged stack (2026-12-23)
+## Merged stack (2026-12-23/24)
 
 | PR | Branch | Result |
 | --- | --- | --- |
@@ -18,6 +18,7 @@ longer a current status document.
 | #22 | `perch/3863802b` | Merged (`a0848b8` → main `a3d160a`) |
 | #19 | `fix/eng-p0-p1-gate-a-recovery` | Rebased onto #22/main; merged (`c3a9f94` → main `160d699`) |
 | #20 | `fix/p01-t01-windows-build` | Rebased onto #19/main; merged (`3f033db` → main `583d039`) |
+| #25 | `fix/audit-followups` | Merged (`e82e4b3` → main `3cf71ba`) |
 
 #23 (`fix/fedora-static-libstdcxx-docs`) and #24 (`fix/perch-fixes-on-b`) were
 closed as superseded: #19 made the static C++ runtime opt-in for packaging, and
@@ -43,6 +44,12 @@ closed as superseded: #19 made the static C++ runtime opt-in for packaging, and
 - **Windows:** UTF-8 save/asset/Tiled paths and the MSVC test build fixes are on
   main; `scripts/local_debug.py` and `scripts/ci_local.py` remain available as
   local reproduction helpers alongside hosted CI.
+- **Audit follow-ups (#25):** Windows packages bundle `glfw3.dll` and the
+  `stb_vorbis` notice, verify `APPDATA`/`LOCALAPPDATA` isolation and are
+  structurally checked in the Windows job; glTF/packed-archive/sample paths
+  stay UTF-8; `SyncTransforms` validates before writing and `ResolveRoot`
+  prefers packaged assets over `./assets`; scene v3 adds persistent identities,
+  references and migration fixtures (save v1, scene v1/v2/v3, bindings v1).
 
 ## Current integration rules
 

@@ -1,11 +1,17 @@
 # 2D/3D Game Engine — Production Readiness Master Roadmap
 
-> **Superseded for planning (2026-12-14).** The current audit and engineering
-> roadmap is [`ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md`](ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md);
-> its milestone 1 (Phase 0–1 stabilization and a 2D Gate A candidate) is
-> recorded in [`../docs/release.md`](../docs/release.md) with evidence in
-> [`evidence/eng-p0-p1/`](evidence/eng-p0-p1/README.md). This document is kept
-> as the P00–P25 history; its status lines predate #11/#14 merging.
+> **Superseded for planning (updated 2026-12-24).** The current audit and
+> engineering roadmap is [`ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md`](ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md);
+> its milestone 1 (Phase 0-1 stabilization and Gate A candidate) is recorded in
+> [`../docs/release.md`](../docs/release.md) with evidence in
+> [`evidence/eng-p0-p1/`](evidence/eng-p0-p1/README.md) and
+> [`evidence/audit-followups-2026-12-24/`](evidence/audit-followups-2026-12-24/README.md).
+> The stacked P10-P25 work merged through #12-#22, #19 and #20 on
+> 2026-12-23, and #25 (`3cf71ba`) added Windows packaging, UTF-8 path fixes,
+> `SyncTransforms`/asset-root correctness fixes and ENG-P2-003 scene v3
+> identity. Hosted CI runs on Linux, Windows and Fedora. This document is kept
+> as the P00-P25 history; its status lines predate those merges except where
+> noted below.
 
 | | |
 | --- | --- |

@@ -1,5 +1,9 @@
 # ENG-P0/P1 milestone evidence (2D Gate A candidate)
 
+> The hosted-CI status below is historical (2026-12-14). The 2026-12-24
+> follow-up candidate and its two green hosted runs are recorded in
+> [`../audit-followups-2026-12-24/`](../audit-followups-2026-12-24/README.md).
+
 Milestone 1 of [the audit roadmap](../../ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md):
 Phase 0–1 stabilization plus ENG-P2-001 and ENG-P3-001. Branch
 `fix/eng-p0-p1-gate-a-recovery`; the Gate A record is in

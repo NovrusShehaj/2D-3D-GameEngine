@@ -11,6 +11,30 @@ in this file claims that a release has been published.
 
 ## [Unreleased]
 
+### Audit follow-up (2026-12-24)
+
+- Packaging: Windows packages parse PE imports, bundle non-system DLLs such as
+  `glfw3.dll` beside the executable before cooking, include the extracted
+  `stb_vorbis` MIT notice, isolate `APPDATA`/`LOCALAPPDATA` during `--verify`,
+  and offer `--verify-structure` for archive/layout/manifest/notice/dependency
+  checks without launching the game. The hosted Windows job builds Release
+  `Scene3D` and runs that structural verification.
+- Windows paths: `GltfLoader` external buffers and texture URIs,
+  `PackedArchive` entry names and the Scene3D/OpenWorld generated replay,
+  save, screenshot, capture, CSV and archive paths keep UTF-8 filesystem
+  paths instead of narrowing through the ANSI code page.
+- Correctness: `Physics3D::World::SyncTransforms` validates all bindings and
+  interpolated poses before writing any transform. `AssetManager::ResolveRoot`
+  checks `ENGINE_ASSET_ROOT`, executable-adjacent/installed assets, then
+  `./assets`, so a packaged game does not pick up an unrelated working-directory
+  `assets/` directory.
+- Scene format v3 (ENG-P2-003): `Identity`/`EntityRef` components and
+  `SceneSerializer` v3 store persistent IDs and parent/reference links by ID,
+  with transactional `Scene::RemapIdentities` for template instantiation.
+  Versions 1 and 2 remain readable; v3 is written only when identity data is
+  present and requires an ID on every entity. Migration fixtures cover save
+  v1, scene v1/v2/v3 and input bindings v1.
+
 ### Windows build and tests (P01-T01)
 
 - The MSVC Debug and Release builds compile with `/W4 /WX`, and the unit suite
