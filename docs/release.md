@@ -64,7 +64,7 @@ owner/human items below.
 | A8 | Met | Recorded keyboard input completes both 2D levels deterministically; replay format `simulation 2` and focus pauses are covered by hosted tests. |
 | A9 | Met locally | 30-minute simulated soak: 34 playthroughs and the recorded hash every loop; 30-minute real-time packaged run completed 107,515 frames and 34 playthroughs on Mesa llvmpipe. |
 | A10 | **Not met** | Reference machines are named in ADR 0012: the maintainer's Fedora 43 laptop and Windows 11 x64 machine. The frame-time measurements on both are outstanding (ENG-P9-001). |
-| A11 | **Partly met** | The static-runtime Linux package verifies from a fresh directory and is byte-reproducible with `MANIFEST.sha256`; Windows packaging support is being brought up but a verified Windows package run and fresh-machine replay remain. macOS is unsupported (ADR 0012). |
+| A11 | **Partly met** | The static-runtime Linux package verifies from a fresh directory and is byte-reproducible with `MANIFEST.sha256`. Windows packages now bundle `glfw3.dll` and `stb_vorbis.txt`, isolate `APPDATA`/`LOCALAPPDATA` during `--verify`, and are structurally verified in the hosted Windows job; a packaged Windows run on a Windows OpenGL host and a fresh-machine replay remain. macOS is unsupported (ADR 0012). |
 | A12 | Met | The forced-assertion death test logs file:line and aborts in hosted CI. |
 | A13 | **Not met** | Docs are updated; execution by someone other than the author is outstanding. |
 | A14 | Met for source and Linux package | MIT licence and notices remain; re-run the full-history secret scan before any tag. |

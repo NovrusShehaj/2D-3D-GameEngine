@@ -27,7 +27,13 @@ without the static archive it fails with the package to install (Fedora/RHEL:
 Release, sanitizer and consumer builds never need it (issue #18).
 `scripts/package_sample.py --runtime build|static|system` (also accepted by the
 `package_platformer.py` alias) states the linkage being packaged and verifies it
-with `ldd`.
+with `ldd`. On Windows the script bundles non-system imported DLLs (`glfw3.dll`)
+beside the executable and checks them with a PE import parser; the package
+README records that the MSVC runtime is a system prerequisite.
+`--verify-structure` checks an archive's layout, manifest, licences/notices and
+library resolution without launching the game; `--verify` also plays the
+bundled demo (with `APPDATA`/`LOCALAPPDATA` directed to a temporary directory
+on Windows).
 
 From the repository root, using the presets (no extra flags when dependencies are installed system-wide):
 
@@ -162,8 +168,9 @@ exercises llvmpipe on a real display. Never compare exact pixel values.
 ## Assets
 
 `Engine::Assets::AssetManager` resolves an asset root in this order:
-`ENGINE_ASSET_ROOT`, `assets/` under the working directory, `assets/` beside
-the executable, then `share/GameEngine/assets` relative to the executable. Pass
+`ENGINE_ASSET_ROOT`, `assets/` beside the executable, `share/GameEngine/assets`
+relative to the executable, then `assets/` under the working directory. A
+packaged game therefore finds its own content from any working directory. Pass
 an explicit root in tests. `ResolvePath` rejects empty/absolute paths, `..`
 components, and canonical targets that escape the root, including symlinks.
 
@@ -215,21 +222,30 @@ display.
 P09 uses the in-house sparse-set model recorded in
 [ADR 0001](adr/0001-entity-model.md), not EnTT. `Scene` owns 1-based
 `Entity { index, generation }` handles and dense component pools for
-`Transform2D`, `Sprite`, `TilemapRef`, `Camera`, and `Tag`. Destruction removes
-components, increments the generation, and recycles the index; stale handles
-return null. `View<T>()` returns a handle copy so callers can destroy while
-iterating. Systems are registered as `FixedUpdate` or `Update` and run in
-registration order. `EventBus` publishes typed events and copies matching
-handlers before dispatch, so handlers may subscribe/unsubscribe safely.
+`Transform2D`, `Sprite`, `TilemapRef`, `Camera`, `Tag`, `Transform3D`,
+`Hierarchy`, `Identity`, and `EntityRef`. Destruction removes components,
+increments the generation, and recycles the index; stale handles return null.
+`View<T>()` returns a handle copy so callers can destroy while iterating.
+Systems are registered as `FixedUpdate` or `Update` and run in registration
+order. `EventBus` publishes typed events and copies matching handlers before
+dispatch, so handlers may subscribe/unsubscribe safely.
 
 `SceneSerializer` writes a canonical, fixed-order JSON scene with
-`format: "GameEngine.Scene"`, `version: 1`, and one object per entity. Fields
-are emitted only for present components. Version 1 is current; newer versions
-fail with a clear error and are never silently downgraded. The committed
-fixture is `tests/assets/scene-v1.json`; the round-trip test loads it, saves it,
-and byte-compares the normalised output. `SceneManager` loads through the asset
-cache, keeps the old scene if a transition fails, and unloads scenes and asset
-references before shutdown.
+`format: "GameEngine.Scene"`. Fields are emitted only for present components.
+Version 1 is the 2D format, version 2 adds `Transform3D` and index-based
+`Hierarchy` parents, and version 3 is written only when persistent identity
+data is present: every entity then has an `Identity`, and `Hierarchy` parents
+and `EntityRef` targets are stored by persistent ID instead of array index.
+Persistent IDs (`Scene/Identity.hpp`) are 1–128 bytes of `[A-Za-z0-9_.:-]`;
+`FindByIdentity`/`Resolve` look them up and `RemapIdentities` applies template
+ID mappings transactionally. Versions 1–3 are readable; newer versions fail
+with a clear error and are never silently downgraded. Fixtures are
+`tests/assets/scene-v1.json` and `tests/contracts/migrations/scene-v{1,2,3}.json`;
+`MigrationContractTests` also covers deterministic resave, duplicate/cycle
+rejection, parent preservation on reorder, template remapping, save v1 and
+input-bindings v1. `SceneManager` loads through the asset cache, keeps the old
+scene if a transition fails, and unloads scenes and asset references before
+shutdown.
 
 ## Diagnostics, assertions, and test seams
 
@@ -279,7 +295,7 @@ CI defines these job families:
 
 - `linux (Debug|Release|Sanitize)`: GCC with `ENGINE_WARNINGS_AS_ERRORS=ON`, the unit suite run twice, and the negative runner controls. Release also runs five benchmarks, installs and relocates the package consumer, runs the installed-header seam check, builds and tests the source archive, and uploads the benchmark CSVs as the `foundation-benchmark-csv` artifact.
 - `clang (Debug|Sanitize)`: the same unit suite with Clang and `-Werror`.
-- `windows (MSVC Debug)`: vcpkg GLFW, CMake/Visual Studio Debug, and the unit label.
+- `windows (MSVC Debug)`: vcpkg GLFW, CMake/Visual Studio Debug, the unit label, and a Release `Scene3D` package structurally verified with `--verify-structure` (hosted Windows runners are not a certified OpenGL 3.3 target, so the packaged run remains a manual check).
 - `format`: one dedicated clang-format 18 gate.
 - `graphics`: the real-platform lifecycle test (including the GPU-ownership cycles), the software-rendered image and GL-state tests, the 2D sprite/tilemap/text/reference-image tests, and the 120-frame Sandbox smoke plus screenshot under Xvfb. `LIBGL_ALWAYS_SOFTWARE=1` selects Mesa llvmpipe.
 - `platformer slice`: the recorded playthrough, real-binary replay, tutorial checks, a 30-minute simulated soak, a frame-time capture, and a static-runtime package verified from a fresh directory.
