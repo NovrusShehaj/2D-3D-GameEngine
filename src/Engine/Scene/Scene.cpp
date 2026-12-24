@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <map>
 #include <stdexcept>
 #include <utility>
 
@@ -65,6 +66,8 @@ bool Scene::DestroyEntity(Entity entity) noexcept {
     m_Tilemaps.Remove(entity);
     m_Cameras.Remove(entity);
     m_Tags.Remove(entity);
+    m_Identities.Remove(entity);
+    m_EntityRefs.Remove(entity);
 
     EntityRecord &record = m_Entities[index];
     record.alive = false;
@@ -129,6 +132,79 @@ Mat4 Scene::GetWorldTransform(Entity entity) const {
     }
     return world;
 }
+Entity Scene::FindByIdentity(std::string_view id) const noexcept {
+    if (!IsValidPersistentId(id)) {
+        return {};
+    }
+    for (const Entity entity : m_Identities.Entities()) {
+        const Identity *identity = Get<Identity>(entity);
+        if (identity != nullptr && identity->id == id) {
+            return entity;
+        }
+    }
+    return {};
+}
+
+Entity Scene::Resolve(const EntityRef &reference) const noexcept {
+    return FindByIdentity(reference.id);
+}
+
+bool Scene::RemapIdentities(const IdentityMap &mapping, std::string &error) {
+    error.clear();
+    if (mapping.empty()) {
+        return true;
+    }
+    std::map<std::string, Entity, std::less<>> entities;
+    for (const Entity entity : m_Identities.Entities()) {
+        const Identity *identity = Get<Identity>(entity);
+        if (identity == nullptr || !IsValidPersistentId(identity->id)) {
+            error = "invalid persistent identity";
+            return false;
+        }
+        if (!entities.emplace(identity->id, entity).second) {
+            error = "duplicate persistent identity: " + identity->id;
+            return false;
+        }
+    }
+    for (const auto &[from, to] : mapping) {
+        if (!IsValidPersistentId(from) || !IsValidPersistentId(to)) {
+            error = "invalid persistent identity in remap";
+            return false;
+        }
+        if (entities.find(from) == entities.end()) {
+            error = "unknown persistent identity in remap: " + from;
+            return false;
+        }
+    }
+    std::map<std::string, std::string, std::less<>> finalIds;
+    for (const auto &[id, entity] : entities) {
+        (void)entity;
+        const auto mapped = mapping.find(id);
+        const std::string &target = mapped == mapping.end() ? id : mapped->second;
+        if (!finalIds.emplace(target, id).second) {
+            error = "persistent identity collision: " + target;
+            return false;
+        }
+    }
+    for (const auto &[id, entity] : entities) {
+        const auto mapped = mapping.find(id);
+        if (mapped != mapping.end()) {
+            Identity *identity = Get<Identity>(entity);
+            identity->id = mapped->second;
+        }
+    }
+    for (const Entity entity : m_EntityRefs.Entities()) {
+        EntityRef *reference = Get<EntityRef>(entity);
+        if (reference != nullptr) {
+            const auto mapped = mapping.find(reference->id);
+            if (mapped != mapping.end()) {
+                reference->id = mapped->second;
+            }
+        }
+    }
+    return true;
+}
+
 void Scene::AddSystem(SystemPhase phase, System system) {
     if (!system) {
         throw std::invalid_argument("scene system must be callable");
@@ -214,6 +290,8 @@ void Scene::TakeContents(Scene &staged) noexcept {
     m_Tilemaps.Swap(staged.m_Tilemaps);
     m_Cameras.Swap(staged.m_Cameras);
     m_Tags.Swap(staged.m_Tags);
+    m_Identities.Swap(staged.m_Identities);
+    m_EntityRefs.Swap(staged.m_EntityRefs);
     // Handles stored in the pools carry the staged world id; adopting it keeps
     // them consistent and invalidates every handle into the previous contents.
     std::swap(m_World, staged.m_World);
@@ -227,6 +305,8 @@ void Scene::Clear() noexcept {
     m_Tilemaps.Clear();
     m_Cameras.Clear();
     m_Tags.Clear();
+    m_Identities.Clear();
+    m_EntityRefs.Clear();
     m_Entities.clear();
     m_Free.clear();
     m_AliveCount = 0;

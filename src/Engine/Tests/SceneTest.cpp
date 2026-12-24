@@ -198,7 +198,7 @@ void TestSerializerRoundTrip() {
 void TestVersionRejection() {
     Scene scene;
     std::string error;
-    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":3,"entities":[]})",
+    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":4,"entities":[]})",
                                  scene, error));
     CHECK(error.find("version") != std::string::npos);
     CHECK(SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":1,"entities":[]})", scene,
@@ -249,7 +249,7 @@ void TestSerializerRejectsMalformedEntities() {
     CHECK(scenePreserved());
     CHECK(!SceneSerializer::Load(R"({"format":"Other","version":1,"entities":[]})", scene, error));
     CHECK(scenePreserved());
-    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":3,"entities":[]})",
+    CHECK(!SceneSerializer::Load(R"({"format":"GameEngine.Scene","version":4,"entities":[]})",
                                  scene, error));
     CHECK(scenePreserved());
 
@@ -376,7 +376,7 @@ ENGINE_TEST(scene, serializer_failed_load_preserves_scene_systems_and_handlers) 
         {head + R"("entities":[], "extra":1})", "extra"},
         {head + R"("entities":[]} trailing)", "trailing"},
         {head + R"("entities":[], "entities":[]})", "duplicate"},
-        {R"({"format":"GameEngine.Scene","version":3,"entities":[]})", "newer"},
+        {R"({"format":"GameEngine.Scene","version":4,"entities":[]})", "newer"},
         {R"({"format":"GameEngine.Scene","version":1.5,"entities":[]})", "version"},
         {R"({"format":"GameEngine.Scene","version":"1","entities":[]})", "version"},
         {R"({"format":"GameEngine.Other","version":1,"entities":[]})", "format"},

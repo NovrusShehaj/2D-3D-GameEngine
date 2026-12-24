@@ -1,0 +1,10 @@
+{
+  "format": "GameEngine.Save",
+  "version": 1,
+  "checksum": "ece25ffe71a5f76f",
+  "fields": [
+    { "key": "coins", "type": "int", "value": "12" },
+    { "key": "level", "type": "string", "value": "Meadow" },
+    { "key": "muted", "type": "bool", "value": false }
+  ]
+}

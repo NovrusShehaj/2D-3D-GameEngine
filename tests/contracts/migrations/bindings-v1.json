@@ -1,0 +1,13 @@
+{
+  "format": "GameEngine.InputBindings",
+  "version": 1,
+  "actions": [
+    {
+      "name": "jump",
+      "deadZone": 0.200000003,
+      "bindings": [
+        { "device": "Key", "code": "Space", "scale": 1 }
+      ]
+    }
+  ]
+}

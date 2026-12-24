@@ -1001,6 +1001,18 @@ if(ENGINE_BUILD_TESTS)
 endif()
 
 if(ENGINE_BUILD_TESTS)
+    add_executable(MigrationContractTests tests/contracts/migrations/MigrationTests.cpp)
+    target_link_libraries(MigrationContractTests PRIVATE Engine)
+    target_compile_definitions(MigrationContractTests PRIVATE
+        MIGRATION_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/contracts/migrations")
+    engine_apply_warnings(MigrationContractTests)
+    engine_apply_sanitizers(MigrationContractTests)
+    add_test(NAME migration-contracts COMMAND MigrationContractTests)
+    set_tests_properties(migration-contracts PROPERTIES
+        LABELS "unit;contracts" TIMEOUT 60 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endif()
+
+if(ENGINE_BUILD_TESTS)
     add_executable(JoltBarrierTests tests/jobs/JoltBarrierTests.cpp)
     target_link_libraries(JoltBarrierTests PRIVATE Jolt)
     # Jolt's public headers are external, including the reviewed backport.
