@@ -26,6 +26,11 @@ cmake/presets/user/
 production-readiness-audit-*/
 *.log
 
+# --- Python artifacts (test/tooling scripts; generated) ---------------------
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
 # --- Editor / IDE local caches ----------------------------------------------
 .vscode/ipch/
 .idea/
