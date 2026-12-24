@@ -107,6 +107,30 @@ void ArchiveChecks(const std::filesystem::path &root) {
     std::cout << "archive mutations=" << bytes.size() << " rejected=" << failures
               << " truncations=" << bytes.size() << '\n';
 }
+void NonAsciiArchiveChecks() {
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto root = std::filesystem::temp_directory_path() /
+                      std::filesystem::u8path(u8"world-stream-\u00e9\u00f1-\u4e16\u754c") /
+                      std::to_string(stamp);
+    std::filesystem::create_directories(root);
+    const auto pack = root / std::filesystem::u8path(u8"w\u00f6rld.pack");
+    const std::string entry = std::filesystem::u8path(u8"cells/\u00e9.bin").generic_u8string();
+    Assets::PackedArchive::CookGenerated(
+        pack, {entry}, [](const std::string &) { return std::vector<unsigned char>{1, 2, 3}; });
+    const Assets::PackedArchive archive(pack);
+    const auto bytes = archive.Read(entry);
+    Need(bytes == std::vector<unsigned char>({1, 2, 3}), "non-ASCII archive entry mismatch");
+    bool rejected = false;
+    try {
+        Assets::PackedArchive::CookGenerated(pack, {std::string("\xff")}, [](const std::string &) {
+            return std::vector<unsigned char>{};
+        });
+    } catch (const std::exception &) {
+        rejected = true;
+    }
+    Need(rejected, "invalid UTF-8 archive name accepted");
+    std::filesystem::remove_all(root);
+}
 void TerrainChecks() {
     auto t = Tile();
     for (std::size_t z = 0; z < t.samples; ++z)
@@ -285,6 +309,7 @@ int main(int argc, char **argv) {
              std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
         std::filesystem::create_directories(root);
         ArchiveChecks(root);
+        NonAsciiArchiveChecks();
         auto file = existing.empty() ? root / "world.pack" : std::filesystem::path(existing);
         if (existing.empty()) {
             std::vector<std::string> names;

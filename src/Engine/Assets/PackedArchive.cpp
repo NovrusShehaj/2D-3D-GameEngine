@@ -2,9 +2,12 @@
 #include "Engine/Assets/AssetManager.hpp"
 #include <algorithm>
 #include <array>
+#include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 namespace Engine::Assets {
 namespace {
 constexpr std::size_t MaxIndex = 64u * 1024u * 1024u, MaxEntry = 64u * 1024u * 1024u;
@@ -12,17 +15,59 @@ void Need(bool b, const char *s) {
     if (!b)
         throw std::runtime_error(s);
 }
+bool ValidUtf8(std::string_view s) {
+    for (std::size_t i = 0; i < s.size();) {
+        const auto c = static_cast<unsigned char>(s[i++]);
+        if (c < 0x80)
+            continue;
+        std::size_t extra = 0;
+        std::uint32_t cp = 0;
+        if ((c & 0xE0) == 0xC0) {
+            extra = 1;
+            cp = c & 0x1F;
+            if (cp < 2)
+                return false;
+        } else if ((c & 0xF0) == 0xE0) {
+            extra = 2;
+            cp = c & 0x0F;
+        } else if ((c & 0xF8) == 0xF0) {
+            extra = 3;
+            cp = c & 0x07;
+            if (cp > 4)
+                return false;
+        } else {
+            return false;
+        }
+        if (i + extra > s.size())
+            return false;
+        for (std::size_t k = 0; k < extra; ++k) {
+            const auto next = static_cast<unsigned char>(s[i++]);
+            if ((next & 0xC0) != 0x80)
+                return false;
+            cp = (cp << 6) | (next & 0x3F);
+        }
+        if ((extra == 2 && cp < 0x800) || (extra == 3 && (cp < 0x10000 || cp > 0x10FFFF)) ||
+            (cp >= 0xD800 && cp <= 0xDFFF))
+            return false;
+    }
+    return true;
+}
 bool Name(const std::string &s) {
     if (s.empty() || s.size() > 1024 || s.find('\0') != s.npos || s.find('\\') != s.npos ||
-        s.find(':') != s.npos)
+        s.find(':') != s.npos || !ValidUtf8(s))
         return false;
-    const std::filesystem::path p(s);
+    std::filesystem::path p;
+    try {
+        p = std::filesystem::u8path(s);
+    } catch (const std::system_error &) {
+        return false;
+    }
     if (p.is_absolute() || p.has_root_name() || p.has_root_directory() || p.filename().empty())
         return false;
     for (const auto &part : p)
         if (part == ".." || part == "." || part.empty())
             return false;
-    return p.generic_string() == s;
+    return p.generic_u8string() == s;
 }
 std::uint64_t Hash(const std::vector<unsigned char> &v) {
     std::uint64_t h = 14695981039346656037ull;

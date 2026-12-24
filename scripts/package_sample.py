@@ -5,6 +5,7 @@ Layout of the package (relative asset root, no installer):
   <Package>-<version>-<platform>/
     <Executable>[.exe]          the game (engine linked statically)
     lib/                        bundled non-system shared libraries, if any (Linux)
+    *.dll                       bundled non-system DLLs beside the exe (Windows)
     assets/<content>/...        content and the bundled demo recording
     LICENSE, THIRD_PARTY.md, README.txt
     licenses/                   third-party notices for code compiled into the binary
@@ -19,9 +20,12 @@ Usage:
 --verify extracts the archive into a fresh temporary directory, checks that no
 development files and no Dear ImGui code are present (P19 shipping rule; the
 package must come from a build without ENGINE_BUILD_DEVUI), checks shared-library
-resolution (Linux: ldd), and runs the bundled demo to victory from an unrelated
-working directory with --check-resources. It exits nonzero on any failure; with
-no display the run step is reported as SKIPPED (exit 77), never as a pass.
+resolution (Linux: ldd; Windows: PE imports), checks the required licences and
+notices, and runs the bundled demo to victory from an unrelated working
+directory with --check-resources. It exits nonzero on any failure; with no
+display the run step is reported as SKIPPED (exit 77), never as a pass.
+--verify-structure runs the same archive/layout/manifest/notice/library checks
+without launching the game (for hosts without the target OpenGL driver).
 """
 import argparse
 import hashlib
@@ -30,6 +34,7 @@ import pathlib
 import platform
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
@@ -43,6 +48,23 @@ SYSTEM_LIBRARIES = re.compile(
     r"libGLX|libGLdispatch|libEGL|libOpenGL|libX11|libxcb|libXau|libXdmcp|libXext|"
     r"libXrandr|libXinerama|libXcursor|libXi|libXrender|libXfixes|libwayland|libxkbcommon|"
     r"libdecor|libffi|libasound|libpulse|libjack|libpipewire)")
+
+
+# Windows OS components and the MSVC/UCRT runtime shipped with Windows or the
+# Visual C++ Redistributable. Debug CRT DLLs (names ending in D) are not system
+# components and must be bundled if a Debug package is ever verified.
+WINDOWS_SYSTEM_DLLS = re.compile(
+    r"^(api-ms-win-[^\\/]*|ext-ms-win-[^\\/]*|"
+    r"(kernel32|kernelbase|user32|gdi32|imm32|winmm|ole32|oleaut32|advapi32|shell32|"
+    r"shlwapi|rpcrt4|bcrypt|ws2_32|mswsock|opengl32|glu32|ucrtbase|msvcrt|ntdll|"
+    r"secur32|iphlpapi|userenv|winhttp|wininet|psapi|dbghelp|version|dwmapi|uxtheme|"
+    r"comdlg32|crypt32|setupapi|cfgmgr32|dxgi|d3d11|d3d9|comctl32|msimg32|winspool|"
+    r"wsock32|netapi32|wtsapi32|shcore|propsys|wintrust|normaliz|usp10|dwrite|d2d1|"
+    r"windowscodecs|urlmon|oleacc|uiautomationcore|msvcp140|msvcp140_1|msvcp140_2|"
+    r"vcruntime140|vcruntime140_1|concrt140|vcomp140)(?:_\d+)?\.dll)$",
+    re.IGNORECASE,
+)
+NOTICE_FILES = ("GLFW.txt", "Khronos.txt", "stb_vorbis.txt")
 DEVELOPMENT_PATTERNS = (".cpp", ".hpp", ".h", ".c", ".py", ".cmake", "CMakeLists.txt", ".o",
                         ".a", ".pdb", ".lib")
 
@@ -150,6 +172,89 @@ def ldd(binary):
             path = None if target == "not found" else target
         entries.append((name, path, "not found" in line))
     return entries
+
+
+def is_windows_system_dll(name):
+    return bool(WINDOWS_SYSTEM_DLLS.match(name))
+
+
+def pe_dependencies(binary):
+    """Imported DLL names from a PE32/PE32+ executable (Windows packages)."""
+    data = pathlib.Path(binary).read_bytes()
+    if len(data) < 0x40 or data[:2] != b"MZ":
+        return []
+    pe = struct.unpack_from("<I", data, 0x3C)[0]
+    if pe + 24 > len(data) or data[pe:pe + 4] != b"PE\0\0":
+        return []
+    coff = pe + 4
+    sections_count = struct.unpack_from("<H", data, coff + 2)[0]
+    optional_size = struct.unpack_from("<H", data, coff + 16)[0]
+    optional = coff + 20
+    if optional + optional_size > len(data):
+        return []
+    magic = struct.unpack_from("<H", data, optional)[0]
+    if magic == 0x20B:
+        directory = optional + 112
+    elif magic == 0x10B:
+        directory = optional + 96
+    else:
+        return []
+    import_rva, import_size = struct.unpack_from("<II", data, directory + 8)
+    if import_rva == 0 or import_size == 0:
+        return []
+    sections = []
+    section_table = optional + optional_size
+    for i in range(sections_count):
+        offset = section_table + i * 40
+        if offset + 40 > len(data):
+            return []
+        virtual_size, virtual_address, raw_size, raw_offset = struct.unpack_from("<IIII", data, offset + 8)
+        sections.append((virtual_address, max(virtual_size, raw_size), raw_offset))
+
+    def to_offset(rva):
+        for address, span, raw in sections:
+            if address <= rva < address + span:
+                return raw + (rva - address)
+        return None
+
+    table = to_offset(import_rva)
+    names = []
+    while table is not None and table + 20 <= len(data):
+        name_rva = struct.unpack_from("<I", data, table + 12)[0]
+        if name_rva == 0:
+            break
+        name_offset = to_offset(name_rva)
+        if name_offset is None or name_offset >= len(data):
+            break
+        terminator = data.find(b"\0", name_offset)
+        if terminator < 0:
+            break
+        names.append(data[name_offset:terminator].decode("ascii", "replace"))
+        table += 20
+    return sorted(set(names))
+
+
+def windows_dependencies(binary):
+    """Non-system DLLs imported directly or transitively by `binary`."""
+    found = []
+    seen = set()
+    pending = [pathlib.Path(binary)]
+    while pending:
+        current = pending.pop(0)
+        parent = current.parent
+        for name in pe_dependencies(current):
+            key = name.lower()
+            if key in seen or is_windows_system_dll(name):
+                continue
+            seen.add(key)
+            candidate = parent / name
+            if not candidate.is_file():
+                raise SystemExit(
+                    f"{current.name} needs {name}, which was not found beside the executable; "
+                    "build a Release package with the runtime DLLs present")
+            found.append((name, candidate))
+            pending.append(candidate)
+    return found
 
 
 def configured_runtime(build_dir):
@@ -285,6 +390,9 @@ def stage(sample, build_dir, out_dir, runtime_request="build"):
     runtime = resolve_runtime(runtime_request, build_dir, binary)
     if runtime == "static":
         runtime_note = "C++ runtime: static (libstdc++/libgcc are linked into the executable).\n"
+    elif platform.system() == "Windows":
+        runtime_note = ("C++ runtime: system (MSVC runtime; install the Microsoft Visual C++ "
+                        "Redistributable if the target machine lacks it).\n")
     else:
         needed = required_glibcxx(binary) if platform.system() == "Linux" else None
         runtime_note = ("C++ runtime: system (the target's libstdc++ is used" +
@@ -306,26 +414,36 @@ def stage(sample, build_dir, out_dir, runtime_request="build"):
             raise SystemExit(f"missing licence for {library}: {candidates[0]}")
         shutil.copy2(source, licenses / f"{library}-LICENSE")
     # Notices for code linked into the game (GLM is no longer a dependency).
-    for notice in ("GLFW.txt", "Khronos.txt"):
+    for notice in NOTICE_FILES:
         source = ROOT / "docs" / "dependency-notices" / notice
-        if source.is_file():
-            shutil.copy2(source, licenses / notice)
+        if not source.is_file():
+            raise SystemExit(f"missing dependency notice: {source}")
+        shutil.copy2(source, licenses / notice)
+    bundled = []
+    if platform.system() == "Windows":
+        # Bundle non-system DLLs (glfw3.dll) before any cook step runs the
+        # staged executable, which cannot start without them.
+        for library, path in windows_dependencies(binary):
+            shutil.copy2(path, target / library)
+            bundled.append(library)
+        bundled_note = (f"Bundled DLLs: {', '.join(bundled)}\n" if bundled else "")
     if "cook" in sample:
         command = [str(target / binary.name)] + [a.format(target=target) for a in sample["cook"]]
         subprocess.run(command, check=True)
-    bundled = []
-    for library, path, missing in ldd(binary):
-        if missing:
-            raise SystemExit(f"{binary} has an unresolved dependency: {library}")
-        if path and not SYSTEM_LIBRARIES.match(library):
-            (target / "lib").mkdir(exist_ok=True)
-            shutil.copy2(path, target / "lib" / library)
-            bundled.append(library)
+    if platform.system() != "Windows":
+        for library, path, missing in ldd(binary):
+            if missing:
+                raise SystemExit(f"{binary} has an unresolved dependency: {library}")
+            if path and not SYSTEM_LIBRARIES.match(library):
+                (target / "lib").mkdir(exist_ok=True)
+                shutil.copy2(path, target / "lib" / library)
+                bundled.append(library)
+        bundled_note = (f"Bundled libraries in lib/: {', '.join(bundled)}\n"
+                        if bundled else "")
     (target / "README.txt").write_text(
         sample["readme"].format(exe=binary.name) +
         "Licensed under the MIT License (LICENSE). Third-party notices: THIRD_PARTY.md and\n"
-        "licenses/.\n" + runtime_note +
-        (f"Bundled libraries in lib/: {', '.join(bundled)}\n" if bundled else ""))
+        "licenses/.\n" + runtime_note + bundled_note)
     manifest = write_manifest(target, name)
     if platform.system() == "Windows":
         archive = out_dir / f"{name}.zip"
@@ -346,7 +464,7 @@ def has_display():
     return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
-def verify(sample, archive, name):
+def verify(sample, archive, name, run=True):
     failures = []
     with tempfile.TemporaryDirectory(prefix="sample-package-verify-") as temp:
         temp = pathlib.Path(temp)
@@ -376,6 +494,9 @@ def verify(sample, archive, name):
                          *sample["required"]):
             if not (package / required).is_file():
                 failures.append(f"missing {required}")
+        for notice in [f"{library}-LICENSE" for library in sample["libraries"]] + list(NOTICE_FILES):
+            if not (package / "licenses" / notice).is_file():
+                failures.append(f"missing notice licenses/{notice}")
         if binary is not None and shutil.which("nm"):
             check = subprocess.run([sys.executable, str(ROOT / "scripts" / "check_no_imgui.py"),
                                     str(binary)], capture_output=True, text=True, check=False)
@@ -383,15 +504,24 @@ def verify(sample, archive, name):
             if check.returncode != 0:
                 failures.append("shipping binary contains developer-UI (ImGui) code")
         if binary is not None:
+            if platform.system() == "Windows":
+                for name in pe_dependencies(binary):
+                    if not is_windows_system_dll(name) and not (package / name).is_file():
+                        failures.append(f"missing bundled DLL: {name}")
             for library, path, missing in ldd(binary):
                 if missing:
                     failures.append(f"unresolved library {library}")
                 elif path and str(ROOT) in path:
                     failures.append(f"library resolved from the source tree: {path}")
+        if binary is not None and run:
             work = temp / "elsewhere"
             work.mkdir()
             environment = {k: v for k, v in os.environ.items() if k != "ENGINE_ASSET_ROOT"}
             environment["XDG_DATA_HOME"] = str(temp / "userdata")
+            if platform.system() == "Windows":
+                # SaveGame reads APPDATA; keep verification away from real saves.
+                environment["APPDATA"] = str(temp / "userdata")
+                environment["LOCALAPPDATA"] = str(temp / "userdata")
             command = [str(binary)] + sample.get(
                 "verify_args", ["--skip-without-display", "--demo", "--exit-on-victory",
                                 "--check-resources", "--null-audio", "--uncapped", "--size",
@@ -412,7 +542,7 @@ def verify(sample, archive, name):
     for failure in failures:
         print("FAIL:", failure, file=sys.stderr)
     if not failures:
-        print("package verification passed")
+        print("package verification passed" if run else "package structure verification passed")
     return 1 if failures else 0
 
 
@@ -422,6 +552,9 @@ def main():
     parser.add_argument("--build-dir", required=True, type=pathlib.Path)
     parser.add_argument("--out", type=pathlib.Path, default=ROOT / "build" / "package")
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--verify-structure", action="store_true",
+                        help="unpack and check layout, manifest, notices and bundled libraries "
+                             "without launching the game")
     parser.add_argument("--runtime", choices=("build", "static", "system"), default="build",
                         help="C++ runtime linkage to package and verify (default: the build's "
                              "ENGINE_STATIC_CXX_RUNTIME setting)")
@@ -429,8 +562,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     sample = SAMPLES[args.sample]
     archive, name = stage(sample, args.build_dir.resolve(), args.out.resolve(), args.runtime)
-    if args.verify:
-        sys.exit(verify(sample, archive, name))
+    if args.verify or args.verify_structure:
+        sys.exit(verify(sample, archive, name, run=not args.verify_structure))
 
 
 if __name__ == "__main__":

@@ -80,7 +80,7 @@ is retained for older source archives and historical attribution.
 | Dependency | Pin | Licence | Source/notice |
 | --- | --- | --- | --- |
 | miniaudio | 0.11.23 / `f40cf03f80cdb7e741d43e53b7e706e8c1394bcf` | MIT (selected) | `third_party/miniaudio/LICENSE` |
-| stb_vorbis | `f0569113c93ad095470c54bf34a17b36646bbbb5` | MIT (selected) | notice embedded in `third_party/miniaudio/stb_vorbis.c` |
+| stb_vorbis | `f0569113c93ad095470c54bf34a17b36646bbbb5` | MIT (selected) | notice embedded in `third_party/miniaudio/stb_vorbis.c`; extracted copy at `docs/dependency-notices/stb_vorbis.txt` |
 
 Both are vendored and shipped in source archives; miniaudio is unmodified and
 stb_vorbis has the documented immutable-CRC concurrency fix; installed packages
@@ -163,8 +163,8 @@ is a copy of the engine-authored P17 animation fixture
 (`scripts/generate_animation3d_fixture.py`). `demo.rec` was recorded by the
 `Scene3DPlaythrough --record` autopilot. No external assets are used. The
 Lantern Yard package carries the licences of the code linked into the game
-(glad, stb, picojson, font8x8, miniaudio, cgltf, Jolt) plus the GLFW and
-Khronos notices.
+(glad, stb, picojson, font8x8, miniaudio, cgltf, Jolt) plus the GLFW,
+Khronos and stb_vorbis notices.
 
 ## P19 developer tools (Dear ImGui)
 

@@ -62,7 +62,9 @@ std::pair<std::uint64_t, std::uint64_t> HeapMemory() {
 #endif
 }
 struct Options {
-    std::string archive, cook, assetRoot, perfCsv, capture;
+    // Filesystem paths stay paths so generated locations (e.g. next to the
+    // executable or under a non-ASCII user directory) are not narrowed.
+    std::filesystem::path archive, cook, assetRoot, perfCsv, capture;
     int size = 128, width = 1280, height = 720, renderWidth = 1280, renderHeight = 720,
         captureEvery = 3;
     long long frames = 0;
@@ -174,7 +176,7 @@ class SandboxApp final : public Application {
   private:
     void Initialize() override {
         m_Assets = std::make_unique<Assets::AssetManager>(
-            nullptr, m_Options.assetRoot.empty() ? Assets::AssetManager::ResolveRoot().string()
+            nullptr, m_Options.assetRoot.empty() ? Assets::AssetManager::ResolveRoot()
                                                  : m_Options.assetRoot);
         std::string error;
         if (!Render3D::GltfLoader::Load(*m_Assets, "openworld/models/walker.gltf", m_Walker, error))
@@ -438,10 +440,10 @@ class SandboxApp final : public Application {
     }
     void Capture() {
         const auto rgba = m_Renderer->ReadPixels();
-        std::ostringstream name;
-        name << m_Options.capture << "/frame-" << std::setw(6) << std::setfill('0') << m_Captured++
-             << ".ppm";
-        std::ofstream out(name.str(), std::ios::binary);
+        char name[64];
+        std::snprintf(name, sizeof(name), "frame-%06llu.ppm",
+                      static_cast<unsigned long long>(m_Captured++));
+        std::ofstream out(m_Options.capture / name, std::ios::binary);
         const int w = m_Renderer->GetWidth(), h = m_Renderer->GetHeight();
         out << "P6\n" << w << ' ' << h << "\n255\n";
         for (int y = h - 1; y >= 0; --y)
@@ -529,8 +531,8 @@ int main(int argc, char **argv) {
             const auto start = std::chrono::steady_clock::now();
             OpenWorld::Layout(options.size, options.size).CookArchive(options.cook);
             std::cout
-                << "cooked " << options.size << 'x' << options.size << " cells to " << options.cook
-                << " in "
+                << "cooked " << options.size << 'x' << options.size << " cells to "
+                << options.cook.u8string() << " in "
                 << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count()
                 << " s\n";
             return 0;
@@ -542,10 +544,9 @@ int main(int argc, char **argv) {
         }
         if (options.archive.empty()) {
             const auto exe = std::filesystem::absolute(argv[0]).parent_path();
-            options.archive =
-                (exe / ("openworld-" + std::to_string(options.size) + ".pack")).string();
+            options.archive = exe / ("openworld-" + std::to_string(options.size) + ".pack");
             if (!std::filesystem::exists(options.archive)) {
-                std::cout << "cooking " << options.archive << " (first run)...\n";
+                std::cout << "cooking " << options.archive.u8string() << " (first run)...\n";
                 OpenWorld::Layout(options.size, options.size).CookArchive(options.archive);
             }
         }

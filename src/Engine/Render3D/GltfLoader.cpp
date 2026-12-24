@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <memory>
@@ -42,7 +43,7 @@ void Free(void *user, void *ptr) {
 bool Read(Context &context, const std::filesystem::path &path, std::vector<unsigned char> &bytes) {
     const auto relative = path.lexically_relative(context.assets->GetRoot());
     std::filesystem::path resolved;
-    if (!context.assets->ResolvePath(relative.generic_string(), resolved))
+    if (!context.assets->ResolvePath(relative.generic_u8string(), resolved))
         return false;
     std::ifstream in(resolved, std::ios::binary | std::ios::ate);
     if (!in)
@@ -61,7 +62,9 @@ cgltf_result ReadBuffer(const cgltf_memory_options *memory, const cgltf_file_opt
 
         auto &c = *static_cast<Context *>(file->user_data);
         std::vector<unsigned char> bytes;
-        if (!Read(c, path, bytes))
+        // cgltf joins the UTF-8 glTF path with the decoded URI; decode those
+        // bytes as UTF-8 instead of the Windows ANSI code page.
+        if (!Read(c, std::filesystem::u8path(path), bytes))
             return cgltf_result_io_error;
         if (*size > bytes.size())
             return cgltf_result_data_too_short;
@@ -246,8 +249,10 @@ bool GltfLoader::Load(Assets::AssetManager &assets, const std::string &relative,
         }
         for (std::size_t i = 0; i < data->buffers_count; ++i)
             Require(data->buffers[i].size <= Limit, "oversized buffer");
-        Require(cgltf_load_buffers(&options, data.get(), path.string().c_str()) ==
-                    cgltf_result_success,
+        // Keep the base path UTF-8: path.string() narrows to the ANSI code page
+        // on Windows and breaks external buffers under non-ASCII asset roots.
+        const std::string utf8Path = path.generic_u8string();
+        Require(cgltf_load_buffers(&options, data.get(), utf8Path.c_str()) == cgltf_result_success,
                 "cannot load bounded model buffers");
         for (std::size_t i = 0; i < data->buffer_views_count; ++i) {
             auto &v = data->buffer_views[i];
@@ -284,7 +289,8 @@ bool GltfLoader::Load(Assets::AssetManager &assets, const std::string &relative,
                 else {
                     cgltf_decode_uri(uri.data());
                     Require(uri.find(':') == std::string::npos &&
-                                Read(context, path.parent_path() / uri, encoded),
+                                Read(context, path.parent_path() / std::filesystem::u8path(uri),
+                                     encoded),
                             "texture path rejected/missing");
                 }
             } else

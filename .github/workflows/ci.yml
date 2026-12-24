@@ -208,6 +208,12 @@ jobs:
           New-Item -ItemType Directory -Force build/evidence | Out-Null
           ctest --test-dir build/windows -C Debug -L unit --output-on-failure --no-tests=error `
             --repeat until-fail:2 --output-junit "$PWD/build/evidence/windows-debug.xml"
+      - name: Package (Release) and verify package structure
+        shell: pwsh
+        run: |
+          cmake --build build/windows --config Release --parallel 2 --target Scene3D
+          python scripts/package_sample.py --sample scene3d --build-dir build/windows `
+            --out build/windows-package --verify-structure
       - name: Publish configuration, SHA and test counts
         if: always()
         run: >
@@ -219,7 +225,10 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: evidence-windows
-          path: build/evidence/*
+          path: |
+            build/evidence/*
+            build/windows-package/*.zip
+            build/windows-package/*.sha256
           if-no-files-found: ignore
           retention-days: 14
 

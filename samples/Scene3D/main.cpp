@@ -32,17 +32,19 @@ using Clock = std::chrono::steady_clock;
 
 struct Options {
     bool nullAudio = false;
-    std::string replay;
+    // Paths stay paths: values built here (the replay save directory) must not
+    // be narrowed to the Windows ANSI code page.
+    std::filesystem::path replay;
     bool demo = false;
     bool loop = false;
-    std::string record;
+    std::filesystem::path record;
     long long frames = 0;
     double seconds = 0.0;
-    std::string saveDirectory;
-    std::string assetRoot;
+    std::filesystem::path saveDirectory;
+    std::filesystem::path assetRoot;
     double fps = 0.0;
     bool uncapped = false;
-    std::string perfCsv;
+    std::filesystem::path perfCsv;
     std::string video;
     bool exitOnVictory = false;
     bool exactHash = false;
@@ -52,7 +54,7 @@ struct Options {
     bool fullscreen = false;
     bool skipWithoutDisplay = false;
     bool devui = false;
-    std::string screenshotDir;
+    std::filesystem::path screenshotDir;
     long long screenshotEvery = 0;
 };
 
@@ -72,7 +74,7 @@ const char *const kUsage =
     "  --video FILE.mp4        pipe rendered frames to ffmpeg (POSIX)\n"
     "  --check-resources       nonzero exit if GPU/assets/voices/memory leak\n"
     "  --save-dir DIR          save directory (default: per-user data)\n"
-    "  --asset-root DIR        content root (default: ENGINE_ASSET_ROOT, ./assets, exe/assets)\n"
+    "  --asset-root DIR        content root (default: ENGINE_ASSET_ROOT, exe/assets, ./assets)\n"
     "  --size WxH, --fullscreen\n"
     "  --skip-without-display  exit 77 (CTest skip) when no display is available\n"
     "  --screenshots DIR N     write a lossless PPM of every Nth rendered frame\n"
@@ -368,8 +370,8 @@ class LanternApp final : public Engine::Application {
         }
         std::filesystem::create_directories(m_Options.screenshotDir);
         char name[64];
-        std::snprintf(name, sizeof(name), "/frame-%06lld.ppm", m_Frames);
-        std::ofstream out(m_Options.screenshotDir + name, std::ios::binary);
+        std::snprintf(name, sizeof(name), "frame-%06lld.ppm", m_Frames);
+        std::ofstream out(m_Options.screenshotDir / name, std::ios::binary);
         out << "P6\n" << width << ' ' << height << "\n255\n";
         for (int y = height - 1; y >= 0; --y) {
             for (int x = 0; x < width; ++x) {
@@ -460,19 +462,20 @@ int main(int argc, char **argv) {
 #endif
         Engine::ActionRecording replay;
         const Engine::ActionRecording *replayPointer = nullptr;
-        std::string replayPath = options.replay;
+        std::filesystem::path replayPath = options.replay;
         if (options.demo) {
             const auto root = options.assetRoot.empty()
                                   ? Engine::Assets::AssetManager::ResolveRoot()
-                                  : std::filesystem::path(options.assetRoot);
-            replayPath = (root / "scene3d" / "demo.rec").string();
+                                  : options.assetRoot;
+            replayPath = root / "scene3d" / "demo.rec";
         }
         if (!replayPath.empty()) {
             std::string text;
             std::string error;
             if (!Engine::Gameplay::ReadFile(replayPath, text, error) ||
                 !replay.Deserialize(text, error)) {
-                throw std::runtime_error("could not load replay " + replayPath + ": " + error);
+                throw std::runtime_error("could not load replay " + replayPath.u8string() + ": " +
+                                         error);
             }
             replayPointer = &replay;
         }
@@ -480,10 +483,9 @@ int main(int argc, char **argv) {
         Options effective = options;
         if (replayPointer != nullptr && effective.saveDirectory.empty()) {
             // Replays start from a fresh save so the title menu matches the recording.
-            const auto directory =
+            effective.saveDirectory =
                 std::filesystem::temp_directory_path() /
                 ("lantern-yard-replay-" + std::to_string(Clock::now().time_since_epoch().count()));
-            effective.saveDirectory = directory.string();
         }
 
         bool victory = false;
