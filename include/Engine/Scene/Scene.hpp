@@ -14,6 +14,7 @@
 #include <functional>
 #include <stdexcept>
 #include <type_traits>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -53,8 +54,19 @@ class Scene {
     std::vector<Entity> GetEntities() const;
 
     template <typename T> T &Add(Entity entity, T component) {
+        // ENG-P2-003: identity lookup is O(1). The index is rebuilt lazily on
+        // the next FindByIdentity after any identity change, so this path keeps
+        // its existing no-allocation guarantee (DestroyEntity never allocates,
+        // and Add must not introduce a throw path).
         if (!IsAlive(entity)) {
             throw std::invalid_argument("component add requires a live entity");
+        }
+        if constexpr (std::is_same_v<T, Identity>) {
+            // Adding over an existing Identity replaces the stored id, so the
+            // lookup index is stale afterwards. Dirty it here rather than in
+            // ComponentPool::Add, which is generic and must keep its
+            // no-allocation guarantee.
+            m_IdentityIndexDirty = 1;
         }
         return Pool<T>().Add(entity, std::move(component));
     }
@@ -72,7 +84,20 @@ class Scene {
     }
 
     template <typename T> bool Remove(Entity entity) noexcept {
-        return IsAlive(entity) ? Pool<T>().Remove(entity) : false;
+        if (!IsAlive(entity)) {
+            return false;
+        }
+        if constexpr (std::is_same_v<T, Identity>) {
+            // Direct identity removal (not via DestroyEntity) still
+            // invalidates the O(1) lookup index.
+            const bool removed = Pool<T>().Remove(entity);
+            if (removed) {
+                m_IdentityIndexDirty = 1;
+            }
+            return removed;
+        } else {
+            return Pool<T>().Remove(entity);
+        }
     }
 
     // Returns a copy so callers may destroy entities while iterating it.
@@ -83,6 +108,10 @@ class Scene {
     Mat4 GetWorldTransform(Entity entity) const;
 
     // ENG-P2-003: resolve persistent identifiers and EntityRef targets.
+    // Lookup is O(1): identities are held in a hash index rebuilt lazily
+    // whenever the identity set changes, so it is correct after any Add,
+    // Remove, DestroyEntity, Remap, scene swap or Clear without any caller
+    // having to invalidate it.
     Entity FindByIdentity(std::string_view id) const noexcept;
     Entity Resolve(const EntityRef &reference) const noexcept;
     // Atomically remaps Identity components and EntityRef targets. Unknown
@@ -171,6 +200,13 @@ class Scene {
     ComponentPool<Tag> m_Tags;
     ComponentPool<Identity> m_Identities;
     ComponentPool<EntityRef> m_EntityRefs;
+    // id -> entity, for O(1) FindByIdentity. m_IdentityIndexDirty is set by
+    // every mutation that can change it; the map is rebuilt on next lookup.
+    // Lazy so nothing on a hot path (or in a noexcept function such as
+    // DestroyEntity) has to allocate or handle a bad_alloc.
+    mutable std::unordered_map<std::string, Entity> m_IdentityIndex;
+    mutable std::size_t m_IdentityIndexDirty = 1;
+    void RebuildIdentityIndex() const;
 
     void Dispatch(std::vector<System> &systems, float deltaTime);
     void ApplyPendingSystems();

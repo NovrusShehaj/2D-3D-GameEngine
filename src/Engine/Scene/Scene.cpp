@@ -6,6 +6,9 @@
 #include <atomic>
 #include <map>
 #include <stdexcept>
+#include <memory>
+#include <new>
+#include <unordered_map>
 #include <utility>
 
 namespace Engine::Scene {
@@ -68,6 +71,7 @@ bool Scene::DestroyEntity(Entity entity) noexcept {
     m_Tags.Remove(entity);
     m_Identities.Remove(entity);
     m_EntityRefs.Remove(entity);
+    m_IdentityIndexDirty = 1;
 
     EntityRecord &record = m_Entities[index];
     record.alive = false;
@@ -132,17 +136,39 @@ Mat4 Scene::GetWorldTransform(Entity entity) const {
     }
     return world;
 }
+void Scene::RebuildIdentityIndex() const {
+    m_IdentityIndex.clear();
+    for (const Entity entity : m_Identities.Entities()) {
+        const Identity *identity = Get<Identity>(entity);
+        if (identity != nullptr && IsValidPersistentId(identity->id)) {
+            m_IdentityIndex.emplace(identity->id, entity);
+        }
+    }
+    m_IdentityIndexDirty = 0;
+}
+
 Entity Scene::FindByIdentity(std::string_view id) const noexcept {
     if (!IsValidPersistentId(id)) {
         return {};
     }
-    for (const Entity entity : m_Identities.Entities()) {
-        const Identity *identity = Get<Identity>(entity);
-        if (identity != nullptr && identity->id == id) {
-            return entity;
+    // O(1) hash lookup. The index is rebuilt lazily so no mutation site has
+    // to remember to refresh it. A failed rebuild leaves the dirty flag set
+    // and the scan fallback below still answers, so this stays noexcept.
+    try {
+        if (m_IdentityIndexDirty != 0) {
+            RebuildIdentityIndex();
         }
+        const auto found = m_IdentityIndex.find(std::string(id));
+        return found != m_IdentityIndex.end() ? found->second : Entity{};
+    } catch (const std::bad_alloc &) {
+        for (const Entity entity : m_Identities.Entities()) {
+            const Identity *identity = Get<Identity>(entity);
+            if (identity != nullptr && identity->id == id) {
+                return entity;
+            }
+        }
+        return {};
     }
-    return {};
 }
 
 Entity Scene::Resolve(const EntityRef &reference) const noexcept {
@@ -186,6 +212,9 @@ bool Scene::RemapIdentities(const IdentityMap &mapping, std::string &error) {
             return false;
         }
     }
+    // Rewriting identities and references invalidates the index; the next
+    // lookup rebuilds it from the new state.
+    m_IdentityIndexDirty = 1;
     for (const auto &[id, entity] : entities) {
         const auto mapped = mapping.find(id);
         if (mapped != mapping.end()) {
@@ -292,6 +321,9 @@ void Scene::TakeContents(Scene &staged) noexcept {
     m_Tags.Swap(staged.m_Tags);
     m_Identities.Swap(staged.m_Identities);
     m_EntityRefs.Swap(staged.m_EntityRefs);
+    // Both sides changed identity, so both indexes are stale.
+    m_IdentityIndexDirty = 1;
+    staged.m_IdentityIndexDirty = 1;
     // Handles stored in the pools carry the staged world id; adopting it keeps
     // them consistent and invalidates every handle into the previous contents.
     std::swap(m_World, staged.m_World);
@@ -307,6 +339,8 @@ void Scene::Clear() noexcept {
     m_Tags.Clear();
     m_Identities.Clear();
     m_EntityRefs.Clear();
+    m_IdentityIndex.clear();
+    m_IdentityIndexDirty = 1;
     m_Entities.clear();
     m_Free.clear();
     m_AliveCount = 0;
