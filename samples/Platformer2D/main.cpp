@@ -70,7 +70,7 @@ const char *const kUsage =
     "  --video FILE.mp4        pipe rendered frames to ffmpeg (POSIX)\n"
     "  --check-resources       nonzero exit if GPU/assets/voices/memory leak\n"
     "  --save-dir DIR          save/bindings directory (default: per-user data)\n"
-    "  --asset-root DIR        content root (default: ENGINE_ASSET_ROOT, ./assets, exe/assets)\n"
+    "  --asset-root DIR        content root (default: ENGINE_ASSET_ROOT, exe/assets, ./assets)\n"
     "  --size WxH, --fullscreen\n"
     "  --skip-without-display  exit 77 (CTest skip) when no display is available\n"
     "  --screenshots DIR N     write a lossless PPM of every Nth rendered frame\n"

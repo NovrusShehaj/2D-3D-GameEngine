@@ -1001,6 +1001,18 @@ if(ENGINE_BUILD_TESTS)
 endif()
 
 if(ENGINE_BUILD_TESTS)
+    add_executable(MigrationContractTests tests/contracts/migrations/MigrationTests.cpp)
+    target_link_libraries(MigrationContractTests PRIVATE Engine)
+    target_compile_definitions(MigrationContractTests PRIVATE
+        MIGRATION_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/tests/contracts/migrations")
+    engine_apply_warnings(MigrationContractTests)
+    engine_apply_sanitizers(MigrationContractTests)
+    add_test(NAME migration-contracts COMMAND MigrationContractTests)
+    set_tests_properties(migration-contracts PROPERTIES
+        LABELS "unit;contracts" TIMEOUT 60 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+endif()
+
+if(ENGINE_BUILD_TESTS)
     add_executable(JoltBarrierTests tests/jobs/JoltBarrierTests.cpp)
     target_link_libraries(JoltBarrierTests PRIVATE Jolt)
     # Jolt's public headers are external, including the reviewed backport.
@@ -1016,6 +1028,19 @@ if(ENGINE_BUILD_TESTS AND ENGINE_BUILD_SANDBOX AND Python3_Interpreter_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/tests/streaming/FlythroughTest.py
         $<TARGET_FILE:AssetCooker> $<TARGET_FILE:StreamingFlythrough>)
     set_tests_properties(streaming-flythrough PROPERTIES LABELS "graphics;streaming" TIMEOUT 300 SKIP_RETURN_CODE 77)
+endif()
+
+if(ENGINE_BUILD_TESTS)
+    # Python contract tests for CI evidence and packaging helpers.
+    if(NOT DEFINED Python3_Interpreter_FOUND)
+        find_package(Python3 COMPONENTS Interpreter QUIET)
+    endif()
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME script-tests COMMAND ${Python3_EXECUTABLE} -m unittest discover
+            -s ${CMAKE_CURRENT_SOURCE_DIR}/scripts -p "test_*.py")
+        set_tests_properties(script-tests PROPERTIES
+            LABELS "unit;docs" TIMEOUT 60 WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    endif()
 endif()
 if(ENGINE_ENABLE_INSTALL)
     install(TARGETS AssetCooker RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

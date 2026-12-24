@@ -37,8 +37,10 @@ sudo pacman -S --needed cmake gcc glfw mesa
 
 If GLFW lives in a non-standard prefix, add `-DCMAKE_PREFIX_PATH=/that/prefix`
 to every configure command below. Windows (Visual Studio 2022 with vcpkg `glfw3`)
-is supported but not yet verified on a Windows machine; macOS is unsupported for
-now ([ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)). See the
+is supported and builds/runs the unit and headless sample suites in hosted CI;
+the physical window/GPU/controller checklist is still pending on the reference
+machine. macOS is unsupported for now
+([ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)). See the
 [release notes](release.md).
 
 ## 2. Build and test
@@ -169,13 +171,19 @@ owners and modes; `SOURCE_DATE_EPOCH` overrides the timestamp), and
 (`scripts/package_platformer.py` remains as an alias for the first command.)
 The package is a folder containing the executable, its `assets/` content, the
 licence, and third-party notices; the game reads content from the folder next
-to the executable, so it runs from any working directory. `--verify` unpacks
-the archive into a fresh temporary directory and plays the bundled demo to
-victory from an unrelated working directory (OpenWorld: 1,800 autopilot frames
-with resource checks), failing on leaked resources, missing files, unresolved
-libraries,
-development files, or developer-UI (ImGui) code in the package. Package from a
-build without `ENGINE_BUILD_DEVUI` (the `release` preset).
+to the executable, so it runs from any working directory. On Windows the
+package also bundles imported non-system DLLs (`glfw3.dll`) beside the
+executable, checks them by parsing PE imports, and records that the MSVC
+runtime is a system prerequisite. `--verify` unpacks the archive into a fresh
+temporary directory, checks its manifest, licences, notices and shared-library
+resolution, and plays the bundled demo to victory from an unrelated working
+directory (OpenWorld: 1,800 autopilot frames with resource checks), failing on
+leaked resources, missing files, unresolved libraries, development files, or
+developer-UI (ImGui) code in the package. `--verify-structure` performs the same
+archive and dependency checks without launching the game, for hosts without the
+target OpenGL 3.3 driver; the hosted Windows CI job uses it on a Release
+`Scene3D` package, while a packaged Windows run remains a manual check. Package
+from a build without `ENGINE_BUILD_DEVUI` (the `release` preset).
 
 ## 6. Use the engine in your own project
 

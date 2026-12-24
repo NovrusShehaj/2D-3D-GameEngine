@@ -194,15 +194,9 @@ std::filesystem::path AssetManager::ResolveRoot() {
         Log::Warning("[assets] ENGINE_ASSET_ROOT is not a directory: ", configured.u8string());
     }
 
-    std::error_code error;
-    const std::filesystem::path working = std::filesystem::current_path(error);
-    if (!error) {
-        const std::filesystem::path development = working / "assets";
-        if (IsDirectory(development)) {
-            return development;
-        }
-    }
-
+    // A packaged game reads content next to its executable regardless of the
+    // working directory; prefer those locations before a ./assets tree so an
+    // unrelated directory cannot shadow the packaged content.
     const std::filesystem::path executable = ExecutableDirectory();
     if (!executable.empty()) {
         const std::filesystem::path beside = executable / "assets";
@@ -213,6 +207,15 @@ std::filesystem::path AssetManager::ResolveRoot() {
             executable.parent_path() / "share" / "GameEngine" / "assets";
         if (IsDirectory(packaged)) {
             return packaged;
+        }
+    }
+
+    std::error_code error;
+    const std::filesystem::path working = std::filesystem::current_path(error);
+    if (!error) {
+        const std::filesystem::path development = working / "assets";
+        if (IsDirectory(development)) {
+            return development;
         }
     }
 

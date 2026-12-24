@@ -9,6 +9,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -748,4 +749,107 @@ ENGINE_TEST(assets, tiled_tileset_paths_join_as_utf8) {
     std::string message;
     REQUIRE(Engine::Render2D::TiledLoader::Load(assets, kHarbour + "/map.json", map, message));
     CHECK(map.tilesetImage == kHarbour + "/" + image);
+}
+
+// P2-003 follow-up: packaged content next to the executable must win over an
+// unrelated ./assets tree in the caller's working directory; an explicit
+// ENGINE_ASSET_ROOT still overrides both.
+namespace {
+std::filesystem::path CurrentExecutableDirectory() {
+#if defined(_WIN32)
+    char *program = nullptr;
+    if (_get_pgmptr(&program) == 0 && program != nullptr && program[0] != '\0') {
+        std::error_code error;
+        const auto absolute = std::filesystem::absolute(program, error);
+        return (error ? std::filesystem::path(program) : absolute).parent_path();
+    }
+#elif defined(__linux__)
+    std::error_code error;
+    const auto executable = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (!error) {
+        return executable.parent_path();
+    }
+#endif
+    return {};
+}
+
+void SetAssetRootEnvironment(const std::filesystem::path &value) {
+#if defined(_WIN32)
+    (void)_wputenv_s(L"ENGINE_ASSET_ROOT", value.c_str());
+#else
+    (void)setenv("ENGINE_ASSET_ROOT", value.c_str(), 1);
+#endif
+}
+
+void UnsetAssetRootEnvironment() {
+#if defined(_WIN32)
+    (void)_wputenv_s(L"ENGINE_ASSET_ROOT", L"");
+#else
+    (void)unsetenv("ENGINE_ASSET_ROOT");
+#endif
+}
+} // namespace
+
+ENGINE_TEST(assets, resolve_root_prefers_executable_assets_to_working_directory) {
+    const auto executable = CurrentExecutableDirectory();
+    if (executable.empty()) {
+        return;
+    }
+    std::wstring savedWindows;
+    std::string savedOther;
+    bool hadEnvironment = false;
+#if defined(_WIN32)
+    wchar_t *existing = nullptr;
+    std::size_t existingLength = 0;
+    if (_wdupenv_s(&existing, &existingLength, L"ENGINE_ASSET_ROOT") == 0 && existing != nullptr) {
+        if (existing[0] != L'\0') {
+            hadEnvironment = true;
+            savedWindows = existing;
+        }
+        std::free(existing);
+    }
+#else
+    if (const char *existing = std::getenv("ENGINE_ASSET_ROOT");
+        existing != nullptr && existing[0] != '\0') {
+        hadEnvironment = true;
+        savedOther = existing;
+    }
+#endif
+    const auto originalWorking = std::filesystem::current_path();
+    TempDirectory working;
+    std::error_code error;
+    std::filesystem::create_directories(working.Get() / "assets", error);
+    REQUIRE(!error);
+    const auto executableAssets = executable / "assets";
+    const bool createdExecutableAssets = !std::filesystem::exists(executableAssets);
+    std::filesystem::create_directories(executableAssets, error);
+    REQUIRE(!error);
+
+    UnsetAssetRootEnvironment();
+    std::filesystem::current_path(working.Get(), error);
+    REQUIRE(!error);
+    CHECK(std::filesystem::weakly_canonical(Engine::Assets::AssetManager::ResolveRoot()) ==
+          std::filesystem::weakly_canonical(executableAssets));
+
+    // An explicit override still wins over both executable-adjacent and cwd assets.
+    TempDirectory configured;
+    std::filesystem::create_directories(configured.Get() / "assets", error);
+    REQUIRE(!error);
+    SetAssetRootEnvironment(configured.Get());
+    CHECK(std::filesystem::weakly_canonical(Engine::Assets::AssetManager::ResolveRoot()) ==
+          std::filesystem::weakly_canonical(configured.Get()));
+
+    std::filesystem::current_path(originalWorking, error);
+    if (hadEnvironment) {
+#if defined(_WIN32)
+        SetAssetRootEnvironment(std::filesystem::path(savedWindows));
+#else
+        SetAssetRootEnvironment(std::filesystem::path(savedOther));
+#endif
+    } else {
+        UnsetAssetRootEnvironment();
+    }
+    if (createdExecutableAssets) {
+        std::filesystem::remove_all(executableAssets, error);
+    }
 }

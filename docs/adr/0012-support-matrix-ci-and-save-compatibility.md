@@ -1,7 +1,13 @@
 # ADR 0012: Support matrix, reference machines, CI capacity and save compatibility
 
-- Status: accepted (owner decisions, 2026-12-14)
-- Numbering: 0004/0005 and 0007–0011 are taken by the draft P14–P25 branches.
+- Status: accepted (owner decisions, 2026-12-14); hosted CI note updated 2026-12-23
+- Numbering: 0004/0005 and 0007-0011 were taken by the P14-P25 branches (now merged).
+
+> **Update 2026-12-23.** The repository is public and hosted GitHub Actions now
+> run the workflow's Linux, Windows and Fedora jobs; the local runner is a
+> fallback/reproduction helper rather than the gate of record. The support
+> matrix (Linux and Windows supported, macOS unsupported) and save
+> compatibility decisions below are unchanged.
 
 ## Context
 

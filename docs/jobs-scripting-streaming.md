@@ -1,7 +1,7 @@
 # Jobs, async assets, Lua and streamed worlds
 
-P20–P22 APIs are additive. The current branch is an experimental extension of the
-unmerged P18–P19 snapshot; Gate B is still not passed. Decisions and exclusions:
+P20–P22 APIs are additive. These APIs are now merged into `main` as part of the
+experimental 3D stack; Gate B is still not passed. Decisions and exclusions:
 [ADR 0008](adr/0008-jobs-and-world-streaming.md), [ADR 0009](adr/0009-lua-gameplay-extension.md).
 
 ## Jobs and ownership

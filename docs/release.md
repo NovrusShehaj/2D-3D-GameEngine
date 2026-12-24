@@ -35,40 +35,40 @@ checklist, physical GPU/vsync pacing, image/asset tests on hosted CI, IME text
 input, remote CI execution, and the final binary-distribution review. Licensing and the history secret scan are
 resolved for the source candidate.
 
-## Release Gate A candidate (ENG-P0/P1)
+## Release Gate A candidate (ENG-P0/P1) — NOT PASSED
 
 Milestone 1 of [the audit roadmap](../.agents/ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md):
 the Phase 0–1 stabilization plus ENG-P2-001 (asset generations) and ENG-P3-001
-(GL state), on branch `fix/eng-p0-p1-gate-a-recovery`. Code-complete for the
-evidence run at `d320fd6`; the later commits change only packaging
-reproducibility, a save read-back bound, and documentation, and were re-checked
-as recorded in the evidence README. Evidence:
+(GL state). It was merged into `main` through #19 (`160d699`) and the Windows
+follow-up #20 (`583d039`); hosted CI is active again after the repository was
+made public. Automated evidence is in
 [`.agents/evidence/eng-p0-p1/`](../.agents/evidence/eng-p0-p1/README.md).
 
-**Status: candidate, not passed.** Every automated Gate A check that can run on
-Linux passes on an exact export of the candidate. Gate A is not passed until
-every applicable CI job (Linux and Windows; macOS is unsupported, see
-[ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)) is green twice
-on the candidate SHA, through the local gate while hosted runners are
-unavailable, and the owner/human items below are done.
+**Status: candidate, not passed.** Hosted GitHub Actions now run the full
+workflow on Linux, Windows and Fedora. Green runs recorded on 2026-12-23:
+PR #19 on `c3a9f94` (run `51420131792`), PR #20 on `3f033db` (run
+`51425109455`) and the `main` push for the #20 merge on `583d039` (run
+`51431328720`). Gate A still needs two complete green runs on one final
+candidate SHA (the second can be started with `workflow_dispatch`), plus the
+owner/human items below.
 
 | # | Status | Result on the candidate |
 | --- | --- | --- |
-| A1 | **Partly met** | GCC 15.3.1 and Clang 21.1.8 Debug/Release/ASan+UBSan build with `-Werror` and pass locally; a clean Fedora 43 container builds and tests without `libstdc++-static`. Hosted CI ran once on `main` (2026-12-10: Linux green; Windows MSVC and macOS AppleClang red at build). Those build errors are fixed here but not yet re-run: the candidate's first hosted run (49332973500, 2026-12-14) was refused before any job started by the Actions billing/spending-limit block (B2). As a stand-in, all ten Linux jobs of the workflow were run locally in containers, twice, on `a65cb35` and pass (Ubuntu 24.04 with GCC 13.3 and Clang 18.1.3, and the Fedora 43 job; [local CI evidence](../.agents/evidence/eng-p0-p1/local-ci/README.md)); Windows and macOS remain unbuilt. |
-| A2 | Met locally | 11/11 CTest registrations, each run twice, in every configuration; zero ASan/UBSan/LSan reports (leak detection on, no suppressions); audio tests clean under TSan (Clang runtime; this host lacks GCC's `libtsan`). |
-| A3 | Met locally | 2D image tests, GL-state hygiene and render-core tests pass on Mesa llvmpipe under Xvfb. |
-| A4 | Met locally | Physics regression scenes, the new contact/one-way/tap-height cases, and the recorded playthrough give identical results at 30/60/144/1000 rendered frames/s. |
-| A5 | Met locally | Zero live GPU objects, assets, voices, entities and allocator backings after the playthrough, plus zero GL objects and zero orphaned GL releases after the application is destroyed (real binary and 100 forced-failure lifecycle cycles). |
-| A6 | Met locally | Scene round-trip including empty entities, version and malformed-document rejection with the scene unchanged; the 240-scenario save fault matrix always leaves a readable generation. |
-| A7 | Met locally | Malformed JSON, scene, Tiled, binding, save, image and audio corpora under ASan/UBSan: logged errors, no crash, no sanitizer report, no live state changed. |
-| A8 | Met locally | Recorded keyboard input completes both levels deterministically (hash `97471a34fb57eaac`, replay format `simulation 2`); a live session with a forced focus pause replays to the identical hash. |
-| A9 | Met locally | 30-minute simulated soak: 34 playthroughs, stable counters, the recorded hash every loop. 30-minute real-time run of the packaged binary (60 fps, llvmpipe): 107,515 frames, 34 playthroughs, no crash, zero live resources at exit. |
-| A10 | **Not met** | Reference machines are named in ADR 0012: the maintainer's Fedora 43 laptop (Linux) and Windows 11 x64 machine. The frame-time measurement on both is outstanding (ENG-P9-001). |
-| A11 | **Partly met** | The static-runtime Linux package verifies from a fresh directory and is byte-reproducible (three runs, identical bytes); the Windows package is not built yet; macOS is unsupported (ADR 0012). |
-| A12 | Met locally | The forced-assertion death test logs file:line and aborts. |
+| A1 | **Partly met** | GCC 13/Clang 18 Debug/Release/ASan+UBSan and MSVC Debug build and test in hosted CI; Fedora 43 builds cleanly without `libstdc++-static` and verifies the packaging probe. Two complete runs on one final candidate SHA remain to be recorded. |
+| A2 | Met | Hosted Linux Debug/Release/Sanitize, Clang Debug/Sanitize and whole-suite TSan pass with zero sanitizer reports; local GCC 15.3.1 and Clang 21.1.8 evidence is retained. |
+| A3 | Met | 2D image tests, GL-state hygiene and render-core tests pass on Mesa llvmpipe under Xvfb in the hosted graphics job. |
+| A4 | Met | Physics regression scenes, contact/one-way/tap-height cases and the recorded playthrough are deterministic at 30/60/144/1000 rendered frames/s. |
+| A5 | Met | Hosted playthrough/package checks verify zero live GPU objects, assets, voices, entities and allocator backings; the API disallows late GL calls and reports orphaned releases. |
+| A6 | Met | Scene round-trip including empty entities, version and malformed-document rejection preserving the scene; the 240-scenario save fault matrix always leaves a readable generation. |
+| A7 | Met | Malformed JSON, scene, Tiled, binding, save, image and audio corpora run under hosted ASan/UBSan with logged errors, no crash and no changed live state. |
+| A8 | Met | Recorded keyboard input completes both 2D levels deterministically; replay format `simulation 2` and focus pauses are covered by hosted tests. |
+| A9 | Met locally | 30-minute simulated soak: 34 playthroughs and the recorded hash every loop; 30-minute real-time packaged run completed 107,515 frames and 34 playthroughs on Mesa llvmpipe. |
+| A10 | **Not met** | Reference machines are named in ADR 0012: the maintainer's Fedora 43 laptop and Windows 11 x64 machine. The frame-time measurements on both are outstanding (ENG-P9-001). |
+| A11 | **Partly met** | The static-runtime Linux package verifies from a fresh directory and is byte-reproducible with `MANIFEST.sha256`. Windows packages now bundle `glfw3.dll` and `stb_vorbis.txt`, isolate `APPDATA`/`LOCALAPPDATA` during `--verify`, and are structurally verified in the hosted Windows job; a packaged Windows run on a Windows OpenGL host and a fresh-machine replay remain. macOS is unsupported (ADR 0012). |
+| A12 | Met | The forced-assertion death test logs file:line and aborts in hosted CI. |
 | A13 | **Not met** | Docs are updated; execution by someone other than the author is outstanding. |
-| A14 | Met for source and Linux package | MIT licence and notices unchanged; no secrets in the branch diff. Re-run the full-history scan before any tag. |
-| A15 | **Partly met** | The audit's P0/P1 defects F01–F12, F06b and F17's archive half are fixed with regression tests; F15 (green hosted checks) stays open until the hosted runs. |
+| A14 | Met for source and Linux package | MIT licence and notices remain; re-run the full-history secret scan before any tag. |
+| A15 | **Partly met** | F01–F12, F06b and F17's archive half are fixed with regression tests; hosted CI gates and both hosted OS jobs are green, pending the second complete run on the final candidate SHA. |
 
 ## Release Gate A candidate (P12–P13) — superseded, NOT PASSED
 
@@ -85,10 +85,11 @@ is not passed. Status per item is in the roadmap's Release Gate A record
   recorded-input playthrough through the fake platform and the real-binary
   replay; a 30-minute simulated soak; forced-fatal diagnostics; packaging that
   runs from a fresh directory on Linux; LICENSE and notices.
-- **Not met:** hosted CI (Actions do not start: billing), Windows and macOS
-  builds/packages, a named reference machine for the frame-time budget (Q9; only
-  local baselines are recorded), the tutorial executed by someone other than the
-  author, physical controller and audible checks, and review/merge.
+- **Not met at the time:** hosted CI was unavailable during the original
+  draft; it now runs (the stack is superseded by the merged 3D work). Windows and
+  macOS packages, the named reference-machine frame-time budget (Q9), an
+  independent tutorial execution, physical controller/audible checks and owner
+  review remain open.
 - **Version and tag:** none. The roadmap leaves `1.0.0-2d` vs `0.x` to the owner,
   and tags are created only from `main` after every gate passes.
 
@@ -118,8 +119,8 @@ Gate B record (§12.2) with evidence in `.agents/evidence/p18-p19/`. Summary:
   directory.
 - **Not met:** Gate A (B1); a named reference machine and the 16.6 ms p99
   budget (B7; the local Intel UHD 620 measures about 30 ms p99, GPU-bound);
-  Windows/macOS packages, hosted CI, independent tutorial execution, physical
-  controller/audible checks and review/merge (B9).
+  Windows packages, independent tutorial execution, physical controller/audible
+  checks and owner review (B9). Hosted CI now runs the stack's tests.
 - **Version and tag:** none.
 
 ### Lantern Yard release notes (candidate)
@@ -143,16 +144,16 @@ Gate B record (§12.2) with evidence in `.agents/evidence/p18-p19/`. Summary:
 - **Licence:** selected as MIT (see [LICENSE](../LICENSE)). Keep `LICENSE`,
   `THIRD_PARTY.md`, and the dependency notices in every source and binary
   distribution. The owner still owns the final distribution review.
-- **CI:** the workflow must pass all jobs on the release commit, twice: hosted,
-  or through the local gate (`scripts/ci_local.py`, ADR 0012) while hosted
-  runners are unavailable. macOS is unsupported and has no job. Hosted
-  Actions ran once (run 48478424241 on `main`, 2026-12-10: Linux jobs green,
-  Windows/macOS red at build, fixed on the ENG-P0/P1 candidate), but the
-  candidate's first run (49332973500, 2026-12-14) was refused for billing
-  before any job started, so the owner must restore Actions billing or choose
-  another runner (Q2) before this gate can pass. Each job now
-  publishes its configuration, SHA and real test counts and fails on skipped
-  required tests or sanitizer logs ([CI gates](development.md#ci-gates)).
+- **CI:** the workflow runs on hosted GitHub Actions (Linux Debug/Release/
+  Sanitize, Clang, Windows MSVC, Fedora 43, graphics, platformer, 3D slice,
+  P23-P25 sandbox, DevUI, TSan, 3D sanitize and format; the two-hour soak and
+  optional designated-GPU job remain opt-in). Runs `51420131792` (PR #19),
+  `51425109455` (PR #20) and `51431328720` (`main` push after #20) were green on
+  2026-12-23. A release candidate still needs two complete green runs on the
+  same final commit (start the second with `workflow_dispatch`). Each job
+  publishes configuration, head/checkout SHA and real test counts and fails on
+  missing reports, failed or skipped required tests and sanitizer logs
+  ([CI gates](development.md#ci-gates)).
 - **Hardware:** manually check resize/high DPI, minimize/restore, focus, Unicode
   and controller reconnect on target hardware. Record hardware, driver, context
   and vsync.
@@ -270,9 +271,9 @@ Usage/limits: [3D rendering](render3d.md), [ADR 0004](adr/0004-render3d.md).
 Local GCC/Clang, sanitizer, import/image and resource checks do not pass Gate A
 or certify Windows/macOS/hosted drivers. P12–P13 remains in progress; P14–P15
 was implemented at the owner's explicit request on top of that snapshot.
-The main-based draft PR identifies its unmerged ancestry and provides a scoped
-comparison; retarget/rebase after the prerequisites are resolved. Review/merge and supported-OS
-hosted execution remain release gates. No release tag/version is published.
+The draft stack has since been merged into `main` (see [the integration record](integration.md));
+review/merge of this phase and its remaining cross-OS/performance gates are tracked in the
+audit roadmap. No release tag/version is published.
 
 ## P16–P17 compatibility and outstanding gates
 
@@ -291,9 +292,9 @@ Jolt's jobs, and rendering uses read-only interpolation. GPU teardown precedes
 context destruction. Limits and examples: [physics/animation](physics-animation3d.md),
 [ADR 0005](adr/0005-physics-animation3d.md).
 
-Local automated evidence and a sample recording accompany the combined branch.
-They do not pass Gate A, approve the unmerged P14 dependency, substitute for
-supported-OS/physical audio checks, or complete review/merge. No tag is created.
+Local automated evidence and a sample recording accompany the merged stack.
+They do not pass Gate A, substitute for supported-OS/physical audio checks, or
+complete the owner review; no tag is created.
 
 ## P20–P22 implementation candidate — release gates remain open
 
@@ -312,7 +313,7 @@ admission cannot preempt GL calls; actual overruns are always exposed. Do not
 interpret a logical payload ceiling as total process RSS or a universal frame
 latency guarantee. Upstream Lua numeric NaN/negative-zero limitations and the
 Jolt completion backport are recorded in THIRD_PARTY.md. No release tag is made
-until prerequisite gates, hosted CI and review/merge pass.
+until prerequisite gates and owner review pass; hosted CI is active.
 
 ## Release Gate C candidate (P23–P25) — NOT PASSED
 
@@ -334,8 +335,8 @@ is in `.agents/evidence/p23-p25/`. Summary:
   about 1 MB per lap through allocator retention).
 - **Not met:** Gates A and B (C1); an agreed agent count/target frame time and
   full-game budgets (C5, C7 — the sandbox is GPU-bound at about 22 ms p99 on
-  the UHD 620); P24 per-feature budgets are proposals (ADR 0011); Windows/macOS,
-  hosted CI (billing) and review/merge.
+  the UHD 620); P24 per-feature budgets are proposals (ADR 0011); a verified
+  Windows package and owner review. Hosted CI is active.
 - **Version and tag:** none.
 
 ### OpenWorld release notes (candidate)

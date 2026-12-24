@@ -84,7 +84,7 @@ Typical loop: `ProcessInput` → `latch.Push(actions.Update(GetInputSystem()))`;
 
 | Header | Purpose |
 | --- | --- |
-| `Assets/AssetManager.hpp` | Asset root resolution (`ENGINE_ASSET_ROOT`, `./assets`, `<exe>/assets`, installed share dir), path sanitisation, typed generational handles, reference-counted cache, placeholders on failure. `SetTextureFilter(Nearest)` for pixel art. |
+| `Assets/AssetManager.hpp` | Asset root resolution (`ENGINE_ASSET_ROOT`, `<exe>/assets`, installed share dir, `./assets`), path sanitisation, typed generational handles, reference-counted cache, placeholders on failure. `SetTextureFilter(Nearest)` for pixel art. |
 | `Assets/AssetTypes.hpp`, `JsonAsset.hpp` | Texture, model, audio, text, and JSON payloads. |
 | `Audio/AudioSystem.hpp` | miniaudio-backed playback: one-shot/looping voices, streamed music, Master/Music/SFX buses, focus pause, null mixer for tests. |
 
@@ -92,8 +92,8 @@ Typical loop: `ProcessInput` → `latch.Push(actions.Update(GetInputSystem()))`;
 
 | Header | Purpose |
 | --- | --- |
-| `Scene/Scene.hpp`, `Entity.hpp`, `Components.hpp`, `EventBus.hpp` | Sparse-set entities with `Transform2D`, `Sprite`, `TilemapRef`, `Camera`, `Tag`; ordered systems; typed events. |
-| `Scene/SceneSerializer.hpp`, `SceneManager.hpp` | Versioned, canonical JSON scenes; transactional load/transition. |
+| `Scene/Scene.hpp`, `Entity.hpp`, `Components.hpp`, `Identity.hpp`, `EventBus.hpp` | Sparse-set entities with `Transform2D`, `Sprite`, `TilemapRef`, `Camera`, `Tag`; persistent `Identity`/`EntityRef` IDs (`FindByIdentity`, `Resolve`, transactional `RemapIdentities`); ordered systems; typed events. |
+| `Scene/SceneSerializer.hpp`, `SceneManager.hpp` | Versioned, canonical JSON scenes (v1 2D, v2 3D hierarchy, v3 persistent identities/references); transactional load/transition; v1/v2/v3 fixtures in `tests/contracts/migrations`. |
 | `Physics2D/World.hpp` | Swept AABB collision, tile grids, one-way platforms, triggers with enter/exit events, ray/box/overlap queries, layers/masks, spatial hash. |
 | `Gameplay/CharacterController.hpp` | Kinematic platformer controller: grounding, coyote time, jump buffer, variable jump, one-way drop-through, moving-platform carry, `Launch()` for bounces. |
 | `Gameplay/CameraFollow.hpp` | Dead zone, frame-rate independent smoothing, level bounds, eased transitions. |

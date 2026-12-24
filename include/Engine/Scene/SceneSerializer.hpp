@@ -1,8 +1,9 @@
 // SceneSerializer.hpp
 //
 // P09: versioned, deterministic JSON scene format. Version 1 remains the 2D
-// format; version 2 adds 3D transforms/parent links. Both are readable; newer
-// versions fail clearly and are never silently downgraded.
+// format; version 2 adds 3D transforms/parent links; version 3 adds persistent
+// entity IDs, ID-based references and ID-based parent links (ENG-P2-003). All
+// three are readable; newer versions fail clearly and are never downgraded.
 //
 // ENG-P0-004 (F03): Load is transactional. The document is decoded and
 // validated into staged storage first: `entities` must be an array of objects,

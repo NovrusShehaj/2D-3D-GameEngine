@@ -12,6 +12,7 @@
 #include <exception>
 #include <iomanip>
 #include <locale>
+#include <map>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -77,19 +78,38 @@ constexpr std::size_t kMaxSceneString = 4096;
 
 // Decodes one entity object into `staged`. Absent fields keep their defaults;
 // a present field of the wrong kind or range fails the whole load. Parent links
-// are recorded and applied after every entity exists so forward references and
-// cycles can be rejected transactionally.
+// are resolved in a second pass so forward references and cycles can be
+// rejected transactionally; v3 uses persistent IDs for both identity and
+// references instead of array indices.
 bool DecodeEntity(Assets::CheckedReader &read, const std::string &base, std::int64_t version,
                   std::size_t entityCount, std::size_t index, Scene &staged,
                   std::vector<std::int64_t> &parents, std::vector<bool> &hasParent,
-                  std::vector<Entity> &entities) {
+                  std::vector<std::string> &parentIds, std::vector<bool> &hasParentId,
+                  std::vector<Entity> &entities, std::map<std::string, std::size_t> &identityIndex,
+                  std::vector<std::pair<std::size_t, std::string>> &references) {
     const Assets::JsonAsset &document = read.GetDocument();
-    if (!read.OnlyKeys(
-            base, {"tag", "transform3D", "parent", "transform", "sprite", "tilemap", "camera"})) {
+    if (!read.OnlyKeys(base, {"id", "tag", "transform3D", "parent", "transform", "sprite",
+                              "tilemap", "camera", "reference"})) {
         return false;
     }
     const Entity entity = staged.CreateEntity();
     entities.push_back(entity);
+
+    if (document.Has(base + ".id")) {
+        const std::string path = base + ".id";
+        if (version < 3)
+            return read.Fail(path, "scene version 3");
+        std::string id;
+        if (!read.String(path, kMaxSceneString, id))
+            return false;
+        if (!IsValidPersistentId(id))
+            return read.Fail(path, "a persistent id of 1-128 bytes [A-Za-z0-9_.:-]");
+        if (!identityIndex.emplace(id, index).second)
+            return read.Fail(path, "a unique persistent id");
+        staged.Add(entity, Identity{id});
+    } else if (version >= 3) {
+        return read.Fail(base + ".id", "a persistent id (scene version 3)");
+    }
 
     if (document.Has(base + ".tag")) {
         const std::string path = base + ".tag";
@@ -123,9 +143,27 @@ bool DecodeEntity(Assets::CheckedReader &read, const std::string &base, std::int
         const std::string path = base + ".parent";
         if (version < 2)
             return read.Fail(path, "scene version 2");
-        if (!read.Integer(path, -1, static_cast<std::int64_t>(entityCount) - 1, parents[index]))
-            return false;
-        hasParent[index] = true;
+        if (version >= 3) {
+            const auto kind = document.GetKind(path);
+            if (kind == Assets::JsonAsset::Kind::Null) {
+                parentIds[index].clear();
+                hasParentId[index] = true;
+            } else if (kind == Assets::JsonAsset::Kind::String) {
+                std::string parentId;
+                if (!read.String(path, kMaxSceneString, parentId))
+                    return false;
+                if (!IsValidPersistentId(parentId))
+                    return read.Fail(path, "a persistent id or null");
+                parentIds[index] = std::move(parentId);
+                hasParentId[index] = true;
+            } else {
+                return read.Fail(path, "a persistent id or null");
+            }
+        } else {
+            if (!read.Integer(path, -1, static_cast<std::int64_t>(entityCount) - 1, parents[index]))
+                return false;
+            hasParent[index] = true;
+        }
     }
     if (document.Has(base + ".transform")) {
         const std::string path = base + ".transform";
@@ -184,6 +222,18 @@ bool DecodeEntity(Assets::CheckedReader &read, const std::string &base, std::int
         }
         staged.Add(entity, camera);
     }
+    if (document.Has(base + ".reference")) {
+        const std::string path = base + ".reference";
+        if (version < 3)
+            return read.Fail(path, "scene version 3");
+        std::string target;
+        if (!read.String(path, kMaxSceneString, target))
+            return false;
+        if (!IsValidPersistentId(target))
+            return read.Fail(path, "a persistent id");
+        staged.Add(entity, EntityRef{target});
+        references.emplace_back(index, std::move(target));
+    }
     return true;
 }
 
@@ -191,19 +241,45 @@ bool DecodeEntity(Assets::CheckedReader &read, const std::string &base, std::int
 
 bool SceneSerializer::Save(const Scene &scene, std::string &json, std::string &error) {
     error.clear();
+    const std::vector<Entity> entities = scene.GetEntities();
+    const bool hasIdentity = !scene.View<Identity>().empty();
+    const bool hasReference = !scene.View<EntityRef>().empty();
+    const bool extended = hasIdentity || hasReference;
+    std::map<std::string, std::size_t> identityIndex;
+    if (extended) {
+        for (std::size_t i = 0; i < entities.size(); ++i) {
+            const Identity *identity = scene.Get<Identity>(entities[i]);
+            if (identity == nullptr) {
+                error = "scene version 3 requires identity on every entity";
+                return false;
+            }
+            if (!IsValidPersistentId(identity->id)) {
+                error = "invalid persistent identity: " + identity->id;
+                return false;
+            }
+            if (!identityIndex.emplace(identity->id, i).second) {
+                error = "duplicate persistent identity: " + identity->id;
+                return false;
+            }
+        }
+    }
     std::ostringstream output;
     output.imbue(std::locale::classic());
     const bool has3D = !scene.View<Transform3D>().empty() || !scene.View<Hierarchy>().empty();
+    const int version = extended ? 3 : (has3D ? 2 : 1);
     output << "{\n"
            << "  \"format\": \"GameEngine.Scene\",\n"
-           << "  \"version\": " << (has3D ? 2 : 1) << ",\n"
+           << "  \"version\": " << version << ",\n"
            << "  \"entities\": [";
 
-    const std::vector<Entity> entities = scene.GetEntities();
     for (std::size_t i = 0; i < entities.size(); ++i) {
         const Entity entity = entities[i];
         std::vector<std::string> fields;
 
+        if (extended) {
+            const Identity *identity = scene.Get<Identity>(entity);
+            fields.push_back("      \"id\": \"" + Escape(identity->id) + "\"");
+        }
         if (const Tag *tag = scene.Get<Tag>(entity)) {
             fields.push_back("      \"tag\": {\"name\": \"" + Escape(tag->name) + "\"}");
         }
@@ -229,7 +305,19 @@ bool SceneSerializer::Save(const Scene &scene, std::string &json, std::string &e
                 error = e.what();
                 return false;
             }
-            if (!h->parent.IsValid()) {
+            if (extended) {
+                if (!h->parent.IsValid()) {
+                    fields.push_back("      \"parent\": null");
+                } else {
+                    const Identity *parentIdentity = scene.Get<Identity>(h->parent);
+                    if (parentIdentity == nullptr ||
+                        identityIndex.find(parentIdentity->id) == identityIndex.end()) {
+                        error = "stale hierarchy parent";
+                        return false;
+                    }
+                    fields.push_back("      \"parent\": \"" + Escape(parentIdentity->id) + "\"");
+                }
+            } else if (!h->parent.IsValid()) {
                 fields.push_back("      \"parent\": -1");
             } else {
                 const auto it = std::find(entities.begin(), entities.end(), h->parent);
@@ -271,6 +359,14 @@ bool SceneSerializer::Save(const Scene &scene, std::string &json, std::string &e
                              ", \"zoom\": " + Number(camera->zoom) +
                              ", \"primary\": " + (camera->primary ? "true" : "false") + "}");
         }
+        if (const EntityRef *reference = scene.Get<EntityRef>(entity)) {
+            if (!IsValidPersistentId(reference->id) ||
+                identityIndex.find(reference->id) == identityIndex.end()) {
+                error = "unknown entity reference: " + reference->id;
+                return false;
+            }
+            fields.push_back("      \"reference\": \"" + Escape(reference->id) + "\"");
+        }
 
         output << (i == 0 ? "\n" : ",\n") << "    {\n";
         for (std::size_t field = 0; field < fields.size(); ++field) {
@@ -302,16 +398,16 @@ bool SceneSerializer::Load(std::string_view json, Scene &scene, std::string &err
         }
         std::int64_t version = 0;
         if (document.GetKind("version") == Assets::JsonAsset::Kind::Number &&
-            document.GetNumber("version") > 2.0) {
+            document.GetNumber("version") > 3.0) {
             std::ostringstream message;
             message.imbue(std::locale::classic());
             message << "unsupported newer scene version: " << document.GetNumber("version")
-                    << " (current 2)";
+                    << " (current 3)";
             error = message.str();
             return false;
         }
-        if (!read.Integer("version", 1, 2, version)) {
-            error = "unsupported scene version (current 2): " + error;
+        if (!read.Integer("version", 1, 3, version)) {
+            error = "unsupported scene version (current 3): " + error;
             return false;
         }
         if (!read.OnlyKeys("", {"format", "version", "entities"})) {
@@ -333,21 +429,54 @@ bool SceneSerializer::Load(std::string_view json, Scene &scene, std::string &err
         Scene staged;
         std::vector<std::int64_t> parents(count, -1);
         std::vector<bool> hasParent(count, false);
+        std::vector<std::string> parentIds(count);
+        std::vector<bool> hasParentId(count, false);
         std::vector<Entity> entities;
         entities.reserve(count);
+        std::map<std::string, std::size_t> identityIndex;
+        std::vector<std::pair<std::size_t, std::string>> references;
         for (std::size_t i = 0; i < count; ++i) {
             if (!DecodeEntity(read, "entities." + std::to_string(i), version, count, i, staged,
-                              parents, hasParent, entities)) {
+                              parents, hasParent, parentIds, hasParentId, entities, identityIndex,
+                              references)) {
                 return false;
             }
         }
-        for (std::size_t i = 0; i < count; ++i) {
-            if (!hasParent[i])
-                continue;
-            const Entity parent =
-                parents[i] < 0 ? Entity{} : entities[static_cast<std::size_t>(parents[i])];
-            if (!staged.SetParent(entities[i], parent)) {
-                error = "entities." + std::to_string(i) + ".parent: invalid/cyclic hierarchy";
+        if (version >= 3) {
+            for (std::size_t i = 0; i < count; ++i) {
+                if (!hasParentId[i]) {
+                    continue;
+                }
+                Entity parent;
+                if (!parentIds[i].empty()) {
+                    const auto found = identityIndex.find(parentIds[i]);
+                    if (found == identityIndex.end()) {
+                        error = "entities." + std::to_string(i) + ".parent: unknown persistent id";
+                        return false;
+                    }
+                    parent = entities[found->second];
+                }
+                if (!staged.SetParent(entities[i], parent)) {
+                    error = "entities." + std::to_string(i) + ".parent: invalid/cyclic hierarchy";
+                    return false;
+                }
+            }
+        } else {
+            for (std::size_t i = 0; i < count; ++i) {
+                if (!hasParent[i]) {
+                    continue;
+                }
+                const Entity parent =
+                    parents[i] < 0 ? Entity{} : entities[static_cast<std::size_t>(parents[i])];
+                if (!staged.SetParent(entities[i], parent)) {
+                    error = "entities." + std::to_string(i) + ".parent: invalid/cyclic hierarchy";
+                    return false;
+                }
+            }
+        }
+        for (const auto &[index, target] : references) {
+            if (identityIndex.find(target) == identityIndex.end()) {
+                error = "entities." + std::to_string(index) + ".reference: unknown persistent id";
                 return false;
             }
         }

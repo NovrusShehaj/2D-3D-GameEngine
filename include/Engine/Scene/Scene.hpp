@@ -8,6 +8,7 @@
 #include "Components.hpp"
 #include "Entity.hpp"
 #include "EventBus.hpp"
+#include "Identity.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -80,6 +81,14 @@ class Scene {
     // Reject stale parents/cycles. Removing a parent detaches its children.
     bool SetParent(Entity child, Entity parent);
     Mat4 GetWorldTransform(Entity entity) const;
+
+    // ENG-P2-003: resolve persistent identifiers and EntityRef targets.
+    Entity FindByIdentity(std::string_view id) const noexcept;
+    Entity Resolve(const EntityRef &reference) const noexcept;
+    // Atomically remaps Identity components and EntityRef targets. Unknown
+    // sources, invalid IDs, duplicate mapped destinations and collisions with
+    // unmapped IDs fail with `error` set and leave the scene unchanged.
+    bool RemapIdentities(const IdentityMap &mapping, std::string &error);
     // ENG-P1-002 (F04): systems run in insertion order. A system may add
     // systems, clear them, or clear the scene while a phase is dispatching: the
     // system lists are never modified mid-dispatch. Those edits are queued and
@@ -120,7 +129,8 @@ class Scene {
         static_assert(std::is_same_v<T, Transform2D> || std::is_same_v<T, Sprite> ||
                           std::is_same_v<T, TilemapRef> || std::is_same_v<T, Camera> ||
                           std::is_same_v<T, Tag> || std::is_same_v<T, Transform3D> ||
-                          std::is_same_v<T, Hierarchy>,
+                          std::is_same_v<T, Hierarchy> || std::is_same_v<T, Identity> ||
+                          std::is_same_v<T, EntityRef>,
                       "unsupported scene component");
         if constexpr (std::is_same_v<T, Transform2D>) {
             return m_Transforms;
@@ -134,6 +144,10 @@ class Scene {
             return m_Transforms3D;
         } else if constexpr (std::is_same_v<T, Hierarchy>) {
             return m_Hierarchies;
+        } else if constexpr (std::is_same_v<T, Identity>) {
+            return m_Identities;
+        } else if constexpr (std::is_same_v<T, EntityRef>) {
+            return m_EntityRefs;
         } else {
             return m_Tags;
         }
@@ -155,6 +169,8 @@ class Scene {
     ComponentPool<TilemapRef> m_Tilemaps;
     ComponentPool<Camera> m_Cameras;
     ComponentPool<Tag> m_Tags;
+    ComponentPool<Identity> m_Identities;
+    ComponentPool<EntityRef> m_EntityRefs;
 
     void Dispatch(std::vector<System> &systems, float deltaTime);
     void ApplyPendingSystems();

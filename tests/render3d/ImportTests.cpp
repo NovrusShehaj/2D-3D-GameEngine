@@ -1,6 +1,7 @@
 #include "Engine/Assets/AssetManager.hpp"
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "TestSupport.hpp"
+#include <chrono>
 #include <filesystem>
 #include <limits>
 using namespace Engine;
@@ -129,10 +130,32 @@ void Imports() {
     }
     std::filesystem::remove_all(root);
 }
+void NonAsciiModelPath() {
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto root = std::filesystem::temp_directory_path() /
+                      std::filesystem::u8path(u8"engine-glTF-\u00e9\u00f1-\u4e16\u754c") /
+                      std::to_string(stamp);
+    std::filesystem::create_directories(root);
+    const auto modelDirectory = std::filesystem::u8path(u8"mod\u00e8le-\u00e9");
+    std::filesystem::copy("tests/assets/gltf/MetalRoughSpheres", root / modelDirectory,
+                          std::filesystem::copy_options::recursive |
+                              std::filesystem::copy_options::overwrite_existing);
+    Assets::AssetManager assets(nullptr, root);
+    const std::string relative = (modelDirectory / "MetalRoughSpheres.gltf").generic_u8string();
+    ModelData model;
+    std::string error;
+    CHECK3D(GltfLoader::Load(assets, relative, model, error));
+    if (!error.empty())
+        std::cerr << error << '\n';
+    CHECK3D(model.images.size() == 2);
+    CHECK3D(!model.materials.empty());
+    std::filesystem::remove_all(root);
+}
 int main() {
     try {
         MathAndScene();
         Imports();
+        NonAsciiModelPath();
     } catch (const std::exception &e) {
         std::cerr << e.what() << '\n';
         ++failures;

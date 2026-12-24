@@ -1,0 +1,16 @@
+{
+  "format": "GameEngine.Scene",
+  "version": 2,
+  "entities": [
+    {
+      "tag": {"name": "root"},
+      "transform3D": [0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+      "parent": -1
+    },
+    {
+      "tag": {"name": "child"},
+      "transform3D": [1, 2, 3, 0, 0, 0, 1, 1, 1, 1],
+      "parent": 0
+    }
+  ]
+}

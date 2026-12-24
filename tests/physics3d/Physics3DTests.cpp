@@ -49,10 +49,36 @@ void Basics() {
     scene.Add(entity, Scene::Transform3D{});
     world.SyncTransforms(scene, {{body, entity}}, .5f);
     CHECK(scene.Get<Scene::Transform3D>(entity)->position.y == middle.position.y);
+    // A later invalid binding must fail before any earlier transform is written.
+    bool threw = false;
+    auto *firstTransform = scene.Get<Scene::Transform3D>(entity);
+    firstTransform->position = {7, 8, 9};
+    const auto nonRoot = scene.CreateEntity();
+    scene.Add(nonRoot, Scene::Transform3D{});
+    const auto parent = scene.CreateEntity();
+    scene.Add(parent, Scene::Transform3D{});
+    CHECK(scene.SetParent(nonRoot, parent));
+    threw = false;
+    try {
+        world.SyncTransforms(scene, {{body, entity}, {body, nonRoot}}, .5f);
+    } catch (const std::invalid_argument &) {
+        threw = true;
+    }
+    CHECK(threw);
+    CHECK(firstTransform->position.x == 7 && firstTransform->position.y == 8 &&
+          firstTransform->position.z == 9);
+    threw = false;
+    try {
+        world.SyncTransforms(scene, {{body, entity}, {body, scene.CreateEntity()}}, .5f);
+    } catch (const std::invalid_argument &) {
+        threw = true;
+    }
+    CHECK(threw);
+    CHECK(firstTransform->position.x == 7 && firstTransform->position.y == 8 &&
+          firstTransform->position.z == 9);
     CHECK(!world.DebugDraw().empty());
     CHECK(world.RemoveBody(body));
     CHECK(!world.RemoveBody(body));
-    bool threw = false;
     try {
         world.GetPose(body);
     } catch (const std::invalid_argument &) {
