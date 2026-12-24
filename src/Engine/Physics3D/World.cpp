@@ -881,14 +881,25 @@ std::vector<BodyId> World::Overlap(const Shape &shape, Pose pose, std::uint32_t 
 }
 void World::SyncTransforms(Scene::Scene &scene, const std::vector<TransformBinding> &bindings,
                            float alpha) const {
+    // Validate and resolve every binding before writing any transform: a stale
+    // body or non-root entity later in the batch must not leave earlier entities
+    // partially updated.
+    struct Update {
+        Scene::Transform3D *transform;
+        Pose pose;
+    };
+    std::vector<Update> updates;
+    updates.reserve(bindings.size());
     for (auto b : bindings) {
         auto *t = scene.Get<Scene::Transform3D>(b.entity);
         const auto *h = scene.Get<Scene::Hierarchy>(b.entity);
         if (!t || (h && h->parent.IsValid()))
             throw std::invalid_argument("physics sync requires root Transform3D");
-        const auto pose = Interpolate(b.body, alpha);
-        t->position = pose.position;
-        t->rotation = pose.rotation;
+        updates.push_back({t, Interpolate(b.body, alpha)});
+    }
+    for (auto &update : updates) {
+        update.transform->position = update.pose.position;
+        update.transform->rotation = update.pose.rotation;
     }
 }
 std::vector<DebugLine3D> World::DebugDraw() const {
