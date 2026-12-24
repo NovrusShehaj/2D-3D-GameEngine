@@ -24,6 +24,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Pull-request checkouts are the synthetic merge commit; record the PR head
+  # SHA as the tested revision and keep GITHUB_SHA as checkout_sha.
+  EVIDENCE_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

@@ -34,14 +34,23 @@ CACHE_KEYS = ("CMAKE_BUILD_TYPE", "CMAKE_CXX_COMPILER", "CMAKE_CXX_COMPILER_ID",
 
 
 def commit_sha():
-    sha = os.environ.get("GITHUB_SHA")
-    if sha:
-        return sha
+    # On pull_request events GITHUB_SHA is the synthetic merge commit, not the
+    # PR head. EVIDENCE_HEAD_SHA is set by the workflow from
+    # github.event.pull_request.head.sha (falling back to github.sha); the
+    # checkout commit is recorded separately as checkout_sha.
+    for key in ("EVIDENCE_HEAD_SHA", "GITHUB_HEAD_SHA", "GITHUB_SHA"):
+        sha = os.environ.get(key)
+        if sha:
+            return sha
     try:
         return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
                               check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
+
+
+def checkout_sha():
+    return os.environ.get("GITHUB_SHA") or commit_sha()
 
 
 def configuration(build_dir):
@@ -68,8 +77,17 @@ def configuration(build_dir):
 
 def read_junit(paths):
     tests = []
-    for path in paths:
-        root = ElementTree.parse(path).getroot()
+    problems = []
+    for raw in paths:
+        path = pathlib.Path(raw)
+        if not path.is_file():
+            problems.append(f"JUnit report missing: {raw}")
+            continue
+        try:
+            root = ElementTree.parse(path).getroot()
+        except (OSError, ElementTree.ParseError) as error:
+            problems.append(f"JUnit report unreadable: {raw}: {error}")
+            continue
         for case in root.iter("testcase"):
             if case.find("failure") is not None or case.get("status") == "fail":
                 outcome = "failed"
@@ -79,7 +97,7 @@ def read_junit(paths):
                 outcome = "passed"
             tests.append({"name": case.get("name"), "outcome": outcome,
                           "seconds": float(case.get("time") or 0.0)})
-    return tests
+    return tests, problems
 
 
 def sanitizer_findings(directory):
@@ -104,7 +122,7 @@ def main():
     parser.add_argument("--json")
     args = parser.parse_args()
 
-    tests = read_junit(args.junit)
+    tests, junit_problems = read_junit(args.junit)
     counts = {outcome: sum(1 for t in tests if t["outcome"] == outcome)
               for outcome in ("passed", "failed", "skipped")}
     counts["total"] = len(tests)
@@ -112,6 +130,7 @@ def main():
     record = {
         "label": args.label,
         "sha": commit_sha(),
+        "checkout_sha": checkout_sha(),
         "host": f"{platform.system()} {platform.release()} {platform.machine()}",
         "runner": os.environ.get("RUNNER_NAME", "local"),
         "configuration": configuration(args.build_dir),
@@ -121,10 +140,10 @@ def main():
         "sanitizer_logs": findings,
     }
 
-    problems = []
+    problems = list(junit_problems)
     if counts["failed"]:
         problems.append(f"{counts['failed']} failed: {', '.join(record['failed'])}")
-    if counts["total"] < args.min_tests:
+    if counts["total"] < args.min_tests and not junit_problems:
         problems.append(f"only {counts['total']} tests ran (expected at least {args.min_tests})")
     if args.no_skips and counts["skipped"]:
         problems.append(f"{counts['skipped']} required tests were skipped: "
@@ -134,8 +153,11 @@ def main():
     record["result"] = "fail" if problems else "pass"
     record["problems"] = problems
 
-    lines = [f"### {args.label}: {record['result']}", "",
-             f"- commit `{record['sha']}` on {record['host']} ({record['runner']})",
+    commit_line = f"- commit `{record['sha']}`"
+    if record["checkout_sha"] != record["sha"]:
+        commit_line += f" (checkout `{record['checkout_sha']}`)"
+    commit_line += f" on {record['host']} ({record['runner']})"
+    lines = [f"### {args.label}: {record['result']}", "", commit_line,
              f"- tests: {counts['passed']} passed, {counts['failed']} failed, "
              f"{counts['skipped']} skipped, {counts['total']} total"]
     for key, value in sorted(record["configuration"].items()):

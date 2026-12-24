@@ -37,8 +37,10 @@ sudo pacman -S --needed cmake gcc glfw mesa
 
 If GLFW lives in a non-standard prefix, add `-DCMAKE_PREFIX_PATH=/that/prefix`
 to every configure command below. Windows (Visual Studio 2022 with vcpkg `glfw3`)
-is supported but not yet verified on a Windows machine; macOS is unsupported for
-now ([ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)). See the
+is supported and builds/runs the unit and headless sample suites in hosted CI;
+the physical window/GPU/controller checklist is still pending on the reference
+machine. macOS is unsupported for now
+([ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md)). See the
 [release notes](release.md).
 
 ## 2. Build and test

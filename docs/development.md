@@ -129,9 +129,10 @@ enables a debug context when `Config::diagnostics` is set, and routes the
 `Window::TakeEvents()` returns resize, framebuffer-resize, focus, close, and
 content-scale events. `Application` drains them each frame and delivers them
 through `OnWindowEvent()`; focus loss has already reset input synchronously.
-Code that owns a `Window` directly may call `TakeEvents()` itself. Linux is
-verified locally; the Windows job and the per-OS manual checklist are pending
-(macOS is unsupported, ADR 0012).
+Code that owns a `Window` directly may call `TakeEvents()` itself. Linux and
+Windows build and run the unit/headless sample suites in hosted CI; the per-OS
+manual checklist (resize/DPI, focus, fullscreen, controller, audible audio) is
+still pending (macOS is unsupported, ADR 0012).
 
 ## Render device
 
@@ -293,7 +294,7 @@ CI defines these job families:
 
 ### CI gates
 
-ENG-P0-006: every job that runs CTest writes JUnit (`ctest --output-junit`) and runs `scripts/ci_summary.py`, which publishes the job label, commit SHA, host, configuration from `CMakeCache.txt` (compiler, build type, sanitizer/static-runtime/warning options) and the actual passed/failed/skipped/total counts to the job summary and a JSON evidence artifact. It fails the job on any failed test, on fewer tests than the job's minimum (an empty selection), on any skipped test in the `graphics`, `platformer`, `scene3d` and designated jobs (required graphics must really run), and on any non-empty ASan/UBSan/LSan/TSan log (sanitizer jobs set `log_path` and upload the logs). Unit suites run twice in each job (`--repeat until-fail:2`). Locally:
+ENG-P0-006: every job that runs CTest writes JUnit (`ctest --output-junit`) and runs `scripts/ci_summary.py`, which publishes the job label, tested head commit SHA (plus the separate checkout/merge SHA used by pull-request checkouts), host, configuration from `CMakeCache.txt` (compiler, build type, sanitizer/static-runtime/warning options) and the actual passed/failed/skipped/total counts to the job summary and a JSON evidence artifact. A missing or unreadable JUnit report is recorded as a clean gate failure instead of a traceback. It fails the job on any failed test, on fewer tests than the job's minimum (an empty selection), on any skipped test in the `graphics`, `platformer`, `scene3d` and designated jobs (required graphics must really run), and on any non-empty ASan/UBSan/LSan/TSan log (sanitizer jobs set `log_path` and upload the logs). Unit suites run twice in each job (`--repeat until-fail:2`). Locally:
 
 ```sh
 ctest --test-dir build/debug -L unit --output-junit "$PWD/build/debug/unit.xml"
@@ -305,7 +306,7 @@ A release candidate needs two complete green runs of this workflow on the same c
 
 #### Local gate (reproducing the workflow locally)
 
-`scripts/ci_local.py` runs the workflow's jobs locally as an additional gate (ADR 0012). It reads `.github/workflows/ci.yml` and runs each job on a fresh clone of the commit under GitHub's step rules (shells, `GITHUB_ENV`, job env, skipping after a failure, `if: always()`, matrix conditions, timeouts): the Linux jobs in podman (or docker) containers of `scripts/ci_local.Containerfile` (digest-pinned Ubuntu 24.04 plus the hosted runner's preinstalled tools, built on first use) and `fedora:43`; the Windows job directly on a Windows host; the designated-GPU job directly on the host when `ENGINE_GL_RUNNER` is passed. Commit first: uncommitted changes are not tested.
+Hosted GitHub Actions are the primary gate; `scripts/ci_local.py` remains available to reproduce the workflow's jobs locally (ADR 0012). It reads `.github/workflows/ci.yml` and runs each job on a fresh clone of the commit under GitHub's step rules (shells, `GITHUB_ENV`, job env, skipping after a failure, `if: always()`, matrix conditions, timeouts): the Linux jobs in podman (or docker) containers of `scripts/ci_local.Containerfile` (digest-pinned Ubuntu 24.04 plus the hosted runner's preinstalled tools, built on first use) and `fedora:43`; the Windows job directly on a Windows host; the designated-GPU job directly on the host when `ENGINE_GL_RUNNER` is passed. Commit first: uncommitted changes are not tested.
 
 ```sh
 python3 scripts/ci_local.py --self-test                    # check the runner's step rules
