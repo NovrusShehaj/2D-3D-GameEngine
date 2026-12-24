@@ -1,0 +1,17 @@
+# Hosted Windows package artifact from run 51545516224
+# main push on 3cf71bafd47a86212e241dd6558f40836c96f93f; job windows (MSVC Debug)
+# step 'Package (Release) and verify package structure' (success)
+archive=LanternYard-0.1.0-windows-x86_64.zip
+sha256=6df92f25477a0d5abe67ed965287229aafae5e05d8109cbada87c65703543636
+sidecar_match=True
+artifact_bytes=1859978
+entries=32
+entry: LanternYard-0.1.0-windows-x86_64/MANIFEST.sha256 (3220 bytes)
+entry: LanternYard-0.1.0-windows-x86_64/README.txt (888 bytes)
+entry: LanternYard-0.1.0-windows-x86_64/Scene3D.exe (2821120 bytes)
+entry: LanternYard-0.1.0-windows-x86_64/glfw3.dll (235008 bytes)
+entry: LanternYard-0.1.0-windows-x86_64/licenses/stb_vorbis.txt (1510 bytes)
+manifest_entries=26
+readme: licenses/.
+readme: C++ runtime: system (MSVC runtime; install the Microsoft Visual C++ Redistributable if the target machine lacks it).
+readme: Bundled DLLs: glfw3.dll

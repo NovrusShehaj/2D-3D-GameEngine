@@ -1,0 +1,73 @@
+# Hosted CI runs for the 2026-12-24 audit follow-up (PR #25)
+# Candidate head: 3cf71bafd47a86212e241dd6558f40836c96f93f (merge of PR #25 into main)
+# Raw run/job/step JSON: pr-run-51542000411.json, main-push-run-51545516224.json,
+# main-dispatch-run-51549902221.json
+
+# run 51542000411 event=pull_request (pull_request (#25)) head=e82e4b319fbd8c5095ca9d93d7ae628d4f2d79ad conclusion=success created=2026-12-24T08:05:52Z completed=2026-12-24T08:27:08Z
+# url=https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/51542000411
+3D import and images (ASan+UBSan, Mesa) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:09:33Z
+3D slice (Release, Mesa) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:11:02Z
+P23-P25 sandbox (Release, Mesa) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:12:17Z
+clang (Debug) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:12:13Z
+clang (Sanitize) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:17:13Z
+devui (developer build, Mesa) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:13:00Z
+fedora 43 (clean, no static runtime archive) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:11:15Z
+format | success | 2026-12-24T08:05:56Z | 2026-12-24T08:06:20Z
+graphics | success | 2026-12-24T08:05:56Z | 2026-12-24T08:09:37Z
+graphics (designated GL host) | skipped | 2026-12-24T08:05:53Z | 2026-12-24T08:05:53Z
+linux (Debug) | success | 2026-12-24T08:05:55Z | 2026-12-24T08:12:07Z
+linux (Release) | success | 2026-12-24T08:05:55Z | 2026-12-24T08:13:12Z
+linux (Sanitize) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:27:07Z
+platformer slice (Release, Mesa) | success | 2026-12-24T08:05:56Z | 2026-12-24T08:13:13Z
+whole suite (ThreadSanitizer) | success | 2026-12-24T08:05:55Z | 2026-12-24T08:19:15Z
+windows (MSVC Debug) | success | 2026-12-24T08:05:55Z | 2026-12-24T08:24:13Z
+  step ok: Unit tests (twice)
+  step ok: Package (Release) and verify package structure
+  step ok: Publish configuration, SHA and test counts
+world streaming (two-hour soak) | skipped | 2026-12-24T08:05:53Z | 2026-12-24T08:05:53Z
+
+# run 51545516224 event=push (push to main) head=3cf71bafd47a86212e241dd6558f40836c96f93f conclusion=success created=2026-12-24T08:27:26Z completed=2026-12-24T08:53:37Z
+# url=https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/51545516224
+3D import and images (ASan+UBSan, Mesa) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:31:11Z
+3D slice (Release, Mesa) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:32:27Z
+P23-P25 sandbox (Release, Mesa) | success | 2026-12-24T08:27:30Z | 2026-12-24T08:36:00Z
+clang (Debug) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:33:21Z
+clang (Sanitize) | success | 2026-12-24T08:27:30Z | 2026-12-24T08:49:55Z
+devui (developer build, Mesa) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:32:26Z
+fedora 43 (clean, no static runtime archive) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:33:58Z
+format | success | 2026-12-24T08:27:29Z | 2026-12-24T08:27:46Z
+graphics | success | 2026-12-24T08:27:29Z | 2026-12-24T08:31:38Z
+graphics (designated GL host) | skipped | 2026-12-24T08:27:27Z | 2026-12-24T08:27:26Z
+linux (Debug) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:35:06Z
+linux (Release) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:35:30Z
+linux (Sanitize) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:46:29Z
+platformer slice (Release, Mesa) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:35:40Z
+whole suite (ThreadSanitizer) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:50:15Z
+windows (MSVC Debug) | success | 2026-12-24T08:27:29Z | 2026-12-24T08:53:37Z
+  step ok: Unit tests (twice)
+  step ok: Package (Release) and verify package structure
+  step ok: Publish configuration, SHA and test counts
+world streaming (two-hour soak) | skipped | 2026-12-24T08:27:27Z | 2026-12-24T08:27:26Z
+
+# run 51549902221 event=workflow_dispatch (workflow_dispatch on main) head=3cf71bafd47a86212e241dd6558f40836c96f93f conclusion=success created=2026-12-24T08:54:08Z completed=2026-12-24T09:21:28Z
+# url=https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/51549902221
+3D import and images (ASan+UBSan, Mesa) | success | 2026-12-24T08:54:13Z | 2026-12-24T08:57:44Z
+3D slice (Release, Mesa) | success | 2026-12-24T08:54:13Z | 2026-12-24T08:59:38Z
+P23-P25 sandbox (Release, Mesa) | success | 2026-12-24T08:54:13Z | 2026-12-24T09:02:42Z
+clang (Debug) | success | 2026-12-24T08:54:13Z | 2026-12-24T08:58:52Z
+clang (Sanitize) | success | 2026-12-24T08:54:13Z | 2026-12-24T09:07:41Z
+devui (developer build, Mesa) | success | 2026-12-24T08:54:13Z | 2026-12-24T09:00:21Z
+fedora 43 (clean, no static runtime archive) | success | 2026-12-24T08:54:13Z | 2026-12-24T09:01:55Z
+format | success | 2026-12-24T08:54:13Z | 2026-12-24T08:55:22Z
+graphics | success | 2026-12-24T08:54:13Z | 2026-12-24T08:59:15Z
+graphics (designated GL host) | skipped | 2026-12-24T08:54:10Z | 2026-12-24T08:54:10Z
+linux (Debug) | success | 2026-12-24T08:54:13Z | 2026-12-24T08:58:27Z
+linux (Release) | success | 2026-12-24T08:54:13Z | 2026-12-24T09:00:51Z
+linux (Sanitize) | success | 2026-12-24T08:54:13Z | 2026-12-24T09:11:03Z
+platformer slice (Release, Mesa) | success | 2026-12-24T08:54:13Z | 2026-12-24T09:01:56Z
+whole suite (ThreadSanitizer) | success | 2026-12-24T08:54:13Z | 2026-12-24T09:10:50Z
+windows (MSVC Debug) | success | 2026-12-24T08:54:14Z | 2026-12-24T09:21:27Z
+  step ok: Unit tests (twice)
+  step ok: Package (Release) and verify package structure
+  step ok: Publish configuration, SHA and test counts
+world streaming (two-hour soak) | skipped | 2026-12-24T08:54:10Z | 2026-12-24T08:54:10Z

@@ -40,21 +40,26 @@ resolved for the source candidate.
 Milestone 1 of [the audit roadmap](../.agents/ENGINE_PRODUCTION_READINESS_AUDIT_AND_ROADMAP.md):
 the Phase 0–1 stabilization plus ENG-P2-001 (asset generations) and ENG-P3-001
 (GL state). It was merged into `main` through #19 (`160d699`) and the Windows
-follow-up #20 (`583d039`); hosted CI is active again after the repository was
-made public. Automated evidence is in
-[`.agents/evidence/eng-p0-p1/`](../.agents/evidence/eng-p0-p1/README.md).
+follow-up #20 (`583d039`); the 2026-12-24 audit follow-up #25 (`3cf71ba`) added
+Windows packaging and UTF-8 paths, `SyncTransforms`/asset-root correctness
+fixes and ENG-P2-003 scene v3 identity. Hosted CI runs the full workflow on
+Linux, Windows and Fedora. Automated evidence is in
+[`.agents/evidence/eng-p0-p1/`](../.agents/evidence/eng-p0-p1/README.md) and
+[`.agents/evidence/audit-followups-2026-12-24/`](../.agents/evidence/audit-followups-2026-12-24/README.md).
 
-**Status: candidate, not passed.** Hosted GitHub Actions now run the full
-workflow on Linux, Windows and Fedora. Green runs recorded on 2026-12-23:
+**Status: candidate, not passed.** Green runs recorded on 2026-12-23/24:
 PR #19 on `c3a9f94` (run `51420131792`), PR #20 on `3f033db` (run
-`51425109455`) and the `main` push for the #20 merge on `583d039` (run
-`51431328720`). Gate A still needs two complete green runs on one final
-candidate SHA (the second can be started with `workflow_dispatch`), plus the
-owner/human items below.
+`51425109455`), the `main` push for the #20 merge on `583d039` (run
+`51431328720`), PR #25 on `e82e4b3` (run `51542000411`), and two complete runs
+on the final candidate `main` commit `3cf71ba`: push run `51545516224` and
+`workflow_dispatch` run `51549902221`. Gate items A1–A8, A12 and A15 are met on
+that candidate; A9 is met locally and A14 for the source and Linux package.
+Owner/hardware items A10, A11's packaged Windows runtime/fresh-machine replay,
+A13 and the manual checklist below remain open.
 
 | # | Status | Result on the candidate |
 | --- | --- | --- |
-| A1 | **Partly met** | GCC 13/Clang 18 Debug/Release/ASan+UBSan and MSVC Debug build and test in hosted CI; Fedora 43 builds cleanly without `libstdc++-static` and verifies the packaging probe. Two complete runs on one final candidate SHA remain to be recorded. |
+| A1 | Met | GCC 13/Clang 18 Debug/Release/ASan+UBSan and MSVC Debug build and test in hosted CI; Fedora 43 builds cleanly without `libstdc++-static` and verifies the packaging probe. Two complete green runs on final candidate `3cf71ba` (push `51545516224`, dispatch `51549902221`). |
 | A2 | Met | Hosted Linux Debug/Release/Sanitize, Clang Debug/Sanitize and whole-suite TSan pass with zero sanitizer reports; local GCC 15.3.1 and Clang 21.1.8 evidence is retained. |
 | A3 | Met | 2D image tests, GL-state hygiene and render-core tests pass on Mesa llvmpipe under Xvfb in the hosted graphics job. |
 | A4 | Met | Physics regression scenes, contact/one-way/tap-height cases and the recorded playthrough are deterministic at 30/60/144/1000 rendered frames/s. |
@@ -64,11 +69,11 @@ owner/human items below.
 | A8 | Met | Recorded keyboard input completes both 2D levels deterministically; replay format `simulation 2` and focus pauses are covered by hosted tests. |
 | A9 | Met locally | 30-minute simulated soak: 34 playthroughs and the recorded hash every loop; 30-minute real-time packaged run completed 107,515 frames and 34 playthroughs on Mesa llvmpipe. |
 | A10 | **Not met** | Reference machines are named in ADR 0012: the maintainer's Fedora 43 laptop and Windows 11 x64 machine. The frame-time measurements on both are outstanding (ENG-P9-001). |
-| A11 | **Partly met** | The static-runtime Linux package verifies from a fresh directory and is byte-reproducible with `MANIFEST.sha256`. Windows packages now bundle `glfw3.dll` and `stb_vorbis.txt`, isolate `APPDATA`/`LOCALAPPDATA` during `--verify`, and are structurally verified in the hosted Windows job; a packaged Windows run on a Windows OpenGL host and a fresh-machine replay remain. macOS is unsupported (ADR 0012). |
+| A11 | **Partly met** | The static-runtime Linux package verifies from a fresh directory and is byte-reproducible with `MANIFEST.sha256`. Windows packages bundle `glfw3.dll` and `stb_vorbis.txt`, isolate `APPDATA`/`LOCALAPPDATA` during `--verify`, and are structurally verified in the hosted Windows job (downloaded package artifact under `.agents/evidence/audit-followups-2026-12-24/`); a packaged Windows run on a Windows OpenGL host and a fresh-machine replay remain. macOS is unsupported (ADR 0012). |
 | A12 | Met | The forced-assertion death test logs file:line and aborts in hosted CI. |
 | A13 | **Not met** | Docs are updated; execution by someone other than the author is outstanding. |
 | A14 | Met for source and Linux package | MIT licence and notices remain; re-run the full-history secret scan before any tag. |
-| A15 | **Partly met** | F01–F12, F06b and F17's archive half are fixed with regression tests; hosted CI gates and both hosted OS jobs are green, pending the second complete run on the final candidate SHA. |
+| A15 | Met | F01–F12, F06b and F17's archive half are fixed with regression tests; the CI gates record head SHA/test counts and fail cleanly, and two complete hosted runs on final candidate `3cf71ba` (`51545516224`, `51549902221`) passed on Linux, Windows and Fedora. |
 
 ## Release Gate A candidate (P12–P13) — superseded, NOT PASSED
 
@@ -148,11 +153,16 @@ Gate B record (§12.2) with evidence in `.agents/evidence/p18-p19/`. Summary:
   Sanitize, Clang, Windows MSVC, Fedora 43, graphics, platformer, 3D slice,
   P23-P25 sandbox, DevUI, TSan, 3D sanitize and format; the two-hour soak and
   optional designated-GPU job remain opt-in). Runs `51420131792` (PR #19),
-  `51425109455` (PR #20) and `51431328720` (`main` push after #20) were green on
-  2026-12-23. A release candidate still needs two complete green runs on the
-  same final commit (start the second with `workflow_dispatch`). Each job
-  publishes configuration, head/checkout SHA and real test counts and fails on
-  missing reports, failed or skipped required tests and sanitizer logs
+  `51425109455` (PR #20), `51431328720` (`main` push after #20) and
+  `51542000411` (PR #25) were green on 2026-12-23/24, followed by two complete
+  green runs on candidate `3cf71ba`: `51545516224` (push) and `51549902221`
+  (`workflow_dispatch`), recorded in
+  [`.agents/evidence/audit-followups-2026-12-24/`](../.agents/evidence/audit-followups-2026-12-24/README.md).
+  The Windows job also builds a Release `Scene3D` package and verifies its
+  layout, manifest, notices and bundled `glfw3.dll`; a packaged Windows runtime
+  run and fresh-machine replay remain manual. Each job publishes configuration,
+  head/checkout SHA and real test counts and fails on missing reports, failed
+  or skipped required tests and sanitizer logs
   ([CI gates](development.md#ci-gates)).
 - **Hardware:** manually check resize/high DPI, minimize/restore, focus, Unicode
   and controller reconnect on target hardware. Record hardware, driver, context
