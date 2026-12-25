@@ -21,6 +21,9 @@
 namespace {
 using Engine::Scene::Camera;
 using Engine::Scene::Entity;
+using Engine::Scene::EntityRef;
+using Engine::Scene::Identity;
+using Engine::Scene::IdentityMap;
 using Engine::Scene::Scene;
 using Engine::Scene::SceneSerializer;
 using Engine::Scene::Sprite;
@@ -277,6 +280,84 @@ void TestSceneManagerTransition() {
     CHECK(manager.GetEntityCount() == 0);
     CHECK(assets.GetLiveAssetCount() == 0);
 }
+// ENG-P2-003: FindByIdentity is O(1) through a lazily rebuilt index, and the
+// index tracks every mutation that can change it. A stale hit here would be a
+// correctness bug, so each path below is checked against the old linear-scan
+// answer rather than against the index itself.
+void TestIdentityLookupTracksMutation() {
+    Scene scene;
+    const Entity a = scene.CreateEntity();
+    const Entity b = scene.CreateEntity();
+    scene.Add(a, Identity{"alpha"});
+    scene.Add(b, Identity{"beta"});
+
+    // Add path: both identities resolve, unknown id does not.
+    CHECK(scene.FindByIdentity("alpha") == a);
+    CHECK(scene.FindByIdentity("beta") == b);
+    CHECK(!scene.FindByIdentity("gamma").IsValid());
+    CHECK(!scene.FindByIdentity("bad id").IsValid());
+
+    // Replace an existing identity's id on the same entity.
+    scene.Add(a, Identity{"alpha2"});
+    CHECK(scene.FindByIdentity("alpha2") == a);
+    CHECK(!scene.FindByIdentity("alpha").IsValid());
+
+    // Direct identity removal invalidates the index too.
+    CHECK(scene.Remove<Identity>(b));
+    CHECK(!scene.FindByIdentity("beta").IsValid());
+    CHECK(scene.FindByIdentity("alpha2") == a);
+
+    // DestroyEntity keeps the index consistent. Remove<Identity> only strips
+    // the component, so b is still alive; a and b are both destroyed here.
+    CHECK(scene.DestroyEntity(a));
+    CHECK(scene.DestroyEntity(b));
+    CHECK(!scene.FindByIdentity("alpha2").IsValid());
+    CHECK(scene.GetEntityCount() == 0);
+
+    // RemapIdentities rebuilds from the new state.
+    {
+        Scene mapped;
+        const Entity x = mapped.CreateEntity();
+        const Entity y = mapped.CreateEntity();
+        mapped.Add(x, Identity{"one"});
+        mapped.Add(y, Identity{"two"});
+        CHECK(mapped.FindByIdentity("one") == x);
+        std::string error;
+        CHECK(mapped.RemapIdentities(IdentityMap{{"one", "ten"}, {"two", "twenty"}}, error));
+        CHECK(error.empty());
+        CHECK(mapped.FindByIdentity("ten") == x);
+        CHECK(mapped.FindByIdentity("twenty") == y);
+        CHECK(!mapped.FindByIdentity("one").IsValid());
+        CHECK(!mapped.FindByIdentity("two").IsValid());
+
+        // A rejected remap leaves the scene untouched and the index intact.
+        std::string bad;
+        CHECK(!mapped.RemapIdentities(IdentityMap{{"one", "nope"}}, bad));
+        CHECK(!bad.empty());
+        CHECK(mapped.FindByIdentity("ten") == x);
+        CHECK(mapped.FindByIdentity("twenty") == y);
+    }
+
+    // Clear drops every identity.
+    {
+        Scene cleared;
+        const Entity c = cleared.CreateEntity();
+        cleared.Add(c, Identity{"keep"});
+        CHECK(cleared.FindByIdentity("keep") == c);
+        cleared.Clear();
+        CHECK(!cleared.FindByIdentity("keep").IsValid());
+    }
+
+    // Resolve() follows the same index.
+    {
+        Scene resolved;
+        const Entity root = resolved.CreateEntity();
+        resolved.Add(root, Identity{"root"});
+        CHECK(resolved.Resolve(EntityRef{"root"}) == root);
+        CHECK(!resolved.Resolve(EntityRef{"missing"}).IsValid());
+    }
+}
+
 } // namespace
 
 ENGINE_TEST(scene, entity_lifetime_and_components) { TestEntityLifetimeAndComponents(); }
@@ -286,6 +367,7 @@ ENGINE_TEST(scene, serializer_version_rejection) { TestVersionRejection(); }
 ENGINE_TEST(scene, serializer_rejects_malformed_entity_arrays) {
     TestSerializerRejectsMalformedEntities();
 }
+ENGINE_TEST(scene, identity_lookup_tracks_mutation) { TestIdentityLookupTracksMutation(); }
 ENGINE_TEST(scene, manager_transition_has_no_leaks) { TestSceneManagerTransition(); }
 
 // ---------------------------------------------------------------------------
