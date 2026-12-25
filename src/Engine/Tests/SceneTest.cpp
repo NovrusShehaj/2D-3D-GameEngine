@@ -367,9 +367,7 @@ ENGINE_TEST(scene, serializer_version_rejection) { TestVersionRejection(); }
 ENGINE_TEST(scene, serializer_rejects_malformed_entity_arrays) {
     TestSerializerRejectsMalformedEntities();
 }
-ENGINE_TEST(scene, identity_lookup_tracks_mutation) {
-    TestIdentityLookupTracksMutation();
-}
+ENGINE_TEST(scene, identity_lookup_tracks_mutation) { TestIdentityLookupTracksMutation(); }
 ENGINE_TEST(scene, manager_transition_has_no_leaks) { TestSceneManagerTransition(); }
 
 // ---------------------------------------------------------------------------
