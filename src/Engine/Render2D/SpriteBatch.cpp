@@ -1,5 +1,5 @@
 // SpriteBatch.cpp
-// P08: CPU-side sprite commands, texture/layer sorting, and one dynamic draw
+// P08: CPU-side sprite commands in painter order, with one dynamic draw
 // call per contiguous texture/layer/blend group.
 #include "Engine/Render2D/SpriteBatch.hpp"
 
@@ -208,19 +208,13 @@ void SpriteBatch::End() {
     for (const SpriteDraw &command : m_Commands) {
         sorted.push_back(&command);
     }
-    std::stable_sort(
-        sorted.begin(), sorted.end(), [](const SpriteDraw *left, const SpriteDraw *right) {
-            if (left->layer != right->layer) {
-                return left->layer < right->layer;
-            }
-            if (left->blend != right->blend) {
-                return static_cast<int>(left->blend) < static_cast<int>(right->blend);
-            }
-            if (left->texture != right->texture) {
-                return std::less<const Render::Texture2D *>{}(left->texture, right->texture);
-            }
-            return left->order < right->order;
-        });
+    std::stable_sort(sorted.begin(), sorted.end(),
+                     [](const SpriteDraw *left, const SpriteDraw *right) {
+                         if (left->layer != right->layer) {
+                             return left->layer < right->layer;
+                         }
+                         return left->order < right->order;
+                     });
 
     std::vector<const SpriteDraw *> group;
     group.reserve(m_Capacity);
