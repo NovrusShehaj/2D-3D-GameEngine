@@ -58,6 +58,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "Engine/Core/SimulationHost.hpp"
 #include "Engine/Input/InputSystem.hpp"
 #include "Engine/Memory/Memory.hpp"
 #include "Engine/Platform/Window.hpp"
@@ -96,11 +97,11 @@ struct FrameTiming {
 
 class Application {
   public:
-    static constexpr float kMaxDeltaTime = 0.25f;
-    static constexpr double kTickTolerance = 1.0e-6;
-    static constexpr double kMinRate = 1.0;
-    static constexpr double kMaxRate = 10000.0;
-    static constexpr std::size_t kMaxCatchUpLimit = 1000;
+    static constexpr float kMaxDeltaTime = SimulationHost::kMaxDeltaTime;
+    static constexpr double kTickTolerance = SimulationHost::kTickTolerance;
+    static constexpr double kMinRate = SimulationHost::kMinRate;
+    static constexpr double kMaxRate = SimulationHost::kMaxRate;
+    static constexpr std::size_t kMaxCatchUpLimit = SimulationHost::kMaxCatchUpLimit;
 
     explicit Application(const Config &config);
     virtual ~Application();

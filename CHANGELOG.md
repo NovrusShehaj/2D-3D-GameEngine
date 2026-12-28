@@ -62,6 +62,12 @@ in this file claims that a release has been published.
   relative asset path that is not valid UTF-8 is now rejected instead of being
   decoded in the ANSI code page. Linux behavior is unchanged.
 
+### Headless simulation (ENG-P2-002)
+
+- Added the `GameEngine::Simulation` target and a desktop-free SDK build
+  with `ENGINE_BUILD_DESKTOP=OFF`. The desktop application uses the same
+  fixed-step scheduler, and action snapshots and latches can be used headlessly.
+
 ### Stabilization milestone (ENG-P0/P1, Gate A candidate)
 
 Implements Phase 0–1 of

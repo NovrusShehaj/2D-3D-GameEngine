@@ -1,13 +1,17 @@
 @PACKAGE_INIT@
 
-include(CMakeFindDependencyMacro)
+include("${CMAKE_CURRENT_LIST_DIR}/SimulationTargets.cmake")
+set(GameEngine_Simulation_FOUND TRUE)
 
-# PUBLIC dependencies of the Engine target; consumers must be able to resolve
-# them to use the installed package (REL-001).
-find_dependency(Threads)
-find_dependency(OpenGL)
-find_dependency(glfw3 3.3)
-
-include("${CMAKE_CURRENT_LIST_DIR}/EngineTargets.cmake")
+if(@ENGINE_BUILD_DESKTOP@ AND
+   (NOT GameEngine_FIND_COMPONENTS OR "Engine" IN_LIST GameEngine_FIND_COMPONENTS))
+    include(CMakeFindDependencyMacro)
+    # Static Engine consumers still need its private link dependencies.
+    find_dependency(Threads)
+    find_dependency(OpenGL)
+    find_dependency(glfw3 3.3)
+    include("${CMAKE_CURRENT_LIST_DIR}/EngineTargets.cmake")
+    set(GameEngine_Engine_FOUND TRUE)
+endif()
 
 check_required_components(GameEngine)

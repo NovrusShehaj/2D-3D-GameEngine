@@ -59,6 +59,23 @@ jobs:
           mkdir -p "$PWD/build/sanitizer-logs" "$PWD/build/evidence"
           echo "ASAN_OPTIONS=detect_leaks=1:log_path=$PWD/build/sanitizer-logs/asan" >> "$GITHUB_ENV"
           echo "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1:log_path=$PWD/build/sanitizer-logs/ubsan" >> "$GITHUB_ENV"
+      - name: Headless simulation SDK and installed consumer
+        if: matrix.mode == 'Debug'
+        shell: bash
+        run: |
+          cmake -S . -B build/headless -DENGINE_BUILD_DESKTOP=OFF \
+            -DCMAKE_BUILD_TYPE=Debug -DENGINE_WARNINGS_AS_ERRORS=ON \
+            -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=ON -DCMAKE_DISABLE_FIND_PACKAGE_glfw3=ON \
+            -DFETCHCONTENT_FULLY_DISCONNECTED=ON
+          cmake --build build/headless --parallel 2
+          ctest --test-dir build/headless --output-on-failure --no-tests=error
+          cmake --install build/headless --prefix "$PWD/build/headless-stage"
+          mv build/headless-stage build/headless-relocated
+          cmake -S tests/contracts/headless -B build/headless-consumer \
+            -DCMAKE_PREFIX_PATH="$PWD/build/headless-relocated" \
+            -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=ON -DCMAKE_DISABLE_FIND_PACKAGE_glfw3=ON
+          cmake --build build/headless-consumer --parallel 2
+          ctest --test-dir build/headless-consumer --output-on-failure --no-tests=error
       - name: Dependencies
         run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev
       - name: Configure
