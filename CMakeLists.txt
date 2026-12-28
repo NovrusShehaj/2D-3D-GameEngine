@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 # BUILD-001: CMake 3.21 is the documented minimum. Presets (CMakePresets.json)
 # and the relocated package-consumer validation require 3.19/3.21 features; the
 # old 3.15 floor is superseded (see docs/development.md).
-project(GameEngine VERSION 0.1.0 LANGUAGES C CXX)
+project(GameEngine VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,6 +17,7 @@ include(CMakePackageConfigHelpers)
 # ---------------------------------------------------------------------------
 # Options
 # ---------------------------------------------------------------------------
+option(ENGINE_BUILD_DESKTOP      "Build the full desktop engine"            ON)
 option(ENGINE_BUILD_TESTS        "Build the engine test suite"             ON)
 option(ENGINE_BUILD_SANDBOX      "Build the Sandbox sample application"    ON)
 option(ENGINE_BUILD_BENCHMARKS   "Build the FoundationBench benchmark"     OFF)
@@ -45,6 +46,115 @@ if(BUILD_SHARED_LIBS)
         "require a symbol export policy that does not exist yet. "
         "Re-configure with -DBUILD_SHARED_LIBS=OFF.")
 endif()
+
+function(engine_apply_warnings target)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow)
+        if(ENGINE_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE -Werror)
+        endif()
+    elseif(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+        if(ENGINE_WARNINGS_AS_ERRORS)
+            target_compile_options(${target} PRIVATE /WX)
+        endif()
+    endif()
+endfunction()
+
+function(engine_apply_sanitizers target)
+    if(ENGINE_ENABLE_TSAN)
+        target_compile_options(${target} PUBLIC -fsanitize=thread -fno-omit-frame-pointer)
+        target_link_options(${target} PUBLIC -fsanitize=thread)
+    endif()
+    if(ENGINE_ENABLE_SANITIZERS)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+            target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(${target} PUBLIC -fsanitize=address,undefined)
+        else()
+            message(FATAL_ERROR "ENGINE_ENABLE_SANITIZERS requires GCC or Clang")
+        endif()
+    endif()
+endfunction()
+
+# P13: deterministic replays. Fixed-step simulation code must not be contracted
+# into fused multiply-adds, which some targets (e.g. arm64) would otherwise use,
+# so a recording produces the same per-tick results across compilers/targets.
+function(engine_apply_determinism target)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -ffp-contract=off)
+    elseif(MSVC)
+        target_compile_options(${target} PRIVATE /fp:precise)
+    endif()
+endfunction()
+
+# ENG-P2-002: standalone fixed-step scheduling and action data. Configure it
+# before desktop dependency discovery so a simulation-only SDK builds offline.
+add_library(Simulation STATIC
+    src/Engine/Core/SimulationHost.cpp
+    src/Engine/Input/ActionFrame.cpp)
+add_library(GameEngine::Simulation ALIAS Simulation)
+target_compile_features(Simulation PUBLIC cxx_std_17)
+target_include_directories(Simulation PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+engine_apply_warnings(Simulation)
+engine_apply_sanitizers(Simulation)
+engine_apply_determinism(Simulation)
+
+if(ENGINE_BUILD_TESTS)
+    enable_testing()
+    add_executable(SimulationContractTests tests/contracts/headless/SimulationTests.cpp)
+    target_link_libraries(SimulationContractTests PRIVATE GameEngine::Simulation)
+    engine_apply_warnings(SimulationContractTests)
+    add_test(NAME simulation-headless COMMAND SimulationContractTests)
+    set_tests_properties(simulation-headless PROPERTIES LABELS "unit;contracts" TIMEOUT 30)
+endif()
+
+if(ENGINE_ENABLE_INSTALL)
+    install(TARGETS Simulation EXPORT SimulationTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+    install(EXPORT SimulationTargets
+        NAMESPACE GameEngine::
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
+
+    # P02: while in 0.x, a consumer built against 0.1 must not silently accept
+    # a future 0.2 package. Revisit this at 1.0.0.
+    write_basic_package_version_file(
+        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY SameMinorVersion)
+
+    configure_package_config_file(
+        cmake/GameEngineConfig.cmake.in
+        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfig.cmake
+        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
+
+    install(FILES
+        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfig.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
+
+    # P02/P07: keep the licence and attribution with the installed package.
+    install(FILES
+        ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
+        ${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY.md
+        ${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine)
+
+    if(NOT ENGINE_BUILD_DESKTOP)
+        install(FILES include/Engine/Core/SimulationHost.hpp
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/Engine/Core)
+        install(FILES include/Engine/Input/ActionFrame.hpp
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/Engine/Input)
+    endif()
+endif()
+
+if(NOT ENGINE_BUILD_DESKTOP)
+    return()
+endif()
+
+enable_language(C)
 
 if(ENGINE_STATIC_CXX_RUNTIME)
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang)$")
@@ -169,7 +279,7 @@ if(ENGINE_ENABLE_TSAN)
 endif()
 
 # ---------------------------------------------------------------------------
-# Helpers: warnings and sanitizers are opt-in and target-scoped (BUILD-001)
+# Compiler settings for desktop sources (BUILD-001)
 # ---------------------------------------------------------------------------
 if(MSVC)
     # Limit the CRT exception to sources using getenv or _wfopen on Windows.
@@ -199,36 +309,6 @@ if(WIN32)
     set_property(SOURCE src/Engine/Assets/AssetManager.cpp
         APPEND PROPERTY COMPILE_DEFINITIONS NOMINMAX)
 endif()
-
-function(engine_apply_warnings target)
-    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(${target} PRIVATE
-            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow)
-        if(ENGINE_WARNINGS_AS_ERRORS)
-            target_compile_options(${target} PRIVATE -Werror)
-        endif()
-    elseif(MSVC)
-        target_compile_options(${target} PRIVATE /W4)
-        if(ENGINE_WARNINGS_AS_ERRORS)
-            target_compile_options(${target} PRIVATE /WX)
-        endif()
-    endif()
-endfunction()
-
-function(engine_apply_sanitizers target)
-    if(ENGINE_ENABLE_TSAN)
-        target_compile_options(${target} PUBLIC -fsanitize=thread -fno-omit-frame-pointer)
-        target_link_options(${target} PUBLIC -fsanitize=thread)
-    endif()
-    if(ENGINE_ENABLE_SANITIZERS)
-        if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-            target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
-            target_link_options(${target} PUBLIC -fsanitize=address,undefined)
-        else()
-            message(FATAL_ERROR "ENGINE_ENABLE_SANITIZERS requires GCC or Clang")
-        endif()
-    endif()
-endfunction()
 
 # ---------------------------------------------------------------------------
 # Engine library (static)
@@ -325,6 +405,7 @@ target_include_directories(Engine
 # headers expose only engine-owned types; static-link consumers still receive
 # the link-only dependencies through the package configuration.
 target_link_libraries(Engine
+    PUBLIC GameEngine::Simulation
     PRIVATE Jolt glfw OpenGL::GL Threads::Threads ${CMAKE_DL_LIBS}
 )
 
@@ -334,16 +415,6 @@ target_include_directories(Engine SYSTEM BEFORE PRIVATE ${ENGINE_JOLT_COMPAT_INC
 engine_apply_warnings(Engine)
 engine_apply_sanitizers(Engine)
 
-# P13: deterministic replays. Fixed-step simulation code must not be contracted
-# into fused multiply-adds, which some targets (e.g. arm64) would otherwise use,
-# so a recording produces the same per-tick results across compilers/targets.
-function(engine_apply_determinism target)
-    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-        target_compile_options(${target} PRIVATE -ffp-contract=off)
-    elseif(MSVC)
-        target_compile_options(${target} PRIVATE /fp:precise)
-    endif()
-endfunction()
 engine_apply_determinism(Engine)
 
 # P19: optional developer tools. Links the engine and ImGui; the engine never
@@ -362,8 +433,6 @@ endif()
 # the runtime library; failures must surface as nonzero process exit codes)
 # ---------------------------------------------------------------------------
 if(ENGINE_BUILD_TESTS)
-    enable_testing()
-
     add_executable(EngineTests
         src/Engine/Tests/TestMain.cpp
         src/Engine/Tests/AssetTest.cpp
@@ -843,30 +912,6 @@ if(ENGINE_ENABLE_INSTALL)
         FILE EngineTargets.cmake
         NAMESPACE GameEngine::
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
-
-    # P02: while in 0.x, a consumer built against 0.1 must not silently accept
-    # a future 0.2 package. Revisit this at 1.0.0.
-    write_basic_package_version_file(
-        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
-        VERSION ${PROJECT_VERSION}
-        COMPATIBILITY SameMinorVersion)
-
-    configure_package_config_file(
-        cmake/GameEngineConfig.cmake.in
-        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfig.cmake
-        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
-
-    install(FILES
-        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfig.cmake
-        ${CMAKE_CURRENT_BINARY_DIR}/GameEngineConfigVersion.cmake
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GameEngine)
-
-    # P02/P07: keep the licence and attribution with the installed package.
-    install(FILES
-        ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
-        ${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY.md
-        ${CMAKE_CURRENT_SOURCE_DIR}/CHANGELOG.md
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/GameEngine)
 
     install(FILES
         ${CMAKE_CURRENT_SOURCE_DIR}/third_party/glad/LICENSE

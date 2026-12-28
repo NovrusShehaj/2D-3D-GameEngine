@@ -96,6 +96,29 @@ are in [THIRD_PARTY.md](../THIRD_PARTY.md); the secret-scan result is in
 [security-scan.md](security-scan.md); version and tag rules are in
 [release.md](release.md).
 
+## Headless simulation SDK
+
+`GameEngine::Simulation` provides the fixed-step scheduler used by
+`Application`, plus `ActionFrame` and `ActionLatch` for input supplied by the
+host. It requires only a C++17 toolchain. Configure a simulation-only build
+with no desktop library discovery or third-party downloads:
+
+```sh
+cmake -S . -B build/headless -DENGINE_BUILD_DESKTOP=OFF
+cmake --build build/headless
+ctest --test-dir build/headless --output-on-failure --no-tests=error
+cmake --install build/headless --prefix "$PWD/build/headless-sdk"
+```
+
+An installed consumer can use `find_package(GameEngine 0.1 REQUIRED COMPONENTS
+Simulation)` and link `GameEngine::Simulation` from either SDK. See
+[`tests/contracts/headless`](../tests/contracts/headless) for a consumer that runs
+10,000 ticks at three frame cadences. The caller provides elapsed seconds to
+`SimulationHost::BeginFrame`, consumes scheduled ticks with `ConsumeStep`,
+and owns simulation state and output. The simulation-only build includes
+only this SDK and its contract test when tests are enabled. The default build
+still provides the full `GameEngine::Engine` target.
+
 ## Architecture
 
 Engine owns one main-thread Application, its Window, InputSystem and Memory service. Copy/move ownership is forbidden. Callbacks detach before input/window destruction; the platform window's user pointer belongs to Window. Standalone InputSystem borrows a live Window and owns its callbacks exclusively. A second InputSystem or Application is rejected. Methods are not synchronized; calling from another thread violates the contract.

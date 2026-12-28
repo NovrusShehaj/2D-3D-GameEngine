@@ -32,6 +32,7 @@ introductions see the [2D tutorial](tutorial-platformer.md) and the
 | Header | Purpose |
 | --- | --- |
 | `Core/Application.hpp` | Owns the window, input, and memory service; runs `Initialize` → frame loop → `Shutdown`. Hooks per frame: `ProcessInput(dt)` (after input polling, before fixed steps), `FixedUpdate(fixedDt)` (60 Hz accumulator), `Update(dt)`, `Render()`; `OnWindowEvent()` for resize/focus/close. |
+| `Core/SimulationHost.hpp`, `Input/ActionFrame.hpp` | Standalone fixed-step scheduling and action snapshots for callers without a window. Link `GameEngine::Simulation`. |
 | `Core/Log.hpp` | Level-filtered logging with a pluggable sink; `ENGINE_ASSERT` (debug) and `ENGINE_VERIFY` (always) abort with file/line and a stack trace where supported. |
 | `Platform/Window.hpp` | Engine-owned window and GL context; event queue; content scale. |
 | `Memory/*.hpp` | Linear (per-frame scratch arena, reset every frame) and pool allocators behind the `Memory` service. |

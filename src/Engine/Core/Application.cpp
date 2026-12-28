@@ -113,8 +113,7 @@ void Application::FrameLoop() {
     // TIME-001/P04: baseline immediately before the loop; no init/test time in
     // the first delta. The accumulator persists across frames.
     constexpr double kIdleWaitSeconds = 0.1;
-    const double fixedDelta = 1.0 / m_Config.fixedUpdateRate;
-    double accumulator = 0.0;
+    SimulationHost simulation(m_Config.fixedUpdateRate);
     m_LastFrameTime = m_Window.GetTime();
     // ENG-P1-008: false right after an idle wait, so the edges the wait
     // delivered are not cleared before the next active frame consumes them.
@@ -188,45 +187,20 @@ void Application::FrameLoop() {
             break;
         }
 
-        // P04: fixed-step accumulator. Drop time beyond the catch-up budget
-        // rather than allowing a spiral, then run at most that many steps.
-        accumulator += static_cast<double>(deltaTime);
-        const double maxAccumulated = fixedDelta * static_cast<double>(m_Config.maxCatchUpSteps);
-        if (accumulator > maxAccumulated) {
-            const double dropped = accumulator - maxAccumulated;
-            m_Timing.droppedSeconds += dropped;
-            m_Timing.droppedSteps +=
-                static_cast<std::uint64_t>(std::floor(dropped / fixedDelta + kTickTolerance));
-            accumulator = maxAccumulated;
-        }
-        // ENG-P1-008 (F12): one floor per frame instead of repeated subtraction,
-        // so 3 * (1/60) never rounds down to 2 steps.
-        std::size_t due =
-            static_cast<std::size_t>(std::floor(accumulator / fixedDelta + kTickTolerance));
-        if (due > m_Config.maxCatchUpSteps) {
-            due = m_Config.maxCatchUpSteps;
-        }
-        std::size_t ran = 0;
-        while (ran < due && !m_ShouldStop) {
+        const auto dropped = simulation.BeginFrame(deltaTime, m_Config.maxCatchUpSteps);
+        m_Timing.droppedSeconds += dropped.seconds;
+        m_Timing.droppedSteps += dropped.steps;
+        while (!m_ShouldStop && simulation.ConsumeStep()) {
             {
                 ENGINE_PROFILE_SCOPE("FixedUpdate");
-                FixedUpdate(static_cast<float>(fixedDelta));
+                FixedUpdate(simulation.GetFixedDeltaTime());
             }
-            ++ran;
             ++m_Timing.fixedSteps;
-        }
-        accumulator -= static_cast<double>(ran) * fixedDelta;
-        if (accumulator < 0.0) {
-            accumulator = 0.0; // within the tolerated remainder of a boundary
         }
         if (m_ShouldStop) {
             break;
         }
-
-        m_InterpolationAlpha = static_cast<float>(accumulator / fixedDelta);
-        if (!(m_InterpolationAlpha >= 0.0f && m_InterpolationAlpha < 1.0f)) {
-            m_InterpolationAlpha = 0.0f;
-        }
+        m_InterpolationAlpha = simulation.GetInterpolationAlpha();
 
         {
             ENGINE_PROFILE_SCOPE("Update");
