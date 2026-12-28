@@ -1,7 +1,8 @@
 // SpriteBatch.hpp
 //
-// P08: sortable textured sprite batch. Commands are grouped by layer, blend
-// mode, and texture; one draw call is issued per contiguous group.
+// P08: sortable textured sprite batch. Commands are drawn by layer, then order,
+// then submission order. Adjacent commands sharing layer, blend mode, and
+// texture use the same draw call.
 #pragma once
 
 #include "Engine/Math/Rect.hpp"

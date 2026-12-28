@@ -11,6 +11,9 @@ in this file claims that a release has been published.
 
 ## [Unreleased]
 
+- Scene identity lookups honor in-place component edits. Identity lookup and
+  child detachment during entity destruction require no allocations.
+
 ### Audit follow-up (2026-12-24)
 
 - Packaging: Windows packages parse PE imports, bundle non-system DLLs such as
@@ -34,6 +37,9 @@ in this file claims that a release has been published.
   Versions 1 and 2 remain readable; v3 is written only when identity data is
   present and requires an ID on every entity. Migration fixtures cover save
   v1, scene v1/v2/v3 and input bindings v1.
+
+- Sprite batches preserve layer, order, and submission order across textures
+  and blend modes, so overlapping transparent sprites composite predictably.
 
 ### Windows build and tests (P01-T01)
 

@@ -280,10 +280,6 @@ void TestSceneManagerTransition() {
     CHECK(manager.GetEntityCount() == 0);
     CHECK(assets.GetLiveAssetCount() == 0);
 }
-// ENG-P2-003: FindByIdentity is O(1) through a lazily rebuilt index, and the
-// index tracks every mutation that can change it. A stale hit here would be a
-// correctness bug, so each path below is checked against the old linear-scan
-// answer rather than against the index itself.
 void TestIdentityLookupTracksMutation() {
     Scene scene;
     const Entity a = scene.CreateEntity();
@@ -297,24 +293,38 @@ void TestIdentityLookupTracksMutation() {
     CHECK(!scene.FindByIdentity("gamma").IsValid());
     CHECK(!scene.FindByIdentity("bad id").IsValid());
 
+    // The borrow predates the lookup and can be reused after it.
+    auto &borrow = scene.Add(a, Identity{"borrowed"});
+    CHECK(scene.FindByIdentity("borrowed") == a);
+    borrow.id = "edited";
+    CHECK(!scene.FindByIdentity("borrowed").IsValid());
+    CHECK(scene.Resolve(EntityRef{"edited"}) == a);
+
+    auto *identity = scene.Get<Identity>(a);
+    REQUIRE(identity != nullptr);
+    CHECK(scene.FindByIdentity("edited") == a);
+    identity->id = "edited-again";
+    CHECK(!scene.FindByIdentity("edited").IsValid());
+    CHECK(scene.FindByIdentity("edited-again") == a);
+
     // Replace an existing identity's id on the same entity.
     scene.Add(a, Identity{"alpha2"});
     CHECK(scene.FindByIdentity("alpha2") == a);
     CHECK(!scene.FindByIdentity("alpha").IsValid());
 
-    // Direct identity removal invalidates the index too.
+    // Direct identity removal drops the ID.
     CHECK(scene.Remove<Identity>(b));
     CHECK(!scene.FindByIdentity("beta").IsValid());
     CHECK(scene.FindByIdentity("alpha2") == a);
 
-    // DestroyEntity keeps the index consistent. Remove<Identity> only strips
+    // DestroyEntity removes the identity. Remove<Identity> only strips
     // the component, so b is still alive; a and b are both destroyed here.
     CHECK(scene.DestroyEntity(a));
     CHECK(scene.DestroyEntity(b));
     CHECK(!scene.FindByIdentity("alpha2").IsValid());
     CHECK(scene.GetEntityCount() == 0);
 
-    // RemapIdentities rebuilds from the new state.
+    // RemapIdentities publishes the new IDs.
     {
         Scene mapped;
         const Entity x = mapped.CreateEntity();
@@ -330,7 +340,7 @@ void TestIdentityLookupTracksMutation() {
         CHECK(!mapped.FindByIdentity("one").IsValid());
         CHECK(!mapped.FindByIdentity("two").IsValid());
 
-        // A rejected remap leaves the scene untouched and the index intact.
+        // A rejected remap leaves the scene untouched.
         std::string bad;
         CHECK(!mapped.RemapIdentities(IdentityMap{{"one", "nope"}}, bad));
         CHECK(!bad.empty());
@@ -348,7 +358,7 @@ void TestIdentityLookupTracksMutation() {
         CHECK(!cleared.FindByIdentity("keep").IsValid());
     }
 
-    // Resolve() follows the same index.
+    // Resolve() follows the same IDs.
     {
         Scene resolved;
         const Entity root = resolved.CreateEntity();
@@ -788,4 +798,29 @@ ENGINE_TEST(scene, event_handlers_keep_identity_and_survive_mutation) {
     CHECK(!clearing.Publish(1));
     REQUIRE_THROWS_AS(clearing.Subscribe<int>(std::function<void(const int &)>{}),
                       std::invalid_argument);
+}
+
+ENGINE_TEST(scene, identity_lookup_and_parent_destruction_do_not_allocate) {
+    Scene scene;
+    const Entity parent = scene.CreateEntity();
+    const Entity child = scene.CreateEntity();
+    const Entity grandchild = scene.CreateEntity();
+    const std::string id = "persistent-id-longer-than-the-small-string-buffer";
+    scene.Add(parent, Identity{id});
+    REQUIRE(scene.SetParent(child, parent));
+    REQUIRE(scene.SetParent(grandchild, child));
+
+    Probe::failAfter = 0;
+    const Entity resolved = scene.FindByIdentity(id);
+    const bool destroyed = scene.DestroyEntity(parent);
+    const bool allocationAttempted = Probe::failAfter.exchange(-1) != 0;
+
+    CHECK(!allocationAttempted);
+    CHECK(resolved == parent);
+    CHECK(destroyed);
+    CHECK(!scene.IsAlive(parent));
+    CHECK(scene.IsAlive(child) && scene.IsAlive(grandchild));
+    CHECK(!scene.FindByIdentity(id).IsValid());
+    CHECK(scene.Get<Engine::Scene::Hierarchy>(child)->parent == Entity{});
+    CHECK(scene.Get<Engine::Scene::Hierarchy>(grandchild)->parent == child);
 }

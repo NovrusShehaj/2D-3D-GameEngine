@@ -56,7 +56,7 @@ Typical loop: `ProcessInput` → `latch.Push(actions.Update(GetInputSystem()))`;
 | --- | --- |
 | `Render/RenderDevice.hpp` and RAII `Shader`, `VertexBuffer`, `IndexBuffer`, `Texture2D`, `Framebuffer` | OpenGL 3.3 device, state, draw submission, counters, `GetLiveResourceCount()` for leak checks. |
 | `Render2D/Camera2D.hpp` | Virtual resolution with aspect-preserving, optionally integer, scaling (letterboxing). Position is the view centre. |
-| `Render2D/SpriteBatch.hpp`, `TextureAtlas.hpp` | Sorted, batched sprites (layer, blend, texture). Nearest-filtered textures get a 1/64-texel UV inset so atlas neighbours never bleed. |
+| `Render2D/SpriteBatch.hpp`, `TextureAtlas.hpp` | Painter-ordered sprites with adjacent compatible draws batched together. Nearest-filtered textures get a 1/64-texel UV inset so atlas neighbours never bleed. |
 | `Render2D/Tilemap.hpp`, `TiledMap.hpp` | Chunked static tilemaps; Tiled JSON import (orthogonal, embedded tileset, tile and object layers). |
 | `Render2D/TextRenderer.hpp`, `DebugDraw.hpp` | Built-in 8x8 bitmap font; lines, rectangles, and text for debugging and simple UI. |
 | `Render2D/ParticleEmitter.hpp` | Fixed-capacity, seeded (deterministic) CPU particles drawn through `SpriteBatch`. |
