@@ -192,8 +192,10 @@ double release, missing files, JSON, and shutdown.
 ## 2D rendering
 
 `Render2D::SpriteBatch` accumulates `SpriteDraw` commands and sorts them by
-sorting layer, blend mode, and texture. It issues one indexed draw per
-contiguous group; `GetLastDrawCallCount()` is the batching regression signal.
+ascending layer and order, with submission order breaking ties. It issues one
+indexed draw per contiguous group with the same layer, blend mode, and texture.
+Alternating textures or blend modes can therefore increase draw calls.
+`GetLastDrawCallCount()` is the batching regression signal.
 Sprites carry source/destination rectangles, tint, rotation, origin, flips, and
 alpha/additive blend. `TextureAtlas` names source rectangles in a shared
 texture.

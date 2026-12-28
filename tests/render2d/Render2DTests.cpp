@@ -211,27 +211,65 @@ void TestSpriteBatch(Engine::Render::RenderDevice &device) {
 }
 
 void TestSpriteSorting(Engine::Render::RenderDevice &device) {
-    Engine::Render::Texture2D first;
-    Engine::Render::Texture2D second;
-    const unsigned char white[] = {255, 255, 255, 255};
-    Engine::Render::TextureDesc desc;
-    desc.width = 1;
-    desc.height = 1;
-    desc.pixels = white;
-    REQUIRE_FRAME(first.Create(desc), "first sorting texture");
-    REQUIRE_FRAME(second.Create(desc), "second sorting texture");
+    using Engine::Render::Color;
+    Engine::Render::Framebuffer framebuffer;
+    REQUIRE_FRAME(framebuffer.Create(64, 64), "sorting framebuffer");
     Engine::Render2D::SpriteBatch batch;
     REQUIRE_FRAME(batch.Create(device, 16), "sorting batch");
     Engine::Render2D::Camera2D camera;
     camera.SetVirtualResolution(64.0f, 64.0f);
     camera.SetWindowSize(64, 64);
-    batch.Begin(camera);
-    batch.Draw(first, Rect(0, 0, 1, 1), Rect(0, 0, 8, 8));
-    batch.Draw(second, Rect(0, 0, 1, 1), Rect(8, 0, 8, 8));
-    batch.Draw(first, Rect(0, 0, 1, 1), Rect(16, 0, 8, 8));
-    batch.End();
-    CHECK_2D(batch.GetLastDrawCallCount() == 2);
-    CHECK_2D(batch.GetLastSpriteCount() == 3);
+    const unsigned char red[] = {255, 0, 0, 128};
+    const unsigned char blue[] = {0, 0, 255, 128};
+    const Rect source(0, 0, 1, 1);
+    const Rect overlap(0, 0, 64, 64);
+    const Color white(1.0f, 1.0f, 1.0f, 1.0f);
+
+    for (bool reverse : {false, true}) {
+        Engine::Render::Texture2D textures[2];
+        auto &foreground = textures[reverse ? 1 : 0];
+        auto &background = textures[reverse ? 0 : 1];
+        Engine::Render::TextureDesc desc;
+        desc.width = 1;
+        desc.height = 1;
+        desc.pixels = red;
+        REQUIRE_FRAME(foreground.Create(desc), "foreground sorting texture");
+        desc.pixels = blue;
+        REQUIRE_FRAME(background.Create(desc), "background sorting texture");
+
+        // The same two colors must compose identically in either texture layout.
+        // Check explicit order, submission order for ties, and layer precedence.
+        for (int mode = 0; mode < 3; ++mode) {
+            framebuffer.Bind();
+            device.Clear(Color(0.0f, 0.0f, 0.0f, 1.0f));
+            batch.Begin(camera);
+            if (mode == 1) {
+                batch.Draw(background, source, overlap);
+                batch.Draw(foreground, source, overlap);
+            } else {
+                batch.Draw(foreground, source, overlap, white, 0.0f, {}, false, false,
+                           mode == 2 ? 1 : 0, 1);
+                batch.Draw(background, source, overlap, white, 0.0f, {}, false, false, 0,
+                           mode == 2 ? 10 : 0);
+            }
+            batch.End();
+            framebuffer.Unbind();
+            std::vector<unsigned char> pixels;
+            REQUIRE_FRAME(framebuffer.ReadPixels(pixels), "sorting pixel readback");
+            REQUIRE_FRAME(pixels.size() == 64u * 64u * 4u, "sorting pixel count");
+            const Pixel pixel = PixelAt(pixels, 64, 32, 32);
+            CHECK_2D(Near(pixel.r, 0.5f) && Near(pixel.g, 0.0f) && Near(pixel.b, 0.25f));
+        }
+
+        batch.Begin(camera);
+        batch.Draw(foreground, source, overlap);
+        batch.Draw(background, source, overlap);
+        batch.Draw(background, source, overlap);
+        batch.Draw(foreground, source, overlap);
+        batch.End();
+        CHECK_2D(batch.GetLastDrawCallCount() == 3);
+        CHECK_2D(batch.GetLastSpriteCount() == 4);
+    }
 }
 
 void TestTextAndDebug(Engine::Render::RenderDevice &device) {
