@@ -11,6 +11,9 @@ in this file claims that a release has been published.
 
 ## [Unreleased]
 
+- Scene identity lookups honor in-place component edits. Identity lookup and
+  child detachment during entity destruction require no allocations.
+
 ### Audit follow-up (2026-12-24)
 
 - Packaging: Windows packages parse PE imports, bundle non-system DLLs such as

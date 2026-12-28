@@ -237,7 +237,9 @@ Version 1 is the 2D format, version 2 adds `Transform3D` and index-based
 data is present: every entity then has an `Identity`, and `Hierarchy` parents
 and `EntityRef` targets are stored by persistent ID instead of array index.
 Persistent IDs (`Scene/Identity.hpp`) are 1–128 bytes of `[A-Za-z0-9_.:-]`;
-`FindByIdentity`/`Resolve` look them up and `RemapIdentities` applies template
+`FindByIdentity`/`Resolve` scan the live identity components without allocating
+so edits through mutable component references are immediately visible.
+`RemapIdentities` applies template
 ID mappings transactionally. Versions 1–3 are readable; newer versions fail
 with a clear error and are never silently downgraded. Fixtures are
 `tests/assets/scene-v1.json` and `tests/contracts/migrations/scene-v{1,2,3}.json`;
