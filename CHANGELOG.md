@@ -38,6 +38,9 @@ in this file claims that a release has been published.
   present and requires an ID on every entity. Migration fixtures cover save
   v1, scene v1/v2/v3 and input bindings v1.
 
+- Sprite batches preserve layer, order, and submission order across textures
+  and blend modes, so overlapping transparent sprites composite predictably.
+
 ### Windows build and tests (P01-T01)
 
 - The MSVC Debug and Release builds compile with `/W4 /WX`, and the unit suite
