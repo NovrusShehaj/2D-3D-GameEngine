@@ -144,6 +144,40 @@ Gate B record (§12.2) with evidence in `.agents/evidence/p18-p19/`. Summary:
   recording comes from a scripted autopilot; frame time on integrated GPUs is
   above 16.6 ms at high resolutions.
 
+## SDK relocation qualification update (2026-12-31)
+
+Main `bb8aeafc79a6afe29d9000d993588743d8a6a38b` (#30) adds the desktop-free
+Simulation SDK. [Foundation run 52358352945](https://github.com/NovrusShehaj/2D-3D-GameEngine/actions/runs/52358352945)
+succeeded on that exact commit for Linux/Clang/TSan/MSVC, graphics/software-Mesa,
+Fedora and the slice workflows. Optional two-hour soak and designated graphics
+were skipped, not passed. This does not close hardware/manual release gates.
+
+A follow-up caught a concrete installed-package defect: an unqualified
+`find_package(GameEngine 0.1 REQUIRED)` succeeded on a simulation-only install
+without a `GameEngine::Engine` target. It now fails at configure with the
+correct component/install guidance. The new relocation contract requires
+the source and installed binaries/headers to stay at their intended relocated
+paths, tests a Simulation consumer in both SDK variants with desktop dependency
+discovery disabled, and tests default and explicit Engine rejection from
+a simulation-only SDK. A full desktop SDK consumer exercises linked subsystems.
+
+Local evidence: macOS 27.2.1 arm64 / Apple Clang 21 / CMake 4.4.3,
+**headless only**: native Debug, Release and ASan+UBSan configurations each
+passed the source simulation and independently generated, installed/relocated
+consumer (six CTest passes total). Both invalid desktop requests were rejected
+at configure in every profile (six negative controls); regenerated original
+main config reproduced the unqualified false-success. The desktop engine on
+macOS remains unsupported. Hosted native Windows/Ubuntu full-SDK verification
+on the new PR is pending, not implied by these headless-only tests.
+
+The closed #23/#24 branch intent was checked against the current code
+([integration record](integration.md)); no stale branch is merged. Gate A/B/C
+remain **NOT PASSED**: true clean-machine packaged Windows gameplay/replay,
+manual resize/DPI/focus/fullscreen and physical controller/audio/GPU/pacing,
+reference frame-time/VRAM measurements, independent tutorials, and the
+Gate C workload/owner/release approvals still need evidence. No installation
+or release is authorized by a successful SDK consumer contract.
+
 ## Unresolved release gates
 
 - **Licence:** selected as MIT (see [LICENSE](../LICENSE)). Keep `LICENSE`,
