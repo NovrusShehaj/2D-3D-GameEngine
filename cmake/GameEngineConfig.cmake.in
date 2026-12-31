@@ -1,5 +1,17 @@
 @PACKAGE_INIT@
 
+# The unqualified package has always meant the desktop Engine. A
+# simulation-only SDK must not report success and then leave downstream
+# consumers with a missing GameEngine::Engine target at generation time.
+if(NOT @ENGINE_BUILD_DESKTOP@ AND
+   (NOT GameEngine_FIND_COMPONENTS OR
+    ("Engine" IN_LIST GameEngine_FIND_COMPONENTS AND GameEngine_FIND_REQUIRED_Engine)))
+    set(GameEngine_FOUND FALSE)
+    set(GameEngine_NOT_FOUND_MESSAGE
+        "Simulation-only SDK: request COMPONENTS Simulation or install the desktop Engine SDK.")
+    return()
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/SimulationTargets.cmake")
 set(GameEngine_Simulation_FOUND TRUE)
 

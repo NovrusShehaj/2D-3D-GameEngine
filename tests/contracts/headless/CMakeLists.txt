@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 3.21)
 project(HeadlessSimulationConsumer LANGUAGES CXX)
 
 find_package(GameEngine 0.1 REQUIRED COMPONENTS Simulation)
+if(TARGET GameEngine::Engine OR TARGET OpenGL::GL OR TARGET glfw)
+    message(FATAL_ERROR "Simulation component loaded a desktop dependency")
+endif()
+if(SDK_TEST_IMPORT_CHECK)
+    include("${SDK_TEST_IMPORT_CHECK}")
+    require_sdk_target(GameEngine::Simulation)
+endif()
 add_executable(HeadlessSimulationConsumer SimulationTests.cpp)
 target_link_libraries(HeadlessSimulationConsumer PRIVATE GameEngine::Simulation)
 

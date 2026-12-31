@@ -69,13 +69,8 @@ jobs:
             -DFETCHCONTENT_FULLY_DISCONNECTED=ON
           cmake --build build/headless --parallel 2
           ctest --test-dir build/headless --output-on-failure --no-tests=error
-          cmake --install build/headless --prefix "$PWD/build/headless-stage"
-          mv build/headless-stage build/headless-relocated
-          cmake -S tests/contracts/headless -B build/headless-consumer \
-            -DCMAKE_PREFIX_PATH="$PWD/build/headless-relocated" \
-            -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=ON -DCMAKE_DISABLE_FIND_PACKAGE_glfw3=ON
-          cmake --build build/headless-consumer --parallel 2
-          ctest --test-dir build/headless-consumer --output-on-failure --no-tests=error
+          python3 scripts/check_sdk_relocation.py --build-dir build/headless \
+            --work "$RUNNER_TEMP/sdk-headless" --config Debug
       - name: Dependencies
         run: sudo apt-get update && sudo apt-get install -y libglfw3-dev libgl1-mesa-dev
       - name: Configure
@@ -112,12 +107,9 @@ jobs:
           done
           "build/release/Physics2DBench" > build/evidence/physics2d-benchmark.csv
           "build/release/Physics3DTests" --benchmark > build/evidence/physics3d-benchmark.csv
-          cmake --install build/release --prefix "$PWD/build/stage"
-          mv build/stage build/relocated
-          cmake -DINSTALL_PREFIX="$PWD/build/relocated" -P cmake/CheckInstalledHeaders.cmake
-          cmake -S tests/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$PWD/build/relocated"
-          cmake --build build/consumer --parallel 2
-          "build/consumer/consumer"
+          python3 scripts/check_sdk_relocation.py --build-dir build/release \
+            --work "$RUNNER_TEMP/sdk-desktop" --config Release --desktop
+          cmake -DINSTALL_PREFIX="$RUNNER_TEMP/sdk-desktop/relocated SDK" -P cmake/CheckInstalledHeaders.cmake
           python3 scripts/source_archive.py
           mkdir -p build/source-check
           tar -xzf build/GameEngine-0.1.0-source.tar.gz -C build/source-check
@@ -143,6 +135,8 @@ jobs:
             build/evidence/*
             build/sanitizer-logs/*
             build/${{ matrix.preset }}/CMakeFiles/CMakeConfigureLog.yaml
+            ${{ runner.temp }}/sdk-headless/*.xml
+            ${{ runner.temp }}/sdk-desktop/*.xml
           if-no-files-found: ignore
           retention-days: 14
 
@@ -207,6 +201,18 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Headless installed SDK without desktop dependencies
+        shell: pwsh
+        run: |
+          cmake -S . -B build/windows-headless -A x64 `
+            -DENGINE_BUILD_DESKTOP=OFF -DENGINE_WARNINGS_AS_ERRORS=ON `
+            -DCMAKE_DISABLE_FIND_PACKAGE_OpenGL=ON -DCMAKE_DISABLE_FIND_PACKAGE_glfw3=ON `
+            -DFETCHCONTENT_FULLY_DISCONNECTED=ON
+          cmake --build build/windows-headless --config Release --parallel 2
+          ctest --test-dir build/windows-headless -C Release --output-on-failure --no-tests=error
+          python scripts/check_sdk_relocation.py --build-dir build/windows-headless `
+            --work "$env:RUNNER_TEMP/sdk-headless" --config Release `
+            --generator "Visual Studio 17 2022" --architecture x64
       - name: Dependencies
         shell: pwsh
         run: |
@@ -225,6 +231,15 @@ jobs:
           New-Item -ItemType Directory -Force build/evidence | Out-Null
           ctest --test-dir build/windows -C Debug -L unit --output-on-failure --no-tests=error `
             --repeat until-fail:2 --output-junit "$PWD/build/evidence/windows-debug.xml"
+      - name: Relocated desktop SDK and dependency-free Simulation consumer
+        shell: pwsh
+        run: |
+          python scripts/check_sdk_relocation.py --build-dir build/windows `
+            --work "$env:RUNNER_TEMP/sdk-desktop" --config Debug --desktop `
+            --generator "Visual Studio 17 2022" --architecture x64 `
+            --desktop-cmake-arg="-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            --desktop-cmake-arg=-DVCPKG_TARGET_TRIPLET=x64-windows
+          cmake -DINSTALL_PREFIX="$env:RUNNER_TEMP/sdk-desktop/relocated SDK" -P cmake/CheckInstalledHeaders.cmake
       - name: Package (Release) and verify package structure
         shell: pwsh
         run: |
@@ -246,6 +261,8 @@ jobs:
             build/evidence/*
             build/windows-package/*.zip
             build/windows-package/*.sha256
+            ${{ runner.temp }}/sdk-headless/*.xml
+            ${{ runner.temp }}/sdk-desktop/*.xml
           if-no-files-found: ignore
           retention-days: 14
 
