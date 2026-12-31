@@ -13,6 +13,12 @@ in this file claims that a release has been published.
 
 - Scene identity lookups honor in-place component edits. Identity lookup and
   child detachment during entity destruction require no allocations.
+- Gate A A10 tooling: `Platformer2D --perf-report FILE` writes one JSON record
+  of the playthrough (interval p50/p95/p99 and max, requested and actual
+  framebuffer size, effective vsync and frame-limiter state, GL renderer, and
+  OS/kernel/CPU inventory), and `scripts/frame_time_report.py` runs the capture
+  repeatedly and summarises it. A10 itself remains open until it is measured on
+  the owner-named reference machine.
 
 ### Audit follow-up (2026-12-24)
 

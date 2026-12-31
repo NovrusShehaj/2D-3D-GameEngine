@@ -643,6 +643,19 @@ if(ENGINE_BUILD_TESTS)
         set_tests_properties(platformer-replay-graphics PROPERTIES
             LABELS "graphics;platformer" TIMEOUT 600 SKIP_RETURN_CODE 77)
 
+        # The --perf-report JSON writer is otherwise only exercised by the CI
+        # frame-time step, which never reads the file it produced. This validates
+        # the schema and the A10 contract on a real report, and runs the
+        # validator's own negative controls.
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME frame-report-schema
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_frame_report.py
+                        --self-test)
+            set_tests_properties(frame-report-schema PROPERTIES
+                LABELS "unit;docs" TIMEOUT 30
+                WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+        endif()
+
         # P18 / Gate B: Lantern Yard playthrough through the fake platform
         # (real Jolt physics, skeletal animation and gameplay; no GL).
         add_executable(Scene3DPlaythrough
