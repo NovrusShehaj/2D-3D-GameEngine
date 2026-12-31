@@ -38,6 +38,8 @@ commits plus one merge of `#19` into `fix/p01-t01-windows-build`.
 
 All 36 are present on `main`. 13 are patch-identical; the other 23 were reworked
 during the merges of #22, #19 and #20 and are present with a different patch id.
+`a4e43fb` and `d75500d` are two attempts at the same MSVC change and both map to
+`9fa6f5f`, so the row count of 36 includes a duplicate subject.
 
 | Branch commit | Subject | `main` counterpart | Verdict |
 | --- | --- | --- | --- |
@@ -73,7 +75,7 @@ during the merges of #22, #19 and #20 and are present with a different patch id.
 | `e2b15ee` | [skip ci] P01-T01 Limit MSVC CRT exceptions and protect asset numeric limits on Windows | — | Present (absorbed into `a18e9cf`/`3f033db`) |
 | `a4e43fb` | [skip ci] P01-T01 Make the native MSVC build and unit suite pass on Windows | `9fa6f5f` | Present (reworked as `9fa6f5f`) |
 | `7de4ac4` | build: define NOMINMAX for AssetManager.cpp on Windows | — | Present (absorbed into `a18e9cf`) |
-| `d75500d` | [skip ci] P01-T01 Make the native MSVC build and unit suite pass on Windows | `9fa6f5f` | Present (reworked as `9fa6f5f`) |
+| `d75500d` | [skip ci] P01-T01 Make the native MSVC build and unit suite pass on Windows | `9fa6f5f` | Present (reworked as `9fa6f5f`; duplicate attempt with `a4e43fb`) |
 | `ebf5703` | P01-T01 Keep Unicode asset, save-directory and sample paths intact on Windows | `f87abfa` | Present (identical patch) |
 | `f9d5141` | fix(gameplay): anchor a jump to the launch surface | `02370a0` | Present (reworked as `02370a0`) |
 | `7986aa3` | fix(physics2d,cmake): retire stale trigger crossings and arm the seam check | — | Present (absorbed into `db1cd01`/`a0848b8`) |
@@ -101,8 +103,8 @@ extended it. The change is present and superseded, not lost.
 **`7986aa3` "fix(physics2d,cmake): retire stale trigger crossings and arm the seam
 check".**
 The branch's own commit message says it "ports the two fixes from
-`perch/3863802b` that this tree does not already have". Both landed on `main`
-before this branch was cut:
+`perch/3863802b` that this tree does not already have". Both fixes were already
+on `main` (via `db1cd01`/`a0848b8`) when this commit was written:
 
 - *Stale trigger crossings.* `World::Remove` drops the dead id from
   `m_Crossings` on `main` with the same comment and the same deliberate
@@ -185,9 +187,20 @@ is verified by the Fedora CI job. Issue #18 stays closed.
 
 1. Delete `fix/perch-fixes-on-b` and `fix/fedora-static-libstdcxx-docs` (or keep
    them as read-only records; neither can be merged).
-2. The ledger's "Stale - confirm purpose" note on `fix/perch-fixes-on-b` is now
-   resolved by this document, and [`docs/integration.md`](integration.md) points
-   at it, so no further bookkeeping is needed.
+
+   Deleting loses nothing. The commits stay reachable through the closed PRs'
+   refs — `refs/pull/24/head` is still `7986aa3` and `refs/pull/23/head` is still
+   `327f632` on `origin` — so both tips can be restored from those refs, and
+   every commit's *content* is already on `main`. If you would rather have a
+   durable name, create an archive tag before deleting; this document does not
+   create one.
+
+2. Update the external tracking ledger by hand. The "Stale - confirm purpose"
+   note on `fix/perch-fixes-on-b` does not appear anywhere in this repository
+   (the phrase exists only in this document), so the ledger lives outside the
+   tree and this PR cannot close that item for you. [`docs/integration.md`](integration.md)
+   now links this record, so the ledger entry only needs to point at it or be
+   marked resolved.
 
 This PR does not delete branches, does not touch repository settings, and does
 not modify either branch.
