@@ -3,6 +3,7 @@
 
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
 
@@ -91,20 +92,23 @@ class CommandTests(unittest.TestCase):
 
 
 class SampleLookupTests(unittest.TestCase):
+    # find_sample appends .exe on Windows, so the fixtures use the same name.
+    NAME = "Platformer2D.exe" if sys.platform == "win32" else "Platformer2D"
+
     def test_finds_the_binary_without_a_config_subdirectory(self):
         with tempfile.TemporaryDirectory() as temp:
             build = Path(temp)
-            (build / "Platformer2D").write_bytes(b"")
-            self.assertEqual(frame_time_report.find_sample(build, ""), build / "Platformer2D")
+            (build / self.NAME).write_bytes(b"")
+            self.assertEqual(frame_time_report.find_sample(build, ""), build / self.NAME)
 
     def test_finds_the_binary_under_a_multi_config_subdirectory(self):
         with tempfile.TemporaryDirectory() as temp:
             build = Path(temp)
             (build / "Release").mkdir()
-            (build / "Release" / "Platformer2D").write_bytes(b"")
+            (build / "Release" / self.NAME).write_bytes(b"")
             self.assertEqual(
                 frame_time_report.find_sample(build, "Release"),
-                build / "Release" / "Platformer2D",
+                build / "Release" / self.NAME,
             )
 
     def test_a_missing_binary_names_the_build_command(self):
@@ -116,6 +120,11 @@ class SampleLookupTests(unittest.TestCase):
 
 class ReportValidationTests(unittest.TestCase):
     """run_once rejects a report that cannot support the gate item."""
+
+    # Prefixes that succeed without doing anything, spelled so the suite runs on
+    # Windows too: `true`/`sh` do not exist there.
+    NOOP = [sys.executable, "-c", "pass"]
+    NO_DISPLAY = [sys.executable, "-c", "raise SystemExit(77)"]
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -139,7 +148,7 @@ class ReportValidationTests(unittest.TestCase):
         self.write(report(vsync=True))
         with self.assertRaises(SystemExit) as raised:
             frame_time_report.run_once(
-                self.executable, self.args(), self.report_path, self.log_path, ["true"]
+                self.executable, self.args(), self.report_path, self.log_path, self.NOOP
             )
         self.assertIn("vsync", str(raised.exception))
 
@@ -147,7 +156,7 @@ class ReportValidationTests(unittest.TestCase):
         self.write(report(frames=10))
         with self.assertRaises(SystemExit) as raised:
             frame_time_report.run_once(
-                self.executable, self.args(), self.report_path, self.log_path, ["true"]
+                self.executable, self.args(), self.report_path, self.log_path, self.NOOP
             )
         self.assertIn("below the --min-frames floor", str(raised.exception))
 
@@ -157,14 +166,14 @@ class ReportValidationTests(unittest.TestCase):
         self.write(payload)
         with self.assertRaises(SystemExit) as raised:
             frame_time_report.run_once(
-                self.executable, self.args(), self.report_path, self.log_path, ["true"]
+                self.executable, self.args(), self.report_path, self.log_path, self.NOOP
             )
         self.assertIn("frame_interval_ms", str(raised.exception))
 
     def test_rejects_a_build_that_predates_the_report_flag(self):
         with self.assertRaises(SystemExit) as raised:
             frame_time_report.run_once(
-                self.executable, self.args(), self.report_path, self.log_path, ["true"]
+                self.executable, self.args(), self.report_path, self.log_path, self.NOOP
             )
         self.assertIn("rebuild the sample", str(raised.exception))
 
@@ -172,7 +181,7 @@ class ReportValidationTests(unittest.TestCase):
         with self.assertRaises(SystemExit) as raised:
             frame_time_report.run_once(
                 self.executable, self.args(), self.report_path, self.log_path,
-                ["sh", "-c", "exit 77"],
+                self.NO_DISPLAY,
             )
         self.assertIn("no display", str(raised.exception))
 
