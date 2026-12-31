@@ -86,6 +86,11 @@ Useful options (`--help` lists all):
 - `--null-audio` runs without an audio device.
 - `--uncapped` or `--fps N` disables vsync (uncapped or limited to N fps).
 - `--perf-csv FILE` writes per-frame CPU and frame-interval times.
+- `--perf-report FILE` writes one JSON record of the same run: interval p50/p95/p99
+  and max, the requested and actual framebuffer size, the effective vsync and
+  frame-limiter state, the GL renderer string, and the OS/kernel/CPU inventory.
+  This is the record Gate A item A10 asks for; see
+  [performance](performance.md#gate-a-a10-frame-time-capture).
 - `--save-dir DIR` keeps saves and bindings out of your user data directory.
 
 Saves and key bindings live in the per-user data directory

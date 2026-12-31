@@ -18,12 +18,18 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+#if defined(__unix__) || defined(__APPLE__)
+#include <sys/utsname.h>
+#endif
 
 namespace {
 
@@ -44,6 +50,7 @@ struct Options {
     double fps = 0.0;
     bool uncapped = false;
     std::string perfCsv;
+    std::string perfReport;
     std::string video;
     bool exitOnVictory = false;
     bool checkResources = false;
@@ -67,6 +74,7 @@ const char *const kUsage =
     "  --frames N | --seconds S  stop after N rendered frames / S wall seconds\n"
     "  --fps N | --uncapped    disable vsync; limit to N fps or run uncapped\n"
     "  --perf-csv FILE         write per-frame CPU and interval times\n"
+    "  --perf-report FILE      write one JSON record: interval p99, machine, resolution, vsync\n"
     "  --video FILE.mp4        pipe rendered frames to ffmpeg (POSIX)\n"
     "  --check-resources       nonzero exit if GPU/assets/voices/memory leak\n"
     "  --save-dir DIR          save/bindings directory (default: per-user data)\n"
@@ -110,6 +118,8 @@ Options Parse(int argc, char **argv) {
             options.uncapped = true;
         } else if (arg == "--perf-csv") {
             options.perfCsv = value(i, "--perf-csv");
+        } else if (arg == "--perf-report") {
+            options.perfReport = value(i, "--perf-report");
         } else if (arg == "--video") {
             options.video = value(i, "--video");
         } else if (arg == "--exit-on-victory") {
@@ -181,6 +191,17 @@ class PlatformerApp final : public Engine::Application {
         if (!m_Options.demo && m_Options.replay.empty()) {
             m_Dev.Initialize(GetWindow(), m_Game.GetDevice(), m_Game.GetAssets(), m_Options.devui);
         }
+        // A10: capture what the machine and the window actually did. The
+        // renderer string needs a live context, and the framebuffer size can
+        // differ from --size under a HiDPI scale or a tiling window manager, so
+        // it is sampled after the first swap rather than from the request.
+        if (const Engine::Render::RenderDevice *device = m_Game.GetDevice()) {
+            m_RendererInfo = device->GetRendererInfo();
+        }
+        // m_Config is the configuration the Application actually applied, so
+        // the report states the effective vsync and frame-limiter state.
+        m_Vsync = m_Config.vsync;
+        m_FrameLimitRate = m_Config.frameLimiter ? m_Config.frameLimitRate : 0.0;
         m_Start = Clock::now();
         m_LastFrame = m_Start;
     }
@@ -213,13 +234,18 @@ class PlatformerApp final : public Engine::Application {
         m_Game.Render(GetFramebufferWidth(), GetFramebufferHeight(), GetInterpolationAlpha());
         const auto end = Clock::now();
         ++m_Frames;
-        if (!m_Options.perfCsv.empty()) {
+        if (!m_Options.perfCsv.empty() || !m_Options.perfReport.empty()) {
             m_CpuMs.push_back(
                 std::chrono::duration<double, std::milli>(end - m_FrameStart).count());
             m_IntervalMs.push_back(
                 std::chrono::duration<double, std::milli>(m_FrameStart - m_LastFrame).count());
         }
         m_LastFrame = m_FrameStart;
+        if (m_FramebufferWidth == 0) {
+            // Sample the real framebuffer once, after the window has settled.
+            m_FramebufferWidth = GetFramebufferWidth();
+            m_FramebufferHeight = GetFramebufferHeight();
+        }
         m_Dev.EndFrame(static_cast<int>(GetFramebufferWidth()),
                        static_cast<int>(GetFramebufferHeight()));
         CaptureFrame();
@@ -236,6 +262,8 @@ class PlatformerApp final : public Engine::Application {
                       << " skipped_frames=" << m_VideoSkipped << '\n';
         }
 #endif
+        m_Victory = m_Game.GetStats().victory;
+        m_Hash = m_Game.GetHash();
         m_Dev.Shutdown();
         m_Final = m_Game.Shutdown();
         if (!m_Options.record.empty()) {
@@ -249,6 +277,7 @@ class PlatformerApp final : public Engine::Application {
             }
         }
         WritePerformance();
+        WritePerfReport();
     }
 
     const Platformer::Game &GetGame() const { return m_Game; }
@@ -391,6 +420,178 @@ class PlatformerApp final : public Engine::Application {
                   << " interval_max_ms=" << percentile(intervals, 1.0) << '\n';
     }
 
+    // Gate A A10: one machine-readable record so a reference-machine run can be
+    // compared with another without re-deriving percentiles from the CSV. The
+    // percentiles are recomputed from m_IntervalMs here, independently of
+    // --perf-csv, so the report stands on its own.
+    void WritePerfReport() const {
+        if (m_Options.perfReport.empty() || m_IntervalMs.size() < 2) {
+            return;
+        }
+        std::vector<double> intervals(m_IntervalMs.begin() + 1, m_IntervalMs.end());
+        const auto percentile = [](std::vector<double> values, double p) {
+            std::sort(values.begin(), values.end());
+            const std::size_t index =
+                std::min(values.size() - 1,
+                         static_cast<std::size_t>(p * static_cast<double>(values.size())));
+            return values[index];
+        };
+        std::vector<double> cpu(m_CpuMs.begin() + 1, m_CpuMs.end());
+        if (cpu.empty()) {
+            cpu.push_back(0.0);
+        }
+        // A p99 above 16.6 ms means the 60 Hz budget was missed at that percentile.
+        constexpr double kBudgetMs = 16.6;
+        const double p99 = percentile(intervals, 0.99);
+        std::ostringstream json;
+        json << "{\n";
+        json << "  \"schema\": \"gameengine.frame_time_report.v1\",\n";
+        json << "  \"sample\": \"Platformer2D\",\n";
+        json << "  \"gate_item\": \"A10\",\n";
+        json << "  \"generated_utc\": \"" << UtcTimestamp() << "\",\n";
+        json << "  \"frames\": " << m_IntervalMs.size() << ",\n";
+        json << "  \"frame_interval_ms\": {\"p50\": " << percentile(intervals, 0.50)
+             << ", \"p95\": " << percentile(intervals, 0.95) << ", \"p99\": " << p99
+             << ", \"max\": " << percentile(intervals, 1.0) << "},\n";
+        json << "  \"frame_cpu_ms\": {\"p50\": " << percentile(cpu, 0.50)
+             << ", \"p99\": " << percentile(cpu, 0.99) << "},\n";
+        json << "  \"budget_ms\": " << kBudgetMs << ",\n";
+        json << "  \"budget_met_at_p99\": " << (p99 <= kBudgetMs ? "true" : "false") << ",\n";
+        json << "  \"vsync\": " << (m_Vsync ? "true" : "false") << ",\n";
+        json << "  \"frame_limiter_fps\": " << m_FrameLimitRate << ",\n";
+        json << "  \"requested_size\": {\"width\": " << m_Options.width
+             << ", \"height\": " << m_Options.height << "},\n";
+        json << "  \"framebuffer_size\": {\"width\": " << m_FramebufferWidth
+             << ", \"height\": " << m_FramebufferHeight << "},\n";
+        json << "  \"renderer\": \"" << Escape(m_RendererInfo) << "\",\n";
+        json << "  \"machine\": {\"os\": \"" << Escape(MachineOs()) << "\", \"kernel\": \""
+             << Escape(MachineKernel()) << "\", \"arch\": \"" << Escape(MachineArch())
+             << "\", \"cpu\": \"" << Escape(MachineCpu()) << "\"},\n";
+        json << "  \"outcome\": {\"victory\": " << (m_Victory ? "true" : "false")
+             << ", \"hash\": \"" << Platformer::HashToHex(m_Hash) << "\"},\n";
+        json << "  \"note\": \"Local capture only. Gate A A10 requires a run on the "
+                "owner-named reference machine at 1920x1080 with vsync off.\"\n";
+        json << "}\n";
+
+        std::error_code ignored;
+        const std::filesystem::path path = m_Options.perfReport;
+        if (path.has_parent_path()) {
+            std::filesystem::create_directories(path.parent_path(), ignored);
+        }
+        std::string error;
+        if (!Engine::Gameplay::WriteFileAtomic(path, json.str(), error)) {
+            Engine::Log::Error("[platformer] could not write --perf-report: ", error);
+            return;
+        }
+        std::cout << "perf_report " << path.u8string() << '\n';
+    }
+
+    static std::string Escape(std::string_view text) {
+        std::string escaped;
+        escaped.reserve(text.size());
+        for (const char character : text) {
+            switch (character) {
+            case '"':
+                escaped += "\\\"";
+                break;
+            case '\\':
+                escaped += "\\\\";
+                break;
+            case '\n':
+                escaped += "\\n";
+                break;
+            case '\r':
+                escaped += "\\r";
+                break;
+            case '\t':
+                escaped += "\\t";
+                break;
+            default:
+                if (static_cast<unsigned char>(character) < 0x20) {
+                    char buffer[8];
+                    std::snprintf(buffer, sizeof(buffer), "\\u%04x",
+                                  static_cast<unsigned int>(static_cast<unsigned char>(character)));
+                    escaped += buffer;
+                } else {
+                    escaped += character;
+                }
+            }
+        }
+        return escaped;
+    }
+
+    static std::string UtcTimestamp() {
+        const std::time_t now = std::time(nullptr);
+        std::tm utc{};
+#if defined(_WIN32)
+        gmtime_s(&utc, &now);
+#else
+        gmtime_r(&now, &utc);
+#endif
+        char buffer[32];
+        std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H:%M:%SZ", &utc);
+        return buffer;
+    }
+
+    static std::string MachineOs() {
+#if defined(_WIN32)
+        return "Windows";
+#elif defined(__APPLE__)
+        return "macOS";
+#elif defined(__linux__)
+        return "Linux";
+#else
+        return "unknown";
+#endif
+    }
+
+    static std::string MachineArch() {
+#if defined(__x86_64__) || defined(_M_X64)
+        return "x86_64";
+#elif defined(__aarch64__) || defined(_M_ARM64)
+        return "arm64";
+#elif defined(__i386__) || defined(_M_IX86)
+        return "x86";
+#else
+        return "unknown";
+#endif
+    }
+
+    static std::string MachineKernel() {
+#if defined(__unix__) || defined(__APPLE__)
+        struct utsname info {};
+        if (uname(&info) == 0) {
+            return std::string(info.sysname) + " " + info.release;
+        }
+#endif
+        return "unknown";
+    }
+
+    // The CPU model is the one field that most changes between reference
+    // machines, so it is read from the OS rather than guessed.
+    static std::string MachineCpu() {
+#if defined(__linux__)
+        std::ifstream cpuinfo("/proc/cpuinfo");
+        std::string line;
+        while (std::getline(cpuinfo, line)) {
+            constexpr std::string_view key = "model name";
+            if (line.compare(0, key.size(), key) == 0) {
+                const auto colon = line.find(':');
+                if (colon != std::string::npos) {
+                    std::string model = line.substr(colon + 1);
+                    const auto first = model.find_first_not_of(" \t");
+                    const auto last = model.find_last_not_of(" \t");
+                    return first == std::string::npos ? "unknown"
+                                                      : model.substr(first, last - first + 1);
+                }
+            }
+        }
+        return "unknown";
+#else
+        return "unknown";
+#endif
+    }
+
     Options m_Options;
     Platformer::Game m_Game;
     Samples::DevToolsHost m_Dev; // after m_Game: destroyed first (uses its device)
@@ -400,6 +601,15 @@ class PlatformerApp final : public Engine::Application {
     long long m_Frames = 0;
     std::vector<double> m_CpuMs, m_IntervalMs;
     std::vector<unsigned char> m_Pixels;
+    // Captured while the context is live: GetRendererInfo() needs a current
+    // context, and Shutdown() runs after the game released its device.
+    std::string m_RendererInfo = "unavailable";
+    std::size_t m_FramebufferWidth = 0;
+    std::size_t m_FramebufferHeight = 0;
+    bool m_Vsync = true;
+    double m_FrameLimitRate = 0.0;
+    bool m_Victory = false;
+    std::uint64_t m_Hash = 0;
 #if !defined(_WIN32)
     FILE *m_Video = nullptr;
     bool m_VideoFailed = false;

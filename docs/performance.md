@@ -123,3 +123,51 @@ proposed CPU budgets; after a two-minute cool-down they measure 0.85/2.02 ms.
 Both logs are kept. Strict laps before the job-worker scheduling fix each had
 one wall-clock overrun caused by a woken worker preempting the main thread;
 they are retained as diagnostics.
+
+## Gate A A10 frame-time capture
+
+A10 asks for the 99th-percentile frame interval of the Lumen Leap playthrough
+**on the owner-named reference machine**, at 1920x1080 with vsync off, against a
+16.6 ms budget. The item is still open: the reference machines are named in
+[ADR 0012](adr/0012-support-matrix-ci-and-save-compatibility.md), but no
+measurement has been taken on them.
+
+`scripts/frame_time_report.py` makes that measurement one command and one file,
+so a reference-machine result can be attached to the gate record instead of
+copied out of a console line:
+
+```sh
+cmake --preset release
+cmake --build --preset release --target Platformer2D
+python3 scripts/frame_time_report.py --build-dir build/release --runs 5
+```
+
+Each run is the sample's own scripted playthrough (`--demo --exit-on-victory
+--check-resources --null-audio --size 1920x1080 --uncapped`), so it replays the
+bundled recording through a real window, GL context and mixer, and fails on a
+resource leak. The script writes `run-N.json` and `run-N.log` per run and a
+`summary.json` under `build/evidence/a10` (override with `--out`). The summary
+records:
+
+- interval p50/p95/p99 and max per run, plus the median and worst p99 across runs;
+- the requested size and the framebuffer size the window actually got, so a
+  HiDPI scale or a tiling window manager cannot be mistaken for 1920x1080;
+- the effective vsync and frame-limiter state;
+- the GL renderer string and the OS, kernel, CPU model and hostname.
+
+The script refuses a report that records vsync on, that is missing the interval
+percentiles, or that is shorter than `--min-frames` (default 1000), so a failed
+or truncated run cannot be filed as a measurement. It never marks A10 as passed:
+the summary carries `"reference_machine_named": false` and `"a10_status": "not
+passed"` until a person updates the gate record.
+
+By default the script runs under `xvfb-run`, which uses Mesa's software
+rasteriser. That is a smoke test of the capture path, not a GPU measurement.
+On the reference machine pass `--no-xvfb` to run on the real display and GPU;
+`summary.json` names the renderer that actually ran, so a software result cannot
+be mistaken for hardware.
+
+Two local captures on the audit VM (`llvmpipe`, 1920x1080, vsync off, this is
+**not** the reference machine and does not pass A10) recorded 7,614 and 7,410
+frames with interval p99 9.376 ms and 10.103 ms, p50 6.851/7.059 ms and max
+20.871/20.357 ms. They exist to prove the command works end to end.
