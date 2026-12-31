@@ -242,13 +242,27 @@ class PlatformerApp final : public Engine::Application {
                 std::chrono::duration<double, std::milli>(m_FrameStart - m_LastFrame).count());
         }
         m_LastFrame = m_FrameStart;
-        if (m_FramebufferWidth == 0) {
-            // Sample the real framebuffer once, after the window has settled.
-            m_FramebufferWidth = GetFramebufferWidth();
-            m_FramebufferHeight = GetFramebufferHeight();
+        // Track the framebuffer every frame: a tiling window manager or a HiDPI
+        // compositor can resize after the first frames, so a single early sample
+        // would miss exactly the case this field exists for.
+        const std::size_t framebufferWidth = GetFramebufferWidth();
+        const std::size_t framebufferHeight = GetFramebufferHeight();
+        m_FramebufferWidth = framebufferWidth;
+        m_FramebufferHeight = framebufferHeight;
+        if (m_FirstFramebufferWidth == 0) {
+            m_FirstFramebufferWidth = framebufferWidth;
+            m_FirstFramebufferHeight = framebufferHeight;
+            m_MinFramebufferWidth = framebufferWidth;
+            m_MinFramebufferHeight = framebufferHeight;
+            m_MaxFramebufferWidth = framebufferWidth;
+            m_MaxFramebufferHeight = framebufferHeight;
+        } else {
+            m_MinFramebufferWidth = std::min(m_MinFramebufferWidth, framebufferWidth);
+            m_MinFramebufferHeight = std::min(m_MinFramebufferHeight, framebufferHeight);
+            m_MaxFramebufferWidth = std::max(m_MaxFramebufferWidth, framebufferWidth);
+            m_MaxFramebufferHeight = std::max(m_MaxFramebufferHeight, framebufferHeight);
         }
-        m_Dev.EndFrame(static_cast<int>(GetFramebufferWidth()),
-                       static_cast<int>(GetFramebufferHeight()));
+        m_Dev.EndFrame(static_cast<int>(framebufferWidth), static_cast<int>(framebufferHeight));
         CaptureFrame();
         CaptureScreenshot();
     }
@@ -402,23 +416,16 @@ class PlatformerApp final : public Engine::Application {
         for (std::size_t i = 0; i < m_CpuMs.size(); ++i) {
             out << i << ',' << m_CpuMs[i] << ',' << m_IntervalMs[i] << '\n';
         }
-        const auto percentile = [](std::vector<double> values, double p) {
-            std::sort(values.begin(), values.end());
-            const std::size_t index =
-                std::min(values.size() - 1,
-                         static_cast<std::size_t>(p * static_cast<double>(values.size())));
-            return values[index];
-        };
         // Skip the first frame's interval (it spans initialization).
         std::vector<double> intervals(m_IntervalMs.begin() + 1, m_IntervalMs.end());
         if (intervals.empty()) {
             intervals.push_back(0.0);
         }
-        std::cout << "perf frames=" << m_CpuMs.size() << " cpu_p50_ms=" << percentile(m_CpuMs, 0.5)
-                  << " cpu_p99_ms=" << percentile(m_CpuMs, 0.99)
-                  << " interval_p50_ms=" << percentile(intervals, 0.5)
-                  << " interval_p99_ms=" << percentile(intervals, 0.99)
-                  << " interval_max_ms=" << percentile(intervals, 1.0) << '\n';
+        std::cout << "perf frames=" << m_CpuMs.size() << " cpu_p50_ms=" << Percentile(m_CpuMs, 0.5)
+                  << " cpu_p99_ms=" << Percentile(m_CpuMs, 0.99)
+                  << " interval_p50_ms=" << Percentile(intervals, 0.5)
+                  << " interval_p99_ms=" << Percentile(intervals, 0.99)
+                  << " interval_max_ms=" << Percentile(intervals, 1.0) << '\n';
     }
 
     // Gate A A10: one machine-readable record so a reference-machine run can be
@@ -430,32 +437,35 @@ class PlatformerApp final : public Engine::Application {
             return;
         }
         std::vector<double> intervals(m_IntervalMs.begin() + 1, m_IntervalMs.end());
-        const auto percentile = [](std::vector<double> values, double p) {
-            std::sort(values.begin(), values.end());
-            const std::size_t index =
-                std::min(values.size() - 1,
-                         static_cast<std::size_t>(p * static_cast<double>(values.size())));
-            return values[index];
-        };
         std::vector<double> cpu(m_CpuMs.begin() + 1, m_CpuMs.end());
         if (cpu.empty()) {
             cpu.push_back(0.0);
         }
         // A p99 above 16.6 ms means the 60 Hz budget was missed at that percentile.
         constexpr double kBudgetMs = 16.6;
-        const double p99 = percentile(intervals, 0.99);
+        const double p99 = Percentile(intervals, 0.99);
+        // A10 is specified at 1920x1080. A run that got a different framebuffer
+        // (a tiling window manager, a HiDPI scale, a compositor that shrank the
+        // window) is not a measurement at the requested resolution, so the
+        // report says so instead of leaving the reader to compare fields.
+        const bool sizeMatches =
+            m_FramebufferWidth == m_Options.width && m_FramebufferHeight == m_Options.height;
         std::ostringstream json;
         json << "{\n";
-        json << "  \"schema\": \"gameengine.frame_time_report.v1\",\n";
+        json << "  \"schema\": \"gameengine.frame_time_report.v2\",\n";
         json << "  \"sample\": \"Platformer2D\",\n";
         json << "  \"gate_item\": \"A10\",\n";
         json << "  \"generated_utc\": \"" << UtcTimestamp() << "\",\n";
-        json << "  \"frames\": " << m_IntervalMs.size() << ",\n";
-        json << "  \"frame_interval_ms\": {\"p50\": " << percentile(intervals, 0.50)
-             << ", \"p95\": " << percentile(intervals, 0.95) << ", \"p99\": " << p99
-             << ", \"max\": " << percentile(intervals, 1.0) << "},\n";
-        json << "  \"frame_cpu_ms\": {\"p50\": " << percentile(cpu, 0.50)
-             << ", \"p99\": " << percentile(cpu, 0.99) << "},\n";
+        // frames is the interval sample count the percentiles are drawn from;
+        // rendered_frames includes the first frame, whose interval spans
+        // initialization and is therefore excluded from the percentiles.
+        json << "  \"frames\": " << intervals.size() << ",\n";
+        json << "  \"rendered_frames\": " << m_IntervalMs.size() << ",\n";
+        json << "  \"frame_interval_ms\": {\"p50\": " << Percentile(intervals, 0.50)
+             << ", \"p95\": " << Percentile(intervals, 0.95) << ", \"p99\": " << p99
+             << ", \"max\": " << Percentile(intervals, 1.0) << "},\n";
+        json << "  \"frame_cpu_ms\": {\"p50\": " << Percentile(cpu, 0.50)
+             << ", \"p99\": " << Percentile(cpu, 0.99) << "},\n";
         json << "  \"budget_ms\": " << kBudgetMs << ",\n";
         json << "  \"budget_met_at_p99\": " << (p99 <= kBudgetMs ? "true" : "false") << ",\n";
         json << "  \"vsync\": " << (m_Vsync ? "true" : "false") << ",\n";
@@ -464,6 +474,21 @@ class PlatformerApp final : public Engine::Application {
              << ", \"height\": " << m_Options.height << "},\n";
         json << "  \"framebuffer_size\": {\"width\": " << m_FramebufferWidth
              << ", \"height\": " << m_FramebufferHeight << "},\n";
+        json << "  \"framebuffer_size_first\": {\"width\": " << m_FirstFramebufferWidth
+             << ", \"height\": " << m_FirstFramebufferHeight << "},\n";
+        json << "  \"framebuffer_size_min\": {\"width\": " << m_MinFramebufferWidth
+             << ", \"height\": " << m_MinFramebufferHeight << "},\n";
+        json << "  \"framebuffer_size_max\": {\"width\": " << m_MaxFramebufferWidth
+             << ", \"height\": " << m_MaxFramebufferHeight << "},\n";
+        json << "  \"resolution_matches_request\": " << (sizeMatches ? "true" : "false") << ",\n";
+        json << "  \"resized_during_run\": "
+             << (m_FirstFramebufferWidth != m_FramebufferWidth ||
+                         m_FirstFramebufferHeight != m_FramebufferHeight ||
+                         m_MinFramebufferWidth != m_MaxFramebufferWidth ||
+                         m_MinFramebufferHeight != m_MaxFramebufferHeight
+                     ? "true"
+                     : "false")
+             << ",\n";
         json << "  \"renderer\": \"" << Escape(m_RendererInfo) << "\",\n";
         json << "  \"machine\": {\"os\": \"" << Escape(MachineOs()) << "\", \"kernel\": \""
              << Escape(MachineKernel()) << "\", \"arch\": \"" << Escape(MachineArch())
@@ -485,6 +510,18 @@ class PlatformerApp final : public Engine::Application {
             return;
         }
         std::cout << "perf_report " << path.u8string() << '\n';
+    }
+
+    // Nearest-rank percentile, shared by the CSV line and the JSON report so the
+    // two definitions cannot drift.
+    static double Percentile(std::vector<double> values, double p) {
+        if (values.empty()) {
+            return 0.0;
+        }
+        std::sort(values.begin(), values.end());
+        const std::size_t index = std::min(
+            values.size() - 1, static_cast<std::size_t>(p * static_cast<double>(values.size())));
+        return values[index];
     }
 
     static std::string Escape(std::string_view text) {
@@ -605,8 +642,17 @@ class PlatformerApp final : public Engine::Application {
     // Captured while the context is live: GetRendererInfo() needs a current
     // context, and Shutdown() runs after the game released its device.
     std::string m_RendererInfo = "unavailable";
+    // The framebuffer size can differ from --size under a HiDPI scale or a
+    // tiling window manager, and it can change mid-run, so the report records
+    // the first, last, min and max sizes it observed rather than one sample.
     std::size_t m_FramebufferWidth = 0;
     std::size_t m_FramebufferHeight = 0;
+    std::size_t m_FirstFramebufferWidth = 0;
+    std::size_t m_FirstFramebufferHeight = 0;
+    std::size_t m_MinFramebufferWidth = 0;
+    std::size_t m_MinFramebufferHeight = 0;
+    std::size_t m_MaxFramebufferWidth = 0;
+    std::size_t m_MaxFramebufferHeight = 0;
     bool m_Vsync = true;
     double m_FrameLimitRate = 0.0;
     bool m_Victory = false;

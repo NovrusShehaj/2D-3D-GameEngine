@@ -11,14 +11,19 @@ import frame_time_report
 
 
 def report(frames=5000, p50=4.0, p99=9.5, worst=20.0, vsync=False,
-           width=1920, height=1080, renderer="llvmpipe"):
+           width=1920, height=1080, renderer="llvmpipe", victory=True,
+           resized=False):
     return {
         "frames": frames,
         "frame_interval_ms": {"p50": p50, "p95": p99, "p99": p99, "max": worst},
         "budget_ms": 16.6,
         "vsync": vsync,
+        "requested_size": {"width": 1920, "height": 1080},
         "framebuffer_size": {"width": width, "height": height},
+        "resolution_matches_request": (width, height) == (1920, 1080),
+        "resized_during_run": resized,
         "renderer": renderer,
+        "outcome": {"victory": victory, "hash": "97471a34fb57eaac"},
         "machine": {"os": "Linux", "kernel": "Linux 6.1", "arch": "x86_64", "cpu": "test"},
     }
 
@@ -50,6 +55,27 @@ class SummariseTests(unittest.TestCase):
         self.assertEqual(summary["framebuffer_size"], {"width": 2560, "height": 1080})
         self.assertEqual(summary["renderer"], "iris")
         self.assertEqual(summary["machine"]["cpu"], "test")
+
+    def test_summary_records_the_resolution_verdict(self):
+        summary = frame_time_report.summarise([report()])
+        self.assertTrue(summary["resolution_matches_request"])
+        self.assertEqual(summary["requested_size"], {"width": 1920, "height": 1080})
+        self.assertFalse(summary["resized_during_run"])
+
+    def test_summary_flags_a_run_that_resized(self):
+        summary = frame_time_report.summarise([report(resized=True)])
+        self.assertTrue(summary["resized_during_run"])
+
+    def test_summary_records_whether_every_run_reached_victory(self):
+        self.assertTrue(frame_time_report.summarise([report()])["victory_every_run"])
+        self.assertFalse(
+            frame_time_report.summarise([report(), report(victory=False)])["victory_every_run"]
+        )
+
+    def test_summary_does_not_record_the_hostname(self):
+        # This file is meant to be committed as evidence, so a machine hostname
+        # must not travel with it.
+        self.assertNotIn("hostname", frame_time_report.summarise([report()]))
 
 
 class CommandTests(unittest.TestCase):
@@ -135,9 +161,9 @@ class ReportValidationTests(unittest.TestCase):
         self.report_path = self.root / "report.json"
         self.log_path = self.root / "run.log"
 
-    def args(self, min_frames=1000):
+    def args(self, min_frames=1000, seconds=0.0):
         return type("Args", (), dict(
-            width=1920, height=1080, fps=0.0, seconds=0.0, extra=None,
+            width=1920, height=1080, fps=0.0, seconds=seconds, extra=None,
             min_frames=min_frames,
         ))()
 
@@ -151,6 +177,35 @@ class ReportValidationTests(unittest.TestCase):
                 self.executable, self.args(), self.report_path, self.log_path, self.NOOP
             )
         self.assertIn("vsync", str(raised.exception))
+
+    def test_rejects_a_run_that_did_not_get_the_requested_resolution(self):
+        # A10 is specified at 1920x1080; a tiling WM or HiDPI scale can hand back
+        # something else, which is exactly the caveat on the older local baseline.
+        self.write(report(width=1920, height=1048))
+        with self.assertRaises(SystemExit) as raised:
+            frame_time_report.run_once(
+                self.executable, self.args(), self.report_path, self.log_path, self.NOOP
+            )
+        message = str(raised.exception)
+        self.assertIn("1920x1048", message)
+        self.assertIn("requested 1920x1080", message)
+
+    def test_rejects_a_run_that_did_not_reach_victory(self):
+        self.write(report(victory=False))
+        with self.assertRaises(SystemExit) as raised:
+            frame_time_report.run_once(
+                self.executable, self.args(), self.report_path, self.log_path, self.NOOP
+            )
+        self.assertIn("did not reach victory", str(raised.exception))
+
+    def test_a_timed_capture_does_not_need_victory(self):
+        # --seconds asks for a timed capture, so a run that ends on the clock is
+        # still a measurement.
+        self.write(report(victory=False))
+        accepted = frame_time_report.run_once(
+            self.executable, self.args(seconds=30.0), self.report_path, self.log_path, self.NOOP
+        )
+        self.assertFalse(accepted["outcome"]["victory"])
 
     def test_rejects_a_run_shorter_than_the_frame_floor(self):
         self.write(report(frames=10))

@@ -129,7 +129,8 @@ def run_once(executable, args, report_path, log_path, prefix):
         report = json.loads(report_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise SystemExit(f"{report_path} is not valid JSON: {error}")
-    for key in ("frames", "frame_interval_ms", "vsync", "framebuffer_size", "renderer"):
+    for key in ("frames", "frame_interval_ms", "vsync", "framebuffer_size",
+                "requested_size", "resolution_matches_request", "outcome"):
         if key not in report:
             raise SystemExit(f"{report_path} is missing '{key}'; rebuild the sample.")
     if report["vsync"] is not False:
@@ -137,10 +138,30 @@ def run_once(executable, args, report_path, log_path, prefix):
             f"{report_path} records vsync=true. A10 is specified with vsync off; "
             "the run did not honour --uncapped."
         )
+    # A10 is specified at 1920x1080. A run whose framebuffer does not match the
+    # requested size measured a different resolution, so it is not a
+    # measurement at the gate's size (this is the caveat on the older local
+    # baseline, where a tiling window manager changed the size).
+    if report["resolution_matches_request"] is not True:
+        requested = report["requested_size"]
+        actual = report["framebuffer_size"]
+        raise SystemExit(
+            f"{report_path} ran at {actual['width']}x{actual['height']}, not the "
+            f"requested {requested['width']}x{requested['height']}. A10 is "
+            "specified at the requested resolution; check for a tiling window "
+            "manager, a HiDPI scale or a compositor that resized the window."
+        )
     if report["frames"] < args.min_frames:
         raise SystemExit(
             f"{report_path} recorded {report['frames']} frames, below the "
             f"--min-frames floor of {args.min_frames}."
+        )
+    # A run that did not reach victory did not play the gate's playthrough.
+    # --seconds asks for a timed capture instead, so it is exempt.
+    if not report["outcome"]["victory"] and not args.seconds:
+        raise SystemExit(
+            f"{report_path} did not reach victory, so it is not a playthrough "
+            "measurement. Pass --seconds to record a timed capture instead."
         )
     return report
 
@@ -155,7 +176,7 @@ def summarise(reports):
              for report in reports}
     renderers = {report["renderer"] for report in reports}
     return {
-        "schema": "gameengine.frame_time_summary.v1",
+        "schema": "gameengine.frame_time_summary.v2",
         "sample": "Platformer2D",
         "gate_item": "A10",
         "runs": len(reports),
@@ -176,19 +197,30 @@ def summarise(reports):
         "budget_ms": first["budget_ms"],
         "budget_met_at_p99_every_run": all(p99 <= first["budget_ms"] for p99 in p99s),
         "vsync": first["vsync"],
+        "requested_size": {"width": first["requested_size"]["width"],
+                           "height": first["requested_size"]["height"]},
         "framebuffer_size": {"width": first["framebuffer_size"]["width"],
                              "height": first["framebuffer_size"]["height"]},
         "consistent_framebuffer_size": len(sizes) == 1,
+        # run_once already rejects a mismatch; this records it so a reader of the
+        # summary alone can see the run was at the requested resolution.
+        "resolution_matches_request": all(
+            report["resolution_matches_request"] for report in reports
+        ),
+        "resized_during_run": any(report.get("resized_during_run", False)
+                                  for report in reports),
+        "victory_every_run": all(report["outcome"]["victory"] for report in reports),
         "renderer": first["renderer"],
         "consistent_renderer": len(renderers) == 1,
         "machine": first["machine"],
-        "hostname": platform.node(),
         "python": platform.python_version(),
         "reference_machine_named": False,
         "a10_status": "not passed",
         "note": (
             "Captured by scripts/frame_time_report.py. A10 requires the owner-named "
-            "reference machine; this record is evidence, not a gate pass."
+            "reference machine; this record is evidence, not a gate pass. The "
+            "hostname is deliberately not recorded, because this file is meant to "
+            "be committed as evidence."
         ),
     }
 
@@ -247,7 +279,17 @@ def main():
     for index in range(args.runs):
         report_path = out / f"run-{index + 1}.json"
         log_path = out / f"run-{index + 1}.log"
-        reports.append(run_once(executable, args, report_path, log_path, prefix))
+        try:
+            reports.append(run_once(executable, args, report_path, log_path, prefix))
+        except SystemExit as error:
+            # Say how far the run got: the completed run-N.json files stay on
+            # disk, and without a summary they are easy to misread as a full set.
+            print(
+                f"run {index + 1}/{args.runs} failed after {index} completed run(s); "
+                f"no summary.json was written. Output: {out}",
+                flush=True,
+            )
+            raise SystemExit(str(error)) from error
         interval = reports[-1]["frame_interval_ms"]
         print(
             f"run {index + 1}/{args.runs}: frames={reports[-1]['frames']} "
@@ -279,7 +321,4 @@ def main():
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except subprocess.CalledProcessError as error:
-        sys.exit(error.returncode)
+    sys.exit(main())

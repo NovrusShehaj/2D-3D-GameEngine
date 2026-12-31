@@ -150,16 +150,28 @@ resource leak. The script writes `run-N.json` and `run-N.log` per run and a
 records:
 
 - interval p50/p95/p99 and max per run, plus the median and worst p99 across runs;
-- the requested size and the framebuffer size the window actually got, so a
+- the requested size and the framebuffer size the window actually got, as the
+  first, last, minimum and maximum seen during the run, so a resize part-way
+  through is visible rather than hidden behind a single sample;
+- a `resolution_matches_request` verdict and a `resized_during_run` flag, so a
   HiDPI scale or a tiling window manager cannot be mistaken for 1920x1080;
 - the effective vsync and frame-limiter state;
-- the GL renderer string and the OS, kernel, CPU model and hostname.
+- the GL renderer string and the OS, kernel and CPU model. The hostname is
+  deliberately **not** recorded, because this file is meant to be committed as
+  evidence.
 
-The script refuses a report that records vsync on, that is missing the interval
-percentiles, or that is shorter than `--min-frames` (default 1000), so a failed
-or truncated run cannot be filed as a measurement. It never marks A10 as passed:
-the summary carries `"reference_machine_named": false` and `"a10_status": "not
-passed"` until a person updates the gate record.
+The script refuses a report that records vsync on, that ran at a different
+resolution than requested, that did not reach victory (unless `--seconds` asked
+for a timed capture), that is missing the interval percentiles, or that is
+shorter than `--min-frames` (default 1000), so a failed, truncated or
+wrong-resolution run cannot be filed as a measurement. It never marks A10 as
+passed: the summary carries `"reference_machine_named": false` and
+`"a10_status": "not passed"` until a person updates the gate record.
+
+`scripts/check_frame_report.py` validates the sample's JSON against the same
+contract, so the C++ writer is covered by a test instead of by someone reading
+the artifact. It runs as the `frame-report-schema` CTest entry (which includes
+its own negative controls) and as a CI step on the captured report.
 
 By default the script runs under `xvfb-run`, which uses Mesa's software
 rasteriser. That is a smoke test of the capture path, not a GPU measurement.
