@@ -22,7 +22,13 @@ longer a current status document.
 
 #23 (`fix/fedora-static-libstdcxx-docs`) and #24 (`fix/perch-fixes-on-b`) were
 closed as superseded: #19 made the static C++ runtime opt-in for packaging, and
-#24's five-file patch is already present on `main` through #22/#19.
+#24's five-file patch is already present on `main` through #22/#19. Both branches
+were re-checked on 2026-12-31 against `main` and are fully absorbed — 36 of 36
+non-merge commits on `fix/perch-fixes-on-b` are present (13 patch-identical, 23
+reworked) and #23's docs change is superseded by the packaging-only wording — so
+neither has anything left to cherry-pick. Details, per-commit mapping and the
+recommendation to retire both branches:
+[branch triage](branch-triage-2026-12-31.md).
 
 ## Integration resolutions worth retaining
 
