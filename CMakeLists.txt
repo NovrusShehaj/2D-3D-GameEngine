@@ -961,6 +961,12 @@ if(ENGINE_BUILD_TESTS)
 endif()
 
 if(ENGINE_BUILD_TESTS)
+    add_executable(PackedArchiveTests tests/streaming/PackedArchiveTests.cpp)
+    target_link_libraries(PackedArchiveTests PRIVATE Engine)
+    engine_apply_warnings(PackedArchiveTests)
+    engine_apply_sanitizers(PackedArchiveTests)
+    add_test(NAME packed-archive COMMAND PackedArchiveTests)
+    set_tests_properties(packed-archive PROPERTIES LABELS "unit;streaming" TIMEOUT 60)
     add_executable(StreamingTests tests/streaming/StreamingTests.cpp)
     target_link_libraries(StreamingTests PRIVATE Engine)
     engine_apply_warnings(StreamingTests)
@@ -1081,6 +1087,10 @@ if(ENGINE_BUILD_TESTS)
         find_package(Python3 COMPONENTS Interpreter QUIET)
     endif()
     if(Python3_Interpreter_FOUND)
+        add_test(NAME asset-cooker-cli COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/streaming/AssetCookerTest.py
+            $<TARGET_FILE:AssetCooker>)
+        set_tests_properties(asset-cooker-cli PROPERTIES LABELS "unit;streaming" TIMEOUT 120)
         add_test(NAME script-tests COMMAND ${Python3_EXECUTABLE} -m unittest discover
             -s ${CMAKE_CURRENT_SOURCE_DIR}/scripts -p "test_*.py")
         set_tests_properties(script-tests PROPERTIES

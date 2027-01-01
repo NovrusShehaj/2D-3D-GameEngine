@@ -138,14 +138,41 @@ file is about 316.4 MiB; it is not loaded in full. Each validated cell is decode
 into terrain LODs and a static prop proxy on workers. The own-authored reference
 world is procedural content, not external model/terrain data.
 
-PackedArchive::Cook packs explicit root-relative files with portable names.
-CookGenerated accepts a deterministic two-pass generator without holding all
-payloads in memory. Both validate and publish a temporary file. Root-relative
-inputs cannot traverse .., absolute paths or outside-root symlinks. Readers check
-magic/version, index/name/count/range limits, exact contiguous layout and per-entry
-checksums; each Read has a byte cap and an independent file stream. Archives must
-remain immutable while readers exist. FNV checks detect accidental corruption,
-not authenticity. No automatic decompression or network file service is implied.
+For explicit files and a full archive verification (no graphics context needed):
+
+```sh
+build/release/AssetCooker --files /path/to/product build/product.pack \
+    level.map maps/level.json texture.tiles textures/tiles.png
+build/release/AssetCooker --verify build/product.pack
+```
+
+Each pair is an archive entry name and a canonical product-root-relative source.
+The input order may be dependency order; the GEPACK1 index and payload layout
+remain lexically sorted, so identical file bytes and entry names cook identically
+even from separate product roots and different input order. The command accepts
+portable UTF-8 entry names via the C++ archive API; use ASCII CLI arguments for
+portable Windows command-line behavior. The versioned GE-3 manifest's
+dependency graph, required/optional policy, stable IDs and SHA-256 verification
+must be integrated through its shared validator in a follow-up; `--files` is an
+explicit file cook, not a manifest validator or asset-format decoder.
+
+PackedArchive::Cook validates explicit files before writing and rechecks bounded
+file size and byte checksum in the second pass. CookGenerated accepts a
+deterministic two-pass generator without holding all payloads in memory. Both
+reserve a unique sibling staging directory, verify the staged index and every
+payload checksum, then rename over the destination without deleting it first.
+A normal failure before publication preserves the prior archive; a process
+terminated mid-cook may leave its uniquely named staging directory. This
+provides atomic publication, not power-loss durability. A locked Windows output
+may fail; close readers before replacing an archive. Root-relative inputs cannot
+traverse .., absolute paths or outside-root symlinks; content roots and output
+parent directories must be controlled by the caller (not concurrently mutated
+by an untrusted writer). Readers check magic/version, index/name/count/range
+limits, exact contiguous layout and per-entry checksums; each Read has a byte
+cap and independent stream. VerifyAll checks all payloads using one bounded
+entry buffer. Archives must remain immutable while readers exist. FNV checks
+detect accidental corruption, not authenticity. No automatic decompression or
+network file service is implied.
 
 ## Streaming, LOD and origin rebasing
 

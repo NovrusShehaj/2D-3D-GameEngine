@@ -1,16 +1,19 @@
 #include "Engine/Assets/PackedArchive.hpp"
-#include "Engine/Assets/AssetManager.hpp"
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <string_view>
 namespace Engine::Assets {
 namespace {
 constexpr std::size_t MaxIndex = 64u * 1024u * 1024u, MaxEntry = 64u * 1024u * 1024u;
+constexpr std::size_t MaxEntries = 1000000;
 void Need(bool b, const char *s) {
     if (!b)
         throw std::runtime_error(s);
@@ -90,18 +93,138 @@ std::uint64_t Get(std::istream &in, unsigned n) {
     }
     return out;
 }
-std::vector<unsigned char> ReadRange(const std::filesystem::path &p, std::uint64_t offset,
-                                     std::size_t size) {
-    std::ifstream in(p, std::ios::binary);
-    Need(bool(in), "archive source unavailable");
-    in.seekg(static_cast<std::streamoff>(offset));
-    Need(bool(in), "archive seek failed");
+std::vector<unsigned char> ReadBytes(std::istream &in, std::size_t size) {
     std::vector<unsigned char> bytes(size);
     if (size)
         Need(bool(in.read(reinterpret_cast<char *>(bytes.data()),
                           static_cast<std::streamsize>(size))),
              "archive read failed");
     return bytes;
+}
+std::vector<unsigned char> ReadRange(const std::filesystem::path &path, std::uint64_t offset,
+                                     std::size_t size) {
+    std::ifstream in(path, std::ios::binary);
+    Need(bool(in), "archive source unavailable");
+    in.seekg(static_cast<std::streamoff>(offset));
+    Need(bool(in), "archive seek failed");
+    return ReadBytes(in, size);
+}
+std::vector<unsigned char> ReadSource(const std::filesystem::path &root,
+                                      const std::string &source) {
+    // Explicit cooker root, independent of runtime asset-root lookup and devices.
+    // Resolve the path again on each pass; reject escapes and non-regular files.
+    Need(Name(source), "cook path rejected");
+    std::error_code error;
+    const auto path = std::filesystem::canonical(root / std::filesystem::u8path(source), error);
+    Need(!error, "cook source unavailable");
+    const auto relative = path.lexically_relative(root);
+    Need(!relative.empty() && relative != ".", "cook path rejected");
+    for (const auto &part : relative)
+        Need(part != "..", "cook path rejected");
+    Need(std::filesystem::is_regular_file(path, error) && !error, "cook source is not a file");
+    const auto size = std::filesystem::file_size(path, error);
+    Need(!error && size <= MaxEntry, "cook source size limit");
+    std::ifstream in(path, std::ios::binary);
+    Need(bool(in), "cook source unavailable");
+    auto bytes = ReadBytes(in, static_cast<std::size_t>(size));
+    Need(in.peek() == std::char_traits<char>::eof() && in.eof() && !in.bad(),
+         "cook source changed or read failed");
+    return bytes;
+}
+// Reserve a unique staging directory on the destination filesystem. Old
+// .tmp files and concurrent cooks cannot collide; never remove the destination.
+class Stage {
+  public:
+    explicit Stage(const std::filesystem::path &output) {
+        Need(!output.empty() && output.has_filename(), "invalid archive destination");
+        static std::atomic<unsigned long long> sequence{0};
+        auto parent = output.parent_path();
+        if (parent.empty())
+            parent = ".";
+        for (int i = 0; i < 64; ++i) {
+            auto candidate =
+                parent /
+                (".gepack-cook-" +
+                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" +
+                 std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)));
+            auto candidateFile = candidate / "archive.pack";
+            std::error_code error;
+            if (std::filesystem::create_directory(candidate, error)) {
+                directory = std::move(candidate);
+                file = std::move(candidateFile);
+                return;
+            }
+            if (error && error != std::errc::file_exists)
+                throw std::system_error(error, "cook staging directory");
+        }
+        throw std::runtime_error("could not reserve cook staging directory");
+    }
+    Stage(const Stage &) = delete;
+    Stage &operator=(const Stage &) = delete;
+    ~Stage() {
+        std::error_code ignored;
+        std::filesystem::remove(file, ignored);
+        std::filesystem::remove(directory, ignored);
+    }
+    const std::filesystem::path &Path() const noexcept { return file; }
+
+  private:
+    std::filesystem::path directory, file;
+};
+using Provider = std::function<std::vector<unsigned char>(const std::string &)>;
+void WriteArchive(const std::filesystem::path &output, std::vector<PackedEntry> entries,
+                  const Provider &provider) {
+    // GEPACK1 requires a lexically sorted index and contiguous payloads regardless
+    // of the dependency ordering used to validate the source manifest.
+    std::sort(entries.begin(), entries.end(),
+              [](const auto &a, const auto &b) { return a.name < b.name; });
+    std::uint64_t indexSize = 0;
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+        const auto &e = entries[i];
+        Need(Name(e.name) && (i == 0 || entries[i - 1].name < e.name),
+             "invalid/duplicate cook name");
+        indexSize += 28 + e.name.size();
+        Need(indexSize <= MaxIndex && e.size <= MaxEntry, "cook index/entry limit");
+    }
+    std::uint64_t offset = 24 + indexSize;
+    for (auto &e : entries) {
+        Need(e.size <= std::uint64_t(std::numeric_limits<std::streamoff>::max()) - offset,
+             "archive output size limit");
+        e.offset = offset;
+        offset += e.size;
+    }
+
+    Stage stage(output);
+    const auto &temp = stage.Path();
+    std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+    Need(bool(out), "cook output unavailable");
+    out.write("GEPACK1\0", 8);
+    Put(out, 1, 4);
+    Put(out, entries.size(), 4);
+    Put(out, indexSize, 8);
+    for (const auto &e : entries) {
+        Put(out, e.name.size(), 2);
+        Put(out, 0, 2);
+        Put(out, e.offset, 8);
+        Put(out, e.size, 8);
+        Put(out, e.checksum, 8);
+        out.write(e.name.data(), static_cast<std::streamsize>(e.name.size()));
+    }
+    for (const auto &e : entries) {
+        const auto bytes = provider(e.name);
+        Need(bytes.size() == e.size && Hash(bytes) == e.checksum,
+             "cook source changed or generator not deterministic");
+        if (!bytes.empty())
+            out.write(reinterpret_cast<const char *>(bytes.data()),
+                      static_cast<std::streamsize>(bytes.size()));
+        Need(bool(out), "cook output failed");
+    }
+    out.close();
+    Need(bool(out), "cook output failed");
+    // Read back every checksum, not just the index. Atomic rename replaces
+    // the complete file or fails. Never delete an existing destination first.
+    PackedArchive(temp).VerifyAll();
+    std::filesystem::rename(temp, output);
 }
 } // namespace
 struct PackedArchive::Impl {
@@ -124,7 +247,7 @@ PackedArchive::PackedArchive(std::filesystem::path path) {
          "invalid archive magic");
     Need(Get(in, 4) == 1, "unsupported archive version");
     const auto count = Get(in, 4), indexSize = Get(in, 8);
-    Need(count <= 1000000 && indexSize <= MaxIndex && indexSize <= p->size - 24,
+    Need(count <= MaxEntries && indexSize <= MaxIndex && indexSize <= p->size - 24,
          "archive index limit");
     std::uint64_t used = 0, expected = 24 + indexSize;
     for (std::uint64_t i = 0; i < count; ++i) {
@@ -167,122 +290,61 @@ std::vector<unsigned char> PackedArchive::Read(const std::string &name,
         throw PackedArchiveContentError("archive checksum mismatch");
     return bytes;
 }
+void PackedArchive::VerifyAll() const {
+    std::ifstream in(m_Impl->path, std::ios::binary);
+    Need(bool(in), "archive source unavailable");
+    // Entries are sorted and contiguous; one stream, one bounded entry buffer.
+    const auto offset = m_Impl->entries.empty() ? 24 : m_Impl->entries.front().offset;
+    in.seekg(static_cast<std::streamoff>(offset));
+    Need(bool(in), "archive seek failed");
+    for (const auto &e : m_Impl->entries) {
+        if (Hash(ReadBytes(in, static_cast<std::size_t>(e.size))) != e.checksum)
+            throw PackedArchiveContentError("archive checksum mismatch");
+    }
+    Need(in.peek() == std::char_traits<char>::eof() && in.eof() && !in.bad(),
+         "archive trailing data/read failure");
+}
 void PackedArchive::Cook(const std::filesystem::path &root, std::vector<CookInput> inputs,
                          const std::filesystem::path &output) {
-    Need(inputs.size() <= 1000000, "archive entry count limit");
-    std::sort(inputs.begin(), inputs.end(),
-              [](const auto &a, const auto &b) { return a.name < b.name; });
-    AssetManager resolver(nullptr, root);
+    Need(inputs.size() <= MaxEntries && !root.empty(), "invalid cook inputs");
+    std::error_code error;
+    const auto canonicalRoot = std::filesystem::canonical(root, error);
+    Need(!error && std::filesystem::is_directory(canonicalRoot, error) && !error,
+         "invalid cook root");
+    std::map<std::string, std::string, std::less<>> sources;
     std::vector<PackedEntry> entries;
-    std::vector<std::filesystem::path> sources;
     std::uint64_t indexSize = 0;
-    for (const auto &i : inputs) {
-        Need(Name(i.name) && (entries.empty() || entries.back().name < i.name),
+    // Validate in the supplied order, e.g. topological manifest order, but
+    // the on-disk order is canonical and independent of input ordering.
+    for (auto &i : inputs) {
+        Need(Name(i.name) && sources.emplace(i.name, i.source).second,
              "invalid/duplicate cook name");
-        std::filesystem::path path;
-        Need(resolver.ResolvePath(i.source, path), "cook path rejected");
-        std::error_code ec;
-        auto size = std::filesystem::file_size(path, ec);
-        Need(!ec && size <= MaxEntry, "cook source size limit");
-        auto bytes = ReadRange(path, 0, static_cast<std::size_t>(size));
-        entries.push_back({i.name, 0, size, Hash(bytes)});
-        sources.push_back(path);
         indexSize += 28 + i.name.size();
         Need(indexSize <= MaxIndex, "cook index limit");
+        const auto bytes = ReadSource(canonicalRoot, i.source);
+        entries.push_back({std::move(i.name), 0, bytes.size(), Hash(bytes)});
     }
-    auto temp = output;
-    temp += ".tmp";
-    try {
-        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        Need(bool(out), "cook output unavailable");
-        out.write("GEPACK1\0", 8);
-        Put(out, 1, 4);
-        Put(out, entries.size(), 4);
-        Put(out, indexSize, 8);
-        std::uint64_t offset = 24 + indexSize;
-        for (auto &e : entries) {
-            e.offset = offset;
-            offset += e.size;
-            Put(out, e.name.size(), 2);
-            Put(out, 0, 2);
-            Put(out, e.offset, 8);
-            Put(out, e.size, 8);
-            Put(out, e.checksum, 8);
-            out.write(e.name.data(), static_cast<std::streamsize>(e.name.size()));
-        }
-        for (std::size_t i = 0; i < entries.size(); ++i) {
-            auto b = ReadRange(sources[i], 0, static_cast<std::size_t>(entries[i].size));
-            Need(Hash(b) == entries[i].checksum, "cook source changed");
-            if (!b.empty())
-                out.write(reinterpret_cast<const char *>(b.data()),
-                          static_cast<std::streamsize>(b.size()));
-        }
-        out.close();
-        Need(bool(out), "cook output failed");
-        // Validate before publishing. Existing destinations require explicit removal
-        // on Windows, so refuse there rather than losing a known-good archive.
-        PackedArchive check(temp);
-        (void)check;
-        std::filesystem::rename(temp, output);
-    } catch (...) {
-        std::error_code ec;
-        std::filesystem::remove(temp, ec);
-        throw;
-    }
+    WriteArchive(output, std::move(entries), [&](const std::string &name) {
+        return ReadSource(canonicalRoot, sources.at(name));
+    });
 }
 
 void PackedArchive::CookGenerated(
     const std::filesystem::path &output, std::vector<std::string> names,
     const std::function<std::vector<unsigned char>(const std::string &)> &generate) {
-    Need(bool(generate) && names.size() <= 1000000, "invalid generated archive inputs");
+    Need(bool(generate) && names.size() <= MaxEntries, "invalid generated archive inputs");
     std::sort(names.begin(), names.end());
     std::vector<PackedEntry> entries;
     std::uint64_t indexSize = 0;
     for (const auto &name : names) {
         Need(Name(name) && (entries.empty() || entries.back().name < name),
              "invalid generated archive name");
-        auto bytes = generate(name);
-        Need(bytes.size() <= MaxEntry, "generated entry too large");
-        entries.push_back({name, 0, bytes.size(), Hash(bytes)});
         indexSize += 28 + name.size();
         Need(indexSize <= MaxIndex, "generated index limit");
+        const auto bytes = generate(name);
+        Need(bytes.size() <= MaxEntry, "generated entry too large");
+        entries.push_back({name, 0, bytes.size(), Hash(bytes)});
     }
-    auto temp = output;
-    temp += ".tmp";
-    try {
-        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        Need(bool(out), "cook output unavailable");
-        out.write("GEPACK1\0", 8);
-        Put(out, 1, 4);
-        Put(out, entries.size(), 4);
-        Put(out, indexSize, 8);
-        std::uint64_t offset = 24 + indexSize;
-        for (auto &e : entries) {
-            e.offset = offset;
-            offset += e.size;
-            Put(out, e.name.size(), 2);
-            Put(out, 0, 2);
-            Put(out, e.offset, 8);
-            Put(out, e.size, 8);
-            Put(out, e.checksum, 8);
-            out.write(e.name.data(), static_cast<std::streamsize>(e.name.size()));
-        }
-        for (const auto &e : entries) {
-            auto bytes = generate(e.name);
-            Need(bytes.size() == e.size && Hash(bytes) == e.checksum, "nondeterministic generator");
-            if (!bytes.empty())
-                out.write(reinterpret_cast<const char *>(bytes.data()),
-                          static_cast<std::streamsize>(bytes.size()));
-        }
-        out.close();
-        Need(bool(out), "generated archive write failed");
-        PackedArchive check(temp);
-        (void)check;
-        std::filesystem::rename(temp, output);
-    } catch (...) {
-        std::error_code ec;
-        std::filesystem::remove(temp, ec);
-        throw;
-    }
+    WriteArchive(output, std::move(entries), generate);
 }
 } // namespace Engine::Assets

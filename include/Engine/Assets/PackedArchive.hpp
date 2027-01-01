@@ -31,6 +31,8 @@ class PackedArchive {
     std::vector<unsigned char> Read(const std::string &name,
                                     std::size_t maxBytes = 64u * 1024u * 1024u) const;
     std::uint64_t GetSize() const;
+    // Verify every payload checksum using a bounded buffer and one file stream.
+    void VerifyAll() const;
     static void
     CookGenerated(const std::filesystem::path &output, std::vector<std::string> names,
                   const std::function<std::vector<unsigned char>(const std::string &)> &generate);
