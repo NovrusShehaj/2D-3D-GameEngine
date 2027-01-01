@@ -31,13 +31,18 @@ rasteriser; the report records which renderer actually ran.
 """
 
 import argparse
+from contextlib import contextmanager
 import json
 import platform
 from pathlib import Path
+import re
 import shutil
 import statistics
 import subprocess
 import sys
+import tempfile
+
+from check_frame_report import ReportError, validate_file
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -102,68 +107,100 @@ def build_command(executable, args, report_path):
     return command
 
 
-def run_once(executable, args, report_path, log_path, prefix):
-    command = prefix + build_command(executable, args, report_path)
-    print("+", " ".join(command), flush=True)
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
-    log_path.write_text(
-        "$ " + " ".join(command) + "\n\n" + result.stdout + result.stderr, encoding="utf-8"
-    )
-    # 77 is the sample's documented "no display" skip, not a measurement.
-    if result.returncode == 77:
-        raise SystemExit(
-            "Platformer2D reported no display (exit 77). Run on a host with a "
-            "display, or let this script use xvfb-run (drop --no-xvfb)."
-        )
-    if result.returncode != 0:
-        raise SystemExit(
-            f"Platformer2D exited {result.returncode}; see {log_path}\n"
-            f"{result.stdout[-2000:]}{result.stderr[-2000:]}"
-        )
-    if not report_path.is_file():
-        raise SystemExit(
-            f"Platformer2D wrote no report at {report_path}; see {log_path}. "
-            "The build predates --perf-report, so rebuild the sample."
-        )
+def atomic_write_text(path, content):
+    """Publish only a completely written file, on the same filesystem."""
+    with tempfile.TemporaryDirectory(prefix=".frame-report-", dir=path.parent) as temp:
+        staged = Path(temp) / path.name
+        staged.write_text(content, encoding="utf-8")
+        staged.replace(path)
+
+
+@contextmanager
+def capture_output(out):
+    """Reserve the output directory and invalidate the previous capture set."""
+    out.mkdir(parents=True, exist_ok=True)
+    lock = out / ".frame-time-capture.lock"
     try:
-        report = json.loads(report_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as error:
-        raise SystemExit(f"{report_path} is not valid JSON: {error}")
-    for key in ("frames", "frame_interval_ms", "vsync", "framebuffer_size",
-                "requested_size", "resolution_matches_request", "outcome"):
-        if key not in report:
-            raise SystemExit(f"{report_path} is missing '{key}'; rebuild the sample.")
-    if report["vsync"] is not False:
+        lock.mkdir()
+    except FileExistsError as error:
         raise SystemExit(
-            f"{report_path} records vsync=true. A10 is specified with vsync off; "
-            "the run did not honour --uncapped."
+            f"{out} already has a capture lock. Use a new --out directory, "
+            "or remove the lock only after confirming no capture is running."
+        ) from error
+    try:
+        # summary.json is the completion marker. Remove it first so that no
+        # failure or interruption can leave an older summary describing a new
+        # (possibly partial) capture. Only our documented output names belong
+        # to this set; unrelated files are not touched.
+        (out / "summary.json").unlink(missing_ok=True)
+        for path in out.iterdir():
+            if re.fullmatch(r"run-[1-9][0-9]*\.(json|log)", path.name):
+                path.unlink()
+        yield
+    finally:
+        lock.rmdir()
+
+
+def run_once(executable, args, report_path, log_path, prefix):
+    # A successful child exit need not mean it wrote a report. Always pass it a
+    # unique, initially nonexistent path, then publish the validated bytes.
+    # Never read the final (possibly previous-run) destination.
+    report_path.unlink(missing_ok=True)
+    log_path.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".frame-report-", dir=report_path.parent) as temp:
+        staged = Path(temp) / report_path.name
+        command = prefix + build_command(executable, args, staged)
+        print("+", " ".join(command), flush=True)
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+        atomic_write_text(
+            log_path, "$ " + " ".join(command) + "\n\n" + result.stdout + result.stderr
         )
-    # A10 is specified at 1920x1080. A run whose framebuffer does not match the
-    # requested size measured a different resolution, so it is not a
-    # measurement at the gate's size (this is the caveat on the older local
-    # baseline, where a tiling window manager changed the size).
-    if report["resolution_matches_request"] is not True:
+        # 77 is the sample's documented "no display" skip, not a measurement.
+        if result.returncode == 77:
+            raise SystemExit(
+                "Platformer2D reported no display (exit 77). Run on a host with a "
+                "display, or let this script use xvfb-run (drop --no-xvfb)."
+            )
+        if result.returncode != 0:
+            raise SystemExit(
+                f"Platformer2D exited {result.returncode}; see {log_path}\n"
+                f"{result.stdout[-2000:]}{result.stderr[-2000:]}"
+            )
+        if not staged.is_file():
+            raise SystemExit(
+                f"Platformer2D wrote no fresh report for {report_path}; see {log_path}. "
+                "The build may predate --perf-report, so rebuild the sample."
+            )
+        try:
+            report = validate_file(staged)
+        except (ReportError, OSError, UnicodeError) as error:
+            raise SystemExit(f"Invalid fresh report for {report_path}: {error}") from error
+
         requested = report["requested_size"]
-        actual = report["framebuffer_size"]
-        raise SystemExit(
-            f"{report_path} ran at {actual['width']}x{actual['height']}, not the "
-            f"requested {requested['width']}x{requested['height']}. A10 is "
-            "specified at the requested resolution; check for a tiling window "
-            "manager, a HiDPI scale or a compositor that resized the window."
-        )
-    if report["frames"] < args.min_frames:
-        raise SystemExit(
-            f"{report_path} recorded {report['frames']} frames, below the "
-            f"--min-frames floor of {args.min_frames}."
-        )
-    # A run that did not reach victory did not play the gate's playthrough.
-    # --seconds asks for a timed capture instead, so it is exempt.
-    if not report["outcome"]["victory"] and not args.seconds:
-        raise SystemExit(
-            f"{report_path} did not reach victory, so it is not a playthrough "
-            "measurement. Pass --seconds to record a timed capture instead."
-        )
-    return report
+        if (requested["width"], requested["height"]) != (args.width, args.height):
+            raise SystemExit(
+                f"{report_path} reports a different requested size than the capture command."
+            )
+        if report["resolution_matches_request"] is not True:
+            actual = report["framebuffer_size"]
+            raise SystemExit(
+                f"{report_path} ran at {actual['width']}x{actual['height']}, not the "
+                f"requested {requested['width']}x{requested['height']}. A10 is "
+                "specified at the requested resolution; check for a tiling window "
+                "manager, a HiDPI scale or a compositor that resized the window."
+            )
+        if report["frames"] < args.min_frames:
+            raise SystemExit(
+                f"{report_path} recorded {report['frames']} frames, below the "
+                f"--min-frames floor of {args.min_frames}."
+            )
+        if not report["outcome"]["victory"] and not args.seconds:
+            raise SystemExit(
+                f"{report_path} did not reach victory, so it is not a playthrough "
+                "measurement. Pass --seconds to record a timed capture instead."
+            )
+        staged.replace(report_path)
+        return report
 
 
 def summarise(reports):
@@ -267,40 +304,43 @@ def main():
     build_dir = Path(args.build_dir)
     if not build_dir.is_absolute():
         build_dir = ROOT / build_dir
-    executable = find_sample(build_dir, args.config)
-
     out = Path(args.out)
     if not out.is_absolute():
         out = ROOT / out
-    out.mkdir(parents=True, exist_ok=True)
+    try:
+        with capture_output(out):
+            # Invalidate old outputs even if a new invocation cannot locate
+            # the sample or display wrapper.
+            executable = find_sample(build_dir, args.config)
+            prefix = xvfb_prefix(args)
+            reports = []
+            for index in range(args.runs):
+                report_path = out / f"run-{index + 1}.json"
+                log_path = out / f"run-{index + 1}.log"
+                try:
+                    reports.append(run_once(executable, args, report_path, log_path, prefix))
+                except SystemExit as error:
+                    # Completed current-run files remain for diagnosis; no
+                    # summary describes an incomplete capture set.
+                    print(
+                        f"run {index + 1}/{args.runs} failed after {index} completed run(s); "
+                        f"no summary.json was written. Output: {out}",
+                        flush=True,
+                    )
+                    raise SystemExit(str(error)) from error
+                interval = reports[-1]["frame_interval_ms"]
+                print(
+                    f"run {index + 1}/{args.runs}: frames={reports[-1]['frames']} "
+                    f"p50={interval['p50']:.3f}ms p99={interval['p99']:.3f}ms "
+                    f"max={interval['max']:.3f}ms",
+                    flush=True,
+                )
 
-    prefix = xvfb_prefix(args)
-    reports = []
-    for index in range(args.runs):
-        report_path = out / f"run-{index + 1}.json"
-        log_path = out / f"run-{index + 1}.log"
-        try:
-            reports.append(run_once(executable, args, report_path, log_path, prefix))
-        except SystemExit as error:
-            # Say how far the run got: the completed run-N.json files stay on
-            # disk, and without a summary they are easy to misread as a full set.
-            print(
-                f"run {index + 1}/{args.runs} failed after {index} completed run(s); "
-                f"no summary.json was written. Output: {out}",
-                flush=True,
-            )
-            raise SystemExit(str(error)) from error
-        interval = reports[-1]["frame_interval_ms"]
-        print(
-            f"run {index + 1}/{args.runs}: frames={reports[-1]['frames']} "
-            f"p50={interval['p50']:.3f}ms p99={interval['p99']:.3f}ms "
-            f"max={interval['max']:.3f}ms",
-            flush=True,
-        )
-
-    summary = summarise(reports)
-    summary_path = out / "summary.json"
-    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+            summary = summarise(reports)
+            summary_path = out / "summary.json"
+            atomic_write_text(summary_path, json.dumps(summary, indent=2, allow_nan=False) + "\n")
+    except OSError as error:
+        raise SystemExit(f"Capture artifact I/O failed: {error}") from error
 
     print(
         f"\np99 over {summary['runs']} run(s): "
