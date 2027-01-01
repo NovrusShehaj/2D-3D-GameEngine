@@ -3,6 +3,7 @@
 // default; replay, demo, soak, performance-capture, screenshot/video and
 // resource-check modes support Release Gate B.
 #include "LanternGame.hpp"
+#include "PerformanceReport.hpp"
 
 #include "DevToolsHost.hpp"
 
@@ -45,6 +46,7 @@ struct Options {
     double fps = 0.0;
     bool uncapped = false;
     std::filesystem::path perfCsv;
+    std::filesystem::path perfReport;
     std::string video;
     bool exitOnVictory = false;
     bool exactHash = false;
@@ -69,6 +71,7 @@ const char *const kUsage =
     "  --fps F                 cap rendering at F frames/s (vsync off)\n"
     "  --uncapped              vsync off, no frame cap\n"
     "  --perf-csv FILE         per-frame CPU/interval/GPU/draw-call CSV and a summary\n"
+    "  --perf-report FILE      B7 JSON: interval, CPU/GPU, framebuffer, driver, outcome\n"
     "  --exit-on-victory       quit 1 s after victory; with a replay, verify victory\n"
     "  --exact-hash            with a replay, also require the recorded owner-host hash\n"
     "  --video FILE.mp4        pipe rendered frames to ffmpeg (POSIX)\n"
@@ -114,6 +117,8 @@ Options Parse(int argc, char **argv) {
             options.uncapped = true;
         } else if (arg == "--perf-csv") {
             options.perfCsv = value(i, "--perf-csv");
+        } else if (arg == "--perf-report") {
+            options.perfReport = value(i, "--perf-report");
         } else if (arg == "--video") {
             options.video = value(i, "--video");
         } else if (arg == "--exit-on-victory") {
@@ -182,6 +187,14 @@ class LanternApp final : public Engine::Application {
             m_Dev.CaptureLog();
         }
         m_Game.Initialize(GetWindow());
+        if (!m_Options.perfReport.empty()) {
+            m_Performance.vsync = m_Config.vsync;
+            m_Performance.frameLimiterFps = m_Config.frameLimiter ? m_Config.frameLimitRate : 0.0;
+            m_Performance.requested = {m_Options.width, m_Options.height};
+            if (auto *device = m_Game.GetDevice()) {
+                m_Performance.renderer = device->GetRendererInfo();
+            }
+        }
         // P19: developer tools only in ENGINE_BUILD_DEVUI builds, never in replays.
         if (live) {
             m_Dev.Initialize(GetWindow(), m_Game.GetDevice(), m_Game.GetAssets(), m_Options.devui);
@@ -228,17 +241,29 @@ class LanternApp final : public Engine::Application {
                        static_cast<int>(GetFramebufferHeight()));
         const auto end = Clock::now();
         ++m_Frames;
-        if (!m_Options.perfCsv.empty()) {
+        if (!m_Options.perfCsv.empty() || !m_Options.perfReport.empty()) {
             Sample sample;
             sample.cpu = std::chrono::duration<double, std::milli>(end - m_FrameStart).count();
             sample.interval =
                 std::chrono::duration<double, std::milli>(m_FrameStart - m_LastFrame).count();
+            Lantern::Performance::Observation observation;
+            observation.cpu = sample.cpu;
+            observation.interval = sample.interval;
+            observation.framebuffer = {GetFramebufferWidth(), GetFramebufferHeight()};
             if (const auto *stats = m_Game.GetRenderStatistics()) {
+                observation.rendererFrame = stats->frameIndex;
+                observation.gpuFrame = stats->gpuSampleFrameIndex;
+                observation.gpu = stats->gpuTimeAvailable ? stats->gpuMilliseconds : -1.0;
                 sample.gpu = stats->gpuTimeAvailable ? stats->gpuMilliseconds : -1.0;
                 sample.draws = stats->drawCalls + stats->shadowDrawCalls + stats->postDrawCalls;
                 sample.triangles = stats->triangles;
             }
-            m_Samples.push_back(sample);
+            if (!m_Options.perfCsv.empty()) {
+                m_Samples.push_back(sample);
+            }
+            if (!m_Options.perfReport.empty()) {
+                m_Performance.Add(observation);
+            }
         }
         m_LastFrame = m_FrameStart;
         CaptureFrame();
@@ -256,6 +281,11 @@ class LanternApp final : public Engine::Application {
         }
 #endif
         m_Dev.Shutdown();
+        if (!m_Options.perfReport.empty()) {
+            const auto &stats = m_Game.GetStats();
+            m_Performance.victory = stats.victory || stats.restarts > 0;
+            m_Performance.hash = Lantern::HashToHex(m_Game.GetHash());
+        }
         m_Final = m_Game.Shutdown();
         if (!m_Options.record.empty()) {
             Engine::ActionRecording recording = m_Game.GetRecording();
@@ -273,6 +303,8 @@ class LanternApp final : public Engine::Application {
     const Lantern::Game &GetGame() const { return m_Game; }
     const Lantern::ResourceReport &GetFinalResources() const { return m_Final; }
     long long GetFrames() const { return m_Frames; }
+
+    std::string GetPerformanceReport() const { return m_Performance.ToJson(); }
 
   private:
     struct Sample {
@@ -435,6 +467,7 @@ class LanternApp final : public Engine::Application {
     Clock::time_point m_Start, m_LastFrame, m_FrameStart;
     long long m_Frames = 0;
     std::vector<Sample> m_Samples;
+    Lantern::Performance::Capture m_Performance;
     std::vector<unsigned char> m_Pixels;
 #if !defined(_WIN32)
     FILE *m_Video = nullptr;
@@ -491,6 +524,7 @@ int main(int argc, char **argv) {
         bool victory = false;
         std::uint64_t hash = 0;
         Lantern::ResourceReport resources;
+        std::string perfReport;
         {
             LanternApp app(effective, replayPointer);
             app.Run();
@@ -498,6 +532,9 @@ int main(int argc, char **argv) {
             victory = stats.victory || stats.restarts > 0;
             hash = app.GetGame().GetHash();
             resources = app.GetFinalResources();
+            if (!options.perfReport.empty()) {
+                perfReport = app.GetPerformanceReport();
+            }
             std::cout << "frames=" << app.GetFrames() << " ticks=" << app.GetGame().GetTick()
                       << " lanterns=" << stats.lanternsLit << " gate=" << (stats.gateOpened ? 1 : 0)
                       << " jumps=" << stats.jumps << " respawns=" << stats.respawns
@@ -533,6 +570,16 @@ int main(int argc, char **argv) {
                 std::cerr << "FAIL: resources leaked at exit\n";
                 status = 1;
             }
+        }
+        if (status == 0 && !options.perfReport.empty()) {
+            if (options.perfReport.has_parent_path()) {
+                std::filesystem::create_directories(options.perfReport.parent_path());
+            }
+            std::string error;
+            if (!Engine::Gameplay::WriteFileAtomic(options.perfReport, perfReport, error)) {
+                throw std::runtime_error("could not write --perf-report: " + error);
+            }
+            std::cout << "perf_report " << options.perfReport.u8string() << '\n';
         }
         return status;
     } catch (const std::exception &exception) {

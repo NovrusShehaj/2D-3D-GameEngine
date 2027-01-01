@@ -677,9 +677,25 @@ if(ENGINE_BUILD_TESTS)
         # Real window, GL context, Renderer3D and mixer replaying the bundled
         # demo to victory with outcome and resource checks; --exact-hash opts
         # into the owner-host recorded hash.
-        add_test(NAME scene3d-replay-graphics
-            COMMAND Scene3D --skip-without-display --demo --exit-on-victory
-                    --check-resources --null-audio --uncapped --size 640x360)
+        # Validate the new writer during the existing replay, with a fresh
+        # destination and the same no-display skip behavior.
+        if(Python3_Interpreter_FOUND)
+            add_test(NAME scene3d-replay-graphics COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_scene3d_frame_report.py
+                --run-sample $<TARGET_FILE:Scene3D>)
+        else()
+            add_test(NAME scene3d-replay-graphics
+                COMMAND Scene3D --skip-without-display --demo --exit-on-victory
+                        --check-resources --null-audio --uncapped --size 640x360)
+        endif()
+        add_executable(Scene3DPerformanceReportTests tests/scene3d/PerformanceReportTests.cpp)
+        target_include_directories(Scene3DPerformanceReportTests PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/samples/Scene3D)
+        engine_apply_warnings(Scene3DPerformanceReportTests)
+        engine_apply_sanitizers(Scene3DPerformanceReportTests)
+        add_test(NAME scene3d-performance-report COMMAND Scene3DPerformanceReportTests)
+        set_tests_properties(scene3d-performance-report PROPERTIES
+            LABELS "unit;scene3d" TIMEOUT 30)
         set_tests_properties(scene3d-replay-graphics PROPERTIES
             LABELS "graphics;scene3d" TIMEOUT 900 SKIP_RETURN_CODE 77)
     endif()

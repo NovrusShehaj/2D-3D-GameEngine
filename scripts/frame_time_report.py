@@ -49,12 +49,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "build" / "evidence" / "a10"
 
 
-def find_sample(build_dir, config):
-    """Locate the Platformer2D executable for one build directory."""
+def find_sample(build_dir, config, sample="Platformer2D"):
+    """Locate the requested sample executable for one build directory."""
     candidates = []
     if config:
-        candidates.append(build_dir / config / "Platformer2D")
-    candidates.append(build_dir / "Platformer2D")
+        candidates.append(build_dir / config / sample)
+    candidates.append(build_dir / sample)
     if sys.platform == "win32":
         candidates = [path.with_suffix(".exe") for path in candidates]
     for candidate in candidates:
@@ -62,8 +62,8 @@ def find_sample(build_dir, config):
             return candidate
     listed = ", ".join(str(path) for path in candidates)
     raise SystemExit(
-        f"Platformer2D not found. Looked for: {listed}. "
-        "Build it first: cmake --build --preset release --target Platformer2D"
+        f"{sample} not found. Looked for: {listed}. "
+        f"Build it first: cmake --build --preset release --target {sample}"
     )
 
 
@@ -141,7 +141,9 @@ def capture_output(out):
         lock.rmdir()
 
 
-def run_once(executable, args, report_path, log_path, prefix):
+def run_once(executable, args, report_path, log_path, prefix, *,
+             sample="Platformer2D", gate="A10", validator=validate_file,
+             timeout=None):
     # A successful child exit need not mean it wrote a report. Always pass it a
     # unique, initially nonexistent path, then publish the validated bytes.
     # Never read the final (possibly previous-run) destination.
@@ -151,28 +153,29 @@ def run_once(executable, args, report_path, log_path, prefix):
         staged = Path(temp) / report_path.name
         command = prefix + build_command(executable, args, staged)
         print("+", " ".join(command), flush=True)
-        result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                                timeout=timeout)
         atomic_write_text(
             log_path, "$ " + " ".join(command) + "\n\n" + result.stdout + result.stderr
         )
         # 77 is the sample's documented "no display" skip, not a measurement.
         if result.returncode == 77:
             raise SystemExit(
-                "Platformer2D reported no display (exit 77). Run on a host with a "
+                f"{sample} reported no display (exit 77). Run on a host with a "
                 "display, or let this script use xvfb-run (drop --no-xvfb)."
             )
         if result.returncode != 0:
             raise SystemExit(
-                f"Platformer2D exited {result.returncode}; see {log_path}\n"
+                f"{sample} exited {result.returncode}; see {log_path}\n"
                 f"{result.stdout[-2000:]}{result.stderr[-2000:]}"
             )
         if not staged.is_file():
             raise SystemExit(
-                f"Platformer2D wrote no fresh report for {report_path}; see {log_path}. "
+                f"{sample} wrote no fresh report for {report_path}; see {log_path}. "
                 "The build may predate --perf-report, so rebuild the sample."
             )
         try:
-            report = validate_file(staged)
+            report = validator(staged)
         except (ReportError, OSError, UnicodeError) as error:
             raise SystemExit(f"Invalid fresh report for {report_path}: {error}") from error
 
@@ -185,7 +188,7 @@ def run_once(executable, args, report_path, log_path, prefix):
             actual = report["framebuffer_size"]
             raise SystemExit(
                 f"{report_path} ran at {actual['width']}x{actual['height']}, not the "
-                f"requested {requested['width']}x{requested['height']}. A10 is "
+                f"requested {requested['width']}x{requested['height']}. {gate} is "
                 "specified at the requested resolution; check for a tiling window "
                 "manager, a HiDPI scale or a compositor that resized the window."
             )
