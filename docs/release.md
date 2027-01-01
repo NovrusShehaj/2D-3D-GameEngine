@@ -397,3 +397,46 @@ is in `.agents/evidence/p23-p25/`. Summary:
   player's car do not collide (pedestrians flee); kinematic traffic proxies; no
   traffic lights; scripted autopilot; on Linux it disables Mesa's threaded GL
   dispatch by default (`mesa_glthread`); GPU-bound on integrated graphics.
+
+## Independent rebuild and package parity evidence (ENG-P9-003)
+
+`package_sample.py` now emits `PACKAGE-BOM.json`, a deterministic delivered-file
+inventory (byte count and SHA-256, not a dependency-version SBOM), and includes
+it in `MANIFEST.sha256`. Structure verification compares the complete actual
+file inventory rather than only checking entries listed in the manifest. The
+native Windows replay clears `ENGINE_ASSET_ROOT`, uses temporary APPDATA,
+LOCALAPPDATA and USERPROFILE, starts in a foreign working directory, and removes
+development DLL paths. A no-display skip is exit 77, not a successful replay.
+
+To build the same committed sources twice in independent absolute source and
+build paths and compare relocated Simulation SDK inventories:
+
+```sh
+python3 scripts/check_release_parity.py --work ../sdk-parity-evidence
+```
+
+For a desktop candidate, use the native platform toolchain/dependencies
+already described in [development.md](development.md), and run e.g.:
+
+```sh
+python3 scripts/check_release_parity.py --sample platformer --work ../sample-parity-evidence
+```
+
+Pass `--replay` to require actual native packaged replay on the current
+machine. On Windows, use the existing Visual Studio/vcpkg configuration, e.g.
+`--generator "Visual Studio 17 2022" --architecture x64` and
+`--cmake-arg=-DCMAKE_TOOLCHAIN_FILE=<vcpkg-toolchain-file>` as appropriate. The
+script makes both independent Release builds, installs/relocates each SDK,
+compiles and runs outside-source consumers, stages each sample, checks manifests
+and notices, and compares archive bytes and per-file SHA-256/size inventories.
+It requires a previously nonexistent work directory and records the exact
+source commit, two inventories, missing/extra/changed files, and archive
+identity in `parity.json`. A mismatch is an actionable nonzero exit, not a
+claim that different builds are automatically reproducible. The existing
+`--verify-structure` path and replay results remain distinct.
+
+This procedure checks two independent builds on one host. It does **not**
+certify cross-machine or cross-toolchain reproducibility, driver performance,
+physical audio/controllers, Windows clean-machine runtime, an independently
+executed tutorial or release approval. Gate A/B/C and P9-003 remain open pending
+those applicable release-candidate checks.
