@@ -16,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace Engine::Render2D {
@@ -31,7 +32,8 @@ struct SpriteDraw {
     bool flipY = false;
     int layer = 0;
     int order = 0;
-    Render::BlendMode blend = Render::BlendMode::Alpha;
+    // Omitted means inherit the current Begin() mode; explicit Alpha is an override.
+    std::optional<Render::BlendMode> blend;
 };
 
 class SpriteBatch {
@@ -52,7 +54,7 @@ class SpriteBatch {
     void Draw(const Render::Texture2D &texture, Rect source, Rect destination,
               Render::Color tint = Render::Color(1.0f, 1.0f, 1.0f, 1.0f), float rotation = 0.0f,
               Vec2 origin = {}, bool flipX = false, bool flipY = false, int layer = 0,
-              int order = 0, Render::BlendMode blend = Render::BlendMode::Alpha);
+              int order = 0, std::optional<Render::BlendMode> blend = std::nullopt);
 
     void End();
 

@@ -13,6 +13,11 @@ in this file claims that a release has been published.
 
 - Scene identity lookups honor in-place component edits. Identity lookup and
   child detachment during entity destruction require no allocations.
+- Sprite batches now inherit `Begin`'s default blend mode when omitted on
+  either drawing form. Explicit modes (including Alpha) override inheritance;
+  adjacent equal resolved modes batch without changing painter order.
+  `SpriteDraw::blend` is now optional; enum assignments still work, field reads
+  must resolve or inspect the optional, and SDK consumers must rebuild.
 
 ### Audit follow-up (2026-12-24)
 

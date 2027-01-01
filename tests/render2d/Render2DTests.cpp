@@ -272,6 +272,99 @@ void TestSpriteSorting(Engine::Render::RenderDevice &device) {
     }
 }
 
+void TestSpriteBlendInheritance(Engine::Render::RenderDevice &device) {
+    using Engine::Render::BlendMode;
+    using Engine::Render::Color;
+    Engine::Render::Framebuffer framebuffer;
+    REQUIRE_FRAME(framebuffer.Create(64, 64), "blend framebuffer");
+    Engine::Render2D::SpriteBatch batch;
+    REQUIRE_FRAME(batch.Create(device, 16), "blend batch");
+    Engine::Render2D::Camera2D camera;
+    camera.SetVirtualResolution(64.0f, 64.0f);
+    camera.SetWindowSize(64, 64);
+    const unsigned char white[] = {255, 255, 255, 255};
+    Engine::Render::Texture2D texture;
+    Engine::Render::TextureDesc desc;
+    desc.width = 1;
+    desc.height = 1;
+    desc.pixels = white;
+    REQUIRE_FRAME(texture.Create(desc), "blend texture");
+    const Rect source(0, 0, 1, 1);
+    const Color halfRed(1.0f, 0.0f, 0.0f, 0.5f);
+
+    // The short overload and SpriteDraw both inherit None. Explicit None
+    // joins the same batch, but explicit Alpha is a distinct override.
+    Engine::Render2D::SpriteDraw inherited;
+    inherited.texture = &texture;
+    inherited.source = source;
+    inherited.destination = Rect(16, 0, 16, 64);
+    inherited.tint = halfRed;
+    framebuffer.Bind();
+    device.Clear(Color(0, 0, 0, 1));
+    batch.Begin(camera, BlendMode::None);
+    batch.Draw(texture, source, Rect(0, 0, 16, 64), halfRed);
+    batch.Draw(inherited);
+    batch.Draw(texture, source, Rect(32, 0, 16, 64), halfRed, 0, {}, false, false, 0, 0,
+               BlendMode::None);
+    batch.Draw(texture, source, Rect(48, 0, 16, 64), halfRed, 0, {}, false, false, 0, 0,
+               BlendMode::Alpha);
+    batch.End();
+    framebuffer.Unbind();
+    CHECK_2D(batch.GetLastSpriteCount() == 4);
+    CHECK_2D(batch.GetLastDrawCallCount() == 2);
+    std::vector<unsigned char> pixels;
+    REQUIRE_FRAME(framebuffer.ReadPixels(pixels), "blend readback");
+    REQUIRE_FRAME(pixels.size() == 64u * 64u * 4u, "blend pixel count");
+    CheckPixel(pixels, 64, 8, 32, {1.0f, 0.0f, 0.0f, 0.5f}, "overload inherits None");
+    CheckPixel(pixels, 64, 24, 32, {1.0f, 0.0f, 0.0f, 0.5f}, "struct inherits None");
+    CheckPixel(pixels, 64, 40, 32, {1.0f, 0.0f, 0.0f, 0.5f}, "explicit None");
+    CheckPixel(pixels, 64, 56, 32, {0.5f, 0.0f, 0.0f, 0.75f}, "explicit Alpha override");
+
+    // Reuse the same inherited command with a new Begin mode; it must not
+    // have been mutated at submission. Explicit additive and inherited
+    // additive are adjacent and batch. The intervening explicit Alpha
+    // must keep its painter position even though all four sprites share
+    // texture/layer/order.
+    const Rect overlap(0, 0, 64, 64);
+    inherited.destination = overlap;
+    inherited.tint = Color(0, 1, 0, 0.5f);
+    framebuffer.Bind();
+    device.Clear(Color(0, 0, 0, 1));
+    batch.Begin(camera, BlendMode::Additive);
+    batch.Draw(texture, source, overlap, halfRed);
+    batch.Draw(texture, source, overlap, halfRed, 0, {}, false, false, 0, 0, BlendMode::Additive);
+    batch.Draw(texture, source, overlap, Color(0, 0, 1, 0.5f), 0, {}, false, false, 0, 0,
+               BlendMode::Alpha);
+    batch.Draw(inherited);
+    batch.End();
+    framebuffer.Unbind();
+    CHECK_2D(batch.GetLastSpriteCount() == 4);
+    CHECK_2D(batch.GetLastDrawCallCount() == 3);
+    REQUIRE_FRAME(framebuffer.ReadPixels(pixels), "mixed blend readback");
+    REQUIRE_FRAME(pixels.size() == 64u * 64u * 4u, "mixed blend pixel count");
+    const Pixel mixed = PixelAt(pixels, 64, 32, 32);
+    CHECK_2D(Near(mixed.r, 0.5f) && Near(mixed.g, 0.5f) && Near(mixed.b, 0.5f));
+
+    // Explicit overrides through SpriteDraw are supported too, and a
+    // later default Begin still means Alpha.
+    framebuffer.Bind();
+    device.Clear(Color(0, 0, 0, 1));
+    batch.Begin(camera);
+    inherited.destination = Rect(0, 0, 32, 64);
+    inherited.tint = halfRed;
+    batch.Draw(inherited);
+    inherited.destination = Rect(32, 0, 32, 64);
+    inherited.blend = BlendMode::None;
+    batch.Draw(inherited);
+    batch.End();
+    framebuffer.Unbind();
+    CHECK_2D(batch.GetLastDrawCallCount() == 2);
+    REQUIRE_FRAME(framebuffer.ReadPixels(pixels), "subsequent batch readback");
+    REQUIRE_FRAME(pixels.size() == 64u * 64u * 4u, "subsequent batch pixel count");
+    CheckPixel(pixels, 64, 16, 32, {0.5f, 0.0f, 0.0f, 0.75f}, "later Begin defaults Alpha");
+    CheckPixel(pixels, 64, 48, 32, {1.0f, 0.0f, 0.0f, 0.5f}, "struct explicit None");
+}
+
 void TestTextAndDebug(Engine::Render::RenderDevice &device) {
     Engine::Render::Framebuffer framebuffer;
     REQUIRE_FRAME(framebuffer.Create(64, 64), "text framebuffer");
@@ -387,6 +480,51 @@ void TestTilemapAndTiled(Engine::Render::RenderDevice &device) {
     CHECK_2D(assets.Release(referenceHandle));
     CHECK_2D(assets.Release(textureHandle));
     CHECK_2D(assets.GetLiveAssetCount() == 0);
+}
+
+void TestSpriteBudget5000(Engine::Render::RenderDevice &device) {
+    using Engine::Render::BlendMode;
+    Engine::Render::Framebuffer framebuffer;
+    REQUIRE_FRAME(framebuffer.Create(320, 180), "budget framebuffer");
+    Engine::Render::Texture2D pages[2];
+    const unsigned char white[] = {255, 255, 255, 255};
+    Engine::Render::TextureDesc desc;
+    desc.width = 1;
+    desc.height = 1;
+    desc.pixels = white;
+    REQUIRE_FRAME(pages[0].Create(desc) && pages[1].Create(desc), "two atlas pages");
+    Engine::Render2D::SpriteBatch batch;
+    REQUIRE_FRAME(batch.Create(device, 4096), "budget batch");
+    Engine::Render2D::Camera2D camera;
+    camera.SetVirtualResolution(320.0f, 180.0f);
+    camera.SetWindowSize(320, 180);
+
+    // Rendering portion of the S1 stress budget only: 5,000 visible sprites
+    // organized in ten painter layers, two contiguous page groups per layer.
+    // Alternate inherited and explicit identical modes within each group.
+    framebuffer.Bind();
+    device.Clear(Engine::Render::Color(0, 0, 0, 1));
+    batch.Begin(camera, BlendMode::Additive);
+    const Rect source(0, 0, 1, 1);
+    const Engine::Render::Color tint(1, 1, 1, 0.5f);
+    for (int i = 0; i < 5000; ++i) {
+        const int layer = i / 500;
+        const int page = (i / 250) % 2;
+        const float x = static_cast<float>((i * 37) % 320);
+        const float y = static_cast<float>((i * 61) % 180);
+        if (i % 2 == 0) {
+            batch.Draw(pages[page], source, Rect(x, y, 1, 1), tint, 0, {}, false, false, layer);
+        } else {
+            batch.Draw(pages[page], source, Rect(x, y, 1, 1), tint, 0, {}, false, false, layer, 0,
+                       BlendMode::Additive);
+        }
+    }
+    batch.End();
+    framebuffer.Unbind();
+    CHECK_2D(batch.GetLastSpriteCount() == 5000);
+    CHECK_2D(batch.GetLastDrawCallCount() == 20);
+    CHECK_2D(batch.GetLastDrawCallCount() <= 80);
+    std::cout << "sprite_budget_5000_draw_calls=" << batch.GetLastDrawCallCount() << '\n';
 }
 
 void TestStress10000(Engine::Render::RenderDevice &device) {
@@ -529,8 +667,10 @@ int main() {
         TestCameraViewport();
         TestSpriteBatch(device);
         TestSpriteSorting(device);
+        TestSpriteBlendInheritance(device);
         TestTextAndDebug(device);
         TestTilemapAndTiled(device);
+        TestSpriteBudget5000(device);
         TestStress10000(device);
         TestUiAndParticles(device);
     }
