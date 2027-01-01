@@ -20,8 +20,10 @@ This document is the evidence for that conclusion. No branch was deleted.
 4. Per-commit content checks: for each commit not patch-equivalent, every
    added line of 25+ characters was searched for in the corresponding `main`
    file. This is what distinguishes "reworked but present" from "lost".
-5. A three-way `git merge-tree --write-tree origin/main <branch>` to see what a
-   merge would actually add to `main` today.
+5. A three-way `git merge-tree --write-tree --name-only origin/main <branch>`:
+   inspect its exit status, the returned tree, and the conflict paths. Compare
+   the returned tree against `main` (not the branch tip). A conflicted tree is
+   diagnostic evidence, not a completed merge.
 6. `git revert --no-commit <commit>` and `git apply -R --check` against `main`,
    as negative controls that the branches are *not* reverse-applicable.
 
@@ -124,14 +126,39 @@ on `main` (via `db1cd01`/`a0848b8`) when this commit was written:
 
 ### What a merge would do today
 
-`git merge-tree --write-tree origin/main origin/fix/perch-fixes-on-b` produces 32
-conflicted files (README, `CHANGELOG.md`, `.agents/*`, `docs/*`, `CMakeLists.txt`,
-`.github/workflows/ci.yml`, `AssetManager.*`, `Scene.*`, `SceneSerializer.*`,
-`JsonAsset.hpp`, `Application.*`, `Physics2D/World.*`, `Platformer2D/main.cpp`,
-`scripts/ci_summary.py`, `scripts/package_platformer.py` and their tests) and a
-net tree delta of 788 files changed, **1,237 insertions and 138,986 deletions** —
-because the branch predates the entire 3D stack, Lua, Recast and the streaming
-work. Merging it would revert `main`.
+Rechecked against `bb8aeaf` and `7986aa3` with Git 2.54.0 (Apple Git-157)
+in an isolated clone:
+
+```text
+$ git merge-tree --write-tree --name-only origin/main origin/fix/perch-fixes-on-b
+3379fdf2183da9118d6b135e5e9661f05ff302b6
+... 32 conflicted paths ...
+(exit 1)
+$ git diff --shortstat origin/main 3379fdf2183da9118d6b135e5e9661f05ff302b6
+ 32 files changed, 1251 insertions(+)
+$ git diff --name-status origin/main 3379fdf2183da9118d6b135e5e9661f05ff302b6
+... 32 modified paths, no deleted paths ...
+```
+
+The returned tree is an **unresolved, conflict-marked intermediate**; its 1,251
+insertions include conflict markers and alternate content, not accepted changes.
+The 32 conflicts span README, `CHANGELOG.md`, `.agents/*`, `docs/*`,
+`CMakeLists.txt`, CI, asset, scene, application, physics, platformer and test
+files. The newer Lua and streaming source files remain in that tree with the
+same blob IDs as `main`:
+
+| File | Blob ID on both trees |
+| --- | --- |
+| `src/Engine/Scripting/LuaRuntime.cpp` | `e31c63f8cf14a24ca70b37850d344189c4d5b9e6` |
+| `src/Engine/World/WorldStreaming.cpp` | `a17bece3a5f12e291fc17cb0c42d220718fa3b21` |
+
+By contrast, `git diff --shortstat origin/main origin/fix/perch-fixes-on-b`
+reports 788 changed files, 1,237 insertions and 138,986 deletions. That is a
+direct comparison of the two branch tips, **not** the result of a three-way
+merge. Files introduced only on `main` after the merge base do not disappear
+merely because the older branch lacks them. Retiring the branch is still the
+right choice: its intended fixes are already integrated, and resolving 32
+conflicts would introduce needless regression risk without adding useful work.
 
 ### Recommendation: retire `fix/perch-fixes-on-b`
 
@@ -165,8 +192,11 @@ Not verbatim, and it should not be. `main` documents the same package, but as an
   the Fedora CI job deliberately builds *without* the archive to keep issue #18
   as a regression test.
 
-A three-way merge today would add exactly two lines, and both would be wrong:
-`libstdc++-static` in the unconditional `dnf install` block implies every build
+The same three-way comparison at `bb8aeaf` and `327f632` exits 0, returns
+tree `29bbdcacd10938641d149bee9d4fa4a0617a7ec9`, and changes just
+`docs/development.md` and `docs/getting-started.md` (2 insertions, 2 deletions:
+one replacement per file). Both replacements would be wrong:
+`libstdc++-static` in each unconditional `dnf install` block implies every build
 needs it, which is precisely what `#19` changed. The branch's premise ("Fedora's
 Platformer2D links with `-static-libstdc++`") no longer holds for the default
 build.
@@ -186,21 +216,18 @@ is verified by the Fedora CI job. Issue #18 stays closed.
 ## What the owner should do
 
 1. Delete `fix/perch-fixes-on-b` and `fix/fedora-static-libstdcxx-docs` (or keep
-   them as read-only records; neither can be merged).
+   them as read-only records; neither should be merged).
 
-   Deleting loses nothing. The commits stay reachable through the closed PRs'
-   refs — `refs/pull/24/head` is still `7986aa3` and `refs/pull/23/head` is still
-   `327f632` on `origin` — so both tips can be restored from those refs, and
-   every commit's *content* is already on `main`. If you would rather have a
-   durable name, create an archive tag before deleting; this document does not
-   create one.
+   Neither branch contains a useful unported change. The commits are currently
+   reachable through the closed PR refs — `refs/pull/24/head` is `7986aa3`
+   and `refs/pull/23/head` is `327f632` on `origin`. If you want to retain
+   a durable name for either exact tip, create an archive tag before deleting;
+   this document does not create one or delete anything.
 
-2. Update the external tracking ledger by hand. The "Stale - confirm purpose"
-   note on `fix/perch-fixes-on-b` does not appear anywhere in this repository
-   (the phrase exists only in this document), so the ledger lives outside the
-   tree and this PR cannot close that item for you. [`docs/integration.md`](integration.md)
-   now links this record, so the ledger entry only needs to point at it or be
-   marked resolved.
+2. If an external tracking ledger has a "Stale - confirm purpose" entry for
+   `fix/perch-fixes-on-b`, use the linked record in
+   [`docs/integration.md`](integration.md) when reviewing that entry. No
+   external ledger was accessed or changed by this correction.
 
 This PR does not delete branches, does not touch repository settings, and does
 not modify either branch.

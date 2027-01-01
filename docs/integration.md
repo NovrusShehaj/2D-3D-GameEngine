@@ -22,13 +22,15 @@ longer a current status document.
 
 #23 (`fix/fedora-static-libstdcxx-docs`) and #24 (`fix/perch-fixes-on-b`) were
 closed as superseded: #19 made the static C++ runtime opt-in for packaging, and
-#24's five-file patch is already present on `main` through #22/#19. Both branches
-were re-checked on 2026-12-31 against `main` and are fully absorbed — 36 of 36
-non-merge commits on `fix/perch-fixes-on-b` are present (13 patch-identical, 23
-reworked) and #23's docs change is superseded by the packaging-only wording — so
-neither has anything left to cherry-pick. Details, per-commit mapping and the
-recommendation to retire both branches:
-[branch triage](branch-triage-2026-12-31.md).
+#24's intended fixes are already present on `main` through #22/#19.
+Rechecked against `bb8aeaf` on 2026-12-31: #23's
+`327f632` only changed Fedora prerequisite docs; the package-only install
+and failing missing-archive probe now document/test the correct scope.
+#24's actual final two commits (`f9d5141`, `7986aa3`) implement launch
+surface inheritance, retire unannounced crossings before EndStep, and make the
+installed-header seam guard fail closed on empty scans/stale symbol names.
+Current source and regression tests retain those changes. The historical
+branch diffs include unrelated prior work; do not merge either stale branch.
 
 ## Integration resolutions worth retaining
 
@@ -56,6 +58,14 @@ recommendation to retire both branches:
   stay UTF-8; `SyncTransforms` validates before writing and `ResolveRoot`
   prefers packaged assets over `./assets`; scene v3 adds persistent identities,
   references and migration fixtures (save v1, scene v1/v2/v3, bindings v1).
+
+## Diverged branch triage (2026-12-31)
+
+The dated [branch triage](branch-triage-2026-12-31.md) records 36 of 36
+non-merge Perch commits as absorbed (13 patch-identical and 23 reworked),
+the Fedora docs change as superseded, and the corrected three-way comparison.
+Neither stale branch has a useful unported change. Retire or archive them
+rather than merge them; no branch has been deleted.
 
 ## Current integration rules
 
