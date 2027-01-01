@@ -146,8 +146,18 @@ Each run is the sample's own scripted playthrough (`--demo --exit-on-victory
 --check-resources --null-audio --size 1920x1080 --uncapped`), so it replays the
 bundled recording through a real window, GL context and mixer, and fails on a
 resource leak. The script writes `run-N.json` and `run-N.log` per run and a
-`summary.json` under `build/evidence/a10` (override with `--out`). The summary
-records:
+`summary.json` under `build/evidence/a10` (override with `--out`). Use a distinct
+output directory for each reference-machine capture you want to retain. Reusing
+a directory invalidates its previous summary and removes only the previous
+numbered capture reports/logs before starting. The child writes to a fresh
+staging path for each run; only a successful, validated report is atomically
+published, and the summary is published atomically only after all requested
+runs succeed. On failure or interruption, completed current-run reports and
+logs remain available for diagnosis, but no older or partial summary is
+presented as the new capture. One capture at a time may use an output
+directory; after a forcibly terminated process, use another `--out` directory
+or remove `.frame-time-capture.lock` only after confirming no capture is running.
+The summary records:
 
 - interval p50/p95/p99 and max per run, plus the median and worst p99 across runs;
 - the requested size and the framebuffer size the window actually got, as the
@@ -160,8 +170,8 @@ records:
   deliberately **not** recorded, because this file is meant to be committed as
   evidence.
 
-The script refuses a report that records vsync on, that ran at a different
-resolution than requested, that did not reach victory (unless `--seconds` asked
+The script refuses a missing, malformed, or non-finite fresh report, one that
+records vsync on, that ran at a different resolution than requested, that did not reach victory (unless `--seconds` asked
 for a timed capture), that is missing the interval percentiles, or that is
 shorter than `--min-frames` (default 1000), so a failed, truncated or
 wrong-resolution run cannot be filed as a measurement. It never marks A10 as

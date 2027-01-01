@@ -14,6 +14,7 @@ Usage:
 
 import argparse
 import json
+import math
 import pathlib
 import sys
 
@@ -42,6 +43,15 @@ def _require(condition, message):
         raise ReportError(message)
 
 
+def _finite_nonnegative(value):
+    if not isinstance(value, (int, float)) or isinstance(value, bool):
+        return False
+    try:
+        return math.isfinite(value) and value >= 0
+    except OverflowError:
+        return False
+
+
 def _check_size(report, key):
     size = report[key]
     _require(isinstance(size, dict), f"{key} must be an object")
@@ -59,7 +69,8 @@ def validate(report):
     for key in REQUIRED_TOP_LEVEL:
         _require(key in report, f"missing top-level field '{key}'")
 
-    _require(report["schema"].startswith("gameengine.frame_time_report."),
+    _require(isinstance(report["schema"], str) and
+             report["schema"] == "gameengine.frame_time_report.v2",
              f"unexpected schema '{report['schema']}'")
     _require(report["sample"] == "Platformer2D",
              f"unexpected sample '{report['sample']}'")
@@ -71,9 +82,8 @@ def validate(report):
     for field in REQUIRED_INTERVALS:
         _require(field in intervals, f"frame_interval_ms is missing '{field}'")
         value = intervals[field]
-        _require(isinstance(value, (int, float)) and not isinstance(value, bool),
-                 f"frame_interval_ms.{field} must be a number")
-        _require(value >= 0.0, f"frame_interval_ms.{field} must not be negative")
+        _require(_finite_nonnegative(value),
+                 f"frame_interval_ms.{field} must be a finite non-negative number")
     # A percentile set that is out of order means the writer is broken.
     _require(intervals["p50"] <= intervals["p95"] <= intervals["p99"] <= intervals["max"],
              "frame_interval_ms percentiles are not monotonically non-decreasing")
@@ -82,10 +92,20 @@ def validate(report):
     _require(isinstance(cpu, dict), "frame_cpu_ms must be an object")
     for field in ("p50", "p99"):
         _require(field in cpu, f"frame_cpu_ms is missing '{field}'")
+        _require(_finite_nonnegative(cpu[field]),
+                 f"frame_cpu_ms.{field} must be a finite non-negative number")
+    _require(cpu["p50"] <= cpu["p99"], "frame_cpu_ms percentiles are out of order")
+    _require(report["budget_ms"] == 16.6, "A10 budget_ms must be 16.6")
+    _require(isinstance(report["budget_met_at_p99"], bool),
+             "budget_met_at_p99 must be a boolean")
+    _require(_finite_nonnegative(report["frame_limiter_fps"]),
+             "frame_limiter_fps must be a finite non-negative number")
 
-    _require(isinstance(report["frames"], int) and report["frames"] >= 0,
+    _require(isinstance(report["frames"], int) and
+             not isinstance(report["frames"], bool) and report["frames"] >= 0,
              "frames must be a non-negative integer")
-    _require(isinstance(report["rendered_frames"], int) and report["rendered_frames"] >= 0,
+    _require(isinstance(report["rendered_frames"], int) and
+             not isinstance(report["rendered_frames"], bool) and report["rendered_frames"] >= 0,
              "rendered_frames must be a non-negative integer")
     # frames is the interval sample count, which excludes the first frame's
     # interval; rendered_frames includes it.
@@ -190,6 +210,12 @@ def self_test():
         "wrong sample": lambda r: r.__setitem__("sample", "Scene3D"),
         "empty renderer": lambda r: r.__setitem__("renderer", ""),
         "machine not an object": lambda r: r.__setitem__("machine", "Linux"),
+        "wrong schema": lambda r: r.__setitem__("schema", "gameengine.frame_time_report.v1"),
+        "non-string schema": lambda r: r.__setitem__("schema", 2),
+        "non-finite interval": lambda r: r["frame_interval_ms"].__setitem__("max", math.inf),
+        "non-finite CPU": lambda r: r["frame_cpu_ms"].__setitem__("p99", math.nan),
+        "missing real budget": lambda r: r.__setitem__("budget_ms", "16.6"),
+        "boolean frames": lambda r: r.__setitem__("frames", True),
     }
     failures = []
     for name, mutate in cases.items():

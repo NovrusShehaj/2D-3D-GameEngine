@@ -19,6 +19,9 @@ in this file claims that a release has been published.
   OS/kernel/CPU inventory), and `scripts/frame_time_report.py` runs the capture
   repeatedly and summarises it. A10 itself remains open until it is measured on
   the owner-named reference machine.
+- Gate A A10 capture invalidates previous evidence on rerun, uses fresh staged
+  reports and publishes the validated report/summary atomically. Failed or
+  interrupted captures cannot reuse a prior run's report or summary.
 
 ### Audit follow-up (2026-12-24)
 
