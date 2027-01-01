@@ -193,3 +193,43 @@ Two local captures on the audit VM (`llvmpipe`, 1920x1080, vsync off, this is
 **not** the reference machine and does not pass A10) recorded 7,614 and 7,410
 frames with interval p99 9.376 ms and 10.103 ms, p50 6.851/7.059 ms and max
 20.871/20.357 ms. They exist to prove the command works end to end.
+
+## Gate B B7: fresh Scene3D frame evidence
+
+Build the Release sample, then capture its full bundled replay:
+
+```sh
+python3 scripts/scene3d_frame_time_report.py --build-dir build/release --runs 5 --no-xvfb
+```
+
+For a multi-config build include `--config Release`. Omit `--no-xvfb`
+to use an Xvfb display for software-rendered diagnostic runs; the JSON names
+the actual GL renderer and version. For a package use the executable directory
+as `--build-dir`, and supply `--asset-root` if assets are not beside it.
+The capture explicitly selects the asset root and records SHA-256 fingerprints
+of the executable, demo and optional package manifest (identity, not package
+integrity attestation). Never copy diagnostic numbers into a gate-pass record.
+
+Each run writes a fresh `run-N.json` and log; `summary.json` is published
+atomically only after the entire capture succeeds. The runner rejects a
+failed/short/invalid replay, resize, wrong framebuffer dimensions, or changed
+input identity, and records whether the numerical 16.6 ms budget was met.
+The default capture uses uncapped rendering, vsync off, 1920×1080, null audio
+and resource checks. A reduced-resolution diagnostic does not qualify B7.
+
+Interval and application CPU percentiles exclude the first initialization
+frame. GPU values measure only Renderer3D timestamped passes, not UI, swap or
+presentation. Timestamp queries are asynchronous: result frame indices pair
+each unique GPU result with the CPU observation from the measured frame, not
+the frame receiving it. Missing samples remain missing, including the final
+ring's outstanding results. `renderer_gpu_ms` and `paired_frame_cpu_ms` are
+null if no matching results are available; the report includes coverage and
+maximum observation lag. Neither coverage nor a software p99 is evidence of
+a physical GPU pass. For direct inspection, the sample accepts
+`--perf-report path.json`, and the validator is
+`python3 scripts/check_scene3d_frame_report.py path.json`.
+
+**B7 remains not passed.** Owner-named reference hardware, native display,
+measured budget, complete playthrough and remaining Gate B qualifications
+are still required. The existing graphics replay now validates a fresh JSON
+report as a schema smoke test on the hosted software renderer.

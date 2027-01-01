@@ -63,18 +63,19 @@ def _check_size(report, key):
         _require(value > 0, f"{key}.{field} must be positive, got {value}")
 
 
-def validate(report):
-    """Raise ReportError when report does not satisfy the A10 contract."""
+def validate(report, *, sample="Platformer2D", gate="A10",
+             schema="gameengine.frame_time_report.v2"):
+    """Validate the frame contract; defaults preserve A10 behavior."""
     _require(isinstance(report, dict), "the report must be a JSON object")
     for key in REQUIRED_TOP_LEVEL:
         _require(key in report, f"missing top-level field '{key}'")
 
     _require(isinstance(report["schema"], str) and
-             report["schema"] == "gameengine.frame_time_report.v2",
+             report["schema"] == schema,
              f"unexpected schema '{report['schema']}'")
-    _require(report["sample"] == "Platformer2D",
+    _require(report["sample"] == sample,
              f"unexpected sample '{report['sample']}'")
-    _require(report["gate_item"] == "A10",
+    _require(report["gate_item"] == gate,
              f"unexpected gate_item '{report['gate_item']}'")
 
     intervals = report["frame_interval_ms"]
@@ -149,7 +150,7 @@ def validate(report):
     return report
 
 
-def validate_file(path):
+def validate_file(path, *, validator=validate):
     path = pathlib.Path(path)
     if not path.is_file():
         raise ReportError(f"no report at {path}")
@@ -158,7 +159,7 @@ def validate_file(path):
     except json.JSONDecodeError as error:
         raise ReportError(f"{path} is not valid JSON: {error}")
     try:
-        return validate(report)
+        return validator(report)
     except ReportError as error:
         raise ReportError(f"{path}: {error}")
 
