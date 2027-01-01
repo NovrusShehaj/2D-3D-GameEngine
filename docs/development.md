@@ -216,12 +216,21 @@ double release, missing files, JSON, and shutdown.
 
 `Render2D::SpriteBatch` accumulates `SpriteDraw` commands and sorts them by
 ascending layer and order, with submission order breaking ties. It issues one
-indexed draw per contiguous group with the same layer, blend mode, and texture.
+indexed draw per contiguous group with the same layer, resolved blend mode,
+and texture.
 Alternating textures or blend modes can therefore increase draw calls.
 `GetLastDrawCallCount()` is the batching regression signal.
 Sprites carry source/destination rectangles, tint, rotation, origin, flips, and
-alpha/additive blend. `TextureAtlas` names source rectangles in a shared
-texture.
+an optional blend override. `Begin(camera, defaultBlend)` defaults to Alpha.
+Both drawing forms inherit that mode if their blend is omitted; explicit
+`BlendMode::None`, `BlendMode::Alpha`, and `BlendMode::Additive` override it.
+Adjacent inherited and explicit draws sharing the same resolved mode batch
+together without reordering the painter sequence. Existing enum arguments
+and `SpriteDraw::blend = BlendMode::Alpha` assignments still work. Code that
+reads or switches on the field must now handle `std::optional<BlendMode>`;
+use `value_or(defaultBlend)` to obtain the effective mode or `reset()` to
+restore inheritance. Rebuild SDK consumers (the struct layout changed).
+`TextureAtlas` names source rectangles in a shared texture.
 
 `Camera2D` uses a virtual resolution and centres an aspect-preserving viewport.
 With integer scaling enabled, it uses `floor(min(window/virtual))` when that is
@@ -238,9 +247,12 @@ object layers; external TSX and compressed data are rejected with an error.
 
 `Render2DTests` covers batching/sorting, tint/flip, camera scaling, bitmap
 text, debug primitives, Tiled import, the committed `sample-map-reference.png`
-comparison, and a 10,000-sprite baseline (printed as `stress_10000_ms`, not a
-performance gate). It is labelled `graphics`/`render2d` and exits 77 without a
-display.
+comparison, inherited/explicit blend pixels and batching, a synthetic
+5,000-visible-sprite two-page draw-budget check (20 draws), and a 10,000-sprite
+baseline (printed as `stress_10000_ms`, not a performance gate). The synthetic
+draw-budget check excludes gameplay, physics, audio and resource profiling; it
+is not full S1 hardware qualification. The test is labelled
+`graphics`/`render2d` and exits 77 without a display.
 
 ## Scene, entities, and serialization
 

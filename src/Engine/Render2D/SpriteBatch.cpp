@@ -47,8 +47,10 @@ struct SpriteVertex {
     float a;
 };
 
-bool SameGroup(const SpriteDraw &left, const SpriteDraw &right) noexcept {
-    return left.layer == right.layer && left.blend == right.blend && left.texture == right.texture;
+bool SameGroup(const SpriteDraw &left, const SpriteDraw &right,
+               Render::BlendMode defaultBlend) noexcept {
+    return left.layer == right.layer && left.texture == right.texture &&
+           left.blend.value_or(defaultBlend) == right.blend.value_or(defaultBlend);
 }
 
 } // namespace
@@ -148,7 +150,7 @@ void SpriteBatch::Draw(const SpriteDraw &sprite) {
 
 void SpriteBatch::Draw(const Render::Texture2D &texture, Rect source, Rect destination,
                        Render::Color tint, float rotation, Vec2 origin, bool flipX, bool flipY,
-                       int layer, int order, Render::BlendMode blend) {
+                       int layer, int order, std::optional<Render::BlendMode> blend) {
     SpriteDraw sprite;
     sprite.texture = &texture;
     sprite.source = source;
@@ -220,7 +222,7 @@ void SpriteBatch::End() {
     group.reserve(m_Capacity);
     for (const SpriteDraw *command : sorted) {
         if (!group.empty() &&
-            (!SameGroup(*group.front(), *command) || group.size() >= m_Capacity)) {
+            (!SameGroup(*group.front(), *command, m_DefaultBlend) || group.size() >= m_Capacity)) {
             Flush(group);
             group.clear();
         }
@@ -303,7 +305,7 @@ void SpriteBatch::Flush(const std::vector<const SpriteDraw *> &group) {
         return;
     }
 
-    m_Device->SetBlendMode(group.front()->blend);
+    m_Device->SetBlendMode(group.front()->blend.value_or(m_DefaultBlend));
     m_Device->BindTexture(*group.front()->texture, 0);
     m_Device->Draw(m_VertexBuffer, m_Layout, m_Shader, Render::PrimitiveType::Triangles,
                    static_cast<std::uint32_t>(indices.size()), &m_IndexBuffer);
