@@ -20,6 +20,7 @@ roots = [
     "include",
     "src",
     "samples",
+    "templates",
     "tools",
     "benchmarks",
     "cmake",
