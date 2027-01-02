@@ -26,6 +26,7 @@
 #include "Engine/Math/Vec2.hpp"
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -34,7 +35,24 @@ namespace Engine::UI {
 
 using WidgetId = std::uint32_t;
 
-enum class WidgetType { Panel, Label, Button, ProgressBar };
+enum class WidgetType { Panel, Label, Button, ProgressBar, Caption };
+enum class TextSize { Normal, Large, ExtraLarge };
+
+struct AccessibilitySettings {
+    TextSize textSize = TextSize::Normal;
+    bool captions = true;
+    bool reducedMotion = false;
+    float TextMultiplier() const noexcept {
+        switch (textSize) {
+        case TextSize::Large:
+            return 1.5f;
+        case TextSize::ExtraLarge:
+            return 2.0f;
+        default:
+            return 1.0f;
+        }
+    }
+};
 enum class TextAlign { Left, Center, Right };
 enum class Direction { Up = 0, Down, Left, Right };
 
@@ -43,6 +61,7 @@ struct Widget {
     WidgetType type = WidgetType::Panel;
     Rect rect;
     std::string text;
+    std::string textKey;
     TextAlign align = TextAlign::Left;
     float value = 0.0f; // ProgressBar fill in [0, 1]
     bool visible = true;
@@ -75,6 +94,15 @@ class Canvas {
     WidgetId AddLabel(Rect rect, std::string text, TextAlign align = TextAlign::Left);
     WidgetId AddButton(Rect rect, std::string text, TextAlign align = TextAlign::Center);
     WidgetId AddProgressBar(Rect rect, float value);
+    WidgetId AddCaption(Rect rect, std::string text);
+    bool BindText(WidgetId id, std::string key, std::string fallback);
+    void SetStrings(std::map<std::string, std::string> strings);
+    std::string_view ResolvedText(const Widget &widget) const noexcept;
+    void SetAccessibility(AccessibilitySettings settings) noexcept { m_Accessibility = settings; }
+    const AccessibilitySettings &GetAccessibility() const noexcept { return m_Accessibility; }
+    bool IsShown(const Widget &widget) const noexcept {
+        return widget.visible && (widget.type != WidgetType::Caption || m_Accessibility.captions);
+    }
 
     Widget *Get(WidgetId id) noexcept;
     const Widget *Get(WidgetId id) const noexcept;
@@ -102,6 +130,8 @@ class Canvas {
     WidgetId HitTest(Vec2 point) const noexcept;
 
     std::vector<Widget> m_Widgets;
+    std::map<std::string, std::string> m_Strings;
+    AccessibilitySettings m_Accessibility;
     WidgetId m_NextId = 1;
     WidgetId m_Focus = 0;
     WidgetId m_PointerDown = 0;
