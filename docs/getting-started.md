@@ -202,3 +202,13 @@ Start from the [2D tutorial](tutorial-platformer.md) or the
 [3D tutorial](tutorial-3d.md) and the [API overview](api-overview.md). Contribution rules, the formatting gate, and
 the review process are in [CONTRIBUTING](../CONTRIBUTING.md) and
 [development](development.md).
+
+## Start a game outside the engine repository
+
+The standalone [external game starter](../templates/Game/README.md) can be
+copied into its own repository. Its CMake project selects either the installed
+Simulation SDK or desktop Engine component, copies declared assets, and
+packages the executable and SDK notices. It does not require the engine source
+tree. Follow its build, edit, optional cooking and packaging instructions.
+The relocation check exercises the package from a foreign working directory;
+physical desktop play and independent tutorial sign-off remain separate gates.

@@ -4,6 +4,8 @@
 import contextlib
 import hashlib
 import io
+import json
+import subprocess
 import pathlib
 import tempfile
 import unittest
@@ -70,6 +72,7 @@ class PackageSampleTests(unittest.TestCase):
                 (target / document).write_text("notice", encoding="utf-8")
             for notice in package_sample.NOTICE_FILES:
                 (target / "licenses" / notice).write_text("notice", encoding="utf-8")
+            package_sample.write_bom(target)
             package_sample.write_manifest(target, "Demo-1")
             archive = root / "Demo-1.zip"
             package_sample.write_zip(archive, target, "Demo-1")
@@ -84,6 +87,7 @@ class PackageSampleTests(unittest.TestCase):
             run.assert_not_called()
             # A missing rendered notice fails the structural check.
             (target / "licenses" / "stb_vorbis.txt").unlink()
+            package_sample.write_bom(target)
             package_sample.write_manifest(target, "Demo-1")
             package_sample.write_zip(archive, target, "Demo-1")
             stderr = io.StringIO()
@@ -94,6 +98,63 @@ class PackageSampleTests(unittest.TestCase):
                 result = package_sample.verify(sample, archive, "Demo-1", run=False)
             self.assertEqual(result, 1)
             self.assertIn("licenses/stb_vorbis.txt", stderr.getvalue())
+
+    def test_bom_and_manifest_refuse_unlisted_payload(self):
+        sample = {"executable": "Demo", "libraries": (), "required": ()}
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            target = root / "Demo-1"
+            (target / "licenses").mkdir(parents=True)
+            (target / "Demo").write_bytes(b"fixture")
+            for doc in ("LICENSE", "THIRD_PARTY.md", "README.txt"):
+                (target / doc).write_text("notice", encoding="utf-8")
+            for doc in package_sample.NOTICE_FILES:
+                (target / "licenses" / doc).write_text("notice", encoding="utf-8")
+            bom = package_sample.write_bom(target)
+            self.assertEqual(json.loads(bom.read_text())["files"]["Demo"]["size"], 7)
+            package_sample.write_manifest(target, "Demo-1")
+            (target / "unlisted.txt").write_text("extra", encoding="utf-8")
+            archive = root / "Demo-1.zip"
+            package_sample.write_zip(archive, target, "Demo-1")
+            stderr = io.StringIO()
+            with mock.patch("package_sample.shutil.which", return_value=None), \
+                    mock.patch("package_sample.ldd", return_value=[]), \
+                    mock.patch("package_sample.subprocess.run") as run, \
+                    contextlib.redirect_stderr(stderr):
+                self.assertEqual(package_sample.verify(sample, archive, "Demo-1", run=True), 1)
+            self.assertIn("manifest mismatch", stderr.getvalue())
+            self.assertIn("package BOM mismatch", stderr.getvalue())
+            run.assert_not_called()
+
+    def test_native_replay_isolated_and_skip_is_not_success(self):
+        sample = {"executable": "Demo", "libraries": (), "required": ()}
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            target = root / "Demo-1"
+            (target / "licenses").mkdir(parents=True)
+            (target / "Demo.exe").write_bytes(b"fixture")
+            for doc in ("LICENSE", "THIRD_PARTY.md", "README.txt"):
+                (target / doc).write_text("notice", encoding="utf-8")
+            for doc in package_sample.NOTICE_FILES:
+                (target / "licenses" / doc).write_text("notice", encoding="utf-8")
+            package_sample.write_bom(target)
+            package_sample.write_manifest(target, "Demo-1")
+            archive = root / "Demo-1.zip"
+            package_sample.write_zip(archive, target, "Demo-1")
+            def inspect(command, **kwargs):
+                environment = kwargs["env"]
+                self.assertNotIn("ENGINE_ASSET_ROOT", environment)
+                self.assertNotIn("vcpkg", environment["PATH"])
+                self.assertEqual(environment["APPDATA"], environment["LOCALAPPDATA"])
+                self.assertEqual(environment["USERPROFILE"], environment["APPDATA"])
+                self.assertEqual(kwargs["cwd"].name, "elsewhere")
+                self.assertIn("--demo", command)
+                return subprocess.CompletedProcess(command, 77, stdout="", stderr="")
+            with mock.patch("package_sample.platform.system", return_value="Windows"), \
+                    mock.patch("package_sample.shutil.which", return_value=None), \
+                    mock.patch("package_sample.subprocess.run", side_effect=inspect), \
+                    mock.patch.dict("os.environ", {"PATH": "vcpkg", "ENGINE_ASSET_ROOT": "fixture"}):
+                self.assertEqual(package_sample.verify(sample, archive, "Demo-1"), 77)
 
 
 if __name__ == "__main__":

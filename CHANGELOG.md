@@ -11,6 +11,12 @@ in this file claims that a release has been published.
 
 ## [Unreleased]
 
+- Added independent-source/build SDK and sample package parity checks, complete
+  package file inventories, and isolated native Windows replay evidence. These
+  are qualification tools, not a release or hardware sign-off.
+- Add a standalone external-game template for installed Simulation or desktop SDKs,
+  with asset copying, optional terrain cooking, ZIP packaging and relocation tests.
+
 - Scene identity lookups honor in-place component edits. Identity lookup and
   child detachment during entity destruction require no allocations.
 
@@ -67,6 +73,11 @@ in this file claims that a release has been published.
 - Added the `GameEngine::Simulation` target and a desktop-free SDK build
   with `ENGINE_BUILD_DESKTOP=OFF`. The desktop application uses the same
   fixed-step scheduler, and action snapshots and latches can be used headlessly.
+- Simulation-only package configuration now rejects unqualified or required
+  desktop Engine lookups at configure. Use `COMPONENTS Simulation` for headless
+  code. A relocated installed SDK contract checks actual import paths, builds
+  independent consumers, and runs on Ubuntu/Windows without desktop discovery
+  for the Simulation component.
 
 ### Stabilization milestone (ENG-P0/P1, Gate A candidate)
 

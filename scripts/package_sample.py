@@ -9,6 +9,8 @@ Layout of the package (relative asset root, no installer):
     assets/<content>/...        content and the bundled demo recording
     LICENSE, THIRD_PARTY.md, README.txt
     licenses/                   third-party notices for code compiled into the binary
+    PACKAGE-BOM.json            file inventory (SHA-256 and byte count)
+    MANIFEST.sha256             all package file hashes, including the BOM
 
 The executable finds its content at <exe>/assets (AssetManager::ResolveRoot), so
 the folder runs from any working directory.
@@ -29,6 +31,7 @@ without launching the game (for hosts without the target OpenGL driver).
 """
 import argparse
 import hashlib
+import json
 import os
 import pathlib
 import platform
@@ -331,8 +334,35 @@ def normalized_mode(path):
     return 0o644
 
 
+BOM_NAME = "PACKAGE-BOM.json"
+MANIFEST_NAME = "MANIFEST.sha256"
+
+
+def file_inventory(target, excluded=()):
+    entries = {}
+    for path in package_files(target):
+        relative = path.relative_to(target).as_posix()
+        if path.is_symlink():
+            raise ValueError(f"unexpected symbolic link in package: {relative}")
+        if path.is_file() and relative not in excluded:
+            entries[relative] = {
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                "size": path.stat().st_size,
+            }
+    return entries
+
+
+def write_bom(target):
+    """Inventory of package files (not a dependency/version SBOM)."""
+    bom = target / BOM_NAME
+    bom.write_text(json.dumps({"schema": "gameengine.package-bom.v1",
+                               "files": file_inventory(target, (BOM_NAME, MANIFEST_NAME))},
+                              sort_keys=True, indent=2) + "\n", encoding="utf-8")
+    return bom
+
+
 def write_manifest(target, name):
-    manifest = target / "MANIFEST.sha256"
+    manifest = target / MANIFEST_NAME
     lines = []
     for path in package_files(target):
         if path.is_file() and path != manifest:
@@ -444,6 +474,7 @@ def stage(sample, build_dir, out_dir, runtime_request="build"):
         sample["readme"].format(exe=binary.name) +
         "Licensed under the MIT License (LICENSE). Third-party notices: THIRD_PARTY.md and\n"
         "licenses/.\n" + runtime_note + bundled_note)
+    write_bom(target)
     manifest = write_manifest(target, name)
     if platform.system() == "Windows":
         archive = out_dir / f"{name}.zip"
@@ -475,6 +506,8 @@ def verify(sample, archive, name, run=True):
             with tarfile.open(archive) as source:
                 source.extractall(temp, filter="data")
         package = temp / name
+        if {path.name for path in temp.iterdir()} != {name}:
+            failures.append("unexpected top-level package layout")
         base = sample["executable"]
         binary = next((package / n for n in (base, base + ".exe") if (package / n).is_file()),
                       None)
@@ -483,14 +516,29 @@ def verify(sample, archive, name, run=True):
         for file in package.rglob("*"):
             if file.is_file() and file.name.endswith(DEVELOPMENT_PATTERNS):
                 failures.append(f"development file in package: {file.relative_to(package)}")
-        manifest = package / "MANIFEST.sha256"
-        if manifest.is_file():
-            for line in manifest.read_text().splitlines():
-                digest, relative = line.split("  ", 1)
-                file = temp / relative
-                if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != digest:
-                    failures.append(f"manifest mismatch: {relative}")
-        for required in ("LICENSE", "THIRD_PARTY.md", "README.txt", "MANIFEST.sha256",
+        manifest = package / MANIFEST_NAME
+        bom = package / BOM_NAME
+        try:
+            expected = file_inventory(package, (MANIFEST_NAME,))
+            if manifest.is_file():
+                actual = {}
+                for line in manifest.read_text(encoding="utf-8").splitlines():
+                    digest, relative = line.split("  ", 1)
+                    prefix = name + "/"
+                    if not relative.startswith(prefix) or relative[len(prefix):] in actual:
+                        raise ValueError("manifest entry outside package or duplicated")
+                    actual[relative[len(prefix):]] = digest
+                if actual != {path: info["sha256"] for path, info in expected.items()}:
+                    failures.append("manifest mismatch: inventory or digest differs")
+            if bom.is_file():
+                data = json.loads(bom.read_text(encoding="utf-8"))
+                if data != {"schema": "gameengine.package-bom.v1",
+                            "files": {path: info for path, info in expected.items()
+                                      if path != BOM_NAME}}:
+                    failures.append("package BOM mismatch")
+        except (ValueError, OSError) as error:
+            failures.append(f"invalid package inventory: {error}")
+        for required in ("LICENSE", "THIRD_PARTY.md", "README.txt", MANIFEST_NAME, BOM_NAME,
                          *sample["required"]):
             if not (package / required).is_file():
                 failures.append(f"missing {required}")
@@ -505,15 +553,16 @@ def verify(sample, archive, name, run=True):
                 failures.append("shipping binary contains developer-UI (ImGui) code")
         if binary is not None:
             if platform.system() == "Windows":
-                for name in pe_dependencies(binary):
-                    if not is_windows_system_dll(name) and not (package / name).is_file():
-                        failures.append(f"missing bundled DLL: {name}")
+                try:
+                    windows_dependencies(binary)
+                except SystemExit as error:
+                    failures.append(f"missing bundled DLL: {error}")
             for library, path, missing in ldd(binary):
                 if missing:
                     failures.append(f"unresolved library {library}")
                 elif path and str(ROOT) in path:
                     failures.append(f"library resolved from the source tree: {path}")
-        if binary is not None and run:
+        if binary is not None and run and not failures:
             work = temp / "elsewhere"
             work.mkdir()
             environment = {k: v for k, v in os.environ.items() if k != "ENGINE_ASSET_ROOT"}
@@ -522,6 +571,12 @@ def verify(sample, archive, name, run=True):
                 # SaveGame reads APPDATA; keep verification away from real saves.
                 environment["APPDATA"] = str(temp / "userdata")
                 environment["LOCALAPPDATA"] = str(temp / "userdata")
+                environment["USERPROFILE"] = str(temp / "userdata")
+                # Do not accidentally resolve development-only vcpkg DLLs on
+                # PATH; the packaged DLLs are next to the executable.
+                system_root = pathlib.Path(environment.get("SystemRoot", r"C:\Windows"))
+                environment["PATH"] = os.pathsep.join((str(system_root / "System32"),
+                                                        str(system_root)))
             command = [str(binary)] + sample.get(
                 "verify_args", ["--skip-without-display", "--demo", "--exit-on-victory",
                                 "--check-resources", "--null-audio", "--uncapped", "--size",
@@ -532,6 +587,9 @@ def verify(sample, archive, name, run=True):
             result = subprocess.run(command, cwd=work, env=environment, capture_output=True,
                                     text=True, timeout=900, check=False)
             print(result.stdout.strip())
+            if result.returncode == 77:
+                print("SKIPPED: packaged executable reported no display")
+                return 77 if not failures else 1
             if result.returncode != 0:
                 failures.append(f"packaged run exited {result.returncode}: {result.stderr.strip()}")
             marker = sample.get("verify_marker", "victory=1")

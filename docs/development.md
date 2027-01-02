@@ -117,7 +117,28 @@ Simulation)` and link `GameEngine::Simulation` from either SDK. See
 `SimulationHost::BeginFrame`, consumes scheduled ticks with `ConsumeStep`,
 and owns simulation state and output. The simulation-only build includes
 only this SDK and its contract test when tests are enabled. The default build
-still provides the full `GameEngine::Engine` target.
+still provides the full `GameEngine::Engine` target. Unqualified
+`find_package(GameEngine 0.1 REQUIRED)` means the desktop SDK, so requesting it
+from a Simulation-only installation now fails at configure with an explicit
+message instead of reporting success with a missing target.
+
+Use the same installed-SDK relocation contract as hosted CI:
+
+```sh
+python3 scripts/check_sdk_relocation.py --build-dir build/headless \
+    --work /tmp/game-engine-sdk-contract --config Release
+```
+
+Pass a new work directory. The check installs then moves the prefix to a path
+with spaces, copies consumer sources away from the repository, checks imported
+binary/header locations are inside the relocated prefix, builds/tests Simulation
+with desktop package lookup disabled, and requires default/explicit Engine
+requests to reject a simulation-only SDK. For a full desktop install add
+`--desktop` and use `--desktop-cmake-arg=-DCMAKE_TOOLCHAIN_FILE=...` if needed
+for its development dependencies (e.g. vcpkg on native Windows). This tests
+both components; desktop dependencies stay disabled for the Simulation consumer.
+The same contract runs on standard Ubuntu and Windows hosted jobs; passing is
+not graphical, controller or clean Windows packaged-game acceptance.
 
 ## Architecture
 
