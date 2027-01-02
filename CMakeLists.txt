@@ -325,6 +325,7 @@ set(ENGINE_SOURCES
     src/Engine/World/Terrain.cpp
     src/Engine/World/CellCooking.cpp
     src/Engine/World/WorldStreaming.cpp
+    src/Engine/World/DeltaStore.cpp
     src/Engine/Assets/DecodedAsset.cpp
     src/Engine/Assets/PackedArchive.cpp
     src/Engine/Assets/AsyncAssetLoader.cpp
@@ -967,6 +968,11 @@ if(ENGINE_BUILD_TESTS)
     engine_apply_sanitizers(StreamingTests)
     add_test(NAME world-streaming COMMAND StreamingTests)
     set_tests_properties(world-streaming PROPERTIES LABELS "unit;streaming" TIMEOUT 120)
+    add_executable(DeltaStoreTests tests/streaming/DeltaStoreTests.cpp)
+    target_link_libraries(DeltaStoreTests PRIVATE Engine)
+    engine_apply_warnings(DeltaStoreTests)
+    engine_apply_sanitizers(DeltaStoreTests)
+    add_test(NAME durable-chunk-edits COMMAND DeltaStoreTests)
     add_executable(StreamingPolicyTests tests/streaming/StreamingPolicyTests.cpp)
     target_link_libraries(StreamingPolicyTests PRIVATE Engine)
     engine_apply_warnings(StreamingPolicyTests)

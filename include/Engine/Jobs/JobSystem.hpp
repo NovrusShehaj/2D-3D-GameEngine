@@ -13,6 +13,7 @@ struct Statistics {
 // jobs from the same pool. Owner-thread shutdown drains and joins every job.
 // Workers are background threads: on Linux they run as SCHED_BATCH, so waking
 // one (Submit) does not preempt the submitting thread.
+enum class Priority { Normal, High };
 class JobSystem {
   public:
     explicit JobSystem(std::size_t workers = 2, std::size_t queueCapacity = 1024);
@@ -20,6 +21,9 @@ class JobSystem {
     JobSystem(const JobSystem &) = delete;
     JobSystem &operator=(const JobSystem &) = delete;
     std::shared_future<void> Submit(std::function<void()> job);
+    // Invalid future means temporarily full/stopped; no job was admitted.
+    std::shared_future<void> TrySubmit(std::function<void()> job,
+                                       Priority priority = Priority::Normal);
     void WaitIdle();
     void Shutdown();
     Statistics GetStatistics() const;
