@@ -14,6 +14,8 @@ in this file claims that a release has been published.
 - Added independent-source/build SDK and sample package parity checks, complete
   package file inventories, and isolated native Windows replay evidence. These
   are qualification tools, not a release or hardware sign-off.
+- Add a standalone external-game template for installed Simulation or desktop SDKs,
+  with asset copying, optional terrain cooking, ZIP packaging and relocation tests.
 
 - Scene identity lookups honor in-place component edits. Identity lookup and
   child detachment during entity destruction require no allocations.
