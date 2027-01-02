@@ -301,8 +301,8 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
         if (p.config.maxCellBytes * 2 > p.config.memoryCeiling - used)
             break;
         auto result = std::make_shared<Impl::Result>();
-        auto future =
-            p.jobs.Submit([archive = p.archive, key, result, maxBytes = p.config.maxCellBytes] {
+        auto future = p.jobs.TrySubmit(
+            [archive = p.archive, key, result, maxBytes = p.config.maxCellBytes] {
                 if (result->cancelled.load())
                     return;
                 std::vector<unsigned char> bytes;
@@ -325,7 +325,10 @@ StreamingTelemetry WorldStreamer::Update(const std::vector<StreamingVolume> &vol
                 }
                 if (!result->cancelled.load())
                     result->payload = std::move(payload);
-            });
+            },
+            Jobs::Priority::High);
+        if (!future.valid())
+            break; // queue saturated; retry next update without claiming residency
         p.pending.emplace(key, Impl::Pending{std::move(future), std::move(result)});
         ++requests;
     }

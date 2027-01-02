@@ -239,3 +239,18 @@ cache reference and starts no voice.
 P25 renamed the P22 fly-through binary from `OpenWorld` to `StreamingFlythrough`
 (same source and flags); `OpenWorld` is now the sandbox prototype
 ([guide](sandbox.md)). The P22 evidence logs keep the old name.
+
+### Durable edit batches and admission
+
+`World::DeltaStore` stores bounded coordinate overrides against an explicitly
+identified generator (algorithm, seed, base revision and SHA-256-shaped
+digest supplied by the caller). It reuses SaveFile's canonical checksummed
+format and atomic write sequence; generator mismatch and backup recovery
+require an explicit owner decision. One owner per path is required. A write
+failure invalidates the store until reopened because a directory sync failure
+may follow successful publication. This is storage infrastructure: terrain
+generation and resident collision/render replay must explicitly consume it.
+`Jobs::TrySubmit` returns an invalid future on capacity or shutdown refusal;
+the world streamer retries without allocating a pending reservation on refusal.
+High priority jobs are selected FIFO before normal queued jobs; callers must
+limit the high-priority supply to allow normal progress.

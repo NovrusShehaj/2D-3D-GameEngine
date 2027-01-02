@@ -28,7 +28,7 @@ void UseBackgroundScheduling() noexcept {
 struct JobSystem::Impl {
     mutable std::mutex mutex;
     std::condition_variable available, idle;
-    std::deque<std::function<void()>> queue;
+    std::deque<std::function<void()>> queue, high;
     std::vector<std::thread> threads;
     Statistics stats;
     std::size_t capacity;
@@ -41,11 +41,12 @@ struct JobSystem::Impl {
             std::function<void()> job;
             {
                 std::unique_lock<std::mutex> lock(mutex);
-                available.wait(lock, [&] { return stopping || !queue.empty(); });
-                if (queue.empty())
+                available.wait(lock, [&] { return stopping || !queue.empty() || !high.empty(); });
+                if (queue.empty() && high.empty())
                     break;
-                job = std::move(queue.front());
-                queue.pop_front();
+                auto &next = high.empty() ? queue : high;
+                job = std::move(next.front());
+                next.pop_front();
                 --stats.queued;
                 ++stats.running;
             }
@@ -54,7 +55,7 @@ struct JobSystem::Impl {
                 std::lock_guard<std::mutex> lock(mutex);
                 --stats.running;
                 ++stats.completed;
-                if (queue.empty() && stats.running == 0)
+                if (stats.queued == 0 && stats.running == 0)
                     idle.notify_all();
             }
         }
@@ -75,6 +76,16 @@ JobSystem::JobSystem(std::size_t workers, std::size_t capacity) {
 }
 JobSystem::~JobSystem() { Shutdown(); }
 std::shared_future<void> JobSystem::Submit(std::function<void()> job) {
+    auto future = TrySubmit(std::move(job));
+    if (!future.valid()) {
+        std::lock_guard<std::mutex> lock(m_Impl->mutex);
+        if (m_Impl->stopping)
+            throw std::logic_error("job pool stopped");
+        throw std::runtime_error("job queue full");
+    }
+    return future;
+}
+std::shared_future<void> JobSystem::TrySubmit(std::function<void()> job, Priority priority) {
     if (!job)
         throw std::invalid_argument("empty job");
     auto p = m_Impl.get();
@@ -92,11 +103,10 @@ std::shared_future<void> JobSystem::Submit(std::function<void()> job) {
     auto future = task->get_future().share();
     {
         std::lock_guard<std::mutex> lock(p->mutex);
-        if (p->stopping)
-            throw std::logic_error("job pool stopped");
-        if (p->queue.size() >= p->capacity)
-            throw std::runtime_error("job queue full");
-        p->queue.emplace_back([task] { (*task)(); });
+        if (p->stopping || p->stats.queued >= p->capacity)
+            return {};
+        auto &queue = priority == Priority::High ? p->high : p->queue;
+        queue.emplace_back([task] { (*task)(); });
         ++p->stats.submitted;
         ++p->stats.queued;
     }
@@ -108,7 +118,7 @@ void JobSystem::WaitIdle() {
     if (workerPool == &p)
         throw std::logic_error("worker cannot wait for its own pool");
     std::unique_lock<std::mutex> lock(p.mutex);
-    p.idle.wait(lock, [&] { return p.queue.empty() && p.stats.running == 0; });
+    p.idle.wait(lock, [&] { return p.stats.queued == 0 && p.stats.running == 0; });
 }
 void JobSystem::Shutdown() {
     if (!m_Impl)
