@@ -151,10 +151,24 @@ The input order may be dependency order; the GEPACK1 index and payload layout
 remain lexically sorted, so identical file bytes and entry names cook identically
 even from separate product roots and different input order. The command accepts
 portable UTF-8 entry names via the C++ archive API; use ASCII CLI arguments for
-portable Windows command-line behavior. The versioned GE-3 manifest's
-dependency graph, required/optional policy, stable IDs and SHA-256 verification
-must be integrated through its shared validator in a follow-up; `--files` is an
-explicit file cook, not a manifest validator or asset-format decoder.
+portable Windows command-line behavior. For shipping, use the versioned manifest instead of listing files:
+
+```sh
+build/release/AssetCooker --manifest /absolute/product/root \
+    /absolute/product/root/manifest.json build/product.pack
+```
+
+The cooker shares the engine's manifest parser, dependency ordering and verified
+byte reader. It validates dependency-first and publishes archive entries named
+by stable asset ID in canonical lexical order. Each source's declared SHA-256
+must match the bytes in both cooking passes. All declared assets, including
+runtime-optional assets, must be present and valid for this offline shipping
+cook. Input source caps are 1 MiB for text/Lua/GLSL, 4 MiB for JSON/glTF,
+16 MiB for common images, 32 MiB for WAV/OGG/MP3, and 64 MiB otherwise;
+extension comparison is ASCII case-insensitive. JSON and glTF documents use the
+engine's bounded JSON parser. Media formats are otherwise packed without
+decoding; asset-specific runtime decoding and retained-memory limits remain
+separate checks. `--files` remains an explicit file cook, not a manifest validator.
 
 PackedArchive::Cook validates explicit files before writing and rechecks bounded
 file size and byte checksum in the second pass. CookGenerated accepts a

@@ -1,5 +1,8 @@
 """Exercise actual AssetCooker CLI using only disposable synthetic contents."""
+import hashlib
+import json
 import pathlib
+import struct
 import subprocess
 import sys
 import tempfile
@@ -42,6 +45,71 @@ class CookerTest(unittest.TestCase):
                         "text", "text.txt", "image", "image.bin")
         self.assertEqual(before, second.read_bytes())
         self.assertIn("verified entries=3", self.run_cooker("--verify", second))
+
+    def manifest(self, product, assets, *, reverse=False):
+        entries = []
+        for asset_id, path, deps in assets:
+            source = product / path
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            entries.append(dict(id=asset_id, path=path, sha256=digest,
+                                required=True, dependencies=deps))
+        if reverse:
+            entries.reverse()
+        file = product / "manifest.json"
+        file.write_text(json.dumps(dict(schema="gameengine.asset_manifest.v1",
+                                        assets=entries)), encoding="utf-8")
+        return file
+
+    def test_manifest_independent_roots_and_dependency_order(self):
+        assets = [("level.map", "level.json", ["texture.tiles"]),
+                  ("texture.tiles", "image.bin", []),
+                  ("text", "text.txt", [])]
+        for product in (self.a, self.b):
+            (product / "level.json").write_bytes(b'{"level": 1}')
+        first = self.manifest(self.a, assets)
+        second = self.manifest(self.b, assets, reverse=True)
+        self.run_cooker("--manifest", self.a, first, self.archive)
+        other = self.root / "second.pack"
+        self.run_cooker("--manifest", self.b, second, other)
+        self.assertEqual(self.archive.read_bytes(), other.read_bytes())
+        self.assertIn("verified entries=3", self.run_cooker("--verify", other))
+        archive = other.read_bytes()
+        count = struct.unpack_from("<I", archive, 12)[0]
+        position = 24
+        names = []
+        for _ in range(count):
+            length = struct.unpack_from("<H", archive, position)[0]
+            names.append(archive[position + 28:position + 28 + length].decode("ascii"))
+            position += 28 + length
+        self.assertEqual(names, ["level.map", "text", "texture.tiles"])
+
+    def test_manifest_failure_preserves_archive(self):
+        before = self.baseline()
+        assets = [("text", "text.txt", ["data"]), ("data", "image.bin", [])]
+        manifest = self.manifest(self.a, assets)
+        (self.a / "image.bin").write_bytes(b"changed synthetic bytes")
+        self.run_cooker("--manifest", self.a, manifest, self.archive, success=False)
+        self.assertEqual(before, self.archive.read_bytes())
+        for deps in (["no.such.asset"], ["text"]):
+            manifest = self.manifest(self.a, [("text", "text.txt", deps)])
+            self.run_cooker("--manifest", self.a, manifest, self.archive, success=False)
+            self.assertEqual(before, self.archive.read_bytes())
+        (self.a / "bad.json").write_bytes(b"{")
+        manifest = self.manifest(self.a, [("bad", "bad.json", [])])
+        self.run_cooker("--manifest", self.a, manifest, self.archive, success=False)
+        self.assertEqual(before, self.archive.read_bytes())
+        manifest = self.manifest(self.a, [("optional", "image.bin", [])])
+        metadata = json.loads(manifest.read_text(encoding="utf-8"))
+        metadata["assets"][0]["required"] = False
+        manifest.write_text(json.dumps(metadata), encoding="utf-8")
+        (self.a / "image.bin").unlink()
+        self.run_cooker("--manifest", self.a, manifest, self.archive, success=False)
+        self.assertEqual(before, self.archive.read_bytes())
+        (self.a / "large.TXT").write_bytes(b"x" * (1024 * 1024 + 1))
+        manifest = self.manifest(self.a, [("large", "large.TXT", [])])
+        self.run_cooker("--manifest", self.a, manifest, self.archive, success=False)
+        self.assertEqual(before, self.archive.read_bytes())
+        self.run_cooker("--verify", self.archive)
 
     def test_failed_cook_preserves_archive(self):
         before = self.baseline()

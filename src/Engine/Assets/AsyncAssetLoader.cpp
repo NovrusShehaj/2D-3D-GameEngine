@@ -35,6 +35,7 @@ struct AsyncAssetLoader::Impl {
         std::shared_future<void> future;
         AsyncState state = AsyncState::Decoding;
         std::uint32_t index = 0, generation = 0;
+        std::uint64_t manifestRevision = 0;
     };
     AssetManager &cache;
     Jobs::JobSystem &jobs;
@@ -86,6 +87,7 @@ AsyncTicket AsyncAssetLoader::RequestRaw(std::string path, std::type_index type)
     Impl::Entry e;
     e.path = std::move(path);
     e.type = type;
+    e.manifestRevision = p.cache.ManifestRevision();
     const auto id = p.next++;
     auto [it, ok] = p.entries.emplace(id, std::move(e));
     (void)ok;
@@ -134,7 +136,8 @@ std::pair<std::uint32_t, std::uint32_t> AsyncAssetLoader::TakeRaw(AsyncTicket id
     auto &p = *m_Impl;
     p.Check();
     auto i = p.entries.find(id);
-    if (i == p.entries.end() || i->second.type != type || i->second.state != AsyncState::Ready)
+    if (i == p.entries.end() || i->second.type != type || i->second.state != AsyncState::Ready ||
+        !p.cache.GetRaw(i->second.index, i->second.generation, type))
         throw std::invalid_argument("async asset not ready or type mismatch");
     const auto out = std::make_pair(i->second.index, i->second.generation);
     p.entries.erase(i);
@@ -189,6 +192,14 @@ AsyncStatistics AsyncAssetLoader::Pump(UploadBudget b) {
         }
         if (e.state != AsyncState::AwaitingUpload)
             continue;
+        if (e.manifestRevision != p.cache.ManifestRevision()) {
+            e.error = "asset manifest changed during decode";
+            e.state = AsyncState::Failed;
+            ++p.stats.failed;
+            e.result.reset();
+            p.stats.reservedBytes -= p.Reservation();
+            continue;
+        }
         auto &d = e.result->decoded;
         if (p.stats.uploads >= b.maxUploads ||
             std::chrono::duration<double, std::milli>(Clock::now() - start).count() >=
