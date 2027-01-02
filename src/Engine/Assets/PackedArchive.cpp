@@ -8,6 +8,7 @@
 #include <fstream>
 #include <limits>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string_view>
 namespace Engine::Assets {
@@ -333,12 +334,11 @@ void PackedArchive::CookGenerated(
     const std::filesystem::path &output, std::vector<std::string> names,
     const std::function<std::vector<unsigned char>(const std::string &)> &generate) {
     Need(bool(generate) && names.size() <= MaxEntries, "invalid generated archive inputs");
-    std::sort(names.begin(), names.end());
+    std::set<std::string, std::less<>> seen;
     std::vector<PackedEntry> entries;
     std::uint64_t indexSize = 0;
     for (const auto &name : names) {
-        Need(Name(name) && (entries.empty() || entries.back().name < name),
-             "invalid generated archive name");
+        Need(Name(name) && seen.insert(name).second, "invalid generated archive name");
         indexSize += 28 + name.size();
         Need(indexSize <= MaxIndex, "generated index limit");
         const auto bytes = generate(name);

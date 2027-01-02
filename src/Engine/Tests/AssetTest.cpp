@@ -853,3 +853,42 @@ ENGINE_TEST(assets, resolve_root_prefers_executable_assets_to_working_directory)
         std::filesystem::remove_all(executableAssets, error);
     }
 }
+
+ENGINE_TEST(assets, manifest_replacement_invalidates_changed_dependents_only) {
+    using namespace Engine::Assets;
+    TempDirectory product;
+    auto root = std::filesystem::canonical(product.Get());
+    auto file = root / "manifest.json";
+    const std::string abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    const std::string empty = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    auto entry = [](std::string id, std::string hash, std::string deps) {
+        return "{\"id\":\"" + id + "\",\"path\":\"" + id + ".txt\",\"sha256\":\"" + hash +
+               "\",\"required\":true,\"dependencies\":" + deps + "}";
+    };
+    auto write = [&](const std::string &hash) {
+        return WriteFile(file, "{\"schema\":\"gameengine.asset_manifest.v1\",\"assets\":[" +
+                                   entry("base", hash, "[]") + "," +
+                                   entry("dependent", abc, "[\"base\"]") + "," +
+                                   entry("stable", abc, "[]") + "]}");
+    };
+    REQUIRE(WriteFile(root / "base.txt", "abc"));
+    REQUIRE(WriteFile(root / "dependent.txt", "abc"));
+    REQUIRE(WriteFile(root / "stable.txt", "abc"));
+    REQUIRE(write(abc));
+    AssetManager manager(nullptr, root);
+    std::string error;
+    CHECK(!manager.ConfigureManifest(file, root, true, root, error));
+    REQUIRE(manager.ConfigureManifest(file, root, true, {}, error));
+    auto dependent = manager.LoadById<TextAsset>("dependent", error);
+    auto stable = manager.LoadById<TextAsset>("stable", error);
+    REQUIRE(manager.Get(dependent));
+    REQUIRE(manager.Get(stable));
+    REQUIRE(WriteFile(root / "base.txt", ""));
+    CHECK(!manager.ConfigureManifest(file, root, true, {}, error));
+    CHECK(manager.Get(dependent));
+    REQUIRE(write(empty));
+    REQUIRE(manager.ConfigureManifest(file, root, true, {}, error));
+    CHECK(!manager.Get(dependent));
+    CHECK(manager.Get(stable));
+    CHECK(manager.Get(manager.LoadById<TextAsset>("dependent", error)));
+}

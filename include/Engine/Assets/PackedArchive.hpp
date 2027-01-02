@@ -33,6 +33,8 @@ class PackedArchive {
     std::uint64_t GetSize() const;
     // Verify every payload checksum using a bounded buffer and one file stream.
     void VerifyAll() const;
+    // The validation pass follows input order; the publication pass follows
+    // canonical archive order. A generator must return the same bytes in both.
     static void
     CookGenerated(const std::filesystem::path &output, std::vector<std::string> names,
                   const std::function<std::vector<unsigned char>(const std::string &)> &generate);

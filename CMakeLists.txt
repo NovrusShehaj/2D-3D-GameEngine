@@ -107,6 +107,14 @@ if(ENGINE_BUILD_TESTS)
     add_executable(SimulationContractTests tests/contracts/headless/SimulationTests.cpp)
     target_link_libraries(SimulationContractTests PRIVATE GameEngine::Simulation)
     engine_apply_warnings(SimulationContractTests)
+    add_executable(ManifestContractTests tests/contracts/headless/ManifestTests.cpp
+        src/Engine/Assets/Manifest.cpp src/Engine/Assets/PicoJsonImpl.cpp)
+    target_include_directories(ManifestContractTests PRIVATE include)
+    target_include_directories(ManifestContractTests SYSTEM PRIVATE third_party/picojson)
+    engine_apply_warnings(ManifestContractTests)
+    engine_apply_sanitizers(ManifestContractTests)
+    add_test(NAME asset-manifest-headless COMMAND ManifestContractTests)
+    set_tests_properties(asset-manifest-headless PROPERTIES LABELS "unit;contracts" TIMEOUT 30)
     add_test(NAME simulation-headless COMMAND SimulationContractTests)
     set_tests_properties(simulation-headless PROPERTIES LABELS "unit;contracts" TIMEOUT 30)
 endif()
@@ -350,6 +358,7 @@ set(ENGINE_SOURCES
     src/Engine/Audio/AudioSystem.cpp
     src/Engine/Audio/AcousticOcclusion.cpp
     src/Engine/Assets/AssetManager.cpp
+    src/Engine/Assets/Manifest.cpp
     src/Engine/Assets/CheckedValue.cpp
     src/Engine/Assets/JsonAsset.cpp
     src/Engine/Core/Application.cpp

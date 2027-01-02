@@ -14,6 +14,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <limits>
+#include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -142,6 +144,8 @@ struct AssetManager::Impl {
     };
 
     Render::RenderDevice *renderer = nullptr;
+    std::optional<Manifest> manifest;
+    std::uint64_t manifestRevision = 0;
     std::filesystem::path root;
     Render::TextureFilter textureFilter = Render::TextureFilter::Linear;
     std::vector<Slot> slots;
@@ -167,6 +171,88 @@ AssetManager::AssetManager(Render::RenderDevice *renderer, std::filesystem::path
 AssetManager::~AssetManager() { Shutdown(); }
 
 const std::filesystem::path &AssetManager::GetRoot() const noexcept { return m_Impl->root; }
+
+std::uint64_t AssetManager::ManifestRevision() const noexcept { return m_Impl->manifestRevision; }
+
+bool AssetManager::ConfigureManifest(const std::filesystem::path &manifestFile,
+                                     const std::filesystem::path &productRoot, bool shipping,
+                                     const std::filesystem::path &developmentOverride,
+                                     std::string &error) {
+    if (shipping && !developmentOverride.empty()) {
+        error = "shipping mode forbids development root override";
+        return false;
+    }
+    Manifest next;
+    if (!Manifest::Load(manifestFile,
+                        developmentOverride.empty() ? productRoot : developmentOverride, next,
+                        error))
+        return false;
+    auto &p = *m_Impl;
+    std::set<std::string> changed, paths;
+    if (p.manifest && p.root == next.Root()) {
+        for (const auto &entry : p.manifest->Entries()) {
+            auto other = next.Find(entry.id);
+            if (!other || other->path != entry.path || other->sha256 != entry.sha256 ||
+                other->required != entry.required || other->dependencies != entry.dependencies)
+                changed.insert(entry.id);
+        }
+        for (const auto &entry : next.Entries())
+            if (!p.manifest->Find(entry.id))
+                changed.insert(entry.id);
+        std::vector<std::string> order;
+        if (!next.DependencyOrder(order, error))
+            return false;
+        for (const auto &id : order)
+            for (const auto &dep : next.Find(id)->dependencies)
+                if (changed.count(dep))
+                    changed.insert(id);
+        for (const auto &id : changed) {
+            if (auto old = p.manifest->Find(id))
+                paths.insert(CacheKey(old->path));
+            if (auto newer = next.Find(id))
+                paths.insert(CacheKey(newer->path));
+        }
+        for (std::size_t i = 0; i < p.slots.size(); ++i)
+            if (p.slots[i].used && paths.count(CacheKey(p.slots[i].relativePath)))
+                DestroySlot(i);
+    } else {
+        Shutdown();
+    }
+    p.root = next.Root();
+    p.manifest = std::move(next);
+    ++p.manifestRevision;
+    return true;
+}
+
+bool AssetManager::ResolveManifestId(std::string_view id, std::string &path,
+                                     std::string &error) const {
+    path.clear();
+    if (!m_Impl->manifest) {
+        error = "manifest not configured";
+        return false;
+    }
+    const auto &manifest = *m_Impl->manifest;
+    auto entry = manifest.Find(id);
+    if (!entry) {
+        error = "unknown asset ID";
+        return false;
+    }
+    std::set<std::string> verified;
+    std::vector<std::string> pending{entry->id};
+    while (!pending.empty()) {
+        auto current = std::move(pending.back());
+        pending.pop_back();
+        if (!verified.insert(current).second)
+            continue;
+        std::filesystem::path resolved;
+        if (!manifest.Resolve(current, resolved, error))
+            return false;
+        const auto *dep = manifest.Find(current);
+        pending.insert(pending.end(), dep->dependencies.begin(), dep->dependencies.end());
+    }
+    path = entry->path;
+    return true;
+}
 
 void AssetManager::SetTextureFilter(Render::TextureFilter filter) noexcept {
     m_Impl->textureFilter = filter;

@@ -50,6 +50,14 @@ void Test(const fs::path &root) {
     Expect(std::string(sentinel.begin(), sentinel.end()) == "unrelated file",
            "cook touched unrelated temporary file");
 
+    std::vector<std::string> visited;
+    PackedArchive::CookGenerated(root / "ordered.pack", {"z", "a"}, [&](const std::string &name) {
+        visited.push_back(name);
+        return std::vector<unsigned char>{static_cast<unsigned char>(name[0])};
+    });
+    Expect(visited == std::vector<std::string>{"z", "a", "a", "z"},
+           "first pass dependency order or canonical publication order changed");
+
     // Fail after writing an earlier entry in the second pass, not just in
     // preliminary validation. The pre-existing output remains unchanged.
     unsigned calls = 0;
