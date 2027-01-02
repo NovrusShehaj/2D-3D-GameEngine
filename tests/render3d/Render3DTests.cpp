@@ -53,6 +53,88 @@ ModelData Load(Assets::AssetManager &assets, const std::string &path) {
         throw std::runtime_error(path + ": " + error);
     return data;
 }
+// Exercise the actual import -> GPU upload -> draw -> unload boundary repeatedly.
+// The renderer stays alive across scene changes; no Instances outlive their Model.
+void MeshLifetimeQualification() {
+    Assets::AssetManager assets(nullptr, "tests/assets/gltf");
+    Renderer3D renderer(48, 48);
+    RenderSettings settings;
+    settings.shadows = settings.skybox = settings.bloom = settings.fxaa = false;
+    Lighting lights;
+    lights.sun.direction = {0, 0, -1};
+    lights.ambientIntensity = 0;
+    Camera3D camera;
+    const auto gpuBaseline = Render::RenderDevice::GetLiveResourceCount();
+    std::uint64_t peak = gpuBaseline;
+    for (int iteration = 0; iteration < 100; ++iteration) {
+        const int width = iteration < 50 ? 48 : 64;
+        renderer.Resize(width, 48);
+        camera.aspect = static_cast<float>(width) / 48.0f;
+        {
+            auto triangle = Load(assets, "triangle.gltf");
+            CHECK3D(triangle.meshes.size() == 1 && triangle.meshes[0].indices.size() == 3);
+            for (auto &material : triangle.materials) {
+                material.metallic = 0;
+                material.roughness = 1;
+            }
+            Model model(triangle);
+            camera.position = {2, 0, 3};
+            camera.target = {2, 0, 0};
+            const auto stats = renderer.Render(camera, model.Instances(), lights, settings);
+            CHECK3D(stats.visible == 1 && stats.drawCalls == 1 && stats.triangles == 1);
+            const auto pixels = renderer.ReadPixels();
+            const auto center = static_cast<std::size_t>((24 * width + width / 2) * 4);
+            CHECK3D(pixels.size() == static_cast<std::size_t>(width * 48 * 4));
+            CHECK3D(pixels.at(center) > 30);
+            if (iteration == 0 || iteration == 50) {
+                auto dark = lights;
+                dark.sun.intensity = 0;
+                renderer.Render(camera, model.Instances(), dark, settings);
+                CHECK3D(Difference(pixels, renderer.ReadPixels()) > 1);
+            }
+            peak = std::max(peak, Render::RenderDevice::GetLiveResourceCount());
+        }
+        CHECK3D(Render::RenderDevice::GetLiveResourceCount() == gpuBaseline);
+        {
+            const auto cube = Load(assets, "textured-unit-cube.gltf");
+            CHECK3D(cube.meshes.size() == 1 && cube.meshes[0].indices.size() == 36);
+            CHECK3D(cube.images.size() == 1 && cube.materials[0].textures[0].image == 0);
+            CHECK3D(!cube.materials[0].unlit);
+            Model model(cube);
+            camera.position = {0, 0, 2};
+            camera.target = {};
+            const auto stats = renderer.Render(camera, model.Instances(), lights, settings);
+            CHECK3D(stats.visible == 1 && stats.drawCalls == 1 && stats.triangles == 12);
+            const auto pixels = renderer.ReadPixels();
+            CHECK3D(pixels.size() == static_cast<std::size_t>(width * 48 * 4));
+            // Distinct chromatic regions demonstrate that the actual imported texture was sampled.
+            std::size_t red = 0, green = 0, blue = 0;
+            for (std::size_t i = 0; i + 3 < pixels.size(); i += 4) {
+                if (int(pixels[i]) > int(pixels[i + 1]) + 20 &&
+                    int(pixels[i]) > int(pixels[i + 2]) + 20)
+                    ++red;
+                if (int(pixels[i + 1]) > int(pixels[i]) + 20 &&
+                    int(pixels[i + 1]) > int(pixels[i + 2]) + 20)
+                    ++green;
+                if (int(pixels[i + 2]) > int(pixels[i]) + 20 &&
+                    int(pixels[i + 2]) > int(pixels[i + 1]) + 20)
+                    ++blue;
+            }
+            CHECK3D(red > 10 && green > 10 && blue > 10);
+            peak = std::max(peak, Render::RenderDevice::GetLiveResourceCount());
+        }
+        CHECK3D(Render::RenderDevice::GetLiveResourceCount() == gpuBaseline);
+    }
+    ModelData missing;
+    std::string error;
+    CHECK3D(!GltfLoader::Load(assets, "does-not-exist.gltf", missing, error));
+    CHECK3D(!error.empty() && missing.meshes.empty());
+    CHECK3D(Render::RenderDevice::GetLiveResourceCount() == gpuBaseline);
+    CHECK3D(peak > gpuBaseline);
+    std::cout << "mesh lifetime cycles=100, GPU resources baseline=" << gpuBaseline
+              << " peak=" << peak << " final=" << Render::RenderDevice::GetLiveResourceCount()
+              << '\n';
+}
 void Run(bool update) {
     Assets::AssetManager assets(nullptr, "tests/assets/gltf");
     auto cube = Load(assets, "BoxVertexColors/BoxVertexColors.glb");
@@ -395,6 +477,7 @@ int main(int argc, char **argv) {
         if (!window.Create(config))
             return 1;
         const auto before = Render::RenderDevice::GetLiveResourceCount();
+        MeshLifetimeQualification();
         Run(update);
         std::cout << "GPU resources before=" << before
                   << " after=" << Render::RenderDevice::GetLiveResourceCount() << "\n";

@@ -53,3 +53,36 @@ payload+=b'\0'*((-len(payload))%4)
 (root/'textured.glb').write_bytes(struct.pack('<3I',0x46546c67,2,28+len(json_chunk)+len(payload))+struct.pack('<2I',len(json_chunk),0x4e4f534a)+json_chunk+struct.pack('<2I',len(payload),0x004e4942)+payload)
 bad_material=copy.deepcopy(textured);bad_material['materials'][0]['pbrMetallicRoughness']['roughnessFactor']=5
 (mal/'material-range.gltf').write_text(json.dumps(bad_material))
+
+# Engine-authored unit cube with independent UVs and outward-facing normals.
+# The face basis U cross V is the outward normal; each face has two triangles.
+positions, normals, uvs, indices = [], [], [], []
+for n, u, v in [
+ ((1,0,0),(0,0,-1),(0,1,0)), ((-1,0,0),(0,0,1),(0,1,0)),
+ ((0,1,0),(1,0,0),(0,0,-1)), ((0,-1,0),(1,0,0),(0,0,1)),
+ ((0,0,1),(1,0,0),(0,1,0)), ((0,0,-1),(-1,0,0),(0,1,0)),
+]:
+ start=len(positions)//3
+ for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]:
+  positions.extend((n[i]+a*u[i]+b*v[i])/2 for i in range(3))
+  normals.extend(n)
+  uvs.extend(((a+1)/2,(1-b)/2))
+ indices.extend(start+i for i in (0,1,2,0,2,3))
+attrs=[struct.pack('<72f',*positions),struct.pack('<72f',*normals),
+       struct.pack('<48f',*uvs),struct.pack('<36H',*indices)]
+cube=copy.deepcopy(textured)
+cube['buffers']=[{'byteLength':sum(map(len,attrs)),
+                  'uri':'data:application/octet-stream;base64,'+base64.b64encode(b''.join(attrs)).decode()}]
+cube['bufferViews']=[{'buffer':0,'byteOffset':sum(map(len,attrs[:i])),'byteLength':len(part)}
+                     for i,part in enumerate(attrs)]
+cube['accessors']=[
+ {'bufferView':0,'componentType':5126,'count':24,'type':'VEC3','min':[-.5,-.5,-.5],'max':[.5,.5,.5]},
+ {'bufferView':1,'componentType':5126,'count':24,'type':'VEC3'},
+ {'bufferView':2,'componentType':5126,'count':24,'type':'VEC2'},
+ {'bufferView':3,'componentType':5123,'count':36,'type':'SCALAR'}]
+cube['meshes']=[{'primitives':[{'attributes':{'POSITION':0,'NORMAL':1,'TEXCOORD_0':2},
+                                 'indices':3,'material':0}]}]
+cube['nodes']=[{'mesh':0}]; cube['scenes']=[{'nodes':[0]}]
+cube['samplers']=[{'magFilter':9728,'minFilter':9728}]
+cube['textures']=[{'source':0,'sampler':0}]
+(root/'textured-unit-cube.gltf').write_text(json.dumps(cube))
