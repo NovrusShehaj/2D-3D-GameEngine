@@ -8,6 +8,7 @@
 #include "AssetTypes.hpp"
 #include "Engine/Render/RenderTypes.hpp"
 #include "JsonAsset.hpp"
+#include "Manifest.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -52,6 +53,17 @@ class AssetManager {
     // Rejects empty/absolute/parent-escaping paths and paths whose canonical
     // target leaves the asset root.
     bool ResolvePath(std::string_view relativePath, std::filesystem::path &resolved) const;
+
+    // Explicit product inventory; shipping refuses a development override.
+    bool ConfigureManifest(const std::filesystem::path &manifestFile,
+                           const std::filesystem::path &productRoot, bool shipping,
+                           const std::filesystem::path &developmentOverride, std::string &error);
+    template <typename T> AssetHandle<T> LoadById(std::string_view id, std::string &error) {
+        std::string path;
+        if (!ResolveManifestId(id, path, error))
+            return {};
+        return Load<T>(path);
+    }
 
     template <typename T> AssetHandle<T> Load(std::string_view relativePath) {
         static_assert(std::is_same_v<T, TextureAsset> || std::is_same_v<T, TextAsset> ||
@@ -155,6 +167,8 @@ class AssetManager {
         std::uint32_t generation = 0;
     };
 
+    bool ResolveManifestId(std::string_view id, std::string &path, std::string &error) const;
+    std::uint64_t ManifestRevision() const noexcept;
     RawHandle FindCached(std::string_view path, std::type_index type);
     RawHandle CommitDecoded(std::string_view path, Detail::DecodedAsset decoded);
     RawHandle LoadModel(std::string_view path);
