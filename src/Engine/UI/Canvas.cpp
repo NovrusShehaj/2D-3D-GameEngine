@@ -73,6 +73,31 @@ WidgetId Canvas::AddProgressBar(Rect rect, float value) {
     return Add(std::move(widget));
 }
 
+WidgetId Canvas::AddCaption(Rect rect, std::string text) {
+    Widget widget;
+    widget.type = WidgetType::Caption;
+    widget.rect = rect;
+    widget.text = std::move(text);
+    widget.align = TextAlign::Center;
+    return Add(std::move(widget));
+}
+
+bool Canvas::BindText(WidgetId id, std::string key, std::string fallback) {
+    Widget *widget = Get(id);
+    if (widget == nullptr || key.empty())
+        return false;
+    widget->textKey = std::move(key);
+    widget->text = std::move(fallback);
+    return true;
+}
+
+void Canvas::SetStrings(std::map<std::string, std::string> strings) { m_Strings.swap(strings); }
+
+std::string_view Canvas::ResolvedText(const Widget &widget) const noexcept {
+    const auto found = m_Strings.find(widget.textKey);
+    return !widget.textKey.empty() && found != m_Strings.end() ? found->second : widget.text;
+}
+
 Widget *Canvas::Get(WidgetId id) noexcept {
     for (Widget &widget : m_Widgets) {
         if (widget.id == id) {
@@ -97,6 +122,7 @@ bool Canvas::SetText(WidgetId id, std::string text) {
         return false;
     }
     widget->text = std::move(text);
+    widget->textKey.clear();
     return true;
 }
 
@@ -106,6 +132,8 @@ bool Canvas::SetVisible(WidgetId id, bool visible) {
         return false;
     }
     widget->visible = visible;
+    if (!visible && m_PointerDown == id)
+        m_PointerDown = 0;
     if (!IsFocusable(m_Focus)) {
         m_Focus = 0;
     }
@@ -118,6 +146,8 @@ bool Canvas::SetEnabled(WidgetId id, bool enabled) {
         return false;
     }
     widget->enabled = enabled;
+    if (!enabled && m_PointerDown == id)
+        m_PointerDown = 0;
     if (!IsFocusable(m_Focus)) {
         m_Focus = 0;
     }

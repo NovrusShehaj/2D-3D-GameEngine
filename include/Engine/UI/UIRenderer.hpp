@@ -6,7 +6,7 @@
 // Contract: call between SpriteBatch::Begin/End with a camera whose view covers
 // the canvas' virtual coordinates. Widgets draw in list order on `layer`
 // (backgrounds) and `layer + 1` (text and outlines). Text is ASCII through the
-// built-in 8x8 font; it is not clipped to the widget. Create() needs a live GL
+// built-in 8x8 font; layout wraps and signals overflow within the widget. Create() needs a live GL
 // context; Destroy() before the RenderDevice is destroyed.
 #pragma once
 
