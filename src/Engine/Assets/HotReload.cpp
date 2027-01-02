@@ -4,6 +4,7 @@
 
 #include "Engine/Core/Log.hpp"
 #include "Engine/Render/Shader.hpp"
+#include "Engine/Scene/AuthoringHistory.hpp"
 #include "Engine/Scene/Scene.hpp"
 #include "Engine/Scene/SceneSerializer.hpp"
 
@@ -150,6 +151,18 @@ bool WatchScene(HotReloader &reloader, AssetManager &assets, AssetHandle<TextAss
         }
     };
     return reloader.Watch(source, std::function<void(const TextAsset &)>(onChange));
+}
+
+bool WatchStagedScene(HotReloader &reloader, AssetManager &assets, AssetHandle<TextAsset> source,
+                      Scene::AuthoringHistory &history) {
+    if (assets.Get(source) == nullptr)
+        return false;
+    return reloader.Watch(source,
+                          std::function<void(const TextAsset &)>([&history](const TextAsset &text) {
+                              std::string error;
+                              if (!history.Stage(text.GetText(), error))
+                                  throw std::runtime_error("scene: " + error);
+                          }));
 }
 
 } // namespace Engine::Assets

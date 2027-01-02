@@ -369,6 +369,7 @@ set(ENGINE_SOURCES
     src/Engine/Scene/Scene.cpp
     src/Engine/Scene/SceneManager.cpp
     src/Engine/Scene/SceneSerializer.cpp
+    src/Engine/Scene/AuthoringHistory.cpp
     src/Engine/Render/GlUtil.cpp
     src/Engine/Render/IndexBuffer.cpp
     src/Engine/Render/RenderCounters.cpp
@@ -433,6 +434,11 @@ endif()
 # the runtime library; failures must surface as nonzero process exit codes)
 # ---------------------------------------------------------------------------
 if(ENGINE_BUILD_TESTS)
+    add_executable(AuthoringHistoryTests tests/devui/AuthoringHistoryTests.cpp)
+    target_link_libraries(AuthoringHistoryTests PRIVATE Engine)
+    engine_apply_warnings(AuthoringHistoryTests)
+    engine_apply_sanitizers(AuthoringHistoryTests)
+    add_test(NAME scene-authoring-history COMMAND AuthoringHistoryTests)
     add_executable(EngineTests
         src/Engine/Tests/TestMain.cpp
         src/Engine/Tests/AssetTest.cpp
