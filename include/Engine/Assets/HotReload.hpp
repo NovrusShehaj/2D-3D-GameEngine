@@ -34,7 +34,8 @@ class Shader;
 }
 namespace Engine::Scene {
 class Scene;
-}
+class AuthoringHistory;
+} // namespace Engine::Scene
 
 namespace Engine::Assets {
 
@@ -136,5 +137,10 @@ bool WatchShader(HotReloader &reloader, AssetManager &assets, AssetHandle<TextAs
 bool WatchScene(HotReloader &reloader, AssetManager &assets, AssetHandle<TextAsset> source,
                 Scene::Scene &scene,
                 std::function<void(bool ok, const std::string &error)> onResult = {});
+
+// Stages a valid scene for explicit AuthoringHistory::Commit at a tick boundary.
+// The history must outlive the watch; a failed reload discards previous staging.
+bool WatchStagedScene(HotReloader &reloader, AssetManager &assets, AssetHandle<TextAsset> source,
+                      Scene::AuthoringHistory &history);
 
 } // namespace Engine::Assets

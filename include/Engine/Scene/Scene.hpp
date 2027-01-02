@@ -116,6 +116,7 @@ class Scene {
 
   private:
     friend class SceneSerializer;
+    friend class AuthoringHistory;
     friend struct SceneTestAccess; // test-only seam (generation wrap)
 
     // ENG-P0-004: commit point for a fully validated staged scene. Exchanges

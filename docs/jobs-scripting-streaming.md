@@ -239,3 +239,16 @@ cache reference and starts no voice.
 P25 renamed the P22 fly-through binary from `OpenWorld` to `StreamingFlythrough`
 (same source and flags); `OpenWorld` is now the sandbox prototype
 ([guide](sandbox.md)). The P22 evidence logs keep the old name.
+
+### Staged scene authoring
+
+`Scene::AuthoringHistory` validates proposed JSON into a scratch scene. Call
+`Commit` only between ticks; a changed live snapshot invalidates staging.
+Successful publication keeps systems and event subscriptions, but replaces
+entity handles: resolve observers using persistent identity. Bounded snapshot
+undo/redo supports transform/component/delete changes; edit through this
+history (discard or recreate history on external mutations). `PlayCopy`
+returns an independent scene without live systems or subscriptions.
+`Assets::WatchStagedScene` is opt-in; the original immediate watcher keeps
+its behavior. The staging history and scene must outlive the watcher.
+Scene snapshots are limited to 4 MiB and history depth to 32 per stack.
