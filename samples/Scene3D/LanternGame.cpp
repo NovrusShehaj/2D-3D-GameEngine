@@ -8,6 +8,7 @@
 #include "Engine/Core/Log.hpp"
 #include "Engine/Core/Profiler.hpp"
 #include "Engine/Gameplay/GameStateStack.hpp"
+#include "Engine/Gameplay/Interaction.hpp"
 #include "Engine/Gameplay/SaveGame.hpp"
 #include "Engine/Input/InputSystem.hpp"
 #include "Engine/Math/Math3D.hpp"
@@ -27,6 +28,7 @@
 #include <cmath>
 #include <cstring>
 #include <iomanip>
+#include <limits>
 #include <map>
 #include <sstream>
 #include <stdexcept>
@@ -55,6 +57,8 @@ constexpr float kGateSeconds = 1.5f;
 constexpr float kFallLimit = -6.0f;
 constexpr float kPi = 3.14159265358979f;
 const char *const kLanternNames[kLanternCount] = {"A", "B", "C"};
+const char *const kLanternIds[kLanternCount] = {"yard.lantern.a", "yard.lantern.b",
+                                                "yard.lantern.c"};
 const char *const kSoundNames[] = {"wind", "hum",  "chime", "gate",
                                    "step", "jump", "menu",  "victory"};
 
@@ -507,6 +511,33 @@ struct Game::Impl {
     std::string toast;
     int toastTicks = 0;
     int playTicks = 0;
+    Gameplay::InteractionAdmission interactions;
+    std::uint64_t interactionSequence = 0;
+
+    // These are automatic overlap sensors, not ray-based use interactions.
+    // The sensor predicate supplies both reach and visibility for triggers.
+    bool AdmitTrigger(std::string_view target, bool available, bool inside) {
+        if (!available || !inside ||
+            interactionSequence == std::numeric_limits<std::uint64_t>::max())
+            return false;
+        const Gameplay::InteractionCommand command{"yard.player", std::string(target),
+                                                   Gameplay::InteractionKind::Trigger, tick,
+                                                   ++interactionSequence};
+        const Gameplay::InteractionObservation observed{command.target, available, inside,
+                                                        true,           {},        false};
+        return interactions.Admit(command, tick, observed) == Gameplay::InteractionResult::Accepted;
+    }
+
+    bool AdmitToastExpiry() {
+        if (interactionSequence == std::numeric_limits<std::uint64_t>::max())
+            return false;
+        const Gameplay::InteractionCommand command{"yard.player", "yard.toast",
+                                                   Gameplay::InteractionKind::TimerElapsed, tick,
+                                                   ++interactionSequence};
+        const Gameplay::InteractionObservation observed{command.target, true, true,
+                                                        true,           {},   toastTicks == 1};
+        return interactions.Admit(command, tick, observed) == Gameplay::InteractionResult::Accepted;
+    }
 
     // Rendering (absent when options.render is false or there is no context).
     Render::RenderDevice *device = nullptr;
@@ -828,6 +859,8 @@ void Game::Impl::StartRun(const Gameplay::SaveData *resume) {
         throw std::runtime_error("level " + std::string(kLevelPath) + ": " + error);
     }
     BuildLevel(std::move(layout));
+    interactions.Reset();
+    interactionSequence = 0;
     lit = {};
     gateOpen = false;
     gateAmount = 0.0f;
@@ -1019,7 +1052,7 @@ void Game::Impl::SimulatePlay(float dt) {
         for (const Physics3D::BodyId body : lv.world.Overlap(probe, {centre, {}})) {
             const bool isProp = std::any_of(lv.props.begin(), lv.props.end(),
                                             [body](const Prop &prop) { return prop.body == body; });
-            if (isProp) {
+            if (AdmitTrigger("yard.pressure-plate", !gateOpen, isProp)) {
                 OpenGate(true);
                 checkpoint = feet;
                 checkpointYaw = yaw;
@@ -1032,7 +1065,8 @@ void Game::Impl::SimulatePlay(float dt) {
     // Lantern triggers.
     for (std::size_t i = 0; i < kLanternCount; ++i) {
         const Vec3 offset = feet - lv.layout.lanterns[i];
-        if (!lit[i] && LengthXZ(offset) < kLanternRadius && std::fabs(offset.y) < 1.2f) {
+        if (AdmitTrigger(kLanternIds[i], !lit[i],
+                         LengthXZ(offset) < kLanternRadius && std::fabs(offset.y) < 1.2f)) {
             LightLantern(i, true);
             checkpoint = feet;
             checkpointYaw = yaw;
@@ -1043,8 +1077,8 @@ void Game::Impl::SimulatePlay(float dt) {
     // Exit trigger once every lantern burns.
     const bool exitOpen = std::all_of(lit.begin(), lit.end(), [](bool on) { return on; });
     const Vec3 toExit = feet - lv.layout.exit;
-    if (exitOpen && !stats.victory && LengthXZ(toExit) < lv.layout.exitRadius &&
-        std::fabs(toExit.y) < 1.5f) {
+    if (AdmitTrigger("yard.exit", exitOpen && !stats.victory,
+                     LengthXZ(toExit) < lv.layout.exitRadius && std::fabs(toExit.y) < 1.5f)) {
         stats.victory = true;
         stats.victoryTick = tick;
         victoryTicks = 0;
@@ -1060,7 +1094,10 @@ void Game::Impl::SimulatePlay(float dt) {
         toast = "BACK TO THE LAST LANTERN";
         toastTicks = 120;
     }
-    if (toastTicks > 0 && --toastTicks == 0) {
+    if (toastTicks > 1) {
+        --toastTicks;
+    } else if (toastTicks == 1 && AdmitToastExpiry()) {
+        toastTicks = 0;
         toast.clear();
     }
 
