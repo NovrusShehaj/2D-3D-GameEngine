@@ -22,3 +22,9 @@ path escape, unsupported required extension, invalid index, overflow, singular
 transform, empty and invalid JSON files. ImportTests also deterministically
 truncates/mutates the pinned small GLB in a temporary directory. Fixture
 licences are independent of the engine's MIT licence.
+
+`textured-unit-cube.gltf` is an engine-authored unit cube with per-face normals,
+UVs and a generated four-color PNG. The 3D image suite loads the triangle and
+textured cube through the public glTF importer, checks a lit readback and colored
+texture regions, changes target size, and repeats 100 upload/render/unload cycles
+while asserting the GPU resource count returns to its renderer-only baseline.
